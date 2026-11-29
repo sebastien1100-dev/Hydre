@@ -30,6 +30,16 @@ local PALETTE = {
 	copper  = "e6b596",
 	gain    = "a8e0b4",
 	daily   = "c6b8f5",
+	-- qualités des objets, adoucies (q0 médiocre, q1 commun, q2 inhabituel, q3 rare, q4 épique, q5 légendaire,
+	-- q6 artefact, q7 héritage)
+	q0      = "8e9097",
+	q1      = "d9dbe0",
+	q2      = "b9e4a0",
+	q3      = "9cc8f5",
+	q4      = "c6b8f5",
+	q5      = "ffc89a",
+	q6      = "e8cfae",
+	q7      = "a6e3e9",
 }
 
 -- Couleurs de classe adoucies, par nom de classe du jeu (classFile).
@@ -88,6 +98,7 @@ T.tex = {
 	glow        = MEDIA .. "Textures\\Glow128",
 	close       = MEDIA .. "Textures\\Close32",
 	reload      = MEDIA .. "Textures\\Reload32",
+	search      = MEDIA .. "Textures\\Search32", -- loupe du champ de recherche
 	pill        = MEDIA .. "Textures\\Pill64",   -- 64 x 32 : piste d'interrupteur
 	check       = MEDIA .. "Textures\\Check32",
 	dash        = MEDIA .. "Textures\\Dash32",

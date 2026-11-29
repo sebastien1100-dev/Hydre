@@ -56,3 +56,27 @@ Maquette : `docs/maquette-personnages.png`.
 8. Colonne Or de la rubrique Personnages et bandeau du haut : les pièces sont les nouvelles pièces.
 9. Couper le module Personnages : les deux rubriques disparaissent ; le rallumer : elles reviennent.
 10. Aucune erreur Lua (changer de période, survoler la courbe, changer de rubrique).
+
+## 2.3 Inventaire (0.2.15)
+
+**Redémarrer le jeu** (nouveau fichier et nouvelle texture), pas seulement /reload.
+
+1. Menu : « Inventaire » sous « Trésor » ; infobulle : « Inventaire : chercher un objet sur tout le compte... ».
+2. Sans texte : « N objets », tous les objets du compte par nom ; icône du jeu avec un liseré de la couleur de sa
+   qualité (blanc, vert, bleu...), nom dans cette couleur, « Chez qui » (perso en couleur de classe et sa quantité),
+   « Où » (pastilles « sacs », « banque », « porté », « courrier », à la suite, la première toujours au même
+   endroit), total à droite. Objet chez beaucoup de persos : les noms qui tiennent en entier, puis « +N » gris
+   (jamais de nom coupé) ; l'infobulle les donne tous. La molette fait défiler la liste.
+3. Champ de recherche : loupe et « Chercher un objet sur tout le compte » en gris ; un clic : liseré turquoise.
+   Taper « cuir » : la liste se réduit à chaque lettre, « N objets · « cuir » ». « CUIR » ou « etoffe » (sans
+   accent) trouvent aussi. La croix efface ; Échap ou Entrée quittent le champ (les touches du jeu reviennent).
+4. Un texte qui ne trouve rien : « Aucun objet connu ne contient « xyz ». ».
+5. Où : « Tout », « Sacs », « Banque », « Porté », « Courrier » : le choix passe en blanc souligné, la liste et
+   les quantités suivent. /reload : le choix est gardé.
+6. Comparer un objet avec `/hydre objet <nom>` : mêmes persos, mêmes quantités.
+7. Survol d'un objet : infobulle Hydre (chez qui, détail par endroit, « Compte » total ; « Banque de X relevée il y a
+   ... » si la banque d'un perso qui l'a n'a pas été ouverte depuis plus d'une heure), et à sa droite l'infobulle du
+   jeu (caractéristiques). Les deux disparaissent quand la souris part.
+8. Ramasser, vendre ou détruire un objet, rubrique ouverte : la ligne suit.
+9. Couper le module Personnages : les trois rubriques disparaissent ; le rallumer : elles reviennent.
+10. Aucune erreur Lua (taper vite, effacer, changer d'endroit, faire défiler, survoler).

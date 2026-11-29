@@ -2,6 +2,33 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.2.19 · 29/11/2026
+
+- Inventaire : quand trop de persos ont le même objet, « Chez qui » montre ceux qui tiennent en entier puis « +N »
+  pour les autres (tous dans l'infobulle), au lieu de couper un nom.
+
+## 0.2.18 · 29/11/2026
+
+- Inventaire : « Chez qui » ne montre plus que les persos et leur quantité ; une nouvelle colonne « Où » montre
+  des pastilles « sacs », « banque », « porté », « courrier », à la suite les unes des autres.
+
+## 0.2.17 · 29/11/2026
+
+- Inventaire : l'infobulle de l'objet est maintenant celle d'Hydre (même aspect que celle du jeu), qu'une autre
+  extension ne peut plus envoyer en haut à droite de l'écran ; elle s'ouvre à droite du détail d'Hydre.
+
+## 0.2.16 · 29/11/2026
+
+- Inventaire : l'infobulle du jeu s'ouvre à droite de celle d'Hydre, et non plus en haut à droite de l'écran.
+
+## 0.2.15 · 29/11/2026
+
+- Nouvelle rubrique « Inventaire » : chercher un objet sur tout le compte, en tapant une partie de son nom
+  (majuscules et accents ignorés) ; sans texte, tous les objets du compte.
+- Pour chaque objet : chez quel perso, combien et où (sacs, banque, porté, courrier), et le total du compte.
+- Choix de l'endroit : tout, sacs, banque, porté ou courrier (gardé d'une fois sur l'autre).
+- Au survol : le détail par perso, l'âge du relevé de la banque, et l'infobulle du jeu avec les caractéristiques.
+
 ## 0.2.14 · 29/11/2026
 
 - Trésor : le pourcentage de la part du compte ne touche plus « sans changement » (barre plus courte, colonne

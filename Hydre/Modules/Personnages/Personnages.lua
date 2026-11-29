@@ -1,7 +1,7 @@
 -- Hydre, module Personnages (étape 2) : rubrique « Personnages » (liste des persos du compte) et bandeau du haut.
 -- Maquette validée : docs/maquette-personnages.png. Ne lit que les données du noyau (Core/Data*.lua).
 -- 2.1 : liste, infobulle détaillée, oublier un perso, bandeau. 2.2 : rubrique Trésor (Treasure.lua).
--- À venir : 2.3 inventaire du compte.
+-- 2.3 : rubrique Inventaire (Inventory.lua).
 local Hydre = _G.Hydre
 local L = Hydre.L
 local T = Hydre.Theme
@@ -15,6 +15,7 @@ local P = Hydre.Personnages
 local Calc = P.Calc
 local Header = P.Header
 local Treasure = P.Treasure
+local Inventory = P.Inventory
 
 local ROW_H = 53
 local LIST_TOP = 40          -- trait sous l'en-tête des colonnes
@@ -302,6 +303,7 @@ local function refreshAll()
 	Header:Refresh()
 	refreshList()
 	Treasure:Refresh()
+	Inventory:Refresh()
 end
 
 local function request()
@@ -319,7 +321,10 @@ module = Hydre:RegisterModule({
 	desc = L.MOD_CHARS_DESC,
 	defaultOn = true,
 	order = 10,
-	defaults = { period = 30 }, -- Trésor : période de la courbe (7, 30 ou 60 jours)
+	defaults = {
+		period = 30,   -- Trésor : période de la courbe (7, 30 ou 60 jours)
+		place = "all", -- Inventaire : où chercher (all, bags, bank, worn, mail)
+	},
 	pages = {
 		{
 			key = "personnages",
@@ -339,6 +344,15 @@ module = Hydre:RegisterModule({
 			build = function(frame) Treasure:Build(frame, module) end,
 			onShow = function() Treasure:Refresh() end,
 		},
+		{
+			key = "inventaire",
+			label = L.PAGE_INVENTORY,
+			tooltip = L.PAGE_INVENTORY_TIP,
+			group = 1,
+			order = 3,
+			build = function(frame) Inventory:Build(frame, module) end,
+			onShow = function() Inventory:Refresh() end,
+		},
 	},
 	OnEnable = function(self)
 		self:On("HYDRE_DATA_CHANGED", request)
@@ -346,6 +360,11 @@ module = Hydre:RegisterModule({
 		self:On("HYDRE_THEME_CHANGED", request)
 		-- « depuis 42 min », « il y a 3 h », repos estimé : remis à jour chaque minute, fenêtre ouverte
 		self.ticker = Hydre:Ticker(60, refreshAll)
+		-- Inventaire : qualité d'un objet pas encore connue du jeu, arrivée plus tard
+		local util = _G.C_EventUtils
+		if not (util and util.IsEventValid) or util.IsEventValid("ITEM_DATA_LOAD_RESULT") then
+			pcall(self.On, self, "ITEM_DATA_LOAD_RESULT", request)
+		end
 		refreshAll()
 	end,
 	OnDisable = function(self)

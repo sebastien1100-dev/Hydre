@@ -148,6 +148,7 @@ function Widgets:ShowTooltip(owner, title, text, anchor)
 		t:SetPoint("TOPLEFT", owner, "TOPRIGHT", 8, 0)
 	end
 	t:Show()
+	return t
 end
 
 function Widgets:HideTooltip(owner)
@@ -491,6 +492,14 @@ function Widgets:ClassIcon(parent, size, withGlow)
 		veil:SetColorTexture(c.r, c.g, c.b, 0.12)
 		border:SetVertexColor(c.r, c.g, c.b)
 		if glow then glow:SetVertexColor(c.r, c.g, c.b, 0.35) end
+	end
+	-- même habillage pour une icône d'objet : icône du jeu (numéro de fichier ou chemin), liseré de sa qualité
+	function f:SetItem(texture, colorName)
+		local c = T:Color(colorName or "q1")
+		icon:SetTexture(texture)
+		icon:SetShown(texture ~= nil)
+		veil:SetColorTexture(c.r, c.g, c.b, 0.06)
+		border:SetVertexColor(c.r, c.g, c.b)
 	end
 	f:SetClass(nil)
 	return f

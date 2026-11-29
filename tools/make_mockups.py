@@ -1,7 +1,8 @@
 """Dessine les maquettes des écrans d'Hydre, au format de docs/maquette-reference.png (2280 x 1360, échelle 2x).
 
 Usage : python tools/make_mockups.py
-Écrit docs/maquette-modules.png, docs/maquette-reglages.png, docs/maquette-personnages.png et docs/maquette-tresor.png. Dépend seulement de Pillow et de la police Inter
+Écrit docs/maquette-modules.png, docs/maquette-reglages.png, docs/maquette-personnages.png, docs/maquette-tresor.png
+et docs/maquette-inventaire.png. Dépend seulement de Pillow et de la police Inter
 fournie avec l'addon.
 """
 import sys
@@ -22,6 +23,8 @@ C = {
     "daily": "#c6b8f5", "copper": "#e6b596", "hover": "#202124", "tip": "#141517",
     "WARRIOR": "#e8cfae", "PALADIN": "#f6b8d1", "HUNTER": "#c7e3a3", "ROGUE": "#f4eca0", "PRIEST": "#ece9e2",
     "SHAMAN": "#9cc8f5", "MAGE": "#a6e3e9", "WARLOCK": "#c6b8f5", "DRUID": "#ffc89a",
+    # qualités des objets, adoucies : médiocre, commun, inhabituel, rare, épique
+    "Q0": "#8e9097", "Q1": "#d9dbe0", "Q2": "#b9e4a0", "Q3": "#9cc8f5", "Q4": "#c6b8f5",
 }
 
 
@@ -206,7 +209,7 @@ DEFAULT_STATS = [
 
 
 def frame(cv, active, footer="v0.1.0  ·  5 personnages", reload_pending=False, ingame=DEFAULT_INGAME,
-          stats=DEFAULT_STATS, spark=None):
+          stats=DEFAULT_STATS, spark=None, menu=None):
     d = cv.d
     d.rectangle((LEFT, TOP, RIGHT, BOTTOM), fill=rgb("bg"), outline=rgb("edge"), width=2)
     d.line((SIDE, TOP, SIDE, BOTTOM), fill=rgb("line2"), width=2)
@@ -215,7 +218,8 @@ def frame(cv, active, footer="v0.1.0  ·  5 personnages", reload_pending=False, 
     cv.label((150, 122), "Hydre", size=26, color="text", track=0.55)
 
     y = 232
-    for gi, group in enumerate(MENU):
+    menu = menu or MENU
+    for gi, group in enumerate(menu):
         for name, shown in group:
             if not shown:
                 continue  # module coupé : sa rubrique disparaît du menu
@@ -224,7 +228,7 @@ def frame(cv, active, footer="v0.1.0  ·  5 personnages", reload_pending=False, 
             if is_active:
                 cv.dot(int(78 + cv.width(name, 24) + 16), y - 8, 4, "accent")
             y += 52
-        if gi < len(MENU) - 1:
+        if gi < len(menu) - 1:
             cv.faded_line(78, 330, y - 8)
             y += 52 - 8 + 6
     cv.label((78, 1272), footer, size=20, color="text2", track=0.1, upper=False)
@@ -513,9 +517,98 @@ def mockup_treasure():
     return cv.img
 
 
+# --------------------------------------------------------------------------- écran Inventaire (2.3)
+def mockup_inventory():
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Inventaire", footer="4 persos",
+          ingame=("ROGUE", "Arsène Lupink", "niv. 19 · Forêt d'Elwynn · depuis 1 h 12"),
+          stats=[
+              (1300, "Trésor · 7 j", "22", "+1 po 40 pa", "gain"),
+              (1640, "Cette semaine", "6 h 46", "de jeu, 4 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 4", "Bière dans 5 j 9 h", "accent"),
+          ],
+          spark=[0.1, 0.15, 0.15, 0.3, 0.45, 0.5, 0.6],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Modules", True), ("Réglages", True)]])
+    cv.label((150, 158), "v0.2.18", size=17, color="text2", track=0.3, upper=False)
+
+    # champ de recherche (loupe, texte tapé, croix pour effacer)
+    x0, x1, cy = CX0, CX0 + 820, 290
+    cv.rrect((x0, cy - 30, x1, cy + 30), 10, "tile")
+    cv.rrect((x0, cy - 30, x1, cy + 30), 10, "accent", width=2)  # champ actif : liseré turquoise
+    cv.d.ellipse((x0 + 22, cy - 14, x0 + 44, cy + 8), outline=rgb("text2"), width=3)
+    cv.d.line((x0 + 41, cy + 5, x0 + 50, cy + 14), fill=rgb("text2"), width=3)
+    cv.text((x0 + 70, cy + 9), "cuir", 24, "text")
+    cv.d.line((x0 + 70 + cv.width("cuir", 24) + 3, cy - 14, x0 + 70 + cv.width("cuir", 24) + 3, cy + 14),
+              fill=rgb("text"), width=2)
+    cv.icon("Close32", x1 - 44, cy - 11, 22, "text2")
+
+    # où chercher : Tout · Sacs · Banque · Porté · Courrier (le choix en blanc, souligné)
+    px = CX1
+    for name, on in reversed([("Tout", True), ("Sacs", False), ("Banque", False), ("Porté", False),
+                              ("Courrier", False)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, cy + 8), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), cy + 22, "text")
+        px -= w + 36
+    cv.label((px + 10, cy + 8), "Où", right=True)
+
+    # résultats : qui en a, puis une colonne par endroit (pastille avec la quantité, alignée sous son titre)
+    COL_WHO = CX0 + 480
+    # une place fixe par endroit : les pastilles d'un même endroit s'alignent d'une ligne à l'autre
+    PLACES = [("Sacs", 1490), ("Banque", 1620), ("Porté", 1750), ("Courrier", 1890)]
+    cv.label((CX0, 392), "6 objets · « cuir »")
+    cv.label((COL_WHO, 392), "Chez qui")
+    COL_WHERE = 1440
+    cv.label((COL_WHERE, 392), "Où")
+    cv.label((CX1, 392), "Compte", right=True)
+    cv.hline(CX0, CX1, 413)
+    items = [  # nom, qualité, total, [(classe, nom, n)], {endroit: quantité}
+        ("Bottes en cuir renforcé", "Q2", "1", [("PALADIN", "Bière Bénite", "1")], {"Banque": "1"}),
+        ("Cuir léger", "Q1", "86", [("ROGUE", "Arsène Lupink", "46"), ("PALADIN", "Bière Bénite", "40")],
+         {"Sacs": "26", "Banque": "40", "Courrier": "20"}),
+        ("Cuir moyen", "Q1", "34", [("ROGUE", "Arsène Lupink", "34")], {"Sacs": "34"}),
+        ("Gants de cuir patiné", "Q2", "1", [("ROGUE", "Arsène Lupink", "1")], {"Porté": "1"}),
+        ("Peau légère", "Q1", "12", [("ROGUE", "Arsène Lupink", "12")], {"Sacs": "12"}),
+        ("Restes de cuir", "Q1", "57", [("ROGUE", "Arsène Lupink", "37"), ("WARLOCK", "Satan Lespieds", "20")],
+         {"Sacs": "57"}),
+    ]
+    y = 462
+    for i, (name, q, total, owners, where) in enumerate(items):
+        if i == 1:  # ligne survolée
+            cv.d.rectangle((CX0 - 18, y - 46, CX1 + 18, y + 46), fill=rgb("hover"))
+        cv.rrect((CX0, y - 24, CX0 + 48, y + 24), 8, "tile")
+        cv.rrect((CX0, y - 24, CX0 + 48, y + 24), 8, q, width=2.5)
+        cv.text((CX0 + 72, y + 9), name, 24, q)
+        x = COL_WHO
+        for cls, who, n in owners:
+            cv.text((x, y + 9), who, 22, cls)
+            x += cv.width(who, 22) + 10
+            cv.text((x, y + 9), n, 22, "text2")
+            x += cv.width(n, 22) + 30
+        px = COL_WHERE  # pastilles à la suite les unes des autres, la colonne commence au même endroit
+        for lab, _ in PLACES:
+            if where.get(lab):  # pastille : fond d'icône, fin liseré, nom de l'endroit (la quantité est dans l'infobulle)
+                w = int(cv.width(lab.lower(), 19)) + 36
+                cv.rrect((px, y - 17, px + w, y + 17), 17, "tile")
+                cv.rrect((px, y - 17, px + w, y + 17), 17, "line2", width=2)
+                cv.text((px + w / 2, y + 1), lab.lower(), 19, "text2", anchor="mm")
+                px += w + 12
+        cv.text((CX1, y + 10), total, 28, "text", anchor="rs")
+        cv.hline(CX0, CX1, y + 46)
+        y += 92
+
+    cv.text((CX0, 1272), "Sans texte : tous les objets du compte, par nom. Majuscules et accents ignorés "
+                         "(« etoffe » trouve « Étoffe »).", 18, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
-                     ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure)):
+                     ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
+                     ("maquette-inventaire.png", mockup_inventory)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

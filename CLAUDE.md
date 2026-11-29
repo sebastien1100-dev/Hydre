@@ -42,8 +42,10 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
 - **Icônes de classe** : les icônes officielles du jeu, lues dans le client (`Interface\Icons\ClassIcon_<CLASSE>`,
   validé en jeu ; jamais copiées dans l'addon), coins
   arrondis par masque, fin liseré de la couleur de classe adoucie, couleurs légèrement désaturées avec un voile pastel.
+- **Objets** : icône du jeu habillée comme les icônes de classe, liseré et nom de la couleur de qualité adoucie
+  (palette `q0` à `q7` de `Core/Theme.lua`).
 - **Or** : montant suivi d'une petite pièce de couleur (or, argent, cuivre `#e6b596`) : une vraie pièce (texture `Coin64`, rebord plus foncé, cercle gravé), jamais un simple rond qu'on prendrait pour un point.
-- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png` (dessinées par `tools/make_mockups.py`,
+- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png` (dessinées par `tools/make_mockups.py`,
   à réutiliser pour les maquettes suivantes).
 - **Coin haut droit de la fenêtre** : icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
   turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.
@@ -51,7 +53,8 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
   `#696b72`, bouton clair à gauche, petit trait ; l'état écrit à côté (« Activé » / « Désactivé »).
 - **Curseur** : piste fine grise, partie remplie turquoise, bouton rond blanc ; valeur dans une case encadrée à droite (fond `#252629`),
   où l'on peut aussi taper la valeur (remise dans les bornes).
-- Vocabulaire du menu (à confirmer à chaque module) : Personnages, Trésor, Repaire (sacs, banques, tri), Mue (leveling),
+- Vocabulaire du menu (à confirmer à chaque module) : Personnages, Trésor, Inventaire (recherche d'objets sur le
+  compte, module Personnages), Repaire (sacs, banques, tri), Mue (leveling),
   Savoir-faire (métiers), Traques (quêtes), Chaque jour (journalières) ; l'infobulle donne toujours le mot clair.
   Un module peut déclarer plusieurs rubriques (Trésor est une rubrique du module Personnages). Un module coupé
   disparaît du menu. Dernier groupe du menu : Modules, Réglages.

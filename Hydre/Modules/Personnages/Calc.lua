@@ -234,3 +234,68 @@ function Calc:WeekPlayed(chars, now)
 	end
 	return total, n
 end
+
+---------------------------------------------------------------------------
+-- Inventaire du compte (2.3) : objets dont le nom contient le texte (majuscules et accents ignorés), dans un
+-- endroit (place = "bags", "bank", "worn", "mail") ou partout (place = nil ou "all").
+-- Rend { { id, name, total, owners = { { key, c, total, by = { bags = n, ... } } } } }, par nom ;
+-- les persos du plus pourvu au moins pourvu. Sans texte : tous les objets du compte.
+---------------------------------------------------------------------------
+local PLACES = { "bags", "bank", "worn", "mail" }
+
+function Calc:Inventory(chars, names, text, place)
+	local plain = Hydre.Inventory.Plain
+	text = plain(text or "")
+	local items, plains = {}, {}
+	local keys = {}
+	for key in pairs(chars) do keys[#keys + 1] = key end
+	table.sort(keys)
+	for _, key in ipairs(keys) do
+		local c = chars[key]
+		local inv = c.inv or {}
+		for _, where in ipairs(PLACES) do
+			if (place == nil or place == "all" or place == where) and inv[where] then
+				for id, n in pairs(inv[where]) do
+					if n > 0 then
+						local item = items[id]
+						if item == nil then
+							local name = names[id] or ("#" .. id)
+							plains[id] = plain(name)
+							item = (text == "" or plains[id]:find(text, 1, true))
+								and { id = id, name = name, total = 0, owners = {}, byKey = {} } or false
+							items[id] = item
+						end
+						if item then
+							local o = item.byKey[key]
+							if not o then
+								o = { key = key, c = c, total = 0, by = {} }
+								item.byKey[key] = o
+								item.owners[#item.owners + 1] = o
+							end
+							o.by[where] = (o.by[where] or 0) + n
+							o.total = o.total + n
+							item.total = item.total + n
+						end
+					end
+				end
+			end
+		end
+	end
+	local list = {}
+	for _, item in pairs(items) do
+		if item then
+			item.byKey = nil
+			table.sort(item.owners, function(a, b)
+				if a.total ~= b.total then return a.total > b.total end
+				return a.key < b.key
+			end)
+			list[#list + 1] = item
+		end
+	end
+	table.sort(list, function(a, b)
+		local pa, pb = plains[a.id], plains[b.id]
+		if pa ~= pb then return pa < pb end
+		return a.id < b.id
+	end)
+	return list
+end

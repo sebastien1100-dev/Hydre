@@ -30,7 +30,7 @@ local function load(keepDB)
 		chunk("Hydre", {})
 		if file == "Hydre/Core/Init.lua" then
 			-- thème : seulement ce que les fichiers de données utilisent (Core/Theme.lua crée des polices)
-			_G.Hydre.Theme = { Wrap = function(_, text) return text end }
+			_G.Hydre.Theme = { Wrap = function(_, text, _) return text end }
 		end
 	end
 	W.Fire("ADDON_LOADED", "Hydre")
@@ -393,6 +393,30 @@ test("temps de jeu des 7 derniers jours", function()
 	local total, n = Calc:WeekPlayed(chars, now)
 	eq(total, 2 * HOUR, "temps de jeu")
 	eq(n, 2, "persos joués")
+end)
+
+test("inventaire du compte : recherche, endroits, ordre", function()
+	local H = load()
+	local Calc = H.Personnages.Calc
+	local names = { [1] = "Cuir léger", [2] = "Étoffe de lin", [3] = "Restes de cuir", [4] = "Pierre de foyer" }
+	local chars = {
+		a = { inv = { bags = { [1] = 26, [3] = 37, [4] = 1 }, mail = { [1] = 20 } } },
+		b = { inv = { bank = { [1] = 40, [2] = 12 } } },
+		c = { inv = { bags = { [3] = 20, [5] = 2 } } }, -- objet 5 : nom inconnu
+	}
+	local list = Calc:Inventory(chars, names, "CUIR")
+	eq(#list, 2, "deux objets contiennent « cuir »")
+	eq(list[1].name, "Cuir léger", "par nom")
+	eq(list[1].total, 86, "total du compte")
+	eq(list[1].owners[1].key, "a", "le plus pourvu en premier")
+	eq(list[1].owners[1].by.mail, 20, "détail par endroit")
+	eq(list[1].owners[2].by.bank, 40, "banque d'un autre perso")
+	eq(#Calc:Inventory(chars, names, "etoffe"), 1, "accents ignorés")
+	eq(#Calc:Inventory(chars, names, ""), 5, "sans texte : tous les objets")
+	local bank = Calc:Inventory(chars, names, "cuir", "bank")
+	eq(#bank, 1, "seulement la banque")
+	eq(bank[1].total, 40, "total en banque")
+	eq(#Calc:Inventory(chars, names, "xyz"), 0, "rien trouvé")
 end)
 
 ---------------------------------------------------------------------------

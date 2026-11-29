@@ -247,6 +247,17 @@ def reload_icon(size):
     return white_shape(size, draw)
 
 
+def search_icon(size):
+    """Loupe : cercle fin et manche en bas à droite."""
+    def draw(d, b):
+        w = b * STROKE
+        cx, cy, r = b * 0.43, b * 0.43, b * 0.22
+        d.ellipse((cx - r - w / 2, cy - r - w / 2, cx + r + w / 2, cy + r + w / 2), fill=255)
+        d.ellipse((cx - r + w / 2, cy - r + w / 2, cx + r - w / 2, cy + r - w / 2), fill=0)
+        _round_line(d, (b * 0.60, b * 0.60), (b * 0.77, b * 0.77), w)
+    return white_shape(size, draw)
+
+
 def pill(w, h):
     """Piste d'interrupteur : rectangle aux bouts entièrement arrondis (w x h)."""
     big = (w * SS, h * SS)
@@ -339,6 +350,8 @@ def textures():
         # icônes du coin de la fenêtre
         "Close32": close_icon(32),
         "Reload32": reload_icon(32),
+        # loupe du champ de recherche (Inventaire)
+        "Search32": search_icon(32),
         # interrupteur : piste, coche (activé), trait (coupé) ; le bouton rond est Dot32
         "Pill64": pill(64, 32),
         "Check32": check_icon(32),
