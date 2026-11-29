@@ -13,7 +13,7 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
 
 2. Personnages : liste des persos, or du compte et évolution, inventaire du compte avec recherche, repos, métiers ; bandeau.
    2.1 liste des persos, infobulle, bandeau (fait, 0.2.0 à 0.2.12 ; maquette docs/maquette-personnages.png) ;
-   2.2 Trésor (or du compte et évolution) ; 2.3 inventaire du compte avec recherche.
+   2.2 Trésor (or du compte et évolution ; maquette docs/maquette-tresor.png ; fait, 0.2.13 à 0.2.14) ; 2.3 inventaire du compte avec recherche.
 
 ## Ensuite
 

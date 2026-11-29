@@ -130,6 +130,25 @@ L.MONEY_SHORT_C = "%d pc"
 L.FOOTER_CHAR = "%d perso"
 L.FOOTER_CHARS = "%d persos"
 
+-- Module Personnages : rubrique Trésor (2.2)
+L.PAGE_TREASURE = "Trésor"
+L.PAGE_TREASURE_TIP = "Trésor : l'or du compte, son évolution jour après jour et la part de chaque perso."
+L.TREASURE_TOTAL = "Or du compte"
+L.TREASURE_PERIOD = "Sur %d jours"
+L.TREASURE_MAIL = "Au courrier"
+L.TREASURE_MAIL_SUB = "à retirer, chez %d perso(s)"
+L.TREASURE_MAIL_NONE = "aucun or à retirer"
+L.TREASURE_PERIOD_LABEL = "Période"
+L.TREASURE_DAYS = "%d j"
+L.TREASURE_BY_CHAR = "Par personnage"
+L.TREASURE_SHARE = "Part du compte"
+L.TREASURE_COL_DELTA = "%d jours"
+L.TREASURE_TODAY = "aujourd'hui"
+L.TREASURE_NOTE = "Or relevé depuis le %s : la courbe se remplit jour après jour, à chaque passage de chaque perso."
+L.TREASURE_DAY_DELTA = "%s · %s%s sur la veille"
+L.DATE_SHORT = "%d/%m"
+L.WEEKDAYS = "dim.,lun.,mar.,mer.,jeu.,ven.,sam."
+
 -- Écran Réglages
 L.SET_DISPLAY = "Affichage"
 L.SET_TEXT_SIZE = "Taille du texte"
@@ -147,6 +166,7 @@ L.SET_MINIMAP_BTN = "Bouton de minicarte"
 L.SET_MINIMAP_DESC = "Clic : ouvrir ou fermer Hydre. Glisser : le déplacer autour de la minicarte."
 L.SET_FOOTER = "Les réglages d'un module sont dans son propre écran, jamais ici."
 L.PERCENT = "%d %%"
+L.DECIMAL_SEP = ","
 
 -- Bouton de minicarte
 L.MINIMAP_TIP = "Clic : ouvrir ou fermer la fenêtre. Glisser : déplacer le bouton."

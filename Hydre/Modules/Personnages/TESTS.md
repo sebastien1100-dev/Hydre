@@ -36,3 +36,23 @@ Maquette : `docs/maquette-personnages.png`.
 16. (0.2.10) Jouer quelques minutes, /reload : le bandeau dit toujours « depuis » le temps écoulé depuis la connexion,
     pas « depuis 0 min ».
 17. Aucune erreur Lua (ouvrir, survoler, changer de rubrique, couper / rallumer le module).
+
+## 2.2 Trésor (0.2.13)
+
+**Redémarrer le jeu** (nouveau fichier et nouvelle texture), pas seulement /reload.
+
+1. Menu : « Trésor » sous « Personnages » ; infobulle : « Trésor : l'or du compte... ».
+2. En haut : « Or du compte » en pièces (or, argent, cuivre : vraies pièces avec un rebord, pas des points) ;
+   comparer avec `/hydre donnees`. « Sur 30 jours » : l'écart (vert si gain) ou « sans changement ».
+   « Au courrier » : l'or joint aux lettres pas retirées, « chez N perso(s) », ou « aucun or à retirer ».
+3. Période : cliquer « 7 j », « 30 j », « 60 j » : la choisie passe en blanc soulignée ; le titre « Sur N jours »,
+   la courbe et la colonne de l'écart suivent. /reload : la période choisie est gardée.
+4. Courbe : repères en pièces d'or à gauche, dates en bas (début, milieu, « aujourd'hui »), léger voile vert dessous.
+   L'historique ne commence qu'avec Hydre : une phrase sous la courbe dit depuis quel jour l'or est relevé.
+5. Survol de la courbe : un trait vertical et un point suivent la souris ; infobulle « mer. 19/11 » avec l'or ce
+   jour-là et l'écart sur la veille.
+6. Par personnage : du plus riche au plus pauvre ; part du compte (barre dorée et %), écart sur la période, or.
+7. Gagner ou dépenser de l'or, rubrique ouverte : l'or du compte, la courbe (aujourd'hui) et la ligne du perso suivent.
+8. Colonne Or de la rubrique Personnages et bandeau du haut : les pièces sont les nouvelles pièces.
+9. Couper le module Personnages : les deux rubriques disparaissent ; le rallumer : elles reviennent.
+10. Aucune erreur Lua (changer de période, survoler la courbe, changer de rubrique).

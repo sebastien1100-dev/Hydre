@@ -42,8 +42,8 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
 - **Icônes de classe** : les icônes officielles du jeu, lues dans le client (`Interface\Icons\ClassIcon_<CLASSE>`,
   validé en jeu ; jamais copiées dans l'addon), coins
   arrondis par masque, fin liseré de la couleur de classe adoucie, couleurs légèrement désaturées avec un voile pastel.
-- **Or** : montant suivi d'une petite pièce de couleur (or, argent, cuivre `#e6b596`).
-- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png` (dessinées par `tools/make_mockups.py`,
+- **Or** : montant suivi d'une petite pièce de couleur (or, argent, cuivre `#e6b596`) : une vraie pièce (texture `Coin64`, rebord plus foncé, cercle gravé), jamais un simple rond qu'on prendrait pour un point.
+- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png` (dessinées par `tools/make_mockups.py`,
   à réutiliser pour les maquettes suivantes).
 - **Coin haut droit de la fenêtre** : icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
   turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.

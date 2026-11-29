@@ -2,6 +2,20 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.2.14 · 29/11/2026
+
+- Trésor : le pourcentage de la part du compte ne touche plus « sans changement » (barre plus courte, colonne
+  de l'écart décalée à droite).
+- Trésor : les repères de la courbe s'écrivent « 22,5 » au lieu de « 22.5 ».
+
+## 0.2.13 · 29/11/2026
+
+- Nouvelle rubrique « Trésor » : l'or du compte en pièces d'or, d'argent et de cuivre, ce qu'il a gagné ou perdu
+  sur 7, 30 ou 60 jours, et l'or qui attend au courrier.
+- Une courbe montre l'or du compte jour après jour ; au survol, le jour, l'or et l'écart sur la veille.
+- Pour chaque perso : sa part de l'or du compte, son gain ou sa perte sur la période, son or.
+- Les montants sont suivis de vraies petites pièces (avec un rebord) au lieu de ronds, partout dans Hydre.
+
 ## 0.2.12 · 29/11/2026
 
 - Toutes les étiquettes d'Hydre sont plus claires : colonnes et sections des écrans Modules et Réglages, étiquettes de

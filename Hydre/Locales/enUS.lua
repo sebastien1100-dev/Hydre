@@ -127,6 +127,25 @@ L.MONEY_SHORT_C = "%dc"
 L.FOOTER_CHAR = "%d char."
 L.FOOTER_CHARS = "%d chars"
 
+-- Characters module: Treasury page (2.2)
+L.PAGE_TREASURE = "Treasury"
+L.PAGE_TREASURE_TIP = "Treasury: account gold, how it changes day by day and each character's share."
+L.TREASURE_TOTAL = "Account gold"
+L.TREASURE_PERIOD = "Over %d days"
+L.TREASURE_MAIL = "In the mail"
+L.TREASURE_MAIL_SUB = "to collect, on %d character(s)"
+L.TREASURE_MAIL_NONE = "no gold to collect"
+L.TREASURE_PERIOD_LABEL = "Period"
+L.TREASURE_DAYS = "%d d"
+L.TREASURE_BY_CHAR = "By character"
+L.TREASURE_SHARE = "Share of account"
+L.TREASURE_COL_DELTA = "%d days"
+L.TREASURE_TODAY = "today"
+L.TREASURE_NOTE = "Gold recorded since %s: the curve fills up day after day, each time a character logs in."
+L.TREASURE_DAY_DELTA = "%s · %s%s from the day before"
+L.DATE_SHORT = "%m/%d"
+L.WEEKDAYS = "Sun,Mon,Tue,Wed,Thu,Fri,Sat"
+
 -- Settings screen
 L.SET_DISPLAY = "Display"
 L.SET_TEXT_SIZE = "Text size"
@@ -144,6 +163,7 @@ L.SET_MINIMAP_BTN = "Minimap button"
 L.SET_MINIMAP_DESC = "Click: open or close Hydre. Drag: move it around the minimap."
 L.SET_FOOTER = "A module's settings are in its own screen, never here."
 L.PERCENT = "%d%%"
+L.DECIMAL_SEP = "."
 
 -- Minimap button
 L.MINIMAP_TIP = "Click: open or close the window. Drag: move the button."

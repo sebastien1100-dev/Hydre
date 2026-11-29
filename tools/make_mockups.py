@@ -1,7 +1,7 @@
 """Dessine les maquettes des écrans d'Hydre, au format de docs/maquette-reference.png (2280 x 1360, échelle 2x).
 
 Usage : python tools/make_mockups.py
-Écrit docs/maquette-modules.png, docs/maquette-reglages.png et docs/maquette-personnages.png. Dépend seulement de Pillow et de la police Inter
+Écrit docs/maquette-modules.png, docs/maquette-reglages.png, docs/maquette-personnages.png et docs/maquette-tresor.png. Dépend seulement de Pillow et de la police Inter
 fournie avec l'addon.
 """
 import sys
@@ -116,6 +116,27 @@ class Canvas:
         mask = tex.resize((size, size), Image.LANCZOS).getchannel("A")
         self.img.paste(Image.new("RGB", (size, size), rgb(color)), (x, y), mask)
 
+    coins = False  # True : vraies pièces (Coin64.tga) au lieu de ronds plats (maquettes à partir de 2.2)
+
+    def coin(self, cx, cy, r, kind):
+        """Pièce teintée (or, argent, cuivre) centrée sur (cx, cy) ; rond plat sur les anciennes maquettes."""
+        if not self.coins:
+            self.dot(cx, cy, r, kind)
+            return
+        size = int(r * 2 + 1)
+        tex = Image.open(REPO / "Hydre" / "Media" / "Textures" / "Coin64.tga").convert("RGBA")
+        tex = tex.resize((size, size), Image.LANCZOS)
+        tint = Image.new("RGB", (size, size), rgb(kind))
+        lum = tex.convert("L")
+        shaded = tint.copy()
+        px, lp = shaded.load(), lum.load()
+        for y in range(size):
+            for x in range(size):
+                k = lp[x, y] / 255
+                r0, g0, b0 = px[x, y]
+                px[x, y] = (round(r0 * k), round(g0 * k), round(b0 * k))
+        self.img.paste(shaded, (int(cx - size / 2), int(cy - size / 2)), tex.getchannel("A"))
+
     def logo(self, x, y, size):
         tex = Image.open(REPO / "Hydre" / "Media" / "Textures" / "Logo128.tga").convert("RGBA")
         tex = tex.resize((size, size), Image.LANCZOS)
@@ -222,7 +243,7 @@ def frame(cv, active, footer="v0.1.0  ·  5 personnages", reload_pending=False, 
         if sub:
             cv.text((x, 182), sub, 20, subc)
     gx = int(stats[0][0] + cv.width(stats[0][2], 44, "Light") + 14)
-    cv.dot(gx, 141, 5, "gold")
+    cv.coin(gx + (6 if cv.coins else 0), 141, 9 if cv.coins else 5, "gold")
     if spark:  # petite courbe de l'or sur 7 jours
         pts = [(gx + 24 + i * 108 / (len(spark) - 1), 154 - v * 26) for i, v in enumerate(spark)]
         cv.d.line(pts, fill=rgb("gain"), width=2, joint="curve")
@@ -316,8 +337,8 @@ def mockup_settings():
 # --------------------------------------------------------------------------- écran Personnages (2.1)
 def coin(cv, x_right, y, amount, kind):
     """Montant suivi d'une petite pièce (or, argent, cuivre)."""
-    cv.dot(x_right - 6, y - 9, 6, kind)
-    cv.text((x_right - 24, y), amount, 26, "text", anchor="rs")
+    cv.coin(x_right - (8 if cv.coins else 6), y - 9, 8 if cv.coins else 6, kind)
+    cv.text((x_right - (30 if cv.coins else 24), y), amount, 26, "text", anchor="rs")
 
 
 def mockup_characters():
@@ -396,9 +417,105 @@ def mockup_characters():
     return cv.img
 
 
+# --------------------------------------------------------------------------- écran Trésor (2.2)
+def mockup_treasure():
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Trésor", footer="4 persos",
+          ingame=("ROGUE", "Arsène Lupink", "niv. 18 · Hurlevent · depuis 1 h 05"),
+          stats=[
+              (1300, "Trésor · 7 j", "21", "+3 po 12 pa", "gain"),
+              (1640, "Cette semaine", "9 h 20", "de jeu, 4 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 4", "Bière dans 2 j 3 h", "accent"),
+          ],
+          spark=[0.1, 0.15, 0.05, 0.4, 0.45, 0.7, 0.9])
+    cv.label((150, 158), "v0.2.13", size=17, color="text2", track=0.3, upper=False)  # version sous le titre
+
+    # trois repères + choix de la période
+    def money(x, y, parts, size=44, weight="Light", color="text"):
+        """« 21 [or] 51 [argent] » : chiffres suivis de leur pièce."""
+        for value, kind in parts:
+            cv.text((x, y), value, size, color, weight)
+            x += cv.width(value, size, weight) + 12
+            cv.coin(int(x + 14), int(y - size * 0.33), 11 if size > 30 else 8, kind)
+            x += 44
+        return x
+
+    cv.label((CX0, 286), "Or du compte")
+    money(CX0, 346, [("21", "gold"), ("51", "silver"), ("69", "copper")])
+    cv.label((CX0 + 470, 286), "Sur 30 jours")
+    cv.text((CX0 + 470, 346), "+8", 44, "gain", "Light")
+    money(CX0 + 470, 346, [("+8", "gold"), ("40", "silver")], color="gain")
+    cv.label((CX0 + 860, 286), "Au courrier")
+    money(CX0 + 860, 346, [("1", "gold"), ("20", "silver")])
+    cv.text((CX0 + 860, 380), "à retirer, chez 2 persos", 20, "text2")
+
+    # période : 7 j · 30 j · 60 j (choisie en blanc, soulignée)
+    px = CX1
+    for name, on in reversed([("7 j", False), ("30 j", True), ("60 j", False)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 340), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 354, "text")
+        px -= w + 36
+    cv.label((px + 10, 340), "Période", right=True)
+
+    # courbe de l'or du compte sur 30 jours
+    G0, G1, GT, GB = CX0 + 110, CX1, 440, 760
+    vals = [13.1, 13.1, 13.4, 13.0, 12.6, 12.6, 13.9, 14.2, 14.2, 14.8, 14.1, 14.1, 15.0, 15.6, 15.2, 15.2, 16.0, 16.4,
+            16.1, 17.3, 17.0, 17.0, 17.8, 18.4, 18.2, 18.2, 18.9, 19.6, 20.1, 21.5]
+    lo, hi = 12, 22
+    for v in (12, 17, 22):  # repères horizontaux discrets
+        y = GB - (v - lo) / (hi - lo) * (GB - GT)
+        cv.d.line((G0, y, G1, y), fill=rgb("line"), width=2)
+        cv.text((G0 - 30, y + 7), f"{v}", 18, "text2", anchor="rs")
+        cv.coin(int(G0 - 14), int(y), 7, "gold")
+    pts = [(G0 + i * (G1 - G0) / (len(vals) - 1), GB - (v - lo) / (hi - lo) * (GB - GT)) for i, v in enumerate(vals)]
+    # léger voile sous la courbe
+    veil = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(veil).polygon(pts + [(G1, GB), (G0, GB)], fill=26)
+    cv.img.paste(Image.new("RGB", (W, H), rgb("gain")), (0, 0), veil)
+    cv.d.line(pts, fill=rgb("gain"), width=3, joint="curve")
+    for x, s in ((G0, "31/10"), ((G0 + G1) / 2, "15/11"), (G1, "aujourd'hui")):
+        cv.text((x, GB + 34), s, 18, "text2", anchor="ms" if x != G1 else "rs")
+    # point survolé : trait vertical, point, petite infobulle
+    hx, hy = pts[19]
+    cv.d.line((hx, GT - 10, hx, GB), fill=rgb("line2"), width=2)
+    cv.dot(int(hx), int(hy), 7, "gain")
+    tx0, ty0 = int(hx) - 360, int(hy) - 150
+    cv.rrect((tx0, ty0, tx0 + 340, ty0 + 92), 8, "tile")
+    cv.rrect((tx0, ty0, tx0 + 340, ty0 + 92), 8, "label", width=2)
+    cv.text((tx0 + 20, ty0 + 36), "mer. 19/11", 20, "text2")
+    cv.text((tx0 + 20, ty0 + 72), "17 po 30 pa  ·  +1 po 20 pa", 22, "text")
+
+    # par perso
+    cv.label((CX0, 870), "Par personnage")
+    cv.label((CX0 + 820, 870), "Part du compte")
+    cv.label((CX1 - 260, 870), "30 jours", right=True)
+    cv.label((CX1, 870), "Or", right=True)
+    cv.hline(CX0, CX1, 891)
+    rows = [("PALADIN", "Bière Bénite", 0.87, "+6 po 10 pa", "gain", "18", "gold"),
+            ("ROGUE", "Arsène Lupink", 0.09, "+1 po 85 pa", "gain", "1", "gold"),
+            ("WARLOCK", "Satan Lespieds", 0.01, "+12 pa", "gain", "22", "silver"),
+            ("PRIEST", "Prêt Asoigner", 0.002, "-4 pa", "text2", "3", "silver")]
+    y = 940
+    for cls, name, share, delta, dcol, amount, kind in rows:
+        cv.rrect((CX0, y - 22, CX0 + 44, y + 22), 10, "tile")
+        cv.rrect((CX0, y - 22, CX0 + 44, y + 22), 10, cls, width=2.5)
+        cv.text((CX0 + 66, y + 9), name, 24, cls)
+        cv.rrect((CX0 + 820, y - 1, CX0 + 1180, y + 2), 1, "line2")
+        cv.rrect((CX0 + 820, y - 1, int(CX0 + 820 + max(3, 360 * share)), y + 2), 1, "gold")
+        cv.text((CX0 + 1200, y + 8), f"{round(share * 100)} %", 20, "text2")
+        cv.text((CX1 - 260, y + 8), delta, 22, dcol, anchor="rs")
+        coin(cv, CX1, y + 9, amount, kind)
+        cv.hline(CX0, CX1, y + 37)
+        y += 74
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
-                     ("maquette-personnages.png", mockup_characters)):
+                     ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

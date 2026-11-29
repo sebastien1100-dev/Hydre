@@ -1,6 +1,7 @@
 -- Hydre, module Personnages (étape 2) : rubrique « Personnages » (liste des persos du compte) et bandeau du haut.
 -- Maquette validée : docs/maquette-personnages.png. Ne lit que les données du noyau (Core/Data*.lua).
--- 2.1 : liste, infobulle détaillée, oublier un perso, bandeau. À venir : 2.2 Trésor, 2.3 inventaire du compte.
+-- 2.1 : liste, infobulle détaillée, oublier un perso, bandeau. 2.2 : rubrique Trésor (Treasure.lua).
+-- À venir : 2.3 inventaire du compte.
 local Hydre = _G.Hydre
 local L = Hydre.L
 local T = Hydre.Theme
@@ -13,6 +14,7 @@ local time = _G.time
 local P = Hydre.Personnages
 local Calc = P.Calc
 local Header = P.Header
+local Treasure = P.Treasure
 
 local ROW_H = 53
 local LIST_TOP = 40          -- trait sous l'en-tête des colonnes
@@ -299,6 +301,7 @@ local function refreshAll()
 	if not (win and win:IsShown()) then return end
 	Header:Refresh()
 	refreshList()
+	Treasure:Refresh()
 end
 
 local function request()
@@ -316,6 +319,7 @@ module = Hydre:RegisterModule({
 	desc = L.MOD_CHARS_DESC,
 	defaultOn = true,
 	order = 10,
+	defaults = { period = 30 }, -- Trésor : période de la courbe (7, 30 ou 60 jours)
 	pages = {
 		{
 			key = "personnages",
@@ -325,6 +329,15 @@ module = Hydre:RegisterModule({
 			order = 1,
 			build = build,
 			onShow = refreshList,
+		},
+		{
+			key = "tresor",
+			label = L.PAGE_TREASURE,
+			tooltip = L.PAGE_TREASURE_TIP,
+			group = 1,
+			order = 2,
+			build = function(frame) Treasure:Build(frame, module) end,
+			onShow = function() Treasure:Refresh() end,
 		},
 	},
 	OnEnable = function(self)

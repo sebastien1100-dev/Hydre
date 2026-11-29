@@ -355,6 +355,32 @@ test("or du compte sur 7 jours", function()
 	eq(H:FormatNumber(12), "12", "petit nombre")
 end)
 
+test("trésor : écart par perso, courrier, ordre, axe de la courbe", function()
+	local H = load()
+	local Calc = H.Personnages.Calc
+	local now = W.clock
+	local function day(n) return os.date("%Y-%m-%d", now - n * DAY) end
+	local chars = {
+		a = { money = 187037, moneyLog = { [day(40)] = 100000, [day(0)] = 187037 }, mail = { money = 12000 } },
+		b = { money = 25491, moneyLog = { [day(2)] = 25491 } },
+		c = { money = 2271, mail = { money = 0 } },
+	}
+	eq(Calc:CharDelta(chars.a, now, 30), 87037, "gain sur 30 jours")
+	eq(Calc:CharDelta(chars.b, now, 30), 0, "perso relevé depuis peu : pas de gain inventé")
+	eq(Calc:FirstDay(chars), day(40), "premier jour relevé")
+	local mail, n = Calc:MailMoney(chars)
+	eq(mail, 12000, "or au courrier")
+	eq(n, 1, "persos avec de l'or au courrier")
+	local list = Calc:ByMoney(chars)
+	eq(list[1].key, "a", "le plus riche en premier")
+	eq(list[3].key, "c", "le plus pauvre en dernier")
+	local lo, hi = Calc:GoldRange({ 125000, 215169 })
+	eq(lo, 12, "axe : bas arrondi")
+	eq(hi, 22, "axe : haut arrondi")
+	lo, hi = Calc:GoldRange({ 50000, 50000 })
+	eq(hi - lo, 1, "axe : courbe plate, écart minimal")
+end)
+
 test("temps de jeu des 7 derniers jours", function()
 	local H = load()
 	local Calc = H.Personnages.Calc

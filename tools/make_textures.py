@@ -288,6 +288,37 @@ def glow(size):
     return img
 
 
+def coin(size):
+    """Pièce plate, en niveaux de gris (le jeu la teinte : or, argent, cuivre) : rebord plus foncé, face claire,
+    fin cercle gravé, reflet en haut à gauche. Reste lisible en petit (10 à 16 px)."""
+    ss = 4
+    big = size * ss
+    c = (big - 1) / 2
+    R = big / 2
+    lum = Image.new("L", (big, big), 0)
+    alpha = Image.new("L", (big, big), 0)
+    pl, pa = lum.load(), alpha.load()
+    for y in range(big):
+        for x in range(big):
+            dx, dy = x - c, y - c
+            r = math.hypot(dx, dy) / R
+            if r > 1:
+                continue
+            pa[x, y] = 255
+            if r > 0.80:          # rebord (tranche)
+                v = 0.62
+            elif 0.56 < r < 0.64:  # cercle gravé
+                v = 0.78
+            else:                  # face
+                v = 0.93
+                # reflet doux en haut à gauche
+                h = max(0.0, 1 - math.hypot(dx / R + 0.32, dy / R + 0.32) / 0.42)
+                v = min(1.0, v + 0.07 * h)
+            pl[x, y] = round(255 * v)
+    img = Image.merge("RGBA", (lum, lum, lum, alpha))
+    return downscale(img, size)
+
+
 # --------------------------------------------------------------------------- liste
 def textures():
     return {
@@ -302,6 +333,8 @@ def textures():
         "RoundBorder64": round_border(64),
         # point (pièces, rubrique active) et lueur (perso en jeu)
         "Dot32": dot(32),
+        # pièce (or, argent, cuivre : teintée par le jeu), à côté des montants
+        "Coin64": coin(64),
         "Glow128": glow(128),
         # icônes du coin de la fenêtre
         "Close32": close_icon(32),

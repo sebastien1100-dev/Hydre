@@ -84,6 +84,7 @@ T.tex = {
 	roundMask   = MEDIA .. "Textures\\RoundMask64",
 	roundBorder = MEDIA .. "Textures\\RoundBorder64",
 	dot         = MEDIA .. "Textures\\Dot32",
+	coin        = MEDIA .. "Textures\\Coin64",  -- pièce en gris, teintée or / argent / cuivre
 	glow        = MEDIA .. "Textures\\Glow128",
 	close       = MEDIA .. "Textures\\Close32",
 	reload      = MEDIA .. "Textures\\Reload32",

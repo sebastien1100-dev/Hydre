@@ -87,9 +87,9 @@ local function build()
 
 	box.gold = stat(box, STAT_X[1], L.STAT_GOLD, L.STAT_GOLD_TIP)
 	box.gold.coin = box.gold:CreateTexture(nil, "OVERLAY")
-	box.gold.coin:SetTexture(T.tex.dot)
-	box.gold.coin:SetSize(10, 10) -- pièce, pas un point : assez grosse et centrée sur le chiffre
-	box.gold.coin:SetPoint("LEFT", box.gold.big, "RIGHT", 9, 1)
+	box.gold.coin:SetTexture(T.tex.coin)
+	box.gold.coin:SetSize(12, 12) -- vraie pièce, centrée sur le chiffre
+	box.gold.coin:SetPoint("LEFT", box.gold.big, "RIGHT", 7, 1)
 	box.gold.coin:SetVertexColor(T:RGB("gold"))
 	box.gold.spark = sparkline(box.gold)
 	box.gold.spark:SetPoint("BOTTOMLEFT", box.gold.coin, "BOTTOMRIGHT", 12, -6)

@@ -151,6 +151,56 @@ function Calc:MoneySeries(chars, now, days)
 	return series, series[#series] - series[1]
 end
 
+-- Gain ou perte d'un perso sur la période (or d'aujourd'hui moins celui d'il y a days jours).
+function Calc:CharDelta(c, now, days)
+	return (c.money or 0) - moneyAt(c, date("%Y-%m-%d", now - days * DAY))
+end
+
+-- Premier jour d'or relevé sur le compte (« AAAA-MM-JJ »), nil si aucun.
+function Calc:FirstDay(chars)
+	local first
+	for _, c in pairs(chars) do
+		for k in pairs(c.moneyLog or {}) do
+			if not first or k < first then first = k end
+		end
+	end
+	return first
+end
+
+-- Or joint aux lettres pas encore retirées : total, et nombre de persos concernés.
+function Calc:MailMoney(chars)
+	local total, n = 0, 0
+	for _, c in pairs(chars) do
+		local m = c.mail and c.mail.money or 0
+		if m > 0 then
+			total, n = total + m, n + 1
+		end
+	end
+	return total, n
+end
+
+-- Persos triés du plus riche au plus pauvre : { { key, c } }.
+function Calc:ByMoney(chars)
+	local list = {}
+	for key, c in pairs(chars) do list[#list + 1] = { key = key, c = c } end
+	table.sort(list, function(a, b)
+		local ma, mb = a.c.money or 0, b.c.money or 0
+		if ma ~= mb then return ma > mb end
+		return a.key < b.key
+	end)
+	return list
+end
+
+-- Bornes « rondes » de l'axe de la courbe, en pièces d'or : bas, haut (haut > bas).
+function Calc:GoldRange(values)
+	local lo, hi = math.huge, -math.huge
+	for _, v in ipairs(values) do lo, hi = math.min(lo, v), math.max(hi, v) end
+	if lo == math.huge then return 0, 1 end
+	lo, hi = math.floor(lo / 10000), math.ceil(hi / 10000)
+	if hi <= lo then hi = lo + 1 end
+	return lo, hi
+end
+
 -- « 3 po 12 pa », « 45 pa 10 pc », « 8 pc » : les deux plus grosses pièces non nulles.
 function Calc:MoneyShort(copper)
 	copper = math.abs(math.floor(copper or 0))

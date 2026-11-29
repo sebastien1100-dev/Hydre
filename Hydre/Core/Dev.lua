@@ -57,8 +57,8 @@ end
 
 local function coinDot(parent, anchor, color)
 	local d = parent:CreateTexture(nil, "OVERLAY")
-	d:SetTexture(T.tex.dot)
-	d:SetSize(7, 7)
+	d:SetTexture(T.tex.coin)
+	d:SetSize(9, 9)
 	d:SetPoint("LEFT", anchor, "RIGHT", 5, 0)
 	d:SetVertexColor(T:RGB(color))
 	return d

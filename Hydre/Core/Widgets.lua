@@ -3,6 +3,7 @@
 --   0.4 : texte, étiquette, trait, trait estompé, icône cliquable, infobulle
 --   0.5 : interrupteur ; 0.6 : curseur, bouton
 --   2.1 : icône de classe habillée, barre fine, montant en pièces, infobulle détaillée
+--   2.2 : vraie pièce (texture Coin64), montant complet (or, argent, cuivre)
 local Hydre = _G.Hydre
 local T = Hydre.Theme
 
@@ -526,10 +527,9 @@ function Widgets:Money(parent, role)
 	f:SetSize(60, 16)
 	f.text = Widgets:Text(f, role or "text", "text")
 	f.coin = f:CreateTexture(nil, "OVERLAY")
-	f.coin:SetTexture(T.tex.dot)
-	f.coin:SetSize(8, 8)
-	f.coin:SetPoint("RIGHT", 0, 0)
-	f.text:SetPoint("RIGHT", f.coin, "LEFT", -5, 0)
+	f.coin:SetTexture(T.tex.coin)
+	f.coin:SetPoint("RIGHT", 0, 1)
+	f.text:SetPoint("RIGHT", f.coin, "LEFT", -5, -1)
 	f.text:SetJustifyH("RIGHT")
 	function f:SetAmount(copper)
 		copper = math.max(0, math.floor(copper or 0))
@@ -542,7 +542,62 @@ function Widgets:Money(parent, role)
 			value, kind = copper, "copper"
 		end
 		self.text:SetText(Hydre:FormatNumber(value))
+		local cs = math.floor(T:Size(role or "text") * 0.62 + 0.5) -- pièce à la taille du texte
+		self.coin:SetSize(cs, cs)
 		self.coin:SetVertexColor(T:RGB(kind))
+	end
+	return f
+end
+
+---------------------------------------------------------------------------
+-- Montant complet : « 21 (or) 51 (argent) 69 (cuivre) », chaque nombre suivi de sa pièce ; les pièces à zéro
+-- sont omises (sauf si tout est à zéro). local m = Widgets:Coins(parent, "big") ; m:SetAmount(215169, true, "gain")
+-- sign = true : « +8 » ou « -8 » devant ; color : couleur des nombres. Le cadre prend la largeur du montant.
+---------------------------------------------------------------------------
+function Widgets:Coins(parent, role)
+	role = role or "text"
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetSize(1, 1)
+	f.parts = {}
+	for i, kind in ipairs({ "gold", "silver", "copper" }) do
+		local text = Widgets:Text(f, role, "text")
+		local coin = f:CreateTexture(nil, "OVERLAY")
+		coin:SetTexture(T.tex.coin)
+		coin:SetVertexColor(T:RGB(kind))
+		f.parts[i] = { text = text, coin = coin }
+	end
+	function f:SetAmount(copper, sign, color)
+		copper = math.floor(copper or 0)
+		local negative = copper < 0
+		copper = math.abs(copper)
+		local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+		local shown = { g > 0, s > 0 or (g > 0 and c > 0), c > 0 or (g == 0 and s == 0) }
+		local values = { Hydre:FormatNumber(g), tostring(s), tostring(c) }
+		local size = T:Size(role)
+		local cs = math.floor(size * 0.5 + 0.5)
+		local x, first = 0, true
+		for i, p in ipairs(self.parts) do
+			p.text:ClearAllPoints()
+			p.coin:ClearAllPoints()
+			if shown[i] then
+				local value = values[i]
+				if first and sign then value = (negative and "-" or "+") .. value end
+				first = false
+				p.text:SetText(value)
+				p.text:SetTextColor(T:RGB(color or "text"))
+				p.text:SetPoint("LEFT", self, "LEFT", x, 0)
+				x = x + p.text:GetStringWidth() + math.floor(size * 0.25 + 0.5)
+				p.coin:SetSize(cs, cs)
+				p.coin:SetPoint("LEFT", self, "LEFT", x, math.floor(size * 0.06 + 0.5))
+				x = x + cs + math.floor(size * 0.6 + 0.5)
+				p.text:Show()
+				p.coin:Show()
+			else
+				p.text:Hide()
+				p.coin:Hide()
+			end
+		end
+		self:SetSize(math.max(1, x), size)
 	end
 	return f
 end
