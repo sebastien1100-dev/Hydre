@@ -1,0 +1,122 @@
+# Hydre : notes de version
+
+La plus récente en premier. Phrases courtes, du point de vue du joueur.
+
+## 0.1.12 · 29/11/2026
+
+- `/hydre objet` ne tient plus compte des accents ni des majuscules : « etoffe » trouve « Étoffe de lin ».
+
+## 0.1.11 · 29/11/2026
+
+- Hydre retient le courrier de chaque perso (à chaque passage à la boîte aux lettres) : objets, or, lettre qui
+  expire le plus tôt. `/hydre donnees` l'affiche, `/hydre objet` trouve aussi les objets au courrier.
+- Un courrier envoyé à un autre de vos persos lui est compté tout de suite, sans attendre qu'il ouvre sa boîte.
+
+## 0.1.10 · 29/11/2026
+
+- `/hydre objet` accepte aussi un objet glissé dans le chat (Maj-clic sur l'objet).
+
+## 0.1.9 · 29/11/2026
+
+- Hydre retient le contenu des sacs, de la banque (à chaque passage à la banque) et l'équipement de chaque perso.
+- `/hydre objet <nom>` : combien vous en avez, sur quels persos et où (sacs, banque, porté).
+- `/hydre donnees` indique les places libres des sacs et de la banque.
+
+## 0.1.8 · 29/11/2026
+
+- Correction : en quittant un perso, son or, son XP et son repos étaient remis à 0 (et son niveau baissé d'un). Ils
+  restent maintenant tels qu'ils étaient en jeu.
+
+## 0.1.7 · 29/11/2026
+
+- Chaque perso est rangé sous son nom complet : deux persos au même prénom ne se mélangent plus. La fiche déjà
+  enregistrée sous le prénom seul est reprise automatiquement.
+
+## 0.1.6 · 29/11/2026
+
+- Le nom complet du perso (« Prénom Nom ») est retenu et affiché quand le jeu le donne.
+- `/hydre donnees` n'affiche plus « () » quand le royaume est vide.
+- Nouvelle commande `/hydre nom` : les noms et le royaume que le jeu donne pour le perso connecté.
+
+## 0.1.5 · 29/11/2026
+
+- Correction : `/played` ne s'affichait plus. Hydre ne demande plus le temps de jeu tout seul : il retient celui du
+  dernier `/played` que vous tapez.
+
+## 0.1.4 · 29/11/2026
+
+- Hydre retient maintenant chacun de vos persos : niveau, expérience, repos, or (jour après jour), lieu, temps de jeu.
+- `/hydre donnees` affiche ce résumé dans le chat.
+
+## 0.1.3 · 29/11/2026
+
+- Case de valeur des curseurs : fond gris foncé au lieu de noir ; nouvelle correction de l'affichage du nombre de l'échelle.
+
+## 0.1.2 · 29/11/2026
+
+- Correction : la case de l'échelle affichait seulement « % » sans le nombre.
+
+## 0.1.1 · 29/11/2026
+
+- Les boutons discrets (« Recentrer ») passent à la couleur d'Hydre au survol.
+
+## 0.1.0 · 29/11/2026
+
+Le noyau d'Hydre est complet.
+
+- Écran « Réglages » : taille du texte (10 à 18, en direct), échelle de la fenêtre (60 à 140 %), position verrouillée,
+  bouton « Recentrer », bouton de minicarte.
+- Curseurs : on peut glisser ou taper la valeur dans la case.
+- Bouton de minicarte aux trois cous : clic pour ouvrir ou fermer, glisser pour le déplacer.
+
+## 0.0.9 · 29/11/2026
+
+- Fond ramené à 5 % plus clair que l'original (10 % faisait trop gris).
+
+## 0.0.8 · 29/11/2026
+
+- Fond de la fenêtre et des infobulles 10 % plus clair ; traits et textes gris éclaircis d'autant pour rester lisibles.
+
+## 0.0.7 · 29/11/2026
+
+- Les icônes du coin (recharger, fermer) passent à la couleur d'Hydre, blanches au survol.
+- Un changement qui attend un rechargement est signalé par un petit point sur la flèche.
+- La version, en bas du menu, est plus lisible.
+
+## 0.0.6 · 29/11/2026
+
+- Écran « Modules » : chaque module avec sa description et un interrupteur Activé / Désactivé.
+- Un module coupé ne charge rien et sa rubrique quitte le menu, tout de suite.
+- Un module qui demande un rechargement porte l'étiquette « /reload » ; tant que le changement attend, la flèche du
+  coin est turquoise et l'écran dit ce qui va changer.
+- En mode développeur, deux modules d'essai permettent de tout vérifier.
+
+## 0.0.5 · 29/11/2026
+
+- Les infobulles d'Hydre prennent le style Hydre : police Inter, fond sombre, fin liseré. Celles du jeu ne changent pas.
+
+## 0.0.4 · 29/11/2026
+
+- La fenêtre Hydre s'ouvre avec `/hydre` : menu à gauche, bandeau en haut (rempli plus tard), au style de la maquette.
+- Rubriques « Modules » et « Réglages » (leurs écrans arrivent bientôt), avec une infobulle en clair.
+- Fermer : Échap, `/hydre` ou la croix en haut à droite. Recharger l'interface : la flèche circulaire à côté (grisée
+  pendant un combat).
+- La fenêtre se déplace à la souris et retrouve sa place et sa dernière rubrique à la connexion suivante.
+
+## 0.0.3 · 29/11/2026
+
+- Hydre a son logo, visible dans la liste des addons.
+- Thème Hydre en place : couleurs pastel, police Inter (fine, avec tous les accents), icônes de classe à coins arrondis.
+  Pas encore de fenêtre : un aperçu du thème est disponible en mode développeur (`/hydre dev`, puis `/hydre apercu`).
+- Police Inter : © The Inter Project Authors, licence SIL Open Font License 1.1 (fichier `Media/Fonts/OFL.txt`).
+
+## 0.0.2 · 29/11/2026
+
+- Hydre parle aussi anglais : sur un jeu en anglais (ou toute autre langue que le français), les textes s'affichent en
+  anglais.
+
+## 0.0.1 · 29/11/2026
+
+- Première pierre : Hydre se charge en jeu.
+- Commande `/hydre` (ou `/hy`) : `aide`, `version`, `dev`. La fenêtre arrive bientôt.
+- Les réglages du compte et du perso sont gardés d'une session à l'autre.

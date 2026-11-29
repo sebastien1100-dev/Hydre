@@ -1,0 +1,171 @@
+# Hydre : consignes du projet
+
+Addon World of Warcraft pour **WoW Forever** (`## Interface: 16001`, API moderne : `C_Item`, `C_Container`, `C_AddOns`,
+`TooltipDataProcessor`…) : **gestion de compte**, tous les personnages du compte vus et gérés d'un seul endroit, découpée
+en modules qu'on active ou coupe un par un, plus un client PC pour les mises à jour. Interface et textes en **français**,
+avec **systématiquement une traduction anglaise** : tout texte affiché a sa clé dans `Locales/frFR.lua` (langue de base)
+et sa traduction dans `Locales/enUS.lua` (chargé sur les clients non français), dans le même changement ;
+`tools/check_texts.py` refuse une clé sans traduction. Réponses au joueur en français.
+
+## Nom et identité
+
+- Nom affiché : **Hydre** (un compte, plusieurs personnages, comme une hydre a plusieurs têtes sur un seul corps).
+- Noms internes : dossier de l'addon `Hydre`, table globale `Hydre`, sauvegardes `HydreDB` (compte) et `HydreCharDB`
+  (perso), cadres nommés `Hydre…`, commande `/hydre` (raccourci `/hy`).
+- On parle de **personnages** (« persos »), jamais de « têtes ».
+
+## Direction artistique (validée, référence : `docs/maquette-reference.png`)
+
+Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement des icônes de classe officielles du jeu.
+
+- **Style** : moderne minimaliste, fond presque noir, beaucoup d'air, traits fins, pas de cadre autour de chaque bloc
+  (des lignes très fines séparent les éléments). Il doit s'intégrer à l'interface sombre et plate du joueur.
+- **Logo** : trois têtes de serpent stylisées sortant d'un seul corps, au trait épais, dans une tuile sombre à coins
+  arrondis et liseré de la couleur d'accent ; aux petites tailles (32 px et moins, bouton de minicarte) : les trois cous
+  seuls. Vectoriel (`docs/logo.svg`), textures du jeu en TGA 128 / 64 / 32 générées par un script de `tools/`.
+- **Couleur d'accent : turquoise d'eau `#8fdcd2`**, réservée au logo, à la rubrique active, aux états « prêt / plein »
+  et aux boutons principaux. Jamais ailleurs, pour qu'on la repère tout de suite.
+- **Palette pastel** : fond `#1a1b1d` (fenêtre ; la maquette de référence, plus sombre, avait `#0e0f11`, éclairci de
+  5 % à la demande du joueur, avec tous les gris) et `#060607` (autour), traits `#242427` / `#292a2e`, fond d'icône
+  `#252629`, texte `#d9dbe0`, texte secondaire `#71737a` / `#5e5f66`, étiquettes `#4e5056` ; or `#f3d98b`, argent `#d5d9df`, gains `#a8e0b4`,
+  journalières `#c6b8f5`.
+- **Couleurs de classe adoucies** : guerrier `#e8cfae`, paladin `#f6b8d1`, chasseur `#c7e3a3`, voleur `#f4eca0`,
+  prêtre `#ece9e2`, chaman `#9cc8f5`, mage `#a6e3e9`, démoniste `#c6b8f5`, druide `#ffc89a`.
+- **Écriture** : fine et petite (police type Inter, fournie dans l'addon si sa licence le permet, avec les accents
+  français) ; étiquettes en petites capitales espacées (« TRÉSOR · 7 J ») ; grands chiffres en trait fin. Un réglage de
+  taille du texte, avec un minimum, pour rester lisible quand l'interface du jeu est réduite.
+- **Menu de gauche** : logo + « HYDRE » en lettres espacées, rubriques en texte simple, la rubrique active en blanc avec
+  un point d'accent ; les groupes sont séparés par un **trait fin estompé sur les côtés**, sans titre de catégorie.
+- **Bandeau du haut** : à gauche le perso **EN JEU** (icône de classe avec une lueur douce de sa couleur, nom en couleur
+  de classe, classe · niveau · lieu · depuis combien de temps) ; à droite quatre repères : trésor sur 7 jours (avec
+  petite courbe), temps de jeu de la semaine, journalières faites, repos plein (et le prochain perso reposé).
+- **Icônes de classe** : les icônes officielles du jeu, lues dans le client (`Interface\Icons\ClassIcon_<CLASSE>`,
+  validé en jeu ; jamais copiées dans l'addon), coins
+  arrondis par masque, fin liseré de la couleur de classe adoucie, couleurs légèrement désaturées avec un voile pastel.
+- **Or** : montant suivi d'une petite pièce de couleur (or, argent, cuivre `#e6b596`).
+- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png` (dessinées par `tools/make_mockups.py`,
+  à réutiliser pour les maquettes suivantes).
+- **Coin haut droit de la fenêtre** : icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
+  turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.
+- **Interrupteur** : piste pleine ; activé = turquoise, bouton blanc à droite, coche sombre ; coupé = piste grise
+  `#4e5056`, bouton clair à gauche, petit trait ; l'état écrit à côté (« Activé » / « Désactivé »).
+- **Curseur** : piste fine grise, partie remplie turquoise, bouton rond blanc ; valeur dans une case encadrée à droite (fond `#252629`),
+  où l'on peut aussi taper la valeur (remise dans les bornes).
+- Vocabulaire du menu (à confirmer à chaque module) : Personnages, Trésor, Repaire (sacs, banques, tri), Mue (leveling),
+  Savoir-faire (métiers), Traques (quêtes), Chaque jour (journalières) ; l'infobulle donne toujours le mot clair.
+  Un module peut déclarer plusieurs rubriques (Trésor est une rubrique du module Personnages). Un module coupé
+  disparaît du menu. Dernier groupe du menu : Modules, Réglages.
+- **Bandeau du haut** : fourni vide par le noyau, rempli par le module Personnages.
+- **Échelle de la fenêtre** : 60 à 140 %, pas de 5 %.
+
+## Structure du dépôt
+
+```
+Hydre/        l'addon (ce que le jeu charge) : Hydre.toc, Core/, Modules/<Nom>/, Media/, Locales/
+client/       client PC de mises à jour (Python + Tkinter, exe Windows)
+tools/        outils : zip de publication, génération des textures (logo), tests
+docs/         maquette de référence, logo
+CLAUDE.md     ce fichier
+ROADMAP.md    plan, « Plus tard »
+CHANGELOG.md  notes de version
+```
+
+Sur le PC du joueur, le dossier `Hydre/` du dépôt est relié au dossier `Interface\AddOns\Hydre` du jeu par une jonction
+(`mklink /J`) : une modification est en jeu après un simple **/reload**. Ne jamais proposer de copier l'addon à la main.
+
+## Architecture : un noyau, des modules indépendants
+
+**Le noyau** (`Hydre/Core/`) ne fait presque rien de visible et bouge peu :
+- chargement, répartiteur d'évènements, minuteries communes ;
+- sauvegarde et réglages (valeurs par défaut, migration de version) ;
+- registre des modules (déclaration, activation, désactivation) et écran « Modules » ;
+- **données du compte** : relevé à la connexion et à chaque changement de chaque perso (nom, royaume, classe, niveau, XP,
+  or, repos, lieu, temps de jeu, métiers, sacs, banque, courrier), lues par tous les modules ;
+- pièces d'interface communes, aux couleurs ci-dessus : fenêtre, menu, bandeau, étiquette, gros chiffre, barre fine,
+  bouton, interrupteur, curseur, menu déroulant, infobulle, icône de classe habillée, montant en pièces.
+
+**Un module** (`Hydre/Modules/<Nom>/`), déclaré par `Hydre:RegisterModule({...})` (contrat détaillé en tête de
+`Hydre/Core/Modules.lua`) :
+- se déclare au noyau : clé, nom, description, actif par défaut ou non, s'il faut un /reload pour le couper, réglages ;
+- ne crée rien et ne s'inscrit à rien tant qu'il n'est pas activé ;
+- ne dépend que du noyau, jamais d'un autre module ;
+- porte ses propres réglages, dans son propre panneau (un seul endroit par réglage) ;
+- rend au jeu ce qu'il a changé quand on le coupe.
+
+Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage complet du jeu** (pas seulement /reload).
+
+## Plan (un module à la fois, dans cet ordre)
+
+0. Noyau : fenêtre, menu, thème, réglages, écran Modules, `/hydre`.
+1. Données du compte (dans le noyau).
+2. **Personnages** : liste des persos (icône, nom, classe, niveau, Mue), or du compte et évolution, inventaire du compte
+   avec recherche, repos, métiers ; bandeau du haut.
+3. **Mue** (leveling).
+4. **Savoir-faire** (métiers).
+5. **Repaire** : tri automatique des sacs et des banques.
+6. **Traques** : toutes les quêtes du jeu, faites ou non, par perso.
+7. **Chaque jour** : quêtes journalières.
+
+## Règles de travail
+
+1. **Un seul module ou une seule correction à la fois.** Terminé, testé en jeu, validé par le joueur, puis le suivant.
+2. Les idées qui arrivent en cours de route vont dans `ROADMAP.md` (« Plus tard »), sans être codées.
+3. Avant un écran nouveau : maquette validée par le joueur, puis le code. La maquette de référence fixe le style.
+4. Chaque module a sa courte liste de tests en jeu : `Hydre/Modules/<Nom>/TESTS.md`.
+5. Changer seulement ce qui est demandé ; signaler le reste sans le faire.
+6. Chaque changement est noté dans `CHANGELOG.md` (version, date `JJ/MM/AAAA`, phrases courtes du point de vue du joueur)
+   et la version est montée dans `Hydre/Hydre.toc`.
+7. Après chaque changement, dire au joueur s'il suffit d'un /reload ou s'il faut redémarrer le jeu.
+8. Avant de rendre un changement, quatre vérifications doivent passer :
+   `python tools/check_texts.py` (textes), `python tools/check_lua.py` (LuaJIT : fautes d'écriture, globales créées
+   sans `local`), `python tools/check_luals.py` (Lua Language Server avec les annotations WoW de l'extension VS Code
+   ketho.wow-api) et `python tools/run_tests.py` (tests hors du jeu, imitation du jeu dans `tools/tests/wow.lua` ;
+   chaque nouveau relevé ou calcul y gagne son test). Installation : `winget install DEVCOM.LuaJIT` et
+   `winget install LuaLS.lua-language-server`. Ces tests ne remplacent jamais les tests en jeu.
+
+## Pièges connus de WoW Forever (appris sur les projets précédents)
+
+- **Polices du jeu : Windows-1252 seulement.** Pas de « → », « ≈ », « ✓ », emoji… ; utiliser « » », « · », « • ».
+  Une estimation s'écrit « env. 12 min ». « Œ » / « œ » passent. Une police fournie par l'addon doit couvrir les accents.
+- **`ReloadUI()` est bloqué** pour les addons : proposer un /reload par un bouton protégé (`SecureActionButtonTemplate`,
+  macro `/reload`) posé sous notre bouton, jamais en combat.
+- **Combat** : aucun cadre protégé créé, déplacé, montré ou caché en combat ; attendre `PLAYER_REGEN_ENABLED`. Ne jamais
+  ancrer un bouton protégé à un cadre qu'on montre ou cache en combat.
+- **Journal de combat** (`COMBAT_LOG_EVENT_UNFILTERED`) : réservé au jeu, s'y inscrire déclenche ADDON_ACTION_FORBIDDEN.
+- **Valeurs « secrètes »** (GUID, noms d'effets, textes d'infobulle, effets en combat) : tester `issecretvalue(v)` avant
+  tout usage ; lire les effets (`C_UnitAuras.GetAuraDataByIndex`) dans un `pcall`, pas en combat.
+- **Fonctions absentes** (`GetMerchantItemInfo`, `GetItemInfo` global, `GetContainerItemInfo` global…) : passer par
+  `C_Item`, `C_Container`, `C_MerchantFrame`, avec de petites fonctions d'accès dans le noyau.
+- **`SendChatMessage` vers un canal public** est protégé : préparer le message, le joueur appuie sur Entrée.
+- **Ne jamais remplacer une fonction du jeu** (`SetItemRef`…) : `hooksecurefunc` ou `EventRegistry` seulement.
+- **Cadres interdits** (boutique…) : `IsForbidden()` avant de lire un cadre inconnu, lecture dans un `pcall`.
+- **Noms de persos en deux parties** (« Prénom Nom ») : ne jamais découper un nom sur les espaces. `UnitName` ne rend
+  que le prénom ; le nom complet vient de `GetUnitName("player", true)` (ou du cadre du perso). `GetRealmName()` est vide.
+- **À la déconnexion** (`PLAYER_LOGOUT`), le jeu rend de fausses valeurs (or, XP, repos à 0, niveau - 1) : ne rien y relire.
+- `C_LFGList.Search` : seulement dans un clic du joueur, jamais différée.
+- CVars : `nameplateShowFriends` n'existe pas sur Forever (`nameplateShowFriendlyPlayers` / `nameplateShowFriendlyNPCs`).
+  Toute CVar changée par un module est notée et rendue quand le module est coupé.
+- **Pas de banque de compte** (banque de bataillon) sur Forever : banque de perso seulement.
+- Inventaire relevé en **quantités par objet et par endroit** (sacs, banque, porté, courrier), sans l'emplacement exact.
+- Globales du jeu lues par `_G.X` (`_G.CreateFrame`, `_G.C_Timer`…), pour les outils d'analyse.
+
+## Code tiers, données, images
+
+- Jamais de code copié d'un autre addon : idées seulement. Bibliothèques tierces seulement sous licence libre compatible
+  (MIT…), dans `Hydre/Libs/`, non modifiées, licence gardée et citée.
+- Images et icônes : les icônes du jeu sont lues dans le client, jamais copiées ; aucune image d'un autre auteur sans son
+  accord ou une licence qui le permet.
+- Données d'autres sites : seulement avec une licence qui le permet, source citée là où elles sont montrées.
+- Ne jamais exécuter du code téléchargé. Aucun secret (jeton, clé) dans le dépôt ni dans le client.
+
+## Client PC (client/)
+
+Au départ : mises à jour seulement (détecter WoW Forever, lire les Releases GitHub, installer le zip dans
+`Interface\AddOns` après une sauvegarde des SavedVariables, garder la version précédente, se mettre à jour lui-même).
+Sur le PC de développement (jonction vers le dépôt), l'installation automatique doit être coupée.
+
+## Projets précédents (références, ne pas reprendre leurs lourdeurs)
+
+- `sebastien1100-dev/WarbandKeeper` : gestion de compte très complète mais partie dans tous les sens ; à lire quand une
+  fonction en existe déjà (relevé des persos, or, inventaire, métiers, quêtes, client PC), en la simplifiant.
+- `sebastien1100-dev/CoeurUI` : en pause.

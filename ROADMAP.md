@@ -1,0 +1,31 @@
+# Hydre : feuille de route
+
+Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le précédent testé et validé en jeu.
+
+## Fait
+
+0. Noyau : fenêtre, menu, thème Hydre, réglages, écran « Modules », commande `/hydre` (0.1.0 à 0.1.3, 29/11/2026).
+
+## En cours
+
+1. Données du compte (dans le noyau) : relevé de chaque perso à la connexion et à chaque changement.
+   1.1 identité, niveau, XP, repos, or, lieu, temps de jeu (fait, 0.1.4 à 0.1.8) ; 1.2 sacs, banque, porté (fait, 0.1.9 et 0.1.10) ; 1.3 courrier ; 1.4 métiers.
+
+## Ensuite
+
+2. Personnages : liste des persos, or du compte et évolution, inventaire du compte avec recherche, repos, métiers ; bandeau.
+3. Mue (leveling).
+4. Savoir-faire (métiers).
+5. Repaire : tri automatique des sacs et des banques.
+6. Traques : toutes les quêtes du jeu, faites ou non, par perso.
+7. Chaque jour : quêtes journalières.
+8. Client PC minimal : mises à jour de l'addon.
+
+## Plus tard
+
+Idées notées pendant le travail, pas encore commencées.
+
+- Fenêtre redimensionnable à la souris (pour l'instant : taille fixe et échelle réglable).
+- Retirer le module « Essai » (outil de test de l'écran Modules) à l'étape 2.
+- Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
+  jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

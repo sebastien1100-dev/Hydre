@@ -1,0 +1,409 @@
+-- Hydre : fenêtre principale, menu de gauche, bandeau du haut (vide : rempli par le module Personnages),
+-- coin haut droit (recharger, fermer). Référence : docs/maquette-reference.png (échelle 2x).
+local Hydre = _G.Hydre
+local L = Hydre.L
+local T = Hydre.Theme
+local Widgets = Hydre.Widgets
+
+local CreateFrame = _G.CreateFrame
+local UIParent = _G.UIParent
+local UISpecialFrames = _G.UISpecialFrames
+local InCombatLockdown = _G.InCombatLockdown
+local wipe = _G.wipe
+
+local W = {}
+Hydre.Window = W
+
+-- Dimensions (unités de l'interface, échelle 1)
+local WIDTH, HEIGHT = 1100, 640
+local SIDE_W = 168      -- menu de gauche
+local SIDE_PAD = 19     -- marge gauche du menu
+local PAD = 31          -- marges gauche et droite du contenu
+local HEADER_H = 93     -- bandeau du haut
+local MENU_TOP = 91     -- centre de la première rubrique
+local MENU_STEP = 26    -- hauteur d'une rubrique
+local GROUP_GAP = 26    -- espace d'un groupe à l'autre (trait estompé au milieu)
+
+W.pages = {}            -- [clé] = { key, label, tooltip, group, order, build, onShow }
+W.current = nil
+
+---------------------------------------------------------------------------
+-- Pages (rubriques du menu)
+---------------------------------------------------------------------------
+-- W:AddPage({ key = "modules", label = "Modules", tooltip = "…", group = 100, order = 1,
+--             build = function(frame, page) end, onShow = function(frame, page) end })
+function W:AddPage(def)
+	assert(def.key and def.label and def.build, "Hydre.Window:AddPage : key, label, build")
+	self.pages[def.key] = def
+	if self.frame then self:BuildMenu() end
+end
+
+function W:RemovePage(key)
+	local page = self.pages[key]
+	if not page then return end
+	if page.frame then page.frame:Hide() end
+	self.pages[key] = nil
+	if self.current == key then
+		self.current = nil
+		if self.frame and self.frame:IsShown() then self:Select(self:FirstPage()) end
+	end
+	if self.frame then self:BuildMenu() end
+end
+
+local function sortedPages()
+	local list = {}
+	for _, p in pairs(W.pages) do list[#list + 1] = p end
+	table.sort(list, function(a, b)
+		local ga, gb = a.group or 50, b.group or 50
+		if ga ~= gb then return ga < gb end
+		local oa, ob = a.order or 50, b.order or 50
+		if oa ~= ob then return oa < ob end
+		return a.key < b.key
+	end)
+	return list
+end
+
+function W:FirstPage()
+	local list = sortedPages()
+	return list[1] and list[1].key
+end
+
+function W:Select(key)
+	local page = key and self.pages[key]
+	if not page then return end
+	if self.current and self.current ~= key then
+		local old = self.pages[self.current]
+		if old and old.frame then old.frame:Hide() end
+	end
+	if not page.frame then
+		page.frame = CreateFrame("Frame", nil, self.pageHost)
+		page.frame:SetAllPoints()
+		page.build(page.frame, page)
+	end
+	page.frame:Show()
+	self.current = key
+	Hydre.db.settings.lastPage = key
+	if page.onShow then page.onShow(page.frame, page) end
+	self:RefreshMenu()
+end
+
+---------------------------------------------------------------------------
+-- Menu de gauche
+---------------------------------------------------------------------------
+local itemPool, linePool = {}, {}
+
+local function menuItem(i)
+	local item = itemPool[i]
+	if item then return item end
+	item = CreateFrame("Button", nil, W.frame)
+	item:SetHeight(MENU_STEP)
+	item.text = Widgets:Text(item, "menu", "text2")
+	item.text:SetPoint("LEFT")
+	item.dot = item:CreateTexture(nil, "OVERLAY")
+	item.dot:SetTexture(T.tex.dot)
+	item.dot:SetSize(4, 4)
+	item.dot:SetPoint("LEFT", item.text, "RIGHT", 8, 0)
+	item.dot:SetVertexColor(T:RGB("accent"))
+	item:SetScript("OnClick", function(self) W:Select(self.key) end)
+	item:SetScript("OnEnter", function(self)
+		if self.key ~= W.current then self.text:SetTextColor(T:RGB("text")) end
+		local p = W.pages[self.key]
+		if p and p.tooltip then Widgets:ShowTooltip(self, p.label, p.tooltip) end
+	end)
+	item:SetScript("OnLeave", function(self)
+		W:RefreshMenu()
+		Widgets:HideTooltip(self)
+	end)
+	itemPool[i] = item
+	return item
+end
+
+local function groupLine(i)
+	local line = linePool[i]
+	if not line then
+		line = Widgets:FadedLine(W.frame, "line2")
+		line:SetWidth(SIDE_W - SIDE_PAD * 2 - 4)
+		linePool[i] = line
+	end
+	return line
+end
+
+function W:BuildMenu()
+	for _, it in ipairs(itemPool) do it:Hide() end
+	for _, ln in ipairs(linePool) do ln:Hide() end
+	local y, n, nLines, lastGroup = MENU_TOP, 0, 0, nil
+	for _, page in ipairs(sortedPages()) do
+		local group = page.group or 50
+		if lastGroup and group ~= lastGroup then
+			nLines = nLines + 1
+			local line = groupLine(nLines)
+			line:ClearAllPoints()
+			line:SetPoint("LEFT", self.frame, "TOPLEFT", SIDE_PAD, -(y - MENU_STEP / 2 + GROUP_GAP / 2))
+			line:Show()
+			y = y + GROUP_GAP
+		end
+		lastGroup = group
+		n = n + 1
+		local item = menuItem(n)
+		item.key = page.key
+		item.text:SetText(page.label)
+		item:ClearAllPoints()
+		item:SetPoint("LEFT", self.frame, "TOPLEFT", SIDE_PAD, -y)
+		item:SetWidth(SIDE_W - SIDE_PAD - 8)
+		item:Show()
+		y = y + MENU_STEP
+	end
+	self:RefreshMenu()
+end
+
+function W:RefreshMenu()
+	for _, item in ipairs(itemPool) do
+		if item:IsShown() then
+			local active = item.key == self.current
+			item.text:SetTextColor(T:RGB(active and "white" or "text2"))
+			item.dot:SetShown(active)
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Bouton /reload protégé
+-- Le jeu interdit ReloadUI() aux addons : un bouton protégé (macro /reload) est posé par-dessus l'icône.
+-- Il n'est PAS accroché à la fenêtre (sinon la fenêtre ne pourrait plus s'ouvrir ni se fermer en combat) :
+-- il est placé sur l'écran aux coordonnées de l'icône, hors combat, et caché pendant tout combat.
+---------------------------------------------------------------------------
+local overlay
+
+local function createOverlay()
+	if overlay or InCombatLockdown() then return end
+	overlay = CreateFrame("Button", "HydreReloadButton", UIParent, "SecureActionButtonTemplate")
+	overlay:SetFrameStrata("DIALOG")
+	overlay:RegisterForClicks("AnyUp", "AnyDown")
+	overlay:SetAttribute("type", "macro")
+	overlay:SetAttribute("macrotext", "/reload")
+	overlay:SetScript("OnEnter", function(self)
+		W.reloadBtn:Refresh(true)
+		Widgets:ShowTooltip(self, L.RELOAD_TITLE, W.reloadPending and L.RELOAD_PENDING or L.RELOAD_TEXT, "ANCHOR_BOTTOMLEFT")
+	end)
+	overlay:SetScript("OnLeave", function(self)
+		W.reloadBtn:Refresh(false)
+		Widgets:HideTooltip(self)
+	end)
+	overlay:Hide()
+end
+
+function W:HideReloadOverlay()
+	if overlay and not InCombatLockdown() then overlay:Hide() end
+end
+
+function W:SyncReloadOverlay()
+	if InCombatLockdown() then return end
+	createOverlay()
+	if not overlay then return end
+	local btn = self.reloadBtn
+	if not (self.frame and self.frame:IsShown() and btn and btn:IsVisible()) then
+		overlay:Hide()
+		return
+	end
+	local x, y = btn:GetCenter()
+	if not x then overlay:Hide() return end
+	local s = btn:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	overlay:ClearAllPoints()
+	overlay:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * s, y * s)
+	overlay:SetSize(btn:GetWidth() * s, btn:GetHeight() * s)
+	overlay:Show()
+end
+
+-- Icône recharger : turquoise (blanche au survol), grisée en combat ; un point turquoise s'y ajoute quand un
+-- changement attend un /reload.
+-- inCombat : forcé à true pendant PLAYER_REGEN_DISABLED, où InCombatLockdown() répond encore false.
+function W:RefreshReloadIcon(inCombat)
+	if not self.reloadBtn then return end
+	local combat = inCombat or InCombatLockdown()
+	if combat then
+		self.reloadBtn:SetColor("label", "label")
+	else
+		self.reloadBtn:SetColor("accent", "white")
+	end
+	self.reloadBadge:SetShown(self.reloadPending and not combat)
+end
+
+function W:SetReloadPending(pending)
+	self.reloadPending = pending and true or false
+	self:RefreshReloadIcon()
+end
+
+Hydre:On("PLAYER_REGEN_DISABLED", "Hydre.Window", function()
+	-- encore permis ici : le verrouillage du combat commence juste après cet évènement
+	if overlay then overlay:Hide() end
+	W:RefreshReloadIcon(true)
+end)
+
+Hydre:On("PLAYER_REGEN_ENABLED", "Hydre.Window", function()
+	W:RefreshReloadIcon()
+	W:SyncReloadOverlay()
+end)
+
+Hydre:On("UI_SCALE_CHANGED", "Hydre.Window", function() W:SyncReloadOverlay() end)
+Hydre:On("DISPLAY_SIZE_CHANGED", "Hydre.Window", function() W:SyncReloadOverlay() end)
+
+---------------------------------------------------------------------------
+-- Position et échelle
+---------------------------------------------------------------------------
+function W:SavePosition()
+	local point, _, relPoint, x, y = self.frame:GetPoint(1)
+	local pos = Hydre.db.window
+	pos.point, pos.relPoint, pos.x, pos.y = point, relPoint, x, y
+end
+
+function W:RestorePosition()
+	local f, pos = self.frame, Hydre.db.window
+	f:ClearAllPoints()
+	if pos.point then
+		f:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, pos.x or 0, pos.y or 0)
+	else
+		f:SetPoint("CENTER")
+	end
+end
+
+function W:ResetPosition()
+	wipe(Hydre.db.window)
+	if self.frame then
+		self:RestorePosition()
+		self:SyncReloadOverlay()
+	end
+end
+
+function W:ApplyScale()
+	if not self.frame then return end
+	self.frame:SetScale(Hydre.db.settings.scale or 1)
+	self:SyncReloadOverlay()
+end
+
+---------------------------------------------------------------------------
+-- Construction (au premier affichage)
+---------------------------------------------------------------------------
+function W:Create()
+	if self.frame then return end
+	local f = CreateFrame("Frame", "HydreWindow", UIParent)
+	self.frame = f
+	f:Hide()
+	f:SetSize(WIDTH, HEIGHT)
+	f:SetFrameStrata("HIGH")
+	f:SetToplevel(true)
+	f:SetClampedToScreen(true)
+	f:EnableMouse(true)
+	f:SetMovable(true)
+	if f.SetDontSavePosition then f:SetDontSavePosition(true) end
+	f:RegisterForDrag("LeftButton")
+	f:SetScript("OnDragStart", function(frame)
+		if Hydre.db.settings.locked then return end
+		W:HideReloadOverlay()
+		frame:StartMoving()
+	end)
+	f:SetScript("OnDragStop", function(frame)
+		frame:StopMovingOrSizing()
+		W:SavePosition()
+		W:SyncReloadOverlay()
+	end)
+	f:SetScript("OnShow", function()
+		W:RefreshReloadIcon()
+		W:SyncReloadOverlay()
+	end)
+	f:SetScript("OnHide", function()
+		W:HideReloadOverlay()
+	end)
+	UISpecialFrames[#UISpecialFrames + 1] = "HydreWindow" -- Échap ferme
+
+	-- fond et liseré
+	local edge = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+	edge:SetPoint("TOPLEFT", -1, 1)
+	edge:SetPoint("BOTTOMRIGHT", 1, -1)
+	edge:SetColorTexture(T:RGB("line2"))
+	local bg = f:CreateTexture(nil, "BACKGROUND", nil, -7)
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("bg"))
+
+	-- menu de gauche : logo, nom, rubriques, pied de page
+	local side = Widgets:VLine(f, "line2")
+	side:SetPoint("TOPLEFT", SIDE_W, 0)
+	side:SetPoint("BOTTOMLEFT", SIDE_W, 0)
+
+	local logo = f:CreateTexture(nil, "ARTWORK")
+	logo:SetTexture(T.tex.logo64)
+	logo:SetSize(26, 26)
+	logo:SetPoint("TOPLEFT", SIDE_PAD, -23)
+	local brand = Widgets:Text(f, "menu", "text", T:SmallCaps("Hydre"))
+	brand:SetPoint("LEFT", logo, "RIGHT", 10, 0)
+
+	local footer = Widgets:Text(f, "small", "text2", T:Spaced("v" .. Hydre.version))
+	footer:SetPoint("BOTTOMLEFT", SIDE_PAD, 24)
+	self.footer = footer
+
+	-- contenu : bandeau du haut puis la page choisie
+	local main = CreateFrame("Frame", nil, f)
+	main:SetPoint("TOPLEFT", SIDE_W + PAD, 0)
+	main:SetPoint("BOTTOMRIGHT", -PAD, 0)
+
+	local header = CreateFrame("Frame", "HydreHeader", main)
+	header:SetPoint("TOPLEFT")
+	header:SetPoint("TOPRIGHT")
+	header:SetHeight(HEADER_H)
+	local headerLine = Widgets:Line(header, "line")
+	headerLine:SetPoint("BOTTOMLEFT")
+	headerLine:SetPoint("BOTTOMRIGHT")
+	self.header = header -- rempli par le module Personnages
+
+	local host = CreateFrame("Frame", nil, main)
+	host:SetPoint("TOPLEFT", 0, -HEADER_H)
+	host:SetPoint("BOTTOMRIGHT")
+	self.pageHost = host
+
+	-- coin haut droit : recharger, fermer
+	local close = Widgets:IconButton(f, T.tex.close, 13, "accent")
+	close.hoverColor = "white"
+	close:SetPoint("TOPRIGHT", -5, -2)
+	close:SetScript("OnClick", function() f:Hide() end)
+	Widgets:SetTooltip(close, L.CLOSE, nil, "ANCHOR_BOTTOMLEFT")
+
+	local reload = Widgets:IconButton(f, T.tex.reload, 13, "accent")
+	reload.hoverColor = "white"
+	reload:SetPoint("RIGHT", close, "LEFT", -4, 0)
+	local badge = reload:CreateTexture(nil, "OVERLAY")
+	badge:SetTexture(T.tex.dot)
+	badge:SetSize(5, 5)
+	badge:SetPoint("CENTER", reload.icon, "TOPRIGHT", 1, -1)
+	badge:SetVertexColor(T:RGB("accent"))
+	badge:Hide()
+	self.reloadBadge = badge
+	-- Hors combat, le bouton protégé posé dessus reçoit la souris et les clics ; en combat il est caché,
+	-- l'icône (grisée) explique alors pourquoi elle ne répond pas.
+	reload:HookScript("OnEnter", function(btn)
+		Widgets:ShowTooltip(btn, L.RELOAD_TITLE, InCombatLockdown() and L.RELOAD_COMBAT or L.RELOAD_TEXT,
+			"ANCHOR_BOTTOMLEFT")
+	end)
+	reload:HookScript("OnLeave", function(btn) Widgets:HideTooltip(btn) end)
+	self.reloadBtn = reload
+
+	self:ApplyScale()
+	self:RestorePosition()
+	self:BuildMenu()
+end
+
+function W:Toggle()
+	self:Create()
+	local f = self.frame
+	if f:IsShown() then
+		f:Hide()
+		return
+	end
+	f:Show()
+	if not self.current then
+		local last = Hydre.db.settings.lastPage
+		self:Select((last and self.pages[last]) and last or self:FirstPage())
+	end
+end
+
+function Hydre:ToggleWindow()
+	W:Toggle()
+end

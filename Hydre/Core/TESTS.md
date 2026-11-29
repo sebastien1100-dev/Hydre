@@ -1,0 +1,137 @@
+# Noyau : tests en jeu
+
+## 0.1 Squelette
+
+1. Redémarrer le jeu. Dans la liste des addons (écran de sélection des persos), « Hydre » apparaît, sans mention « périmé ».
+2. En jeu : aucune erreur Lua au chargement.
+3. `/hydre` : la fenêtre s'ouvre (voir 0.4).
+4. `/hy` : même chose.
+5. `/hydre version` : « Hydre : version 0.1.12 ».
+6. `/hydre aide` : la liste des commandes, accents corrects, aucun carré à la place d'un caractère.
+7. `/hydre truc` : « commande inconnue : « truc ». Tapez /hydre aide. »
+8. `/hydre dev` : « mode développeur activé. », puis `/reload`, puis `/hydre dev` : « mode développeur coupé. » (le réglage est bien gardé).
+9. `/dump HydreDB.schema` : affiche 1. `/dump HydreDB.settings.textSize` : affiche 12.
+10. Hors jeu : `python tools/check_texts.py` affiche « Textes OK ». (Sur un jeu en anglais seulement : `/hydre aide`
+    s'affiche en anglais.)
+
+## 0.2 Thème et médias
+
+1. Redémarrer le jeu. Dans la liste des addons, Hydre a son logo (tuile sombre, trois têtes turquoise).
+2. `/hydre apercu` sans le mode développeur : « réservé au mode développeur (/hydre dev). ».
+3. `/hydre dev` puis `/hydre apercu` : la fenêtre d'aperçu s'ouvre, déplaçable à la souris ; Échap et « Fermer » la
+   ferment ; `/hydre apercu` la rouvre.
+4. Logos : quatre tailles nettes, bords lisses, sans liseré blanc ni carré noir autour ; à côté, « H Y D R E ».
+5. Police : les textes sont en Inter (fins, ronds), pas dans la police du jeu ; aucune ligne dorée « Police Inter
+   introuvable ». La ligne d'accents s'affiche entière, sans carré.
+6. Étiquettes en petites capitales espacées : « E N   J E U », « T R É S O R   ·   7   J » (É bien en majuscule).
+7. Icône de classe de ton perso, deux versions A et B : coins arrondis, fin liseré et lueur douce de la couleur de
+   classe. Dire laquelle est la plus belle (ou si A est vide : le jeu n'a pas ce fichier).
+8. « 1 284 » en chiffres fins avec une pièce or ; « 12 / 34 / 56 » avec pièces or, argent, cuivre ; « +22 » vert pâle.
+9. En bas : dix pastilles de la palette, puis les neuf classes écrites dans leur couleur adoucie.
+
+## 0.4 Fenêtre et menu
+
+1. Redémarrer le jeu (nouvelles textures). `/hydre` ouvre la fenêtre : fond gris très sombre (`#1a1b1d`), fin liseré, à gauche le
+   logo et « H Y D R E », les rubriques « Modules » et « Réglages », en bas « v 0 . 1 . 4 » bien lisible (gris
+   moyen). En haut, le bandeau vide souligné d'un trait fin ; dans le coin haut droit, la flèche circulaire puis la
+   croix, en turquoise, blanches au survol.
+2. Fermer de trois façons : `/hydre`, Échap, la croix (infobulle « Fermer »).
+3. Menu : survol = texte plus clair + infobulle en clair ; clic sur « Réglages » : en blanc avec un point turquoise.
+4. Déplacer la fenêtre en la tirant ; elle ne sort pas de l'écran. `/reload` : elle revient au même endroit et sur la
+   même rubrique.
+5. Survol de la flèche circulaire : elle devient blanche, infobulle « Recharger l'interface (/reload) ». Clic : l'interface
+   se recharge. Recommencer après avoir déplacé la fenêtre : le clic marche toujours au bon endroit.
+6. En combat (contre un monstre) : `/hydre` ouvre et ferme la fenêtre sans erreur ; la flèche est grisée, son infobulle
+   dit « Impossible pendant un combat » et un clic ne fait rien. Fin du combat : la flèche redevient normale et marche.
+7. Aucune erreur Lua, aucun message « action bloquée » ou « interface action failed », du début à la fin.
+8. Infobulles (menu, croix, flèche) : style Hydre, police Inter, fond sombre et fin liseré ; titre clair, explication
+   en dessous, coupée en lignes si elle est longue. Fermer la fenêtre avec Échap pendant un survol : l'infobulle
+   disparaît aussi. Les infobulles du jeu (objets, sorts) gardent leur aspect habituel.
+
+## 0.5 Modules
+
+Un /reload suffit pour passer de 0.0.5 à 0.0.6.
+
+1. Mode développeur coupé (`/hydre dev` jusqu'à lire « coupé ») : l'écran Modules montre les colonnes « M O D U L E »
+   et « É T A T » et « Aucun module pour l'instant… » ; en bas, la phrase sur les modules coupés.
+2. `/hydre dev` (activé) : sans /reload, deux lignes apparaissent : « Essai » (activé) et « Essai /reload » (désactivé,
+   avec l'étiquette « / R E L O A D », dont l'infobulle explique le rechargement). La rubrique « Essai » apparaît en
+   haut du menu, séparée de Modules / Réglages par un trait estompé.
+3. Interrupteurs : activé = piste turquoise, coche, bouton blanc à droite, « Activé » ; désactivé = piste grise, petit
+   trait, bouton à gauche, « Désactivé » ; petit son au clic ; un module désactivé passe en gris.
+4. Rubrique « Essai » : changer plusieurs fois de cible, le compteur monte.
+5. Couper « Essai » : sa rubrique disparaît tout de suite du menu ; changer de cible ne fait rien. Le rallumer : la
+   rubrique revient, compteur à 0, il remonte.
+6. Allumer « Essai /reload » : un petit point turquoise apparaît en haut à droite de la flèche, sous la liste « Essai /reload sera activé au prochain
+   rechargement… » et l'astuce. Le recouper : tout redevient normal (rien en attente).
+7. Le rallumer, cliquer sur la flèche : après le rechargement, le chat dit « module « Essai /reload » chargé. »,
+   plus de point sur la flèche, rien en attente.
+8. `/hydre dev` (coupé) : les deux lignes et la rubrique Essai disparaissent, pas de point sur la flèche. Après un /reload,
+   le message « Essai /reload » chargé n'apparaît plus.
+9. Aucune erreur Lua tout du long.
+
+## 0.6 Réglages et minicarte
+
+Un /reload suffit pour passer de 0.0.9 à 0.1.3.
+
+1. Écran Réglages : trois groupes « A F F I C H A G E », « F E N Ê T R E », « M I N I C A R T E », chaque ligne avec
+   son titre, son explication et son réglage à droite ; en bas, la phrase sur les réglages des modules.
+2. Taille du texte : glisser le curseur, tout le texte d'Hydre (menu, écrans, infobulles) change de taille en direct ;
+   la case affiche la valeur ; bornes 10 et 18. Cliquer dans la case, taper 25, Entrée : la valeur revient à 18.
+   /reload : la taille est gardée.
+3. Échelle : la case (fond gris foncé, pas noir) affiche « 100 % » en entier (aussi juste après un /reload). Glisser jusqu'à 80 %, lâcher : la fenêtre rapetisse au lâcher (pas pendant le glissé). Taper 200 dans la
+   case : 140 %. Revenir à 100 %. La flèche du coin recharge toujours au bon endroit après un changement d'échelle.
+4. Verrouiller la position : activé, la fenêtre ne se déplace plus ; désactivé, à nouveau. Gardé après /reload.
+5. « Recentrer » (bouton discret, gris ; au survol, texte et cadre turquoise) : la fenêtre revient au centre de l'écran.
+6. Bouton de minicarte : une pastille ronde au bord de la minicarte avec les trois cous turquoise ; survol =
+   infobulle Hydre ; clic = ouvre / ferme la fenêtre ; glisser = il tourne autour de la minicarte et garde sa place
+   après /reload.
+7. Interrupteur « Bouton de minicarte » coupé : le bouton disparaît tout de suite ; rallumé : il revient.
+8. Aucune erreur Lua, y compris en combat (ouvrir la fenêtre, changer un réglage, cliquer le bouton de minicarte).
+
+## 1.1 Données du compte : fiche des persos
+
+1. Redémarrer le jeu (nouveaux fichiers). Taper `/played` : le message du jeu s'affiche normalement, tout de suite
+   et encore après un /reload.
+2. `/hydre donnees` : une ligne « 1 personnage(s) · or du compte : … » puis le perso en couleur de classe, son royaume,
+   sa classe, son niveau, son or (po / pa / pc), sa zone, son temps de jeu (celui du dernier `/played`), son % d'XP et
+   de repos, « en jeu ».
+3. Gagner ou dépenser de l'or, changer de zone, gagner de l'XP, puis `/hydre donnees` : les valeurs ont suivi.
+4. Sur un perso jamais passé par `/played` : temps de jeu « ? » ; après `/played`, il s'affiche.
+5. Se connecter sur un deuxième perso (un nom en deux parties si possible), `/hydre donnees` : les deux persos, l'or du
+   compte est la somme, l'autre perso affiche « vu il y a … ».
+6. Revenir sur le premier : aucun doublon dans la liste.
+7. Aucune erreur Lua.
+8. `/hydre nom` : une ligne par source (UnitName, GetUnitName, UnitFullName, PlayerName...) et le royaume.
+9. Sur un perso au nom en deux parties : `/hydre donnees` l'affiche en entier (si une des sources de `/hydre nom` le
+   donne avec l'espace) ; pas de « () » après le nom.
+10. Après le /reload : `/hydre donnees` affiche « Arsène Lupink », un seul perso (l'ancienne fiche « Arsène » est reprise,
+    avec son or et son temps de jeu).
+11. Noter l'or, le niveau et l'XP du perso, changer de perso, `/hydre donnees` : l'ancien perso garde exactement ces
+    valeurs (pas de 0 po, pas de niveau en moins).
+
+## 1.2 Données du compte : sacs, banque, porté
+
+1. /reload. `/hydre donnees` : la ligne du perso connecté finit par « sacs N / M libres » (comparer avec les sacs).
+2. `/hydre objet pierre de foyer` : « Pierre de foyer : 1 · <perso> 1 en sacs » (et l'autre perso s'il en a une).
+3. `/hydre objet` + le nom d'une pièce portée : « 1 porté(s) ». L'enlever, refaire la commande : « 1 en sacs ».
+4. Ramasser, vendre ou détruire un objet empilable : la quantité suit tout de suite.
+5. Ouvrir la banque : `/hydre donnees` affiche « banque N / M libres ». Y déposer un objet, fermer la banque,
+   `/hydre objet <nom>` : « n en banque ».
+6. Changer de perso : les objets de l'autre perso (sacs et banque) sont toujours trouvés par `/hydre objet`.
+7. `/hydre objet ` puis Maj-clic sur un objet des sacs (lien dans le chat), Entrée : le même résultat qu'avec son nom.
+8. `/hydre objet zzz` : « aucun objet connu ne contient « zzz » ». `/hydre objet` seul : l'aide de la commande.
+9. Aucune erreur Lua, y compris en combat et en ouvrant la banque.
+
+## 1.3 Données du compte : courrier
+
+1. /reload. Ouvrir la boîte aux lettres (avec au moins une lettre), la fermer. `/hydre donnees` : « courrier N
+   lettre(s) », l'or joint s'il y en a, « expire dans … ».
+2. `/hydre objet <objet joint à une lettre>` : « n au courrier ».
+3. Prendre l'objet ou l'or d'une lettre, fermer : les chiffres ont suivi ; boîte vidée : plus de « courrier ».
+4. Envoyer un objet et un peu d'or à l'autre perso : `/hydre objet <objet>` le montre tout de suite « au courrier » chez
+   lui, `/hydre donnees` lui compte une lettre de plus.
+5. Se connecter sur ce perso, ouvrir sa boîte : les chiffres sont ceux de la vraie boîte (pas de lettre comptée deux fois).
+6. Envoi raté (nom inconnu) : rien n'est ajouté.
+7. Aucune erreur Lua.
+8. `/hydre objet etoffe` (sans accent) trouve « Étoffe de lin » (ou tout objet au nom commençant par É, Œ...).

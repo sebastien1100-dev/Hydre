@@ -1,0 +1,222 @@
+---@diagnostic disable: undefined-global, lowercase-global -- outil hors du jeu (LuaJIT) : os, require, loadfile...
+-- Tests hors du jeu des données du compte d'Hydre (LuaJIT). Lancer : python tools/run_tests.py
+-- Chaque test charge l'addon à neuf dans un faux jeu (tools/tests/wow.lua) ; HydreDB peut être gardé d'un chargement
+-- à l'autre pour imiter un changement de perso.
+local ROOT = (arg and arg[1]) or "."
+package.path = ROOT .. "/tools/tests/?.lua;" .. package.path
+local W = require("wow")
+
+local FILES = {
+	"Hydre/Core/Init.lua",
+	"Hydre/Locales/frFR.lua",
+	"Hydre/Locales/enUS.lua",
+	"Hydre/Core/DB.lua",
+	"Hydre/Core/Data.lua",
+	"Hydre/Core/DataInventory.lua",
+	"Hydre/Core/DataMail.lua",
+	"Hydre/Core/Slash.lua",
+}
+
+-- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
+local function load(keepDB)
+	local db = keepDB and _G.HydreDB or nil
+	_G.Hydre, _G.HydreDB, _G.HydreCharDB = nil, db, nil
+	W.frames, W.hooks, W.timers, W.chat = {}, {}, {}, {}
+	_G.SlashCmdList = {}
+	for _, file in ipairs(FILES) do
+		local chunk = assert(loadfile(ROOT .. "/" .. file))
+		chunk("Hydre", {})
+		if file == "Hydre/Core/Init.lua" then
+			-- thème : seulement ce que les fichiers de données utilisent (Core/Theme.lua crée des polices)
+			_G.Hydre.Theme = { Wrap = function(_, text) return text end }
+		end
+	end
+	W.Fire("ADDON_LOADED", "Hydre")
+	W.Fire("PLAYER_LOGIN")
+	W.Flush()
+	return _G.Hydre
+end
+
+local function slash(text)
+	W.chat = {}
+	_G.SlashCmdList.HYDRE(text)
+	return table.concat(W.chat, "\n")
+end
+
+---------------------------------------------------------------------------
+-- Petit cadre de test
+---------------------------------------------------------------------------
+local tests, failures = {}, 0
+local function test(name, fn) tests[#tests + 1] = { name = name, fn = fn } end
+
+local function eq(actual, expected, what)
+	if actual ~= expected then
+		error(("%s : attendu « %s », obtenu « %s »"):format(what or "valeur", tostring(expected), tostring(actual)), 2)
+	end
+end
+
+local function has(text, part, what)
+	if not tostring(text):find(part, 1, true) then
+		error(("%s : « %s » ne contient pas « %s »"):format(what or "texte", tostring(text), part), 2)
+	end
+end
+
+---------------------------------------------------------------------------
+-- 1.1 Fiche des persos
+---------------------------------------------------------------------------
+test("mise en forme de l'or et des durées", function()
+	local H = load()
+	eq(H:FormatMoneyText(193887), "19 po 38 pa 87 pc", "or")
+	eq(H:FormatMoneyText(0), "0 po 0 pa 0 pc", "or nul")
+	eq(H:FormatDuration(400), "6 min", "minutes")
+	eq(H:FormatDuration(24000), "6 h 40", "heures")
+	eq(H:FormatDuration(300000), "3 j 11 h", "jours")
+end)
+
+test("fiche rangée sous le nom complet, royaume vide", function()
+	local H = load()
+	eq(H.Data:Key(), "Arsène Lupink-", "clé")
+	local c = H.Data:Current()
+	eq(c.name, "Arsène", "prénom")
+	eq(c.fullName, "Arsène Lupink", "nom complet")
+	eq(c.level, 16, "niveau")
+	eq(c.money, 19387, "or")
+	eq(c.zone, "Les Carmines", "zone")
+end)
+
+test("ancienne fiche sous le prénom seul reprise", function()
+	load()
+	_G.HydreDB.chars["Arsène-"] = _G.HydreDB.chars["Arsène Lupink-"]
+	_G.HydreDB.chars["Arsène Lupink-"] = nil
+	_G.HydreDB.chars["Arsène-"].played = 55800
+	local H = load(true)
+	eq(H.db.chars["Arsène-"], nil, "ancienne clé")
+	eq(H.db.chars["Arsène Lupink-"].played, 55800, "temps de jeu repris")
+end)
+
+test("rien n'est relu à la déconnexion (fausses valeurs de Forever)", function()
+	local H = load()
+	W.state.money, W.state.xp, W.state.level = 0, 0, 15
+	W.Fire("PLAYER_LOGOUT")
+	local c = H.Data:Current()
+	eq(c.money, 19387, "or")
+	eq(c.level, 16, "niveau")
+end)
+
+test("or et XP suivis pendant le jeu", function()
+	local H = load()
+	W.state.money = 25000
+	W.Fire("PLAYER_MONEY")
+	eq(H.Data:Current().money, 25000, "or")
+	W.Fire("PLAYER_LEVEL_UP", 17)
+	eq(H.Data:Current().level, 17, "niveau de l'évènement")
+end)
+
+test("temps de jeu lu sur /played", function()
+	local H = load()
+	W.Fire("TIME_PLAYED_MSG", 55860, 3600)
+	eq(H.Data:Current().played, 55860, "temps de jeu")
+end)
+
+test("deux persos : or du compte et pas de doublon", function()
+	load()
+	W.state.name, W.state.fullName, W.state.guid = "Bière", "Bière Bénite", "Player-1-0002"
+	W.state.class, W.state.money, W.state.level = "PALADIN", 187037, 34
+	local H = load(true)
+	eq(#H.Data:Chars(), 2, "nombre de persos")
+	eq(H.Data:AccountMoney(), 19387 + 187037, "or du compte")
+	local out = slash("donnees")
+	has(out, "Bière Bénite", "résumé")
+	has(out, "Arsène Lupink", "résumé")
+end)
+
+---------------------------------------------------------------------------
+-- 1.2 Sacs, banque, porté
+---------------------------------------------------------------------------
+test("sacs, porté et places libres", function()
+	W.bags[0][1] = { 6948, 1, "Pierre de foyer" }
+	W.bags[0][2] = { 2589, 12, "Étoffe de lin" }
+	W.bags[0][3] = { 2589, 8, "Étoffe de lin" }
+	W.worn[8] = { 2292, "Chaussures bordées de fourrure" }
+	local H = load()
+	W.Flush()
+	local c = H.Data:Current()
+	eq(c.inv.bags[2589], 20, "étoffe additionnée")
+	eq(c.inv.worn[2292], 1, "porté")
+	eq(c.slots.bags.free, 13, "places libres")
+	eq(c.slots.bags.total, 16, "places en tout")
+	has(slash("objet pierre de foyer"), "Pierre de foyer : 1 · Arsène Lupink 1 en sacs", "recherche")
+	has(slash("objet " .. W.Link(2292, "Chaussures bordées de fourrure")), "1 porté(s)", "recherche par lien")
+	has(slash("objet [Étoffe de lin]"), "20 en sacs", "recherche avec crochets")
+	has(slash("objet etoffe"), "20 en sacs", "recherche sans accent ni majuscule")
+	has(slash("objet ÉTOFFE"), "20 en sacs", "recherche en capitales accentuées")
+	has(slash("objet zzz"), "aucun objet connu", "rien trouvé")
+end)
+
+test("banque relue seulement ouverte", function()
+	local H = load()
+	W.bank = { [-1] = { size = 28, [1] = { 2589, 5, "Étoffe de lin" } } }
+	W.Fire("BANKFRAME_OPENED")
+	W.Flush()
+	local c = H.Data:Current()
+	eq(c.inv.bank[2589], 5, "banque")
+	eq(c.slots.bank.free, 27, "places libres en banque")
+	W.Fire("BANKFRAME_CLOSED")
+	W.bank = nil
+	W.Fire("BAG_UPDATE_DELAYED")
+	W.Flush()
+	eq(c.inv.bank[2589], 5, "dernier relevé gardé")
+end)
+
+---------------------------------------------------------------------------
+-- 1.3 Courrier
+---------------------------------------------------------------------------
+test("boîte aux lettres relevée", function()
+	local H = load()
+	W.inbox = {
+		{ money = 120000, daysLeft = 4.5, items = { { 2589, 10, "Étoffe de lin" } } },
+		{ money = 0, daysLeft = 29 },
+	}
+	W.Fire("MAIL_SHOW")
+	W.Flush()
+	local c = H.Data:Current()
+	eq(c.mail.letters, 2, "lettres")
+	eq(c.mail.money, 120000, "or joint")
+	eq(c.mail.expires, W.clock + math.floor(4.5 * 86400), "expiration la plus proche")
+	eq(c.inv.mail[2589], 10, "objet au courrier")
+	has(slash("objet étoffe"), "10 au courrier", "recherche")
+end)
+
+test("courrier envoyé à un autre perso du compte", function()
+	load()
+	W.state.name, W.state.fullName, W.state.guid = "Bière", "Bière Bénite", "Player-1-0002"
+	local H = load(true)
+	W.send = { items = { { 2589, 3, "Étoffe de lin" } }, money = 5000 }
+	W.Call("SendMail", "arsène lupink", "Sujet", "")
+	W.Fire("MAIL_SEND_SUCCESS")
+	local other = H.db.chars["Arsène Lupink-"]
+	eq(other.inv.mail[2589], 3, "objet compté chez le destinataire")
+	eq(other.mail.letters, 1, "lettre comptée")
+	eq(other.mail.money, 5000, "or compté")
+	-- envoi raté : rien n'est ajouté
+	W.Call("SendMail", "Arsène Lupink", "Sujet", "")
+	W.Fire("MAIL_FAILED")
+	W.Fire("MAIL_SEND_SUCCESS")
+	eq(other.mail.letters, 1, "envoi raté ignoré")
+end)
+
+---------------------------------------------------------------------------
+-- Lancement
+---------------------------------------------------------------------------
+for _, t in ipairs(tests) do
+	W.Reset()
+	local ok, err = pcall(t.fn)
+	if ok then
+		print("  ok      " .. t.name)
+	else
+		failures = failures + 1
+		print("  ÉCHEC   " .. t.name .. "\n          " .. tostring(err))
+	end
+end
+print(("%d test(s), %d échec(s)."):format(#tests, failures))
+os.exit(failures == 0 and 0 or 1)

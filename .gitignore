@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+
+# Client PC (construction de l'exe)
+client/build/
+client/dist/
+*.spec
+
+# Système
+Thumbs.db
+desktop.ini

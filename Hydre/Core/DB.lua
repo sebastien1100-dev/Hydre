@@ -1,0 +1,80 @@
+-- Hydre : sauvegardes (HydreDB pour le compte, HydreCharDB pour le perso),
+-- valeurs par défaut et migration de version.
+local Hydre = _G.Hydre
+
+local DB = {}
+Hydre.DB = DB
+
+-- Numéro de schéma : monté quand la forme des sauvegardes change, avec une migration ci-dessous.
+local SCHEMA = 1
+
+local ACCOUNT_DEFAULTS = {
+	schema = SCHEMA,
+	dev = false,
+	settings = {
+		textSize = 12,     -- taille du texte (minimum fixé dans Réglages)
+		scale = 1,         -- échelle de la fenêtre
+		locked = false,    -- position verrouillée
+		lastPage = nil,    -- dernier écran ouvert
+		minimap = { show = true, angle = 200 },
+	},
+	window = {},           -- position de la fenêtre
+	modules = {},          -- [clé] = true / false (absent : valeur par défaut du module)
+	moduleSettings = {},   -- [clé] = réglages du module
+	chars = {},            -- ["Nom-Royaume"] = fiche du perso (Core/Data.lua)
+	itemNames = {},        -- [itemID] = nom de l'objet (Core/DataInventory.lua, pour la recherche)
+}
+
+local CHAR_DEFAULTS = {
+	schema = SCHEMA,
+}
+
+-- Migrations : MIGRATIONS[n] fait passer une sauvegarde du schéma n - 1 au schéma n.
+local MIGRATIONS = {
+	-- [2] = function(db) end,
+}
+
+-- Complète t avec les valeurs de defaults qui manquent (sans écraser l'existant).
+local function fillDefaults(t, defaults)
+	for k, v in pairs(defaults) do
+		if type(v) == "table" then
+			if type(t[k]) ~= "table" then t[k] = {} end
+			fillDefaults(t[k], v)
+		elseif t[k] == nil then
+			t[k] = v
+		end
+	end
+end
+
+local function migrate(db)
+	local from = tonumber(db.schema) or 0
+	for n = from + 1, SCHEMA do
+		if MIGRATIONS[n] then MIGRATIONS[n](db) end
+	end
+	db.schema = SCHEMA
+end
+
+function DB:Init()
+	if type(_G.HydreDB) ~= "table" then _G.HydreDB = {} end
+	if type(_G.HydreCharDB) ~= "table" then _G.HydreCharDB = {} end
+
+	local account, char = _G.HydreDB, _G.HydreCharDB
+	local isNew = account.schema == nil
+
+	if not isNew then migrate(account) end
+	if char.schema ~= nil then migrate(char) end
+
+	fillDefaults(account, ACCOUNT_DEFAULTS)
+	fillDefaults(char, CHAR_DEFAULTS)
+
+	Hydre.db = account
+	Hydre.charDB = char
+end
+
+-- Réglages propres à un module : Hydre.DB:ModuleSettings("cle", { valeurs par défaut })
+function DB:ModuleSettings(key, defaults)
+	local all = Hydre.db.moduleSettings
+	if type(all[key]) ~= "table" then all[key] = {} end
+	if defaults then fillDefaults(all[key], defaults) end
+	return all[key]
+end

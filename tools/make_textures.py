@@ -1,0 +1,332 @@
+"""Génère les textures du jeu (TGA 32 bits) à partir des SVG de docs/ et de formes simples.
+
+Usage : python tools/make_textures.py [--preview DOSSIER]
+  --preview : écrit aussi une copie PNG de chaque texture (pour les regarder hors du jeu).
+
+Le SVG est lu par un petit lecteur maison qui ne connaît que ce dont le logo a besoin :
+rect (rx), circle, path avec M L C Q Z en coordonnées absolues, fill, stroke, stroke-width,
+stroke-linecap round. Dépend seulement de Pillow.
+"""
+import argparse
+import math
+import re
+import struct
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+REPO = Path(__file__).resolve().parent.parent
+DOCS = REPO / "docs"
+OUT = REPO / "Hydre" / "Media" / "Textures"
+SS = 8  # suréchantillonnage : dessin à 8x puis réduction (bords lisses)
+
+
+# --------------------------------------------------------------------------- TGA
+def save_tga(img: Image.Image, path: Path) -> None:
+    """TGA non compressé, 32 bits, origine en haut à gauche (lu tel quel par WoW)."""
+    img = img.convert("RGBA")
+    w, h = img.size
+    assert w & (w - 1) == 0 and h & (h - 1) == 0, "WoW veut des côtés en puissance de 2"
+    header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, w, h, 32, 0x28)
+    r, g, b, a = img.split()
+    data = Image.merge("RGBA", (b, g, r, a)).tobytes()
+    path.write_bytes(header + data)
+
+
+def downscale(img: Image.Image, size: int) -> Image.Image:
+    """Réduction en moyenne de surface, alpha prémultiplié (pas de franges sombres)."""
+    return img.convert("RGBa").resize((size, size), Image.BOX).convert("RGBA")
+
+
+# --------------------------------------------------------------------------- SVG
+def parse_color(value):
+    if not value or value == "none":
+        return None
+    value = value.strip()
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+        return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
+    raise ValueError(f"couleur non gérée : {value}")
+
+
+def cubic(p0, p1, p2, p3, steps=48):
+    for i in range(1, steps + 1):
+        t = i / steps
+        u = 1 - t
+        yield (u ** 3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t ** 3 * p3[0],
+               u ** 3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t ** 3 * p3[1])
+
+
+def quad(p0, p1, p2, steps=32):
+    for i in range(1, steps + 1):
+        t = i / steps
+        u = 1 - t
+        yield (u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0],
+               u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1])
+
+
+def flatten_path(d: str):
+    """Renvoie une liste de sous-chemins : (points, fermé)."""
+    tokens = re.findall(r"[MLCQZ]|-?\d*\.?\d+(?:e-?\d+)?", d)
+    subpaths, pts, closed = [], [], False
+    i, cmd, cur = 0, None, (0.0, 0.0)
+
+    def num():
+        nonlocal i
+        v = float(tokens[i])
+        i += 1
+        return v
+
+    while i < len(tokens):
+        if re.fullmatch(r"[MLCQZ]", tokens[i]):
+            cmd = tokens[i]
+            i += 1
+        if cmd == "M":
+            if pts:
+                subpaths.append((pts, closed))
+            cur = (num(), num())
+            pts, closed = [cur], False
+            cmd = "L"
+        elif cmd == "L":
+            cur = (num(), num())
+            pts.append(cur)
+        elif cmd == "C":
+            p1, p2, p3 = (num(), num()), (num(), num()), (num(), num())
+            pts.extend(cubic(cur, p1, p2, p3))
+            cur = p3
+        elif cmd == "Q":
+            p1, p2 = (num(), num()), (num(), num())
+            pts.extend(quad(cur, p1, p2))
+            cur = p2
+        elif cmd == "Z":
+            closed = True
+        else:
+            raise ValueError(f"commande de chemin non gérée : {cmd}")
+    if pts:
+        subpaths.append((pts, closed))
+    return subpaths
+
+
+def render_svg(path: Path, size: int, skip_rect: bool = False) -> Image.Image:
+    root = ET.parse(path).getroot()
+    vb = [float(v) for v in root.get("viewBox").split()]
+    big = size * SS
+    k = big / vb[2]
+
+    def P(x, y):
+        return ((x - vb[0]) * k, (y - vb[1]) * k)
+
+    canvas = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+
+    def paint(color, draw_mask):
+        mask = Image.new("L", (big, big), 0)
+        draw_mask(ImageDraw.Draw(mask))
+        layer = Image.new("RGBA", (big, big), color + (255,))
+        layer.putalpha(mask)
+        canvas.alpha_composite(layer)
+
+    for el in root:
+        tag = el.tag.split("}")[-1]
+        fill = parse_color(el.get("fill", "#000000"))
+        stroke = parse_color(el.get("stroke"))
+        sw = float(el.get("stroke-width", 1)) * k
+
+        if tag == "rect":
+            if skip_rect:
+                continue
+            x, y, w, h = (float(el.get(a)) for a in ("x", "y", "width", "height"))
+            rx = float(el.get("rx", 0)) * k
+            (x0, y0), (x1, y1) = P(x, y), P(x + w, y + h)
+            if stroke:
+                paint(stroke, lambda d: d.rounded_rectangle(
+                    (x0 - sw / 2, y0 - sw / 2, x1 + sw / 2, y1 + sw / 2), rx + sw / 2, fill=255))
+                if fill:
+                    paint(fill, lambda d: d.rounded_rectangle(
+                        (x0 + sw / 2, y0 + sw / 2, x1 - sw / 2, y1 - sw / 2), max(rx - sw / 2, 0), fill=255))
+            elif fill:
+                paint(fill, lambda d: d.rounded_rectangle((x0, y0, x1, y1), rx, fill=255))
+
+        elif tag == "circle":
+            cx, cy = P(float(el.get("cx")), float(el.get("cy")))
+            r = float(el.get("r")) * k
+            if fill:
+                paint(fill, lambda d: d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255))
+
+        elif tag == "path":
+            subpaths = [([P(*p) for p in pts], closed) for pts, closed in flatten_path(el.get("d"))]
+            if fill:
+                def draw_fill(d, sp=subpaths):
+                    for pts, _ in sp:
+                        d.polygon(pts, fill=255)
+                paint(fill, draw_fill)
+            if stroke:
+                round_cap = el.get("stroke-linecap") == "round"
+
+                def draw_stroke(d, sp=subpaths):
+                    for pts, closed in sp:
+                        line = pts + [pts[0]] if closed else pts
+                        d.line(line, fill=255, width=max(1, round(sw)), joint="curve")
+                        if round_cap and not closed:
+                            for (px, py) in (line[0], line[-1]):
+                                d.ellipse((px - sw / 2, py - sw / 2, px + sw / 2, py + sw / 2), fill=255)
+                paint(stroke, draw_stroke)
+        else:
+            raise ValueError(f"élément SVG non géré : {tag}")
+
+    return downscale(canvas, size)
+
+
+# --------------------------------------------------------------------------- formes blanches
+# Blanches sur fond transparent : le jeu les teinte (SetVertexColor).
+def white_shape(size: int, draw_fn) -> Image.Image:
+    big = size * SS
+    mask = Image.new("L", (big, big), 0)
+    draw_fn(ImageDraw.Draw(mask), big)
+    img = Image.new("RGBA", (big, big), (255, 255, 255, 255))
+    img.putalpha(mask)
+    return downscale(img, size)
+
+
+ICON_RADIUS = 0.19  # rayon des coins (part du côté), comme les icônes de la maquette
+
+
+def round_mask(size):
+    return white_shape(size, lambda d, b: d.rounded_rectangle((0, 0, b - 1, b - 1), b * ICON_RADIUS, fill=255))
+
+
+def round_border(size, width_px=2):
+    def draw(d, b):
+        w = width_px * SS
+        d.rounded_rectangle((0, 0, b - 1, b - 1), b * ICON_RADIUS, fill=255)
+        d.rounded_rectangle((w, w, b - 1 - w, b - 1 - w), b * ICON_RADIUS - w, fill=0)
+    return white_shape(size, draw)
+
+
+def dot(size):
+    return white_shape(size, lambda d, b: d.ellipse((0, 0, b - 1, b - 1), fill=255))
+
+
+STROKE = 0.085  # épaisseur du trait des petites icônes (part du côté)
+
+
+def _round_line(d, p0, p1, w):
+    d.line((p0, p1), fill=255, width=round(w))
+    for (x, y) in (p0, p1):
+        d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=255)
+
+
+def close_icon(size):
+    """Croix fine aux bouts arrondis."""
+    def draw(d, b):
+        w, a, z = b * STROKE, b * 0.27, b * 0.73
+        _round_line(d, (a, a), (z, z), w)
+        _round_line(d, (a, z), (z, a), w)
+    return white_shape(size, draw)
+
+
+def reload_icon(size):
+    """Flèche circulaire (sens des aiguilles d'une montre), ouverte en haut."""
+    def draw(d, b):
+        w, c, r = b * STROKE, b / 2, b * 0.29
+        start, end = -45, 245  # degrés, sens horaire depuis 3 h ; ouverture en haut à gauche
+        d.arc((c - r - w / 2, c - r - w / 2, c + r + w / 2, c + r + w / 2), start, end, fill=255, width=round(w))
+        for ang in (start,):
+            t = math.radians(ang)
+            x, y = c + r * math.cos(t), c + r * math.sin(t)
+            d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=255)
+        # pointe de flèche au bout de l'arc, dans le sens de la rotation
+        t = math.radians(end)
+        px, py = c + r * math.cos(t), c + r * math.sin(t)
+        tx, ty = -math.sin(t), math.cos(t)  # tangente (sens horaire)
+        nx, ny = math.cos(t), math.sin(t)  # normale (vers l'extérieur)
+        h = b * 0.17
+        tip = (px + tx * h, py + ty * h)
+        d.polygon([tip, (px + nx * h * 0.95 - tx * h * 0.15, py + ny * h * 0.95 - ty * h * 0.15),
+                   (px - nx * h * 0.95 - tx * h * 0.15, py - ny * h * 0.95 - ty * h * 0.15)], fill=255)
+    return white_shape(size, draw)
+
+
+def pill(w, h):
+    """Piste d'interrupteur : rectangle aux bouts entièrement arrondis (w x h)."""
+    big = (w * SS, h * SS)
+    mask = Image.new("L", big, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, big[0] - 1, big[1] - 1), big[1] / 2, fill=255)
+    img = Image.new("RGBA", big, (255, 255, 255, 255))
+    img.putalpha(mask)
+    return img.convert("RGBa").resize((w, h), Image.BOX).convert("RGBA")
+
+
+def check_icon(size):
+    """Coche (interrupteur activé)."""
+    def draw(d, b):
+        w = b * 0.13
+        p0, p1, p2 = (b * 0.22, b * 0.52), (b * 0.42, b * 0.72), (b * 0.78, b * 0.30)
+        d.line((p0, p1, p2), fill=255, width=round(w), joint="curve")
+        for (x, y) in (p0, p2):
+            d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=255)
+    return white_shape(size, draw)
+
+
+def dash_icon(size):
+    """Petit trait (interrupteur coupé)."""
+    def draw(d, b):
+        _round_line(d, (b * 0.28, b * 0.5), (b * 0.72, b * 0.5), b * 0.11)
+    return white_shape(size, draw)
+
+
+def glow(size):
+    """Lueur douce : disque blanc dont l'opacité retombe en cloche vers les bords."""
+    img = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    px = img.load()
+    c = (size - 1) / 2
+    for y in range(size):
+        for x in range(size):
+            r = math.hypot(x - c, y - c) / (size / 2)
+            a = (1 - r * r) ** 3 if r < 1 else 0.0  # large et douce, nulle au bord (pas de coupure)
+            px[x, y] = (255, 255, 255, round(255 * a))
+    return img
+
+
+# --------------------------------------------------------------------------- liste
+def textures():
+    return {
+        # logo complet (tuile + trois têtes) ; « petit » = les trois cous seuls (32 px et moins)
+        "Logo128": render_svg(DOCS / "logo.svg", 128),
+        "Logo64": render_svg(DOCS / "logo.svg", 64),
+        "Logo32": render_svg(DOCS / "logo-petit.svg", 32),
+        # les trois cous sans tuile, pour le bouton de minicarte
+        "Necks64": render_svg(DOCS / "logo-petit.svg", 64, skip_rect=True),
+        # icônes de classe : masque à coins arrondis + liseré
+        "RoundMask64": round_mask(64),
+        "RoundBorder64": round_border(64),
+        # point (pièces, rubrique active) et lueur (perso en jeu)
+        "Dot32": dot(32),
+        "Glow128": glow(128),
+        # icônes du coin de la fenêtre
+        "Close32": close_icon(32),
+        "Reload32": reload_icon(32),
+        # interrupteur : piste, coche (activé), trait (coupé) ; le bouton rond est Dot32
+        "Pill64": pill(64, 32),
+        "Check32": check_icon(32),
+        "Dash32": dash_icon(32),
+    }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--preview", type=Path, help="dossier où écrire une copie PNG")
+    args = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    if args.preview:
+        args.preview.mkdir(parents=True, exist_ok=True)
+    for name, img in textures().items():
+        save_tga(img, OUT / f"{name}.tga")
+        if args.preview:
+            img.save(args.preview / f"{name}.png")
+        print(f"{name}.tga  {img.size[0]}x{img.size[1]}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

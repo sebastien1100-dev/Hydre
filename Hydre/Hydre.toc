@@ -1,0 +1,30 @@
+## Interface: 16001
+## Title: Hydre
+## Notes: Account management: all your characters seen and managed from one place.
+## Notes-frFR: Gestion de compte : tous vos personnages vus et gérés d'un seul endroit.
+## Author: sebastien1100-dev
+## Version: 0.1.12
+## IconTexture: Interface\AddOns\Hydre\Media\Textures\Logo64
+## SavedVariables: HydreDB
+## SavedVariablesPerCharacter: HydreCharDB
+
+# Noyau (tous les fichiers sont déclarés dès maintenant : un fichier ajouté plus tard demanderait un redémarrage du jeu)
+Core\Init.lua
+Locales\frFR.lua
+Locales\enUS.lua
+Core\DB.lua
+Core\Data.lua
+Core\DataInventory.lua
+Core\DataMail.lua
+Core\DataProfessions.lua
+Core\Theme.lua
+Core\Widgets.lua
+Core\Window.lua
+Core\Modules.lua
+Core\Settings.lua
+Core\Minimap.lua
+Core\Dev.lua
+Core\Slash.lua
+
+# Modules
+Modules\Essai\Essai.lua

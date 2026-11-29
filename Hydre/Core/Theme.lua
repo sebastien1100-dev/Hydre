@@ -1,0 +1,194 @@
+-- Hydre : thème (palette, polices, tailles du texte, petites capitales, textures).
+local Hydre = _G.Hydre
+
+local floor, max, min = math.floor, math.max, math.min
+local STANDARD_TEXT_FONT = _G.STANDARD_TEXT_FONT
+
+local T = {}
+Hydre.Theme = T
+
+local MEDIA = "Interface\\AddOns\\Hydre\\Media\\"
+
+---------------------------------------------------------------------------
+-- Palette (docs/maquette-reference.png). L'accent est réservé : logo, rubrique active,
+-- états « prêt / plein », boutons principaux.
+---------------------------------------------------------------------------
+local PALETTE = {
+	bg      = "1a1b1d", -- fond de la fenêtre
+	outer   = "060607", -- autour de la fenêtre
+	line    = "242427", -- traits
+	line2   = "292a2e",
+	tile    = "252629", -- fond d'une icône vide
+	white   = "ffffff", -- rubrique active
+	text    = "d9dbe0",
+	text2   = "71737a", -- texte secondaire
+	text3   = "5e5f66",
+	label   = "4e5056", -- étiquettes en petites capitales
+	accent  = "8fdcd2", -- turquoise d'eau
+	gold    = "f3d98b",
+	silver  = "d5d9df",
+	copper  = "e6b596",
+	gain    = "a8e0b4",
+	daily   = "c6b8f5",
+}
+
+-- Couleurs de classe adoucies, par nom de classe du jeu (classFile).
+local CLASS = {
+	WARRIOR = "e8cfae",
+	PALADIN = "f6b8d1",
+	HUNTER  = "c7e3a3",
+	ROGUE   = "f4eca0",
+	PRIEST  = "ece9e2",
+	SHAMAN  = "9cc8f5",
+	MAGE    = "a6e3e9",
+	WARLOCK = "c6b8f5",
+	DRUID   = "ffc89a",
+}
+
+local function toColor(hex)
+	return {
+		r = tonumber(hex:sub(1, 2), 16) / 255,
+		g = tonumber(hex:sub(3, 4), 16) / 255,
+		b = tonumber(hex:sub(5, 6), 16) / 255,
+		hex = hex,
+	}
+end
+
+T.colors, T.classColors = {}, {}
+for name, hex in pairs(PALETTE) do T.colors[name] = toColor(hex) end
+for class, hex in pairs(CLASS) do T.classColors[class] = toColor(hex) end
+
+-- Couleur par nom de la palette ou nom de classe ; texte normal si inconnue.
+function T:Color(name)
+	return self.colors[name] or self.classColors[name] or self.colors.text
+end
+
+function T:RGB(name)
+	local c = self:Color(name)
+	return c.r, c.g, c.b
+end
+
+-- Texte coloré pour le chat ou une chaîne : T:Wrap("Hydre", "accent")
+function T:Wrap(text, name)
+	return "|cff" .. self:Color(name).hex .. tostring(text) .. "|r"
+end
+
+---------------------------------------------------------------------------
+-- Textures (générées par tools/make_textures.py, blanches = à teinter)
+---------------------------------------------------------------------------
+T.tex = {
+	logo128     = MEDIA .. "Textures\\Logo128",
+	logo64      = MEDIA .. "Textures\\Logo64",
+	logo32      = MEDIA .. "Textures\\Logo32",
+	necks       = MEDIA .. "Textures\\Necks64",
+	roundMask   = MEDIA .. "Textures\\RoundMask64",
+	roundBorder = MEDIA .. "Textures\\RoundBorder64",
+	dot         = MEDIA .. "Textures\\Dot32",
+	glow        = MEDIA .. "Textures\\Glow128",
+	close       = MEDIA .. "Textures\\Close32",
+	reload      = MEDIA .. "Textures\\Reload32",
+	pill        = MEDIA .. "Textures\\Pill64",   -- 64 x 32 : piste d'interrupteur
+	check       = MEDIA .. "Textures\\Check32",
+	dash        = MEDIA .. "Textures\\Dash32",
+}
+
+---------------------------------------------------------------------------
+-- Polices et tailles
+-- Chaque rôle = une police, une part de la taille de base, une couleur par défaut.
+-- La taille de base vient de Réglages (HydreDB.settings.textSize), bornée.
+---------------------------------------------------------------------------
+T.fonts = {
+	light   = MEDIA .. "Fonts\\Inter-Light.ttf",
+	regular = MEDIA .. "Fonts\\Inter-Regular.ttf",
+	medium  = MEDIA .. "Fonts\\Inter-Medium.ttf",
+}
+
+T.TEXT_MIN, T.TEXT_MAX, T.TEXT_DEFAULT = 10, 18, 12
+local SIZE_FLOOR = 8 -- aucun texte en dessous, même les étiquettes
+
+T.roles = {
+	label  = { font = "regular", k = 0.75, color = "label" }, -- « T R É S O R »
+	small  = { font = "regular", k = 0.9,  color = "text2" }, -- « Voleur · niveau 13 »
+	text   = { font = "regular", k = 1,    color = "text" },
+	menu   = { font = "regular", k = 1.05, color = "text2" },
+	name   = { font = "regular", k = 1.15, color = "text" },  -- nom d'un perso
+	title  = { font = "light",   k = 1.6,  color = "text" },
+	big    = { font = "light",   k = 2.0,  color = "text" },  -- grands chiffres
+	strong = { font = "medium",  k = 1,    color = "text" },
+}
+
+function T:BaseSize()
+	local s = Hydre.db and Hydre.db.settings.textSize or self.TEXT_DEFAULT
+	return min(self.TEXT_MAX, max(self.TEXT_MIN, s))
+end
+
+function T:Size(role)
+	local r = self.roles[role] or self.roles.text
+	return max(SIZE_FLOOR, floor(self:BaseSize() * r.k + 0.5))
+end
+
+-- Textes à remettre à jour quand la taille change (clés faibles : un texte détruit s'en va).
+local registry = setmetatable({}, { __mode = "k" })
+T.fontOK = true
+
+local function applyFont(fs, role)
+	local r = T.roles[role] or T.roles.text
+	local size = T:Size(role)
+	if not fs:SetFont(T.fonts[r.font], size, "") then
+		-- police absente (ajoutée sans redémarrer le jeu ?) : police du jeu en secours
+		T.fontOK = false
+		fs:SetFont(STANDARD_TEXT_FONT, size, "")
+	end
+end
+
+-- Habille un FontString : T:Apply(fs, "small") ou T:Apply(fs, "name", "ROGUE")
+function T:Apply(fs, role, colorName)
+	role = role or "text"
+	registry[fs] = role
+	applyFont(fs, role)
+	fs:SetShadowOffset(0, 0) -- style plat
+	fs:SetTextColor(self:RGB(colorName or (self.roles[role] or self.roles.text).color))
+	return fs
+end
+
+function T:Refresh()
+	for fs, role in pairs(registry) do
+		applyFont(fs, role)
+	end
+	Hydre:Fire("HYDRE_THEME_CHANGED")
+end
+
+function T:SetTextSize(size)
+	Hydre.db.settings.textSize = min(self.TEXT_MAX, max(self.TEXT_MIN, floor(size + 0.5)))
+	self:Refresh()
+end
+
+---------------------------------------------------------------------------
+-- Petites capitales espacées : « Trésor · 7 j » » « T R É S O R   ·   7   J »
+-- WoW n'a pas d'espacement des lettres : on insère des espaces. string.upper ne connaît pas
+-- les lettres accentuées : table de correspondance (UTF-8).
+---------------------------------------------------------------------------
+local UPPER = {
+	["à"] = "À", ["â"] = "Â", ["ä"] = "Ä", ["æ"] = "Æ", ["ç"] = "Ç",
+	["é"] = "É", ["è"] = "È", ["ê"] = "Ê", ["ë"] = "Ë",
+	["î"] = "Î", ["ï"] = "Ï", ["ô"] = "Ô", ["ö"] = "Ö", ["œ"] = "Œ",
+	["ù"] = "Ù", ["û"] = "Û", ["ü"] = "Ü", ["ÿ"] = "Ÿ",
+}
+
+function T:Upper(text)
+	return (text:gsub("[\192-\244][\128-\191]*", UPPER):upper())
+end
+
+-- Lettres espacées sans changer la casse (pied de page « v 0 . 1 . 0 »).
+function T:Spaced(text)
+	local out, n = {}, 0
+	for ch in text:gmatch("[%z\1-\127\192-\244][\128-\191]*") do
+		n = n + 1
+		out[n] = ch -- un espace entre lettres ; entre mots : séparateur + espace + séparateur = trois
+	end
+	return table.concat(out, " ")
+end
+
+function T:SmallCaps(text)
+	return self:Spaced(self:Upper(text))
+end

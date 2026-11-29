@@ -1,0 +1,67 @@
+-- Hydre : commande /hydre (raccourci /hy).
+local Hydre = _G.Hydre
+local L = Hydre.L
+
+local strtrim, strlower = _G.strtrim, _G.strlower
+
+local function printHelp()
+	Hydre:Print(L.SLASH_HELP_TITLE)
+	Hydre:Print(L.SLASH_HELP_TOGGLE)
+	Hydre:Print(L.SLASH_HELP_VERSION)
+	Hydre:Print(L.SLASH_HELP_DATA)
+	Hydre:Print(L.SLASH_HELP_NAME)
+	Hydre:Print(L.SLASH_HELP_ITEM)
+	Hydre:Print(L.SLASH_HELP_DEV)
+	if Hydre.db.dev then Hydre:Print(L.SLASH_HELP_PREVIEW) end
+	Hydre:Print(L.SLASH_HELP_HELP)
+end
+
+local COMMANDS = {
+	[""] = function()
+		Hydre:ToggleWindow()
+	end,
+	version = function()
+		Hydre:Print(L.SLASH_VERSION, Hydre.version)
+	end,
+	dev = function()
+		Hydre.db.dev = not Hydre.db.dev
+		Hydre:Print(Hydre.db.dev and L.DEV_ON or L.DEV_OFF)
+		Hydre:Fire("HYDRE_DEV_CHANGED", Hydre.db.dev)
+	end,
+	donnees = function()
+		Hydre.Data:PrintSummary()
+	end,
+	nom = function()
+		Hydre.Data:PrintNames()
+	end,
+	objet = function(text)
+		Hydre.Inventory:PrintSearch(text)
+	end,
+	apercu = function()
+		if not Hydre.db.dev then
+			Hydre:Print(L.DEV_ONLY)
+			return
+		end
+		Hydre.Dev:TogglePreview()
+	end,
+	aide = printHelp,
+	help = printHelp,
+}
+COMMANDS.preview = COMMANDS.apercu
+COMMANDS.data = COMMANDS.donnees
+COMMANDS.name = COMMANDS.nom
+COMMANDS.item = COMMANDS.objet
+
+_G.SLASH_HYDRE1 = "/hydre"
+_G.SLASH_HYDRE2 = "/hy"
+_G.SlashCmdList.HYDRE = function(msg)
+	-- premier mot : la commande ; le reste : son texte (« /hydre objet pierre de foyer »)
+	local word, rest = strtrim(msg or ""):match("^(%S*)%s*(.-)$")
+	local cmd = strlower(word or "")
+	local fn = COMMANDS[cmd]
+	if fn then
+		fn(rest)
+	else
+		Hydre:Print(L.SLASH_UNKNOWN, cmd)
+	end
+end

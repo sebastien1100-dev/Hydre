@@ -1,0 +1,341 @@
+-- Hydre : données du compte. Une fiche par perso dans HydreDB.chars["Nom complet-Royaume"], lue par tous les modules.
+-- Relevé à la connexion et à chaque changement (or, XP, zone...), jamais à la déconnexion (fausses valeurs) : un plantage du jeu ne fait
+-- rien perdre. Toujours actif (c'est le noyau), ne crée aucun cadre visible.
+--
+-- Fiche d'un perso (1.1) :
+--   name (prénom, UnitName), fullName (« Prénom Nom » si le jeu le donne), realm (vide sur Forever), class (WARRIOR...), race, sex (2 homme, 3 femme), faction, guid (si lisible)
+--   level, maxLevel, xp, xpMax, rested (XP reposée), resting (dans une auberge / capitale)
+--   money (cuivre), moneyLog = { ["AAAA-MM-JJ"] = cuivre en fin de journée }  (60 jours)
+--   zone, subzone, lastLogin, lastSeen (time())
+--   played, playedLevel (secondes), playedAt
+--   sessions = { { s = début, e = fin }, ... }  (35 jours)
+-- Messages : HYDRE_DATA_CHANGED (clé du perso, partie changée : "basics", "money", "xp", "zone", "played")
+local Hydre = _G.Hydre
+local L = Hydre.L
+
+local time, date = _G.time, _G.date
+local UnitName, UnitClass, UnitRace, UnitSex = _G.UnitName, _G.UnitClass, _G.UnitRace, _G.UnitSex
+local UnitLevel, UnitXP, UnitXPMax = _G.UnitLevel, _G.UnitXP, _G.UnitXPMax
+local UnitFactionGroup, UnitGUID = _G.UnitFactionGroup, _G.UnitGUID
+local GetRealmName, GetMoney, GetXPExhaustion = _G.GetRealmName, _G.GetMoney, _G.GetXPExhaustion
+local IsResting, GetRealZoneText, GetSubZoneText = _G.IsResting, _G.GetRealZoneText, _G.GetSubZoneText
+
+local Data = {}
+Hydre.Data = Data
+
+local MONEY_DAYS = 60
+local SESSION_DAYS = 35
+
+-- Valeur « secrète » (WoW Forever) : jamais stockée.
+local function safe(v)
+	if _G.issecretvalue and _G.issecretvalue(v) then return nil end
+	return v
+end
+
+local function changed(part)
+	Hydre:Fire("HYDRE_DATA_CHANGED", Data.key, part)
+end
+
+---------------------------------------------------------------------------
+-- Accès
+---------------------------------------------------------------------------
+-- Clé du perso connecté (nom entier, jamais découpé sur les espaces).
+function Data:Key()
+	return self.key
+end
+
+function Data:Current()
+	return self.key and Hydre.db.chars[self.key]
+end
+
+function Data:Get(key)
+	return Hydre.db.chars[key]
+end
+
+-- Liste des fiches (ordre libre : chaque écran trie à sa façon).
+function Data:Chars()
+	local list = {}
+	for _, c in pairs(Hydre.db.chars) do list[#list + 1] = c end
+	return list
+end
+
+function Data:AccountMoney()
+	local total = 0
+	for _, c in pairs(Hydre.db.chars) do total = total + (c.money or 0) end
+	return total
+end
+
+-- Oublie un perso (supprimé, renommé...). Jamais le perso connecté.
+function Data:Forget(key)
+	if key and key ~= self.key and Hydre.db.chars[key] then
+		Hydre.db.chars[key] = nil
+		Hydre:Fire("HYDRE_DATA_CHANGED", key, "forget")
+		return true
+	end
+	return false
+end
+
+---------------------------------------------------------------------------
+-- Relevés
+---------------------------------------------------------------------------
+local function today()
+	return date("%Y-%m-%d")
+end
+
+local function pruneMoneyLog(log)
+	local keys = {}
+	for k in pairs(log) do keys[#keys + 1] = k end
+	if #keys <= MONEY_DAYS then return end
+	table.sort(keys)
+	for i = 1, #keys - MONEY_DAYS do log[keys[i]] = nil end
+end
+
+local function pruneSessions(list)
+	local limit = time() - SESSION_DAYS * 86400
+	for i = #list, 1, -1 do
+		if (list[i].e or list[i].s or 0) < limit then table.remove(list, i) end
+	end
+end
+
+function Data:ScanBasics()
+	local c = self:Current()
+	if not c then return end
+	local _, class = UnitClass("player")
+	local _, race = UnitRace("player")
+	c.class = safe(class) or c.class
+	c.race = safe(race) or c.race
+	c.sex = safe(UnitSex("player")) or c.sex
+	c.faction = safe((UnitFactionGroup("player"))) or c.faction
+	c.guid = safe(UnitGUID("player")) or c.guid
+	c.maxLevel = (_G.GetMaxPlayerLevel and _G.GetMaxPlayerLevel()) or _G.MAX_PLAYER_LEVEL or c.maxLevel
+	self:ScanXP()
+	changed("basics")
+end
+
+function Data:ScanXP(level)
+	local c = self:Current()
+	if not c then return end
+	c.level = level or safe(UnitLevel("player")) or c.level
+	c.xp = safe(UnitXP("player")) or c.xp
+	c.xpMax = safe(UnitXPMax("player")) or c.xpMax
+	c.rested = safe(GetXPExhaustion()) or 0
+	c.resting = IsResting() and true or false
+	c.lastSeen = time()
+	changed("xp")
+end
+
+function Data:ScanMoney()
+	local c = self:Current()
+	if not c then return end
+	c.money = GetMoney()
+	c.moneyLog = c.moneyLog or {}
+	c.moneyLog[today()] = c.money
+	pruneMoneyLog(c.moneyLog)
+	c.lastSeen = time()
+	changed("money")
+end
+
+function Data:ScanZone()
+	local c = self:Current()
+	if not c then return end
+	c.zone = safe(GetRealZoneText()) or c.zone
+	local sub = safe(GetSubZoneText())
+	c.subzone = (sub and sub ~= "") and sub or nil
+	c.lastSeen = time()
+	changed("zone")
+end
+
+function Data:ScanAll()
+	self:ScanBasics()
+	self:ScanMoney()
+	self:ScanZone()
+end
+
+---------------------------------------------------------------------------
+-- Séances de jeu (temps de jeu de la semaine). La séance en cours est prolongée chaque minute.
+---------------------------------------------------------------------------
+function Data:StartSession()
+	local c = self:Current()
+	c.sessions = c.sessions or {}
+	pruneSessions(c.sessions)
+	local now = time()
+	self.session = { s = now, e = now }
+	c.sessions[#c.sessions + 1] = self.session
+	c.lastLogin = now
+	Hydre:Ticker(60, function() Data:TouchSession() end)
+end
+
+function Data:TouchSession()
+	if self.session then self.session.e = time() end
+	local c = self:Current()
+	if c then c.lastSeen = time() end
+end
+
+---------------------------------------------------------------------------
+-- Temps de jeu total : lu quand le joueur tape /played (Hydre ne le demande pas tout seul).
+-- Couper l'écoute des fenêtres de chat pour cacher la réponse rendait /played muet sur Forever (0.1.4) :
+-- ne plus toucher aux fenêtres de chat.
+---------------------------------------------------------------------------
+Hydre:On("TIME_PLAYED_MSG", "Hydre.Data", function(total, level)
+	local c = Data:Current()
+	if c then
+		c.played = safe(total) or c.played
+		c.playedLevel = safe(level) or c.playedLevel
+		c.playedAt = time()
+		changed("played")
+	end
+end)
+
+---------------------------------------------------------------------------
+-- Nom complet (« Prénom Nom » sur Forever) : UnitName peut ne rendre que le prénom. On essaie chaque source du jeu
+-- et on garde la première qui contient un espace. La clé de la fiche reste celle de UnitName (stable).
+---------------------------------------------------------------------------
+local function frameText(fs)
+	if not (fs and fs.GetText) then return nil end
+	if fs.IsForbidden and fs:IsForbidden() then return nil end
+	local ok, text = pcall(fs.GetText, fs)
+	return ok and safe(text) or nil
+end
+
+-- Liste { { source, valeur } } : sert aussi au diagnostic /hydre nom.
+function Data:NameSources()
+	local list = {}
+	local function add(label, v)
+		list[#list + 1] = { label, safe(v) }
+	end
+	add("UnitName", (UnitName("player")))
+	if _G.GetUnitName then add("GetUnitName", (_G.GetUnitName("player", true))) end
+	if _G.UnitFullName then add("UnitFullName", (_G.UnitFullName("player"))) end
+	if _G.UnitNameUnmodified then add("UnitNameUnmodified", (_G.UnitNameUnmodified("player"))) end
+	local pf = _G.PlayerFrame
+	add("PlayerName", frameText(_G.PlayerName or (pf and pf.name)))
+	return list
+end
+
+function Data:DetectFullName()
+	for _, s in ipairs(self:NameSources()) do
+		local v = s[2]
+		if type(v) == "string" and v:find("%S %S") then return v end
+	end
+end
+
+-- Nom à afficher : nom complet si connu, sinon celui du jeu.
+function Data:DisplayName(c)
+	return c and (c.fullName or c.name) or "?"
+end
+
+-- /hydre nom : ce que le jeu renvoie pour le perso connecté (pour trouver le nom complet et le royaume).
+function Data:PrintNames()
+	Hydre:Print(L.NAME_TITLE)
+	for _, s in ipairs(self:NameSources()) do
+		Hydre:Print("  %s : « %s »", s[1], tostring(s[2]))
+	end
+	Hydre:Print("  GetRealmName : « %s »", tostring(safe(GetRealmName())))
+	if _G.GetNormalizedRealmName then
+		Hydre:Print("  GetNormalizedRealmName : « %s »", tostring(safe(_G.GetNormalizedRealmName())))
+	end
+end
+
+---------------------------------------------------------------------------
+-- Connexion, déconnexion, changements
+---------------------------------------------------------------------------
+-- Appelé par Core/Init.lua à PLAYER_LOGIN, avant HYDRE_READY : la fiche existe quand les modules démarrent.
+function Data:Init()
+	local name = safe(UnitName("player"))
+	local realm = safe(GetRealmName())
+	if not (name and realm) then return end -- ne devrait pas arriver : rien n'est relevé plutôt qu'une fausse fiche
+	-- Sur Forever, UnitName ne rend que le prénom et le royaume est vide : deux persos de même prénom auraient la même
+	-- clé. La clé prend donc le nom complet quand le jeu le donne (GetUnitName, cadre du perso).
+	local fullName = Data:DetectFullName()
+	Data.key = (fullName or name) .. "-" .. realm
+	local chars = Hydre.db.chars
+	-- fiche rangée sous le prénom seul (0.1.4 à 0.1.6) : reprise sous la nouvelle clé si c'est bien ce perso
+	local oldKey = name .. "-" .. realm
+	local old = oldKey ~= Data.key and chars[oldKey]
+	if old and not chars[Data.key] then
+		local guid = safe(UnitGUID("player"))
+		if not (old.guid and guid) or old.guid == guid then
+			chars[Data.key] = old
+			chars[oldKey] = nil
+		end
+	end
+	if not chars[Data.key] then chars[Data.key] = {} end
+	local c = chars[Data.key]
+	c.name, c.realm = name, realm
+	c.fullName = fullName or c.fullName
+	Data:ScanAll()
+	Data:StartSession()
+end
+
+-- À la déconnexion, Forever rend de fausses valeurs (or, XP, repos à 0, niveau - 1) : rien n'est relu, seule la
+-- séance est fermée. Chaque changement a déjà été relevé pendant le jeu.
+Hydre:On("PLAYER_LOGOUT", "Hydre.Data", function()
+	if not Data.key then return end
+	Data:TouchSession()
+end)
+
+Hydre:On("PLAYER_MONEY", "Hydre.Data", function() Data:ScanMoney() end)
+Hydre:On("PLAYER_XP_UPDATE", "Hydre.Data", function() Data:ScanXP() end)
+Hydre:On("UPDATE_EXHAUSTION", "Hydre.Data", function() Data:ScanXP() end)
+Hydre:On("PLAYER_UPDATE_RESTING", "Hydre.Data", function() Data:ScanXP() end)
+Hydre:On("PLAYER_LEVEL_UP", "Hydre.Data", function(level)
+	-- UnitLevel peut encore rendre l'ancien niveau à cet instant : celui de l'évènement fait foi
+	Data:ScanXP(tonumber(safe(level)))
+end)
+Hydre:On("ZONE_CHANGED_NEW_AREA", "Hydre.Data", function() Data:ScanZone() end)
+Hydre:On("ZONE_CHANGED", "Hydre.Data", function() Data:ScanZone() end)
+Hydre:On("ZONE_CHANGED_INDOORS", "Hydre.Data", function() Data:ScanZone() end)
+
+---------------------------------------------------------------------------
+-- Mise en forme commune (chat, écrans)
+---------------------------------------------------------------------------
+-- 1234567 » « 123 po 45 pa 67 pc » (texte simple ; le montant en pièces illustrées arrive avec l'étape 2)
+function Hydre:FormatMoneyText(copper)
+	copper = copper or 0
+	local g = math.floor(copper / 10000)
+	local s = math.floor(copper / 100) % 100
+	local c = copper % 100
+	return L.MONEY_TEXT:format(g, s, c)
+end
+
+-- 400 » « 6 min » ; 24000 » « 6 h 40 » ; 300000 » « 3 j 11 h »
+function Hydre:FormatDuration(seconds)
+	seconds = math.max(0, math.floor(seconds or 0))
+	local d = math.floor(seconds / 86400)
+	local h = math.floor(seconds / 3600) % 24
+	local m = math.floor(seconds / 60) % 60
+	if d > 0 then return L.DURATION_DH:format(d, h) end
+	if h > 0 then return L.DURATION_HM:format(h, m) end
+	return L.DURATION_M:format(m)
+end
+
+---------------------------------------------------------------------------
+-- /hydre donnees : résumé des fiches dans le chat (pour vérifier le relevé)
+---------------------------------------------------------------------------
+function Data:PrintSummary()
+	local list = self:Chars()
+	table.sort(list, function(a, b) return (a.level or 0) > (b.level or 0) end)
+	Hydre:Print(L.DATA_TITLE, #list, Hydre:FormatMoneyText(self:AccountMoney()))
+	local T = Hydre.Theme
+	for _, c in ipairs(list) do
+		local names = (c.sex == 3 and _G.LOCALIZED_CLASS_NAMES_FEMALE) or _G.LOCALIZED_CLASS_NAMES_MALE
+		local className = names and names[c.class or ""] or c.class or "?"
+		local line = L.DATA_LINE:format(
+			T:Wrap(self:DisplayName(c), c.class or "text"),
+			(c.realm and c.realm ~= "") and (" (" .. c.realm .. ")") or "", className, c.level or 0,
+			Hydre:FormatMoneyText(c.money), c.zone or "?",
+			c.played and Hydre:FormatDuration(c.played) or "?",
+			c.xpMax and c.xpMax > 0 and math.floor((c.xp or 0) / c.xpMax * 100) or 0,
+			c.xpMax and c.xpMax > 0 and math.floor((c.rested or 0) / c.xpMax * 100) or 0)
+		local slots = Hydre.Inventory and Hydre.Inventory:SlotsText(c)
+		if slots then line = line .. " · " .. slots end
+		local mail = Hydre.Mail and Hydre.Mail:SummaryText(c)
+		if mail then line = line .. " · " .. mail end
+		if c == self:Current() then
+			line = line .. " · " .. T:Wrap(L.DATA_NOW, "accent")
+		elseif c.lastSeen then
+			line = line .. " · " .. L.DATA_SEEN:format(Hydre:FormatDuration(time() - c.lastSeen))
+		end
+		Hydre:Print(line)
+	end
+end
