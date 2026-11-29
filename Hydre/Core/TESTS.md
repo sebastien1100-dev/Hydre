@@ -128,7 +128,9 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 1. /reload. Ouvrir la boîte aux lettres (avec au moins une lettre), la fermer. `/hydre donnees` : « courrier N
    lettre(s) », l'or joint s'il y en a, « expire dans … ».
 2. `/hydre objet <objet joint à une lettre>` : « n au courrier ».
-3. Prendre l'objet ou l'or d'une lettre, fermer : les chiffres ont suivi ; boîte vidée : plus de « courrier ».
+3. `/hydre donnees` (noter la partie « courrier »), prendre l'objet ou l'or d'une lettre, fermer la boîte,
+   `/hydre donnees` : le nombre de lettres ou l'or a baissé ; `/hydre objet <objet pris>` : « en sacs ».
+   Boîte entièrement vidée : la partie « courrier » disparaît de la ligne (rien n'est écrit, c'est voulu).
 4. Envoyer un objet et un peu d'or à l'autre perso : `/hydre objet <objet>` le montre tout de suite « au courrier » chez
    lui, `/hydre donnees` lui compte une lettre de plus.
 5. Se connecter sur ce perso, ouvrir sa boîte : les chiffres sont ceux de la vraie boîte (pas de lettre comptée deux fois).

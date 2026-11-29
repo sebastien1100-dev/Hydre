@@ -122,6 +122,9 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
    ketho.wow-api) et `python tools/run_tests.py` (tests hors du jeu, imitation du jeu dans `tools/tests/wow.lua` ;
    chaque nouveau relevé ou calcul y gagne son test). Installation : `winget install DEVCOM.LuaJIT` et
    `winget install LuaLS.lua-language-server`. Ces tests ne remplacent jamais les tests en jeu.
+9. Dépôt GitHub public `sebastien1100-dev/Hydre` (branche `main`). Accord du joueur : à chaque sous-étape ou correction
+   validée en jeu (« tests ok »), faire un commit (message en français : version et ce qui change) puis `git push`,
+   sans redemander. Jamais de commit d'un travail pas encore validé.
 
 ## Pièges connus de WoW Forever (appris sur les projets précédents)
 
