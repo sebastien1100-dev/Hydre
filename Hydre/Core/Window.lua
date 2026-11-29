@@ -281,6 +281,27 @@ function W:ApplyScale()
 end
 
 ---------------------------------------------------------------------------
+-- Pied du menu : « 4 persos » (la version est sous le titre, en haut du menu)
+---------------------------------------------------------------------------
+function W:RefreshFooter()
+	if not self.footer then return end
+	local n = 0
+	for _ in pairs(Hydre.db.chars or {}) do n = n + 1 end
+	local text = n > 0 and (n == 1 and L.FOOTER_CHAR or L.FOOTER_CHARS):format(n) or ""
+	self.footer:SetText(text)
+end
+
+Hydre:On("HYDRE_DATA_CHANGED", "Hydre.Window", function(_, part)
+	if part == "forget" or part == "basics" then W:RefreshFooter() end
+end)
+
+-- Le bandeau du haut est fourni vide : un module le remplit (Personnages). Il est créé avec la fenêtre.
+function W:GetHeader()
+	self:Create()
+	return self.header
+end
+
+---------------------------------------------------------------------------
 -- Construction (au premier affichage)
 ---------------------------------------------------------------------------
 function W:Create()
@@ -309,6 +330,8 @@ function W:Create()
 	f:SetScript("OnShow", function()
 		W:RefreshReloadIcon()
 		W:SyncReloadOverlay()
+		W:RefreshFooter()
+		Hydre:Fire("HYDRE_WINDOW_SHOWN") -- les modules remettent à jour le bandeau et leurs écrans
 	end)
 	f:SetScript("OnHide", function()
 		W:HideReloadOverlay()
@@ -335,10 +358,13 @@ function W:Create()
 	logo:SetPoint("TOPLEFT", SIDE_PAD, -23)
 	local brand = Widgets:Text(f, "menu", "text", T:SmallCaps("Hydre"))
 	brand:SetPoint("LEFT", logo, "RIGHT", 10, 0)
+	local version = Widgets:Text(f, "label", "text3", T:Spaced("v" .. Hydre.version))
+	version:SetPoint("TOPLEFT", brand, "BOTTOMLEFT", 0, -4)
 
-	local footer = Widgets:Text(f, "small", "text2", T:Spaced("v" .. Hydre.version))
+	local footer = Widgets:Text(f, "small", "text2")
 	footer:SetPoint("BOTTOMLEFT", SIDE_PAD, 24)
 	self.footer = footer
+	self:RefreshFooter()
 
 	-- contenu : bandeau du haut puis la page choisie
 	local main = CreateFrame("Frame", nil, f)

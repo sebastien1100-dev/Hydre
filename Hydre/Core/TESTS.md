@@ -51,6 +51,8 @@
 ## 0.5 Modules
 
 Un /reload suffit pour passer de 0.0.5 à 0.0.6.
+Les modules d'essai ont été retirés en 0.2.0 (premier vrai module : Personnages) : les tests 2 à 8 ne se refont plus
+tels quels ; l'écran Modules se vérifie maintenant avec Personnages (Modules/Personnages/TESTS.md).
 
 1. Mode développeur coupé (`/hydre dev` jusqu'à lire « coupé ») : l'écran Modules montre les colonnes « M O D U L E »
    et « É T A T » et « Aucun module pour l'instant… » ; en bas, la phrase sur les modules coupés.

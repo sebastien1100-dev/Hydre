@@ -2,6 +2,72 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.2.12 · 29/11/2026
+
+- Toutes les étiquettes d'Hydre sont plus claires : colonnes et sections des écrans Modules et Réglages, étiquettes de
+  l'infobulle d'un perso.
+
+## 0.2.11 · 29/11/2026
+
+- Titres des colonnes de la liste des persos plus clairs, comme ceux du bandeau.
+
+## 0.2.10 · 29/11/2026
+
+- Correction : après un /reload, le bandeau affichait « depuis 0 min ». Le temps compte maintenant depuis la vraie
+  connexion du perso.
+
+## 0.2.9 · 29/11/2026
+
+- Titres du bandeau du haut (« En jeu », « Trésor · 7 j »...) plus clairs, pour mieux les lire.
+
+## 0.2.8 · 29/11/2026
+
+- Sous le nom d'un perso : « niv. 12 » au lieu de « niveau 12 ».
+
+## 0.2.7 · 29/11/2026
+
+- Sous le nom d'un perso (liste et bandeau), la classe n'est plus écrite : l'icône la montre déjà. La ligne se lit
+  « niveau 18 · Hurlevent · il y a 2 h ».
+- Le lieu n'a plus sa partie entre parenthèses : « Marche de l'Ouest » au lieu de « Marche de l'Ouest (Westfall) ».
+
+## 0.2.6 · 29/11/2026
+
+- Textes gris plus clairs (texte secondaire, texte discret, étiquettes) : ils se lisent mieux sur le fond sombre.
+
+## 0.2.5 · 29/11/2026
+
+- La version d'Hydre est affichée sous le titre, en haut du menu ; le bas du menu garde le nombre de persos.
+
+## 0.2.4 · 29/11/2026
+
+- Bas du menu : « 4 persos » au lieu de « 4 personnages », qui touchait le trait du menu.
+
+## 0.2.3 · 29/11/2026
+
+- La pièce à côté des montants (bandeau, colonne Or) est plus grosse et centrée sur le chiffre : on ne la prend plus
+  pour un point.
+
+## 0.2.2 · 29/11/2026
+
+- La légende en bas de la rubrique « Personnages » est retirée : la liste prend la place.
+
+## 0.2.1 · 29/11/2026
+
+- Les infobulles d'Hydre ont un fin liseré gris bien visible autour.
+
+## 0.2.0 · 29/11/2026
+
+Premier module : Personnages.
+
+- Nouvelle rubrique « Personnages » : tous vos persos sur une ligne chacun, le perso en jeu en haut. Pour chacun :
+  icône de classe, niveau et XP du niveau en cours, métiers principaux, repos, or.
+- Au survol d'un perso : tout ce qu'Hydre sait de lui (or, temps joué, sacs, banque, courrier, tous les métiers).
+- Clic droit sur un perso : l'oublier (après confirmation), par exemple s'il a été supprimé.
+- Le bandeau du haut montre le perso en jeu, l'or du compte et son évolution sur 7 jours, le temps de jeu de la
+  semaine, et combien de persos sont au repos plein (avec le prochain à l'être).
+- Le bas du menu indique le nombre de persos du compte.
+- Les modules d'essai du mode développeur sont retirés.
+
 ## 0.1.13 · 29/11/2026
 
 - Hydre retient les métiers de chaque perso et leur niveau (principaux et secondaires) ; `/hydre donnees` les affiche.

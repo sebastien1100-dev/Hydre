@@ -12,7 +12,8 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
 ## En cours
 
 2. Personnages : liste des persos, or du compte et évolution, inventaire du compte avec recherche, repos, métiers ; bandeau.
-   Maquette à faire valider avant le code.
+   2.1 liste des persos, infobulle, bandeau (fait, 0.2.0 à 0.2.12 ; maquette docs/maquette-personnages.png) ;
+   2.2 Trésor (or du compte et évolution) ; 2.3 inventaire du compte avec recherche.
 
 ## Ensuite
 
@@ -28,6 +29,6 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
 Idées notées pendant le travail, pas encore commencées.
 
 - Fenêtre redimensionnable à la souris (pour l'instant : taille fixe et échelle réglable).
-- Retirer le module « Essai » (outil de test de l'écran Modules) à l'étape 2.
+- (fait en 0.2.0) Retirer le module « Essai » (outil de test de l'écran Modules).
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

@@ -1,0 +1,186 @@
+-- Hydre, module Personnages : calculs sans interface (ordre de la liste, repos estimé, or sur 7 jours, temps de
+-- jeu de la semaine). Testés hors du jeu (tools/tests/run.lua). Ne lit que les fiches du noyau (Core/Data.lua).
+local Hydre = _G.Hydre
+local L = Hydre.L
+
+local date = _G.date
+
+local P = Hydre.Personnages or {}
+Hydre.Personnages = P -- espace des fichiers du module (Calc, Header, Personnages)
+
+local Calc = {}
+P.Calc = Calc
+
+-- Repos : jusqu'à 150 % d'un niveau ; 5 % d'un niveau toutes les 8 h dans une auberge ou une capitale,
+-- quatre fois moins vite ailleurs.
+local REST_CAP = 1.5
+local REST_PER_SEC = 0.05 / (8 * 3600)
+local REST_OUTSIDE = 0.25
+local DAY = 86400
+
+---------------------------------------------------------------------------
+-- Liste
+---------------------------------------------------------------------------
+-- { { key, c } } : le perso en jeu en premier, puis par niveau, puis par nom.
+function Calc:Sorted(chars, currentKey)
+	local list = {}
+	for key, c in pairs(chars) do list[#list + 1] = { key = key, c = c } end
+	table.sort(list, function(a, b)
+		if (a.key == currentKey) ~= (b.key == currentKey) then return a.key == currentKey end
+		local la, lb = a.c.level or 0, b.c.level or 0
+		if la ~= lb then return la > lb end
+		return a.key < b.key
+	end)
+	return list
+end
+
+function Calc:IsMaxLevel(c)
+	return (c.level and c.maxLevel and c.level >= c.maxLevel) and true or false
+end
+
+-- Part de l'XP du niveau en cours (0 à 1) ; 1 au niveau maximum.
+function Calc:XPFrac(c)
+	if self:IsMaxLevel(c) then return 1 end
+	if not (c.xpMax and c.xpMax > 0) then return 0 end
+	return math.max(0, math.min(1, (c.xp or 0) / c.xpMax))
+end
+
+-- Lieu sans la partie entre parenthèses : « Marche de l'Ouest (Westfall) » » « Marche de l'Ouest ».
+function Calc:Zone(c)
+	local zone = c.zone
+	if not zone or zone == "" then return "?" end
+	local short = zone:gsub("%s*%b()", ""):gsub("^%s+", ""):gsub("%s+$", "")
+	return short ~= "" and short or zone
+end
+
+-- Métiers triés : principaux d'abord, puis par nom. primaryOnly : seulement les principaux.
+function Calc:Professions(c, primaryOnly)
+	local names = {}
+	for name, p in pairs(c.professions or {}) do
+		if p.primary or not primaryOnly then names[#names + 1] = name end
+	end
+	local list = c.professions
+	table.sort(names, function(a, b)
+		local pa, pb = list[a].primary and 0 or 1, list[b].primary and 0 or 1
+		if pa ~= pb then return pa < pb end
+		return a < b
+	end)
+	return names
+end
+
+---------------------------------------------------------------------------
+-- Repos
+---------------------------------------------------------------------------
+local function restRate(c)
+	return c.xpMax * REST_PER_SEC * (c.resting and 1 or REST_OUTSIDE)
+end
+
+-- XP reposée maintenant et son plafond. Le jeu ne la donne que pour le perso connecté (live) ; pour les autres,
+-- elle est estimée depuis leur dernier passage (lastSeen) selon l'endroit où ils se sont déconnectés.
+function Calc:Rested(c, now, live)
+	if not (c.xpMax and c.xpMax > 0) then return 0, 0 end
+	local cap = c.xpMax * REST_CAP
+	local r = c.rested or 0
+	if not live and c.lastSeen then
+		r = r + math.max(0, now - c.lastSeen) * restRate(c)
+	end
+	return math.min(cap, r), cap
+end
+
+-- Repos en % d'un niveau (0 à 150), et s'il est plein.
+function Calc:RestPct(c, now, live)
+	local r, cap = self:Rested(c, now, live)
+	if cap == 0 then return 0, false end
+	return math.floor(r / c.xpMax * 100 + 0.5), r >= cap * 0.995
+end
+
+-- Secondes avant le repos plein ; 0 s'il l'est ; nil s'il ne se remplit pas (perso en jeu hors auberge, niveau max).
+function Calc:TimeToFull(c, now, live)
+	if self:IsMaxLevel(c) or not (c.xpMax and c.xpMax > 0) then return nil end
+	local r, cap = self:Rested(c, now, live)
+	if r >= cap * 0.995 then return 0 end
+	if live and not c.resting then return nil end
+	return (cap - r) / restRate(c)
+end
+
+-- Repère « Repos plein » : persos pleins, persos comptés (hors niveau max), prochain perso plein et dans combien.
+function Calc:RestSummary(chars, now, currentKey)
+	local full, total, nextC, nextT = 0, 0, nil, nil
+	for key, c in pairs(chars) do
+		if not self:IsMaxLevel(c) and c.xpMax and c.xpMax > 0 then
+			total = total + 1
+			local t = self:TimeToFull(c, now, key == currentKey)
+			if t == 0 then
+				full = full + 1
+			elseif t and (not nextT or t < nextT) then
+				nextC, nextT = c, t
+			end
+		end
+	end
+	return full, total, nextC, nextT
+end
+
+---------------------------------------------------------------------------
+-- Or sur 7 jours
+---------------------------------------------------------------------------
+-- Or d'un perso à la fin d'un jour (« AAAA-MM-JJ ») : dernière valeur connue ce jour-là ou avant. Avant son premier
+-- relevé, sa première valeur connue : un perso nouveau sur le compte ne compte pas comme un gain.
+local function moneyAt(c, day)
+	local log = c.moneyLog
+	if not (log and next(log)) then return c.money or 0 end
+	local bestKey, best, firstKey, first
+	for k, v in pairs(log) do
+		if k <= day and (not bestKey or k > bestKey) then bestKey, best = k, v end
+		if not firstKey or k < firstKey then firstKey, first = k, v end
+	end
+	return best or first or 0
+end
+
+-- Or du compte jour par jour : days + 1 valeurs (il y a days jours » aujourd'hui), et l'écart sur la période.
+function Calc:MoneySeries(chars, now, days)
+	days = days or 7
+	local series = {}
+	for i = days, 0, -1 do
+		local day = date("%Y-%m-%d", now - i * DAY)
+		local total = 0
+		for _, c in pairs(chars) do
+			total = total + (i == 0 and (c.money or 0) or moneyAt(c, day))
+		end
+		series[#series + 1] = total
+	end
+	return series, series[#series] - series[1]
+end
+
+-- « 3 po 12 pa », « 45 pa 10 pc », « 8 pc » : les deux plus grosses pièces non nulles.
+function Calc:MoneyShort(copper)
+	copper = math.abs(math.floor(copper or 0))
+	local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+	if g > 0 then
+		if s > 0 then return L.MONEY_SHORT_GS:format(Hydre:FormatNumber(g), s) end
+		return L.MONEY_SHORT_G:format(Hydre:FormatNumber(g))
+	end
+	if s > 0 then
+		if c > 0 then return L.MONEY_SHORT_SC:format(s, c) end
+		return L.MONEY_SHORT_S:format(s)
+	end
+	return L.MONEY_SHORT_C:format(c)
+end
+
+---------------------------------------------------------------------------
+-- Temps de jeu des 7 derniers jours (séances relevées par le noyau), et nombre de persos joués.
+---------------------------------------------------------------------------
+function Calc:WeekPlayed(chars, now)
+	local from = now - 7 * DAY
+	local total, n = 0, 0
+	for _, c in pairs(chars) do
+		local own = 0
+		for _, s in ipairs(c.sessions or {}) do
+			local a, b = math.max(s.s or 0, from), math.min(s.e or s.s or 0, now)
+			if b > a then own = own + (b - a) end
+		end
+		if own > 0 then
+			total, n = total + own, n + 1
+		end
+	end
+	return total, n
+end

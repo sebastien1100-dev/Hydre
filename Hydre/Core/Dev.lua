@@ -85,7 +85,7 @@ local function build()
 	bg:SetAllPoints()
 	bg:SetColorTexture(T:RGB("bg"))
 
-	local title = text(f, "label", "label", T:SmallCaps(L.PREVIEW_TITLE))
+	local title = text(f, "label", "text2", T:SmallCaps(L.PREVIEW_TITLE))
 	title:SetPoint("TOPLEFT", 20, -18)
 
 	local close = CreateFrame("Button", nil, f)
@@ -136,14 +136,14 @@ local function build()
 
 	-- Textes : un exemple par rôle
 	local col = 330
-	local enjeu = text(f, "label", "label", T:SmallCaps(L.PREVIEW_INGAME))
+	local enjeu = text(f, "label", "text2", T:SmallCaps(L.PREVIEW_INGAME))
 	enjeu:SetPoint("TOPLEFT", col, -160)
 	local name = text(f, "name", classFile, L.PREVIEW_NAME)
 	name:SetPoint("TOPLEFT", enjeu, "BOTTOMLEFT", 0, -6)
 	local sub = text(f, "small", "text2", L.PREVIEW_SECONDARY)
 	sub:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -4)
 
-	local treasure = text(f, "label", "label", T:SmallCaps(L.PREVIEW_LABEL))
+	local treasure = text(f, "label", "text2", T:SmallCaps(L.PREVIEW_LABEL))
 	treasure:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -18)
 	local big = text(f, "big", "text", "1 284")
 	big:SetPoint("TOPLEFT", treasure, "BOTTOMLEFT", 0, -6)

@@ -165,6 +165,23 @@ function Data:StartSession()
 	Hydre:Ticker(60, function() Data:TouchSession() end)
 end
 
+-- /reload : PLAYER_LOGIN revient et une nouvelle séance a été ouverte ; c'est pourtant la même séance de jeu.
+-- On reprend celle d'avant (son début, et l'heure de connexion) au lieu de repartir de zéro.
+function Data:ResumeSession()
+	local c = self:Current()
+	local list = c and c.sessions
+	if not (list and self.session and #list >= 2 and list[#list] == self.session) then return end
+	local prev = list[#list - 1]
+	if not prev.s or self.session.s - (prev.e or 0) > 300 then return end -- sécurité : séance d'avant trop ancienne
+	self.session.s = prev.s
+	table.remove(list, #list - 1)
+	c.lastLogin = prev.s
+end
+
+Hydre:On("PLAYER_ENTERING_WORLD", "Hydre.Data", function(_, isReloadingUi)
+	if isReloadingUi then Data:ResumeSession() end
+end)
+
 function Data:TouchSession()
 	if self.session then self.session.e = time() end
 	local c = self:Current()
@@ -222,6 +239,12 @@ end
 -- Nom à afficher : nom complet si connu, sinon celui du jeu.
 function Data:DisplayName(c)
 	return c and (c.fullName or c.name) or "?"
+end
+
+-- Nom de classe dans la langue du jeu, au féminin pour un perso féminin (« Voleuse »).
+function Data:ClassName(c)
+	local names = (c and c.sex == 3 and _G.LOCALIZED_CLASS_NAMES_FEMALE) or _G.LOCALIZED_CLASS_NAMES_MALE
+	return names and c and names[c.class or ""] or (c and c.class) or "?"
 end
 
 -- /hydre nom : ce que le jeu renvoie pour le perso connecté (pour trouver le nom complet et le royaume).
@@ -298,6 +321,15 @@ function Hydre:FormatMoneyText(copper)
 	return L.MONEY_TEXT:format(g, s, c)
 end
 
+-- 1284 » « 1 284 » (espace entre les milliers)
+function Hydre:FormatNumber(n)
+	local s = tostring(math.floor(n or 0))
+	local sign, digits = s:match("^(%-?)(%d+)$")
+	if not digits then return s end
+	digits = digits:reverse():gsub("(%d%d%d)", "%1 "):reverse():gsub("^ ", "")
+	return sign .. digits
+end
+
 -- 400 » « 6 min » ; 24000 » « 6 h 40 » ; 300000 » « 3 j 11 h »
 function Hydre:FormatDuration(seconds)
 	seconds = math.max(0, math.floor(seconds or 0))
@@ -318,8 +350,7 @@ function Data:PrintSummary()
 	Hydre:Print(L.DATA_TITLE, #list, Hydre:FormatMoneyText(self:AccountMoney()))
 	local T = Hydre.Theme
 	for _, c in ipairs(list) do
-		local names = (c.sex == 3 and _G.LOCALIZED_CLASS_NAMES_FEMALE) or _G.LOCALIZED_CLASS_NAMES_MALE
-		local className = names and names[c.class or ""] or c.class or "?"
+		local className = self:ClassName(c)
 		local line = L.DATA_LINE:format(
 			T:Wrap(self:DisplayName(c), c.class or "text"),
 			(c.realm and c.realm ~= "") and (" (" .. c.realm .. ")") or "", className, c.level or 0,

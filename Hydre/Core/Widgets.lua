@@ -2,6 +2,7 @@
 -- Chaque pièce arrive avec le premier écran qui s'en sert :
 --   0.4 : texte, étiquette, trait, trait estompé, icône cliquable, infobulle
 --   0.5 : interrupteur ; 0.6 : curseur, bouton
+--   2.1 : icône de classe habillée, barre fine, montant en pièces, infobulle détaillée
 local Hydre = _G.Hydre
 local T = Hydre.Theme
 
@@ -27,7 +28,7 @@ end
 
 -- Étiquette en petites capitales espacées : « T R É S O R »
 function Widgets:Label(parent, text, color)
-	return self:Text(parent, "label", color or "label", T:SmallCaps(text))
+	return self:Text(parent, "label", color or "text2", T:SmallCaps(text))
 end
 
 ---------------------------------------------------------------------------
@@ -98,7 +99,7 @@ local function getTip()
 	local edge = tip:CreateTexture(nil, "BACKGROUND", nil, -8)
 	edge:SetPoint("TOPLEFT", -1, 1)
 	edge:SetPoint("BOTTOMRIGHT", 1, -1)
-	edge:SetColorTexture(T:RGB("line2"))
+	edge:SetColorTexture(T:RGB("label")) -- liseré visible sur le fond de l'infobulle
 	local bg = tip:CreateTexture(nil, "BACKGROUND", nil, -7)
 	bg:SetAllPoints()
 	bg:SetColorTexture(T:RGB("tile"))
@@ -437,4 +438,220 @@ function Widgets:Slider(parent, opts)
 	holder.slider, holder.box = s, box
 	holder:SetValue(opts.value or opts.min)
 	return holder
+end
+
+---------------------------------------------------------------------------
+-- Icône de classe habillée : icône officielle du jeu (lue dans le client), coins arrondis, légère désaturation,
+-- voile pastel, fin liseré de la couleur de classe adoucie ; lueur douce facultative (bandeau du haut).
+-- local icon = Widgets:ClassIcon(parent, 30, true) ; icon:SetClass("ROGUE")
+---------------------------------------------------------------------------
+function Widgets:ClassIcon(parent, size, withGlow)
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetSize(size, size)
+
+	local glow
+	if withGlow then
+		glow = f:CreateTexture(nil, "BACKGROUND")
+		glow:SetTexture(T.tex.glow)
+		glow:SetPoint("CENTER")
+		glow:SetSize(size * 2.2, size * 2.2)
+	end
+
+	local mask = f:CreateMaskTexture()
+	mask:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetAllPoints()
+
+	local back = f:CreateTexture(nil, "BORDER")
+	back:SetAllPoints()
+	back:SetColorTexture(T:RGB("tile"))
+	back:AddMaskTexture(mask)
+
+	local icon = f:CreateTexture(nil, "ARTWORK")
+	icon:SetAllPoints()
+	icon:AddMaskTexture(mask)
+	if icon.SetDesaturation then icon:SetDesaturation(0.3) end
+
+	local veil = f:CreateTexture(nil, "ARTWORK", nil, 1)
+	veil:SetAllPoints()
+	veil:AddMaskTexture(mask)
+
+	local border = f:CreateTexture(nil, "OVERLAY")
+	border:SetAllPoints()
+	border:SetTexture(T.tex.roundBorder)
+
+	function f:SetClass(classFile)
+		local c = T:Color(classFile or "text")
+		if classFile then
+			icon:SetTexture("Interface\\Icons\\ClassIcon_" .. classFile)
+			icon:Show()
+		else
+			icon:Hide()
+		end
+		veil:SetColorTexture(c.r, c.g, c.b, 0.12)
+		border:SetVertexColor(c.r, c.g, c.b)
+		if glow then glow:SetVertexColor(c.r, c.g, c.b, 0.35) end
+	end
+	f:SetClass(nil)
+	return f
+end
+
+---------------------------------------------------------------------------
+-- Barre fine : piste grise, partie remplie colorée. bar:SetValue(0.69, "ROGUE")
+---------------------------------------------------------------------------
+function Widgets:Bar(parent, width, height)
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetSize(width, height or 2)
+	local track = f:CreateTexture(nil, "BORDER")
+	track:SetAllPoints()
+	track:SetColorTexture(T:RGB("line2"))
+	local fill = f:CreateTexture(nil, "ARTWORK")
+	fill:SetPoint("TOPLEFT")
+	fill:SetPoint("BOTTOMLEFT")
+	function f:SetValue(frac, color)
+		frac = math.max(0, math.min(1, frac or 0))
+		fill:SetColorTexture(T:RGB(color or "accent"))
+		fill:SetWidth(math.max(1, self:GetWidth() * frac))
+		fill:SetShown(frac > 0)
+	end
+	f:SetValue(0)
+	return f
+end
+
+---------------------------------------------------------------------------
+-- Montant en pièces : la plus grosse pièce seulement (« 18 » + pièce d'or, « 22 » + pièce d'argent),
+-- aligné à droite de son ancre. local m = Widgets:Money(parent, "text") ; m:SetAmount(187037)
+---------------------------------------------------------------------------
+function Widgets:Money(parent, role)
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetSize(60, 16)
+	f.text = Widgets:Text(f, role or "text", "text")
+	f.coin = f:CreateTexture(nil, "OVERLAY")
+	f.coin:SetTexture(T.tex.dot)
+	f.coin:SetSize(8, 8)
+	f.coin:SetPoint("RIGHT", 0, 0)
+	f.text:SetPoint("RIGHT", f.coin, "LEFT", -5, 0)
+	f.text:SetJustifyH("RIGHT")
+	function f:SetAmount(copper)
+		copper = math.max(0, math.floor(copper or 0))
+		local value, kind
+		if copper >= 10000 then
+			value, kind = math.floor(copper / 10000), "gold"
+		elseif copper >= 100 then
+			value, kind = math.floor(copper / 100), "silver"
+		else
+			value, kind = copper, "copper"
+		end
+		self.text:SetText(Hydre:FormatNumber(value))
+		self.coin:SetVertexColor(T:RGB(kind))
+	end
+	return f
+end
+
+---------------------------------------------------------------------------
+-- Infobulle détaillée : titre coloré, sous-titre, lignes « ÉTIQUETTE  valeur », pied de page.
+-- Widgets:ShowDetail(owner, { title, titleColor, subtitle, rows = { { label, value, color } }, footer })
+-- Une ligne sans étiquette prolonge la précédente (liste des métiers). label = false : trait de séparation.
+---------------------------------------------------------------------------
+local DET_PAD, DET_LABEL_W, DET_ROW = 14, 78, 17
+local detail
+
+local function getDetail()
+	if detail then return detail end
+	detail = CreateFrame("Frame", "HydreDetailTooltip", UIParent)
+	detail:SetFrameStrata("TOOLTIP")
+	detail:SetClampedToScreen(true)
+	detail:Hide()
+	detail:SetScript("OnUpdate", function(self)
+		if not (self.owner and self.owner:IsVisible() and self.owner:IsMouseOver()) then
+			self:Hide()
+			self.owner = nil
+		end
+	end)
+	local edge = detail:CreateTexture(nil, "BACKGROUND", nil, -8)
+	edge:SetPoint("TOPLEFT", -1, 1)
+	edge:SetPoint("BOTTOMRIGHT", 1, -1)
+	edge:SetColorTexture(T:RGB("label"))
+	local bg = detail:CreateTexture(nil, "BACKGROUND", nil, -7)
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("tile"))
+	detail.title = Widgets:Text(detail, "name", "text")
+	detail.title:SetPoint("TOPLEFT", DET_PAD, -DET_PAD)
+	detail.subtitle = Widgets:Text(detail, "small", "text2")
+	detail.subtitle:SetPoint("TOPLEFT", detail.title, "BOTTOMLEFT", 0, -4)
+	detail.footer = Widgets:Text(detail, "small", "text3")
+	detail.labels, detail.values, detail.lines = {}, {}, {}
+	return detail
+end
+
+function Widgets:ShowDetail(owner, d)
+	local t = getDetail()
+	t.owner = owner
+	t:SetScale(owner:GetEffectiveScale() / UIParent:GetEffectiveScale())
+	for _, fs in ipairs(t.labels) do fs:Hide() end
+	for _, fs in ipairs(t.values) do fs:Hide() end
+	for _, ln in ipairs(t.lines) do ln:Hide() end
+
+	t.title:SetText(d.title or "")
+	t.title:SetTextColor(T:RGB(d.titleColor or "text"))
+	t.subtitle:SetText(d.subtitle or "")
+	local width = math.max(textWidth(t.title), textWidth(t.subtitle))
+	local y = DET_PAD + t.title:GetStringHeight() + 4 + t.subtitle:GetStringHeight() + 12
+	local nLabel, nValue, nLine = 0, 0, 0
+	for _, r in ipairs(d.rows or {}) do
+		if r[1] == false then
+			nLine = nLine + 1
+			local ln = t.lines[nLine] or Widgets:Line(t, "line2", "ARTWORK")
+			t.lines[nLine] = ln
+			ln:ClearAllPoints()
+			ln:SetPoint("TOPLEFT", DET_PAD, -(y + 3))
+			ln:SetPoint("TOPRIGHT", -DET_PAD, -(y + 3))
+			ln:Show()
+			y = y + 9
+		else
+			if r[1] then
+				nLabel = nLabel + 1
+				local lab = t.labels[nLabel] or Widgets:Text(t, "label", "text2")
+				t.labels[nLabel] = lab
+				lab:SetText(T:SmallCaps(r[1]))
+				lab:ClearAllPoints()
+				lab:SetPoint("LEFT", t, "TOPLEFT", DET_PAD, -(y + DET_ROW / 2))
+				lab:Show()
+			end
+			nValue = nValue + 1
+			local val = t.values[nValue] or Widgets:Text(t, "small", "text")
+			t.values[nValue] = val
+			val:SetText(r[2] or "")
+			val:SetTextColor(T:RGB(r[3] or "text"))
+			val:ClearAllPoints()
+			val:SetPoint("LEFT", t, "TOPLEFT", DET_PAD + DET_LABEL_W, -(y + DET_ROW / 2))
+			val:Show()
+			width = math.max(width, DET_LABEL_W + textWidth(val))
+			y = y + DET_ROW
+		end
+	end
+	if d.footer then
+		t.footer:SetText(d.footer)
+		t.footer:ClearAllPoints()
+		t.footer:SetPoint("TOPLEFT", DET_PAD, -(y + 10))
+		t.footer:Show()
+		width = math.max(width, textWidth(t.footer))
+		y = y + 10 + t.footer:GetStringHeight()
+	else
+		t.footer:Hide()
+	end
+	t:SetSize(math.ceil(width) + DET_PAD * 2, math.ceil(y) + DET_PAD)
+	t:ClearAllPoints()
+	if d.anchor == "BELOW" then
+		t:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", d.x or 0, -4)
+	else
+		t:SetPoint("TOPLEFT", owner, "TOPRIGHT", 8, 0)
+	end
+	t:Show()
+end
+
+function Widgets:HideDetail(owner)
+	if detail and detail.owner == owner then
+		detail:Hide()
+		detail.owner = nil
+	end
 end

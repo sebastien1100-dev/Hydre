@@ -21,9 +21,9 @@ local PALETTE = {
 	tile    = "252629", -- fond d'une icône vide
 	white   = "ffffff", -- rubrique active
 	text    = "d9dbe0",
-	text2   = "71737a", -- texte secondaire
-	text3   = "5e5f66",
-	label   = "4e5056", -- étiquettes en petites capitales
+	text2   = "8e9097", -- texte secondaire
+	text3   = "7a7c83",
+	label   = "696b72", -- étiquettes en petites capitales
 	accent  = "8fdcd2", -- turquoise d'eau
 	gold    = "f3d98b",
 	silver  = "d5d9df",
@@ -107,11 +107,12 @@ T.TEXT_MIN, T.TEXT_MAX, T.TEXT_DEFAULT = 10, 18, 12
 local SIZE_FLOOR = 8 -- aucun texte en dessous, même les étiquettes
 
 T.roles = {
-	label  = { font = "regular", k = 0.75, color = "label" }, -- « T R É S O R »
+	label  = { font = "regular", k = 0.75, color = "text2" }, -- « T R É S O R » (gris clair : voir CLAUDE.md, étiquettes)
 	small  = { font = "regular", k = 0.9,  color = "text2" }, -- « Voleur · niveau 13 »
 	text   = { font = "regular", k = 1,    color = "text" },
 	menu   = { font = "regular", k = 1.05, color = "text2" },
 	name   = { font = "regular", k = 1.15, color = "text" },  -- nom d'un perso
+	hero   = { font = "regular", k = 1.35, color = "text" },  -- nom du perso en jeu (bandeau)
 	title  = { font = "light",   k = 1.6,  color = "text" },
 	big    = { font = "light",   k = 2.0,  color = "text" },  -- grands chiffres
 	strong = { font = "medium",  k = 1,    color = "text" },

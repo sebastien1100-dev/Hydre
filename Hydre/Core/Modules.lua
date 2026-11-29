@@ -188,7 +188,7 @@ local screen
 
 local function reloadTag(parent)
 	local f = CreateFrame("Frame", nil, parent)
-	local text = Widgets:Label(f, L.RELOAD_TAG, "text3")
+	local text = Widgets:Label(f, L.RELOAD_TAG)
 	text:SetPoint("CENTER", 0, 0)
 	f:SetSize(text:GetStringWidth() + 14, 15)
 	for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do

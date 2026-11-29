@@ -1,0 +1,38 @@
+# Personnages : tests en jeu
+
+Maquette : `docs/maquette-personnages.png`.
+
+## 2.1 Liste des persos et bandeau (0.2.0 à 0.2.12)
+
+**Redémarrer le jeu** (nouveaux fichiers), pas seulement /reload.
+
+1. `/hydre` : la fenêtre s'ouvre sur « Personnages » (première rubrique du menu). En bas du menu :
+   « 4 persos » ; la version « v 0 . 2 . 12 » est sous « HYDRE », en haut du menu ; pas de légende en bas de la liste.
+2. Liste : le perso en jeu en haut (étiquette « E N  J E U »), les autres par niveau. Chaque ligne : icône de classe
+   (coins arrondis, liseré de la couleur de classe), nom en couleur de classe, « classe · niveau · lieu · il y a… ».
+3. Colonne « Niveau · XP » : la barre et le % suivent l'XP du niveau en cours (comparer avec la barre d'XP du jeu
+   pour le perso en jeu ; gagner un peu d'XP : la barre avance, fenêtre ouverte).
+4. Colonne « Métiers » : les deux principaux avec leur niveau, ou « aucun connu ». Colonne « Repos » : en %, « plein »
+   en turquoise pour un perso reposé à 150 %. Colonne « Or » : pièces d'or (pièce jaune), ou d'argent sous 1 po.
+5. Survol d'une ligne : fond légèrement éclairé et infobulle sous la ligne : or complet, joué, niveau / XP / repos,
+   sacs, banque, courrier, tous les métiers ; « Clic droit : oublier ce perso » (pas pour le perso en jeu).
+6. Clic droit sur un autre perso : demande de confirmation. « Non » : rien ne change. (Ne dire « Oui » que pour un perso
+   supprimé ou pour essayer : il revient à sa prochaine connexion.) Clic droit sur le perso en jeu : rien.
+7. Bandeau : à gauche l'icône du perso en jeu avec une lueur de sa couleur, son nom, « classe · niveau · lieu · depuis
+   … ». À droite : « Trésor · 7 j » (or du compte en po, écart sur 7 jours, petite courbe), « Cette semaine » (temps
+   de jeu, nombre de persos), « Repos plein » (persos pleins / persos, et le prochain : « Bière dans … »). Survol de
+   chaque repère : son explication.
+8. Gagner ou dépenser de l'or fenêtre ouverte : l'or du perso et le trésor suivent.
+9. Écran Modules : une ligne « Personnages » (activé). La couper : la rubrique et le bandeau disparaissent tout de
+   suite, la fenêtre passe à la rubrique suivante. La rallumer : tout revient.
+10. Réglages : taille du texte au maximum puis au minimum : la liste et le bandeau restent lisibles.
+11. (0.2.1) Infobulles (rubrique du menu, repère du bandeau, ligne d'un perso) : un fin liseré gris visible autour.
+12. (0.2.3) La pièce à côté de l'or (bandeau, colonne Or) se lit comme une pièce, pas comme un point.
+13. (0.2.6) Les textes gris (sous les noms, %, métiers, étiquettes des colonnes et du bandeau) se lisent sans effort.
+14. (0.2.7) Sous le nom (liste et bandeau) : « niv. 12 · lieu · il y a… » (0.2.8), sans la classe ; « Marche de l'Ouest »
+    sans « (Westfall) » ; l'infobulle garde la classe.
+15. (0.2.9, 0.2.11) Titres du bandeau et des colonnes de la liste (« E N  J E U », « T R É S O R · 7 J »...) bien lisibles, du même gris ; (0.2.12) pareil pour les étiquettes de l'infobulle d'un perso,
+    des colonnes de l'écran Modules et des sections de Réglages.
+16. (0.2.10) Jouer quelques minutes, /reload : le bandeau dit toujours « depuis » le temps écoulé depuis la connexion,
+    pas « depuis 0 min ».
+17. Aucune erreur Lua (ouvrir, survoler, changer de rubrique, couper / rallumer le module).

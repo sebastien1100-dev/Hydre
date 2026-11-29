@@ -16,6 +16,7 @@ local FILES = {
 	"Hydre/Core/DataMail.lua",
 	"Hydre/Core/DataProfessions.lua",
 	"Hydre/Core/Slash.lua",
+	"Hydre/Modules/Personnages/Calc.lua", -- calculs du module Personnages (sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -117,6 +118,27 @@ test("temps de jeu lu sur /played", function()
 	local H = load()
 	W.Fire("TIME_PLAYED_MSG", 55860, 3600)
 	eq(H.Data:Current().played, 55860, "temps de jeu")
+end)
+
+test("un /reload garde l'heure de connexion et la séance en cours", function()
+	local H = load()
+	local start = H.Data:Current().lastLogin
+	W.clock = W.clock + 3600
+	W.Fire("PLAYER_LOGOUT")
+	W.clock = W.clock + 5
+	H = load(true)
+	W.Fire("PLAYER_ENTERING_WORLD", false, true)
+	local c = H.Data:Current()
+	eq(c.lastLogin, start, "heure de connexion gardée")
+	eq(#c.sessions, 1, "une seule séance")
+	eq(c.sessions[1].s, start, "début de la séance gardé")
+	-- vraie connexion (pas un /reload) : nouvelle séance
+	W.clock = W.clock + 600
+	H = load(true)
+	W.Fire("PLAYER_ENTERING_WORLD", true, false)
+	eq(H.Data:Current().lastLogin, W.clock, "nouvelle connexion")
+	eq(#H.Data:Current().sessions, 2, "deux séances")
+	W.clock = 1764400000
 end)
 
 test("deux persos : or du compte et pas de doublon", function()
@@ -268,6 +290,83 @@ test("métiers : section repliée ou lecture vide gardent l'ancien relevé", fun
 	W.Fire("SKILL_LINES_CHANGED")
 	W.Flush()
 	eq(H.Data:Current().professions["Minage"].rank, 61, "relevé gardé")
+end)
+
+---------------------------------------------------------------------------
+-- 2.1 Personnages : calculs
+---------------------------------------------------------------------------
+local HOUR, DAY = 3600, 86400
+
+test("liste : perso en jeu en premier, puis par niveau", function()
+	local H = load()
+	local Calc = H.Personnages.Calc
+	local chars = { a = { level = 34 }, b = { level = 17 }, c = { level = 12 }, d = { level = 2 } }
+	local list = Calc:Sorted(chars, "b")
+	eq(list[1].key, "b", "perso en jeu")
+	eq(list[2].key, "a", "puis le plus haut niveau")
+	eq(list[4].key, "d", "le plus bas en dernier")
+	eq(Calc:Zone({ zone = "Marche de l'Ouest (Westfall)" }), "Marche de l'Ouest", "lieu sans parenthèses")
+	eq(Calc:Zone({ zone = "Hurlevent" }), "Hurlevent", "lieu simple")
+	eq(Calc:Zone({}), "?", "lieu inconnu")
+end)
+
+test("repos estimé : auberge, dehors, plein, prochain perso", function()
+	local H = load()
+	local Calc = H.Personnages.Calc
+	local now = W.clock
+	local inn = { level = 20, maxLevel = 60, xpMax = 1000, rested = 0, resting = true, lastSeen = now - 8 * HOUR }
+	local out = { level = 20, maxLevel = 60, xpMax = 1000, rested = 0, resting = false, lastSeen = now - 32 * HOUR }
+	local full = { level = 2, maxLevel = 60, xpMax = 1000, rested = 1500, lastSeen = now }
+	local maxed = { level = 60, maxLevel = 60, xpMax = 0 }
+	eq(Calc:RestPct(inn, now), 5, "auberge : 5 % en 8 h")
+	eq(Calc:RestPct(out, now), 5, "dehors : 4 fois plus lent")
+	local pct, isFull = Calc:RestPct(full, now)
+	eq(pct, 150, "plafond")
+	eq(isFull, true, "plein")
+	eq(math.floor(Calc:TimeToFull(inn, now) / DAY + 0.5), 10, "temps avant le plein, en auberge (env. 10 j)")
+	eq(Calc:TimeToFull(inn, now, true), Calc:TimeToFull({ level = 20, maxLevel = 60, xpMax = 1000, rested = 0,
+		resting = true }, now, true), "perso en jeu : pas d'estimation, valeur du jeu")
+	eq(Calc:TimeToFull({ level = 20, maxLevel = 60, xpMax = 1000, rested = 0, resting = false }, now, true), nil,
+		"perso en jeu hors auberge : ne se remplit pas")
+	local nFull, total, nextC = Calc:RestSummary({ inn = inn, out = out, full = full, maxed = maxed }, now, nil)
+	eq(nFull, 1, "persos pleins")
+	eq(total, 3, "niveau max pas compté")
+	eq(nextC, inn, "prochain perso plein")
+end)
+
+test("or du compte sur 7 jours", function()
+	local H = load()
+	local Calc = H.Personnages.Calc
+	local now = W.clock
+	local function day(n) return os.date("%Y-%m-%d", now - n * DAY) end
+	local chars = {
+		a = { money = 50000, moneyLog = { [day(10)] = 10000, [day(3)] = 30000, [day(0)] = 50000 } },
+		b = { money = 20000, moneyLog = { [day(0)] = 20000 } }, -- perso nouveau : pas un gain
+	}
+	local series, delta = Calc:MoneySeries(chars, now, 7)
+	eq(#series, 8, "8 points")
+	eq(series[1], 30000, "il y a 7 jours")
+	eq(series[5], 50000, "il y a 3 jours")
+	eq(series[8], 70000, "aujourd'hui")
+	eq(delta, 40000, "écart sur 7 jours")
+	eq(Calc:MoneyShort(31200), "3 po 12 pa", "montant court")
+	eq(Calc:MoneyShort(-1250), "12 pa 50 pc", "montant court sans or")
+	eq(H:FormatNumber(1284), "1 284", "milliers")
+	eq(H:FormatNumber(12), "12", "petit nombre")
+end)
+
+test("temps de jeu des 7 derniers jours", function()
+	local H = load()
+	local Calc = H.Personnages.Calc
+	local now = W.clock
+	local chars = {
+		a = { sessions = { { s = now - 2 * HOUR, e = now - HOUR }, { s = now - 9 * DAY, e = now - 8 * DAY } } },
+		b = { sessions = { { s = now - 7 * DAY - HOUR, e = now - 7 * DAY + HOUR } } }, -- à cheval : moitié comptée
+		c = { sessions = {} },
+	}
+	local total, n = Calc:WeekPlayed(chars, now)
+	eq(total, 2 * HOUR, "temps de jeu")
+	eq(n, 2, "persos joués")
 end)
 
 ---------------------------------------------------------------------------

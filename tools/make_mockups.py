@@ -1,7 +1,7 @@
 """Dessine les maquettes des écrans d'Hydre, au format de docs/maquette-reference.png (2280 x 1360, échelle 2x).
 
 Usage : python tools/make_mockups.py
-Écrit docs/maquette-modules.png et docs/maquette-reglages.png. Dépend seulement de Pillow et de la police Inter
+Écrit docs/maquette-modules.png, docs/maquette-reglages.png et docs/maquette-personnages.png. Dépend seulement de Pillow et de la police Inter
 fournie avec l'addon.
 """
 import sys
@@ -17,9 +17,11 @@ SS = 2  # suréchantillonnage des formes (bords lisses)
 
 C = {
     "outer": "#060607", "bg": "#1a1b1d", "edge": "#292a2e", "line": "#242427", "line2": "#292a2e",
-    "tile": "#252629", "white": "#ffffff", "text": "#d9dbe0", "text2": "#71737a", "text3": "#5e5f66",
-    "label": "#4e5056", "accent": "#8fdcd2", "gold": "#f3d98b", "silver": "#d5d9df", "gain": "#a8e0b4",
-    "daily": "#c6b8f5", "ROGUE": "#f4eca0",
+    "tile": "#252629", "white": "#ffffff", "text": "#d9dbe0", "text2": "#8e9097", "text3": "#7a7c83",
+    "label": "#696b72", "accent": "#8fdcd2", "gold": "#f3d98b", "silver": "#d5d9df", "gain": "#a8e0b4",
+    "daily": "#c6b8f5", "copper": "#e6b596", "hover": "#202124", "tip": "#141517",
+    "WARRIOR": "#e8cfae", "PALADIN": "#f6b8d1", "HUNTER": "#c7e3a3", "ROGUE": "#f4eca0", "PRIEST": "#ece9e2",
+    "SHAMAN": "#9cc8f5", "MAGE": "#a6e3e9", "WARLOCK": "#c6b8f5", "DRUID": "#ffc89a",
 }
 
 
@@ -44,7 +46,7 @@ class Canvas:
     def width(self, s, size=24, weight="Regular"):
         return self.d.textlength(s, font=font(weight, size))
 
-    def label(self, xy, s, size=17, color="label", track=0.32, right=False, upper=True):
+    def label(self, xy, s, size=17, color="text2", track=0.32, right=False, upper=True):
         """Petites capitales espacées (upper=False : minuscules espacées, comme le pied de page)."""
         if upper:
             s = s.upper()
@@ -173,7 +175,17 @@ SIDE = 377
 CX0, CX1 = 438, 2178  # colonne de contenu
 
 
-def frame(cv, active, footer="v0.1.0  ·  5 personnages", reload_pending=False):
+DEFAULT_INGAME = ("ROGUE", "Arsène Lupink", "Voleur · niveau 13 · Forgefer · depuis 1 h 12")
+DEFAULT_STATS = [
+    (1218, "Trésor · 7 j", "1 284", "+22", "gain"),
+    (1533, "Cette semaine", "6 h 40", "de jeu, 3 persos", "text2"),
+    (1787, "Chaque jour", "3 / 8", "", "text2"),
+    (2020, "Repos plein", "2 / 5", "Bière dans 2 h", "accent"),
+]
+
+
+def frame(cv, active, footer="v0.1.0  ·  5 personnages", reload_pending=False, ingame=DEFAULT_INGAME,
+          stats=DEFAULT_STATS, spark=None):
     d = cv.d
     d.rectangle((LEFT, TOP, RIGHT, BOTTOM), fill=rgb("bg"), outline=rgb("edge"), width=2)
     d.line((SIDE, TOP, SIDE, BOTTOM), fill=rgb("line2"), width=2)
@@ -197,24 +209,23 @@ def frame(cv, active, footer="v0.1.0  ·  5 personnages", reload_pending=False):
     cv.label((78, 1272), footer, size=20, color="text2", track=0.1, upper=False)
 
     # bandeau du haut (rempli par le module Personnages)
-    cv.glow(492, 140, 110, "ROGUE", 0.30)
+    cls, who, what = ingame
+    cv.glow(492, 140, 110, cls, 0.30)
     cv.rrect((438, 86, 546, 194), 22, "tile")
-    cv.rrect((438, 86, 546, 194), 22, "ROGUE", width=2.5)
+    cv.rrect((438, 86, 546, 194), 22, cls, width=2.5)
     cv.label((570, 114), "En jeu", 17)
-    cv.text((570, 150), "Arsène Lupink", 32, "ROGUE")
-    cv.text((570, 179), "Voleur · niveau 13 · Forgefer · depuis 1 h 12", 20, "text2")
-    stats = [
-        (1218, "Trésor · 7 j", "1 284", "+22", "gain"),
-        (1533, "Cette semaine", "6 h 40", "de jeu, 3 persos", "text2"),
-        (1787, "Chaque jour", "3 / 8", "", "text2"),
-        (2020, "Repos plein", "2 / 5", "Bière dans 2 h", "accent"),
-    ]
+    cv.text((570, 150), who, 32, cls)
+    cv.text((570, 179), what, 20, "text2")
     for x, lab, big, sub, subc in stats:
         cv.label((x, 108), lab, 17)
         cv.text((x, 153), big, 44, "text", "Light")
         if sub:
             cv.text((x, 182), sub, 20, subc)
-    cv.dot(int(1218 + cv.width("1 284", 44, "Light") + 14), 141, 5, "gold")
+    gx = int(stats[0][0] + cv.width(stats[0][2], 44, "Light") + 14)
+    cv.dot(gx, 141, 5, "gold")
+    if spark:  # petite courbe de l'or sur 7 jours
+        pts = [(gx + 24 + i * 108 / (len(spark) - 1), 154 - v * 26) for i, v in enumerate(spark)]
+        cv.d.line(pts, fill=rgb("gain"), width=2, joint="curve")
     cv.hline(CX0, CX1, 227)
 
     # coin haut droit : recharger (turquoise si un changement attend un /reload) et fermer
@@ -302,8 +313,92 @@ def mockup_settings():
     return cv.img
 
 
+# --------------------------------------------------------------------------- écran Personnages (2.1)
+def coin(cv, x_right, y, amount, kind):
+    """Montant suivi d'une petite pièce (or, argent, cuivre)."""
+    cv.dot(x_right - 6, y - 9, 6, kind)
+    cv.text((x_right - 24, y), amount, 26, "text", anchor="rs")
+
+
+def mockup_characters():
+    cv = Canvas()
+    frame(cv, "Personnages", footer="v0.2.0  ·  4 personnages",
+          ingame=("ROGUE", "Arsène Lupink", "Voleur · niveau 17 · Marche de l'Ouest · depuis 42 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "21", "+3 po 12 pa", "gain"),
+              (1640, "Cette semaine", "9 h 20", "de jeu, 4 persos", "text2"),
+              (1940, "Repos plein", "1 / 4", "Bière dans 2 j 3 h", "accent"),
+          ],
+          spark=[0.1, 0.15, 0.05, 0.4, 0.45, 0.7, 0.9])
+
+    COL_MUE0, COL_MUE1, COL_PROF, COL_REST, COL_GOLD = 1090, 1330, 1470, 1990, CX1
+    cv.label((CX0, 286), "Personnage", 17)
+    cv.label((COL_MUE0, 286), "Niveau · XP", 17)
+    cv.label((COL_PROF, 286), "Métiers", 17)
+    cv.label((COL_REST, 286), "Repos", 17, right=True)
+    cv.label((COL_GOLD, 286), "Or", 17, right=True)
+    cv.hline(CX0, CX1, 307)
+
+    # perso en jeu en premier, puis par niveau ; barre : XP du niveau en cours
+    chars = [  # classe, nom, ligne 2, XP du niveau (0-1), métiers principaux, repos, or, pièce, en jeu
+        ("ROGUE", "Arsène Lupink", "Voleur · niveau 17 · Marche de l'Ouest", 0.69, "Dépeçage 112 · Minage 53",
+         "0 %", "2", "gold", True),
+        ("PALADIN", "Bière Bénite", "Paladin · niveau 34 · Forgefer · il y a 3 h", 0.11, "Forge 96 · Minage 115",
+         "67 %", "18", "gold", False),
+        ("WARLOCK", "Satan Lespieds", "Démoniste · niveau 12 · Marche de l'Ouest · il y a 2 h", 0.71, None,
+         "9 %", "22", "silver", False),
+        ("PRIEST", "Prêt Asoigner", "Prêtre · niveau 2 · Hurlevent · il y a 1 h", 0.59, None, "plein", "3", "silver",
+         False),
+    ]
+    y = 360
+    for i, (cls, name, sub, mue, prof, rest, gold, kind, here) in enumerate(chars):
+        if i == len(chars) - 1:  # ligne survolée
+            cv.d.rectangle((CX0 - 18, y - 52, CX1 + 18, y + 52), fill=rgb("hover"))
+        cv.rrect((CX0, y - 30, CX0 + 60, y + 30), 12, "tile")
+        cv.rrect((CX0, y - 30, CX0 + 60, y + 30), 12, cls, width=2.5)
+        cv.text((CX0 + 84, y - 2), name, 28, cls)
+        cv.text((CX0 + 84, y + 28), sub, 20, "text2")
+        if here:
+            cv.label((CX0 + 84 + cv.width(name, 28) + 18, y - 6), "En jeu", 14, "text3")
+        cv.rrect((COL_MUE0, y - 1, COL_MUE1, y + 2), 1, "line2")
+        cv.rrect((COL_MUE0, y - 1, int(COL_MUE0 + (COL_MUE1 - COL_MUE0) * mue), y + 2), 1, cls)
+        cv.text((COL_MUE1 + 20, y + 8), f"{round(mue * 100)} %", 20, "text3")
+        cv.text((COL_PROF, y + 8), prof or "aucun connu", 22, "text2" if prof else "text3")
+        cv.text((COL_REST, y + 8), rest, 24, "accent" if rest == "plein" else "text2", anchor="rs")
+        coin(cv, COL_GOLD, y + 9, gold, kind)
+        cv.hline(CX0, CX1, y + 53)
+        y += 106
+
+    # infobulle du perso survolé (sous la ligne)
+    tx0, ty0, tx1 = 1090, 742, 1730
+    lines = [
+        ("Or", "0 po 3 pa 70 pc"), ("Joué", "4 h 33"), ("Niveau", "2 · 59 % · repos plein"),
+        ("Sacs", "18 / 46 libres"), ("Banque", "34 / 150 libres"), ("Courrier", "8 lettres · expire dans 24 j"),
+    ]
+    ty1 = ty0 + 110 + len(lines) * 38 + 30 + 34 + 70
+    cv.rrect((tx0, ty0, tx1, ty1), 10, "tip")
+    cv.rrect((tx0, ty0, tx1, ty1), 10, "edge", width=2)
+    cv.text((tx0 + 28, ty0 + 48), "Prêt Asoigner", 26, "PRIEST")
+    cv.text((tx0 + 28, ty0 + 80), "Prêtre · Hurlevent · vu il y a 1 h", 19, "text2")
+    yy = ty0 + 132
+    for lab, val in lines:
+        cv.label((tx0 + 28, yy), lab, 15)
+        cv.text((tx0 + 190, yy), val, 20, "text")
+        yy += 38
+    cv.hline(tx0 + 28, tx1 - 28, yy - 14, "line2")
+    yy += 20
+    cv.label((tx0 + 28, yy), "Métiers", 15)
+    cv.text((tx0 + 190, yy), "aucun connu", 20, "text3")
+    cv.text((tx0 + 28, ty1 - 26), "Clic droit : oublier ce perso", 18, "text3")
+
+    cv.text((CX0, 1272), "Survol : tout ce qu'Hydre sait du perso. Barre : XP du niveau en cours. Le perso en jeu est toujours en haut.", 18,
+            "text3")
+    return cv.img
+
+
 def main() -> int:
-    for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings)):
+    for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
+                     ("maquette-personnages.png", mockup_characters)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

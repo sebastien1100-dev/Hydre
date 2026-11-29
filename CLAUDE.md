@@ -27,12 +27,12 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
   et aux boutons principaux. Jamais ailleurs, pour qu'on la repère tout de suite.
 - **Palette pastel** : fond `#1a1b1d` (fenêtre ; la maquette de référence, plus sombre, avait `#0e0f11`, éclairci de
   5 % à la demande du joueur, avec tous les gris) et `#060607` (autour), traits `#242427` / `#292a2e`, fond d'icône
-  `#252629`, texte `#d9dbe0`, texte secondaire `#71737a` / `#5e5f66`, étiquettes `#4e5056` ; or `#f3d98b`, argent `#d5d9df`, gains `#a8e0b4`,
+  `#252629`, texte `#d9dbe0`, texte secondaire `#8e9097` / `#7a7c83`, gris `#696b72` (liseré des infobulles, piste de l'interrupteur coupé et du curseur) (éclaircis en 0.2.6 à la demande du joueur : on les distinguait mal) ; or `#f3d98b`, argent `#d5d9df`, gains `#a8e0b4`,
   journalières `#c6b8f5`.
 - **Couleurs de classe adoucies** : guerrier `#e8cfae`, paladin `#f6b8d1`, chasseur `#c7e3a3`, voleur `#f4eca0`,
   prêtre `#ece9e2`, chaman `#9cc8f5`, mage `#a6e3e9`, démoniste `#c6b8f5`, druide `#ffc89a`.
 - **Écriture** : fine et petite (police type Inter, fournie dans l'addon si sa licence le permet, avec les accents
-  français) ; étiquettes en petites capitales espacées (« TRÉSOR · 7 J ») ; grands chiffres en trait fin. Un réglage de
+  français) ; étiquettes en petites capitales espacées (« TRÉSOR · 7 J »), **toujours en gris clair `#8e9097`** (comme le texte secondaire : plus sombres, le joueur les lit mal ; couleur par défaut de `Widgets:Label`) ; grands chiffres en trait fin. Un réglage de
   taille du texte, avec un minimum, pour rester lisible quand l'interface du jeu est réduite.
 - **Menu de gauche** : logo + « HYDRE » en lettres espacées, rubriques en texte simple, la rubrique active en blanc avec
   un point d'accent ; les groupes sont séparés par un **trait fin estompé sur les côtés**, sans titre de catégorie.
@@ -43,12 +43,12 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
   validé en jeu ; jamais copiées dans l'addon), coins
   arrondis par masque, fin liseré de la couleur de classe adoucie, couleurs légèrement désaturées avec un voile pastel.
 - **Or** : montant suivi d'une petite pièce de couleur (or, argent, cuivre `#e6b596`).
-- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png` (dessinées par `tools/make_mockups.py`,
+- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png` (dessinées par `tools/make_mockups.py`,
   à réutiliser pour les maquettes suivantes).
 - **Coin haut droit de la fenêtre** : icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
   turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.
 - **Interrupteur** : piste pleine ; activé = turquoise, bouton blanc à droite, coche sombre ; coupé = piste grise
-  `#4e5056`, bouton clair à gauche, petit trait ; l'état écrit à côté (« Activé » / « Désactivé »).
+  `#696b72`, bouton clair à gauche, petit trait ; l'état écrit à côté (« Activé » / « Désactivé »).
 - **Curseur** : piste fine grise, partie remplie turquoise, bouton rond blanc ; valeur dans une case encadrée à droite (fond `#252629`),
   où l'on peut aussi taper la valeur (remise dans les bornes).
 - Vocabulaire du menu (à confirmer à chaque module) : Personnages, Trésor, Repaire (sacs, banques, tri), Mue (leveling),
