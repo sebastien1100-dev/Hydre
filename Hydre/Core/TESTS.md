@@ -6,7 +6,7 @@
 2. En jeu : aucune erreur Lua au chargement.
 3. `/hydre` : la fenêtre s'ouvre (voir 0.4).
 4. `/hy` : même chose.
-5. `/hydre version` : « Hydre : version 0.1.12 ».
+5. `/hydre version` : « Hydre : version 0.1.13 ».
 6. `/hydre aide` : la liste des commandes, accents corrects, aucun carré à la place d'un caractère.
 7. `/hydre truc` : « commande inconnue : « truc ». Tapez /hydre aide. »
 8. `/hydre dev` : « mode développeur activé. », puis `/reload`, puis `/hydre dev` : « mode développeur coupé. » (le réglage est bien gardé).
@@ -137,3 +137,13 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 6. Envoi raté (nom inconnu) : rien n'est ajouté.
 7. Aucune erreur Lua.
 8. `/hydre objet etoffe` (sans accent) trouve « Étoffe de lin » (ou tout objet au nom commençant par É, Œ...).
+
+## 1.4 Données du compte : métiers
+
+1. /reload. `/hydre donnees` : la ligne du perso finit par ses métiers, principaux d'abord, par exemple
+   « Couture 120 / 150, Cuisine 75 / 75 » (comparer avec la fenêtre des métiers ou des compétences).
+2. Gagner un point dans un métier (fabriquer, cueillir, pêcher...), `/hydre donnees` : le niveau a suivi.
+3. Changer de perso : les métiers de l'autre perso restent affichés.
+4. Fenêtre des compétences (si elle existe sur Forever) : replier la section « Métiers », `/reload`,
+   `/hydre donnees` : les métiers sont toujours là.
+5. Aucune erreur Lua.

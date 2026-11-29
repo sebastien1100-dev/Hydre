@@ -5,15 +5,17 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
 ## Fait
 
 0. Noyau : fenêtre, menu, thème Hydre, réglages, écran « Modules », commande `/hydre` (0.1.0 à 0.1.3, 29/11/2026).
+1. Données du compte (dans le noyau) : relevé de chaque perso à la connexion et à chaque changement (0.1.4 à 0.1.13,
+   29/11/2026) : 1.1 identité, niveau, XP, repos, or, lieu, temps de jeu ; 1.2 sacs, banque, porté ; 1.3 courrier ;
+   1.4 métiers.
 
 ## En cours
 
-1. Données du compte (dans le noyau) : relevé de chaque perso à la connexion et à chaque changement.
-   1.1 identité, niveau, XP, repos, or, lieu, temps de jeu (fait, 0.1.4 à 0.1.8) ; 1.2 sacs, banque, porté (fait, 0.1.9 et 0.1.10) ; 1.3 courrier (fait, 0.1.11 et 0.1.12) ; 1.4 métiers.
+2. Personnages : liste des persos, or du compte et évolution, inventaire du compte avec recherche, repos, métiers ; bandeau.
+   Maquette à faire valider avant le code.
 
 ## Ensuite
 
-2. Personnages : liste des persos, or du compte et évolution, inventaire du compte avec recherche, repos, métiers ; bandeau.
 3. Mue (leveling).
 4. Savoir-faire (métiers).
 5. Repaire : tri automatique des sacs et des banques.

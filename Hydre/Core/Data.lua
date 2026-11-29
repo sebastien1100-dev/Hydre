@@ -331,6 +331,8 @@ function Data:PrintSummary()
 		if slots then line = line .. " · " .. slots end
 		local mail = Hydre.Mail and Hydre.Mail:SummaryText(c)
 		if mail then line = line .. " · " .. mail end
+		local profs = Hydre.Professions and Hydre.Professions:SummaryText(c)
+		if profs then line = line .. " · " .. profs end
 		if c == self:Current() then
 			line = line .. " · " .. T:Wrap(L.DATA_NOW, "accent")
 		elseif c.lastSeen then

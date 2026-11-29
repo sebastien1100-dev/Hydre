@@ -2,6 +2,10 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.1.13 · 29/11/2026
+
+- Hydre retient les métiers de chaque perso et leur niveau (principaux et secondaires) ; `/hydre donnees` les affiche.
+
 ## 0.1.12 · 29/11/2026
 
 - `/hydre objet` ne tient plus compte des accents ni des majuscules : « etoffe » trouve « Étoffe de lin ».

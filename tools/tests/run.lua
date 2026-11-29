@@ -14,6 +14,7 @@ local FILES = {
 	"Hydre/Core/Data.lua",
 	"Hydre/Core/DataInventory.lua",
 	"Hydre/Core/DataMail.lua",
+	"Hydre/Core/DataProfessions.lua",
 	"Hydre/Core/Slash.lua",
 }
 
@@ -203,6 +204,70 @@ test("courrier envoyé à un autre perso du compte", function()
 	W.Fire("MAIL_FAILED")
 	W.Fire("MAIL_SEND_SUCCESS")
 	eq(other.mail.letters, 1, "envoi raté ignoré")
+end)
+
+---------------------------------------------------------------------------
+-- 1.4 Métiers
+---------------------------------------------------------------------------
+test("métiers, client moderne", function()
+	W.modern = {
+		{ name = "Couture", rank = 120, max = 150, slot = 1 },
+		{ name = "Enchantement", rank = 90, max = 150, slot = 2 },
+		{ name = "Cuisine", rank = 75, max = 75, slot = 5 },
+	}
+	local H = load()
+	W.Flush()
+	local p = H.Data:Current().professions
+	eq(p.Couture.rank, 120, "niveau")
+	eq(p.Couture.max, 150, "maximum")
+	eq(p.Couture.primary, true, "principal")
+	eq(p.Cuisine.primary, false, "secondaire")
+	local out = slash("donnees")
+	has(out, "Couture 120 / 150, Enchantement 90 / 150, Cuisine 75 / 75", "résumé (principaux d'abord)")
+end)
+
+test("métiers, client classique (liste des compétences)", function()
+	W.skillLines = {
+		{ "Métiers", true, true },
+		{ "Minage", false, nil, 60, 75 },
+		{ "Compétences secondaires", true, true },
+		{ "Pêche", false, nil, 30, 75 },
+		{ "Armes", true, true },
+		{ "Épées", false, nil, 80, 80 },
+	}
+	local H = load()
+	W.Flush()
+	local p = H.Data:Current().professions
+	eq(p["Minage"].rank, 60, "métier principal")
+	eq(p["Pêche"].primary, false, "métier secondaire")
+	eq(p["Épées"], nil, "compétence d'arme écartée")
+end)
+
+test("métiers : section repliée ou lecture vide gardent l'ancien relevé", function()
+	W.skillLines = {
+		{ "Métiers", true, true },
+		{ "Minage", false, nil, 60, 75 },
+		{ "Compétences secondaires", true, true },
+		{ "Pêche", false, nil, 30, 75 },
+	}
+	local H = load()
+	W.Flush()
+	-- section des métiers secondaires repliée : la pêche n'est plus lisible mais reste connue
+	W.skillLines = {
+		{ "Métiers", true, true },
+		{ "Minage", false, nil, 61, 75 },
+		{ "Compétences secondaires", true, false },
+	}
+	W.Fire("SKILL_LINES_CHANGED")
+	W.Flush()
+	local p = H.Data:Current().professions
+	eq(p["Minage"].rank, 61, "niveau gagné")
+	eq(p["Pêche"].rank, 30, "pêche gardée")
+	-- liste vide (données pas prêtes) : rien n'est effacé
+	W.skillLines = {}
+	W.Fire("SKILL_LINES_CHANGED")
+	W.Flush()
+	eq(H.Data:Current().professions["Minage"].rank, 61, "relevé gardé")
 end)
 
 ---------------------------------------------------------------------------

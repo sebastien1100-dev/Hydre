@@ -23,6 +23,9 @@ function W.Reset()
 	W.worn = {}        -- [emplacement] = { id, name }
 	W.inbox = {}       -- { { money, daysLeft, items = { { id, count, name } } } }
 	W.send = nil       -- { items = { { id, count, name } }, money }
+	-- métiers, façon moderne : { { name, rank, max, primary } } ; façon classique : W.skillLines
+	W.modern = nil     -- nil : GetProfessions absent (client classique)
+	W.skillLines = {}  -- { { name, isHeader, isExpanded, rank, max } }
 	W.timers = {}
 	W.chat = {}
 end
@@ -173,5 +176,26 @@ _G.GetSendMailItemLink = function(a)
 end
 _G.GetSendMailMoney = function() return W.send and W.send.money or 0 end
 _G.SendMail = function() end
+
+---------------------------------------------------------------------------
+-- Métiers
+---------------------------------------------------------------------------
+_G.TRADE_SKILLS = "Métiers"
+_G.SECONDARY_SKILLS = "Compétences secondaires"
+_G.GetProfessions = function()
+	if not W.modern then return nil end
+	local slots = {}
+	for i, p in ipairs(W.modern) do slots[p.slot or i] = i end
+	return slots[1], slots[2], slots[3], slots[4], slots[5]
+end
+_G.GetProfessionInfo = function(i)
+	local p = W.modern[i]
+	return p.name, 136240, p.rank, p.max, 0, 0, p.skillLine or 100 + i
+end
+_G.GetNumSkillLines = function() return #W.skillLines end
+_G.GetSkillLineInfo = function(i)
+	local s = W.skillLines[i]
+	return s[1], s[2], s[3], s[4], 0, 0, s[5]
+end
 
 return W
