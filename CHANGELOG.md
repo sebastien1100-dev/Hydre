@@ -2,6 +2,22 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.3.43 · 30/11/2026
+
+- Progression : Hydre est livré avec les sorts relevés chez les maîtres du démoniste (136 sorts) et du chasseur
+  (118 sorts), les grimoires des démons (55) et les techniques du familier (47), prix et descriptions compris. Un
+  joueur qui n'est jamais passé chez ces maîtres voit quand même l'onglet Maître rempli.
+
+## 0.3.42 · 30/11/2026
+
+- Progression : les techniques du familier relevées avant la 0.3.36 avec les sorts du chasseur sont rangées à part
+  (Familier) au chargement.
+
+## 0.3.41 · 30/11/2026
+
+- Commande d'essai /hydre barres : quel rang de chaque sort est posé sur les barres d'action, et s'il en existe un
+  plus haut déjà appris.
+
 ## 0.3.40 · 30/11/2026
 
 - Progression : depuis « Tout le compte » (onglet XP), Talents et Maître se cliquent et ramènent au perso en jeu.

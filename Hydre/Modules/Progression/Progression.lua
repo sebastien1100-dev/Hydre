@@ -377,6 +377,7 @@ module = Hydre:RegisterModule({
 	},
 	OnEnable = function(self)
 		TrainerUI:SetModule(self)
+		Trainer:SplitPetSkills(self.db) -- anciens relevés du chasseur : techniques du familier rangées à part
 		for _, event in ipairs({ "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "PLAYER_TALENT_UPDATE",
 			"CHARACTER_POINTS_CHANGED", "PLAYER_REGEN_ENABLED" }) do
 			on(self, event, function() request(false) end)

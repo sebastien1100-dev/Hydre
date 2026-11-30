@@ -482,3 +482,41 @@ function Dev:ProbeMerchant()
 	end
 	Hydre:Print(L.PROBE_SAVED)
 end
+
+-- /hydre barres : sur les barres d'action, quel rang de chaque sort est posé, et le jeu connaît-il un rang plus haut ?
+-- (Forever met-il à jour les barres tout seul quand on apprend un rang supérieur ?)
+function Dev:ProbeBars()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.bars = lines
+	Hydre:Print(L.PROBE_BARS)
+	local S = _G.C_Spell
+	local function rankOf(id)
+		local ok, sub = call(S and S.GetSpellSubtext, id)
+		return ok and show(sub) or "?"
+	end
+	local spells, old = 0, 0
+	for slot = 1, 120 do
+		local ok, kind, id = call(_G.GetActionInfo, slot)
+		if ok and kind == "spell" and id then
+			spells = spells + 1
+			local okN, name = call(S and S.GetSpellName, id)
+			name = okN and name or nil
+			local best
+			if name and S and S.GetSpellInfo then
+				local okB, info = call(S.GetSpellInfo, name)
+				best = okB and type(info) == "table" and info.spellID or nil
+			end
+			local differs = best and best ~= id
+			if differs then old = old + 1 end
+			if differs or spells <= 6 then
+				out(lines, ("case %d : %s (sort %s, %s) · meilleur connu : sort %s, %s%s"):format(slot, show(name), show(id),
+					rankOf(id), show(best), best and rankOf(best) or "?", differs and " · ANCIEN RANG" or ""))
+			end
+		end
+	end
+	out(lines, ("%d sort(s) sur les barres, %d à un rang plus bas que le meilleur connu"):format(spells, old))
+	out(lines, ("PickupSpell : %s · PlaceAction : %s · C_Spell.PickupSpell : %s"):format(show(_G.PickupSpell ~= nil),
+		show(_G.PlaceAction ~= nil), show(S and S.PickupSpell ~= nil)))
+	Hydre:Print(L.PROBE_SAVED)
+end

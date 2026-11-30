@@ -48,6 +48,9 @@ local COMMANDS = {
 	talents = function()
 		Hydre.Dev:ProbeTalents()
 	end,
+	barres = function()
+		Hydre.Dev:ProbeBars()
+	end,
 	marchand = function()
 		Hydre.Dev:ProbeMerchant()
 	end,

@@ -573,6 +573,13 @@ test("progression : maître de classe (relevé, sorts sautés, coûts, achats)",
 	eq(dsum.levels[1].label, "IMP", "diablotin d'abord")
 	eq(#dsum.levels[1].spells, 1, "rang 2 appris : il reste le rang 3")
 	eq(dsum.now.n, 1, "Tourment (niv. 10) à acheter maintenant")
+	-- anciens relevés du chasseur : techniques du familier rangées à part
+	db.trainer.HUNTER = { spells = { ["Grondement#4"] = { name = "Grondement", rank = 4, level = 30, cost = 1600 },
+		["Visée#2"] = { name = "Visée", rank = 2, level = 12, cost = 400 } } }
+	eq(Tr:SplitPetSkills(db), 1, "une technique déplacée")
+	eq(db.trainer.HUNTER.spells["Grondement#4"], nil, "plus dans les sorts du chasseur")
+	eq(db.trainer.HUNTER_PET.spells["Grondement#4"].cost, 1600, "dans le familier")
+	eq(db.trainer.HUNTER.spells["Visée#2"] ~= nil, true, "sort du chasseur gardé")
 	-- sorts fournis avec l'addon : servent tant que le joueur n'a pas relevé le maître de la classe
 	H.Progression.TrainerData = { MAGE = { at = 1, spells = { { "Éclair de givre", 2, 8, 200, 0 } } } }
 	local cat = Tr:Catalog(db, "MAGE")

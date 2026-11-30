@@ -215,6 +215,25 @@ function Trainer:IsPetTrainer(services)
 	return true
 end
 
+-- Relevés d'avant 0.3.36 : les techniques du familier (maître des familiers) rangées avec les sorts du chasseur.
+-- Elles passent dans le catalogue « HUNTER_PET ».
+function Trainer:SplitPetSkills(db)
+	local cat = db.trainer.HUNTER
+	if not cat then return 0 end
+	local pet = {}
+	for w in (L.PROG_PET_SKILLS or ""):gmatch("[^,]+") do pet[Hydre.Inventory.Plain(w)] = true end
+	local moved = 0
+	for key, s in pairs(cat.spells) do
+		if pet[Hydre.Inventory.Plain(s.name)] then
+			db.trainer.HUNTER_PET = db.trainer.HUNTER_PET or { spells = {}, at = cat.at }
+			db.trainer.HUNTER_PET.spells[key] = s
+			cat.spells[key] = nil
+			moved = moved + 1
+		end
+	end
+	return moved
+end
+
 -- « Grimoire d'Eclair de feu (rang 2) » » « Eclair de feu », 2 (nil si ce n'est pas un grimoire).
 function Trainer:ParseGrimoire(itemName)
 	if type(itemName) ~= "string" then return nil end

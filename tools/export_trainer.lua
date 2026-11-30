@@ -17,6 +17,34 @@ assert(loadfile(saved))()
 local settings = _G.HydreDB and _G.HydreDB.moduleSettings and _G.HydreDB.moduleSettings.progression
 local trainer = settings and settings.trainer or {}
 
+-- relevés d'avant 0.3.36 : techniques du familier rangées avec les sorts du chasseur » catalogue HUNTER_PET
+local PET = {}
+for _, w in ipairs({ "Grondement", "Armure naturelle", "Endurance supérieure", "Résistance à l'Ombre",
+	"Résistance à la Nature", "Résistance au Feu", "Résistance au Givre", "Résistance aux Arcanes", "Growl",
+	"Natural Armor", "Great Stamina", "Shadow Resistance", "Nature Resistance", "Fire Resistance", "Frost Resistance",
+	"Arcane Resistance" }) do PET[w] = true end
+if trainer.HUNTER then
+	for key, s in pairs(trainer.HUNTER.spells or {}) do
+		if PET[s.name] then
+			trainer.HUNTER_PET = trainer.HUNTER_PET or { spells = {}, at = trainer.HUNTER.at }
+			trainer.HUNTER_PET.spells[key] = s
+			trainer.HUNTER.spells[key] = nil
+		end
+	end
+end
+-- données déjà fournies : même rangement
+if data.HUNTER then
+	local keep, moved = {}, {}
+	for _, s in ipairs(data.HUNTER.spells or {}) do
+		if PET[s[1]] then moved[#moved + 1] = s else keep[#keep + 1] = s end
+	end
+	data.HUNTER.spells = keep
+	if #moved > 0 then
+		data.HUNTER_PET = data.HUNTER_PET or { at = data.HUNTER.at, spells = {} }
+		for _, s in ipairs(moved) do table.insert(data.HUNTER_PET.spells, s) end
+	end
+end
+
 local added = {}
 for class, cat in pairs(trainer) do
 	local byKey = {}
