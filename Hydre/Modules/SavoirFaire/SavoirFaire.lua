@@ -139,6 +139,8 @@ local function recRow(i)
 	r.who:SetPoint("RIGHT", 0, 0)
 	r.who:SetJustifyH("LEFT")
 	r.who:SetWordWrap(false)
+	r.head = Widgets:Label(r, "")
+	r.head:SetPoint("BOTTOMLEFT", 0, 6)
 	local line = Widgets:Line(r, "line")
 	line:SetPoint("BOTTOMLEFT")
 	line:SetPoint("BOTTOMRIGHT")
@@ -362,13 +364,20 @@ function P.Refresh()
 	page.list:SetPoint("BOTTOMRIGHT", 0, 4)
 
 	-- liste des recettes (virtuelle : autant de lignes que de place)
-	local rows = Recipes:Rows(db, Hydre.db.chars, current.name, page.filter, page.text)
+	local rows = Recipes:Rows(db, Hydre.db.chars, current.name, page.filter, page.text, L.SF_OTHER)
 	local fit = math.max(1, math.floor((page.list:GetHeight() or 200) / REC_ROW))
 	page.offset = math.max(0, math.min(page.offset or 0, #rows - fit))
 	for _, r in ipairs(page.recs) do r:Hide() end
 	for i = 1, math.min(fit, #rows - page.offset) do
 		local rec = rows[page.offset + i]
 		local r = recRow(i)
+		local head = rec.header ~= nil
+		r.icon:SetShown(not head)
+		r.name:SetShown(not head)
+		r.level:SetShown(not head)
+		r.who:SetShown(not head)
+		r.head:SetShown(head)
+		if head then r.head:SetText(T:SmallCaps(rec.header)) end
 		local q = itemColor(rec.out)
 		r.out = rec.out
 		r.icon:SetItem(rec.icon, q)
@@ -376,7 +385,7 @@ function P.Refresh()
 		r.name:SetTextColor(T:RGB(q))
 		r.level:SetText(rec.trivial and L.SF_GREY_AT:format(rec.trivial) or "")
 		local parts = {}
-		for k, w in ipairs(rec.who) do
+		for k, w in ipairs(rec.who or {}) do -- titre de catégorie : pas de persos
 			local dot = T:Wrap("•", DIFF[w.diff] or "text3")
 			parts[k] = dot .. " " .. T:Wrap(Data:DisplayName(w.c), w.c.class or "text")
 		end
@@ -436,6 +445,7 @@ module = Hydre:RegisterModule({
 	defaults = {
 		catalog = {}, -- [métier] = toutes les recettes vues (Modules/SavoirFaire/Recipes.lua)
 		known = {},   -- [clé du perso][métier] = recettes apprises, difficulté
+		cats = {},    -- [métier] = catégories du jeu (nom, ordre dans la fenêtre du métier)
 	},
 	pages = {
 		{

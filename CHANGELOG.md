@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.4.12 · 30/11/2026
+
+- Savoir-faire : correction d'une erreur Lua à l'affichage des titres de catégorie dans « Toutes ».
+
+## 0.4.11 · 30/11/2026
+
+- Savoir-faire : dans « Toutes », les recettes sont rangées par catégorie du jeu (un titre par catégorie, dans
+  l'ordre de la fenêtre du métier). « Font monter » reste trié de la plus haute à la plus basse.
+- Les catégories se relèvent à la prochaine ouverture de chaque métier ; d'ici là, ses recettes sont sous « Autres ».
+
 ## 0.4.10 · 30/11/2026
 
 - Savoir-faire : dans « Qui pratique », le niveau (« 96 / 150 ») ne chevauche plus le palier (« Compagnon ») ;

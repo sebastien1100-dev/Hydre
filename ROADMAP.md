@@ -45,7 +45,7 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    métier : qui pratique, niveau, palier ; recettes du compte avec « qui la connaît », difficulté par perso,
    recherche) ; maquette docs/maquette-metiers.png. Idées de WarbandKeeper (simplifiées) ; pas de base de recettes
    d'un site sans licence. Plus tard : fabrications possibles avec le stock du compte, aide pour monter un métier.
-   Essais faits (0.4.0 à 0.4.1 : /hydre metier). 4.1 : page des métiers, fait, 0.4.6 à 0.4.10.
+   Essais faits (0.4.0 à 0.4.1 : /hydre metier). 4.1 : page des métiers, fait, 0.4.6 à 0.4.12 (recettes par catégorie du jeu dans « Toutes »).
 5. Repaire : tri automatique des sacs et des banques.
 6. Traques : toutes les quêtes du jeu, faites ou non, par perso.
 7. Chaque jour : quêtes journalières.

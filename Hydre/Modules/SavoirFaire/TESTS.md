@@ -19,3 +19,11 @@
 7. Ouvrir le métier d'un autre joueur par un lien : rien n'est enregistré pour vos persos.
 8. Couper le module : la rubrique disparaît ; le rallumer : les recettes relevées sont gardées.
 9. Aucune erreur Lua (ouverture des métiers, recherche, filtres, changement de métier).
+
+## 4.1b Catégories (0.4.11)
+
+1. Ouvrir la fenêtre d'un métier, puis Hydre : dans « Toutes », un titre gris par catégorie (dans l'ordre de la
+   fenêtre du métier), les recettes de la plus haute à la plus basse dans chaque catégorie.
+2. Un métier pas rouvert depuis 0.4.11 : ses recettes sont sous « Autres ».
+3. « Font monter » : pas de titres, de la plus haute à la plus basse.
+4. Recherche dans « Toutes » : seuls les titres des catégories qui gardent une recette restent.

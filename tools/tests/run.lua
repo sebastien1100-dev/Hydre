@@ -726,11 +726,25 @@ test("savoir-faire : recettes, qui les connaît, filtres, paliers", function()
 	eq(db.catalog.Forge[1].out, 101, "objet fabriqué")
 	eq(db.known.bb.Forge.recipes[3], nil, "non apprise : pas connue du perso")
 	local chars = { bb = { class = "PALADIN" } }
-	local rows = R:Rows(db, chars, "Forge", "all", "")
-	eq(#rows, 3, "recettes connues du compte")
-	eq(rows[1].name, "Grande hache en bronze", "la plus haute d'abord")
-	eq(#R:Rows(db, chars, "Forge", "skillup", ""), 2, "font monter : pas les grises")
-	eq(#R:Rows(db, chars, "Forge", "all", "BRONZE"), 2, "recherche sans majuscules")
+	local rows = R:Rows(db, chars, "Forge", "all", "", "Autres")
+	eq(#rows, 4, "recettes connues du compte, sous un seul titre (pas de catégorie relevée)")
+	eq(rows[1].header, "Autres", "titre des recettes sans catégorie")
+	eq(rows[2].name, "Grande hache en bronze", "la plus haute d'abord")
+	local up = R:Rows(db, chars, "Forge", "skillup", "")
+	eq(#up, 2, "font monter : pas les grises")
+	eq(up[1].header, nil, "font monter : pas de catégories")
+	eq(#R:Rows(db, chars, "Forge", "all", "BRONZE", "Autres"), 3, "recherche sans majuscules (titre compris)")
+	R:Record(db, "bb", { prof = "Forge", rank = 96, max = 150,
+		cats = { [10] = { name = "Armes", order = 1 }, [20] = { name = "Matériaux", order = 2 } }, recipes = {
+		{ id = 1, name = "Barre de bronze", learned = true, diff = 2, trivial = 85, cat = 20 },
+		{ id = 2, name = "Grande hache en bronze", learned = true, diff = 0, trivial = 135, cat = 10 },
+		{ id = 4, name = "Meule à aiguiser", learned = true, diff = 3, trivial = 20, cat = 20 },
+	} }, 1001)
+	rows = R:Rows(db, chars, "Forge", "all", "", "Autres")
+	eq(#rows, 5, "deux catégories, trois recettes")
+	eq(rows[1].header, "Armes", "catégories dans l'ordre du jeu")
+	eq(rows[3].header, "Matériaux", "deuxième catégorie")
+	eq(rows[4].name, "Barre de bronze", "dans une catégorie : la plus haute d'abord")
 	eq(R:AccountCount(db, "Forge"), 3, "recettes connues sur le compte")
 	eq(R:Tier(150), 2, "compagnon")
 	eq(R:NextTierAt(150), 125, "expert dès 125")
