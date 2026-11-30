@@ -81,3 +81,22 @@
 11. XP par jour du compte : chaque barre découpée par perso, couleur de sa classe ; survol : date, XP du jour, une
     ligne par perso (nom en couleur de classe, XP). Liste des niveaux : perso, niveau, date, temps de jeu.
 12. Cliquer l'icône d'un perso : retour à son XP ; Talents et Maître de nouveau cliquables.
+
+## 3.2b Démons et familier (0.3.36)
+
+**Un /reload suffit** (aucun nouveau fichier).
+
+1. Démoniste, onglet Maître : choix « Sorts du démoniste / Démons » au-dessus des repères. Avant toute visite :
+   « Grimoires pas encore relevés... ».
+2. Ouvrir le maître des démons (fenêtre de marchand) : panneau « Hydre · à apprendre ici » à droite, grimoires
+   utilisables maintenant (pas appris, pas déjà dans les sacs), « Acheter la sélection ». Un autre marchand : pas de
+   panneau.
+3. « Démons » : à droite « Grimoires du maître des démons · relevés le JJ/MM » ; « Par démon » : Diablotin, Marcheur du
+   Vide, Succube, Chasseur corrompu (Autres si un sort n'est pas reconnu) ; pastilles sort, rang, « niv. N » ;
+   coût par démon ; clic : sauter / reprendre.
+4. « Acheter la sélection » : grimoires achetés un par un, message « N grimoire(s) acheté(s)... utilisez-les » ; ils
+   disparaissent du panneau (dans les sacs).
+5. Démon invoqué : ses sorts sont notés appris (le grimoire de ce rang et ceux d'avant ne sont plus proposés).
+6. Chasseur, maître des familiers : panneau avec ses techniques ; onglet Maître, « Familier » : techniques par niveau ;
+   « Sorts du chasseur » ne les contient pas.
+7. Aucune erreur Lua (marchands, maître des démons, des familiers, achats).

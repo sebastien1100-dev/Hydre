@@ -438,3 +438,47 @@ function Dev:ProbeSpellbook()
 	end
 	Hydre:Print(L.PROBE_SAVED)
 end
+
+-- /hydre marchand : ce que le jeu donne sur les objets d'un marchand ouvert (maître des démons : grimoires) :
+-- nom, prix, numéro, niveau requis, utilisable, et les premières lignes de l'infobulle (démon concerné ?).
+function Dev:ProbeMerchant()
+	local MF = _G.C_MerchantFrame
+	local okN, n = call(_G.GetMerchantNumItems)
+	if not (okN and type(n) == "number" and n > 0) then
+		Hydre:Print(L.PROBE_NO_MERCHANT)
+		return
+	end
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.merchant = lines
+	Hydre:Print(L.PROBE_MERCHANT)
+	out(lines, ("objets : %d · C_MerchantFrame.GetItemInfo : %s"):format(n, show(MF and MF.GetItemInfo ~= nil)))
+	local TI = _G.C_TooltipInfo
+	for i = 1, math.min(n, 12) do
+		local info
+		if MF and MF.GetItemInfo then
+			local ok, v = call(MF.GetItemInfo, i)
+			info = ok and type(v) == "table" and v or nil
+		end
+		local okI, id = call(_G.GetMerchantItemID, i)
+		local okL, link = call(_G.GetMerchantItemLink, i)
+		local minLevel
+		local CI = _G.C_Item
+		if okI and id and CI and CI.GetItemInfo then
+			local ok, _, _, _, _, ml = call(CI.GetItemInfo, id)
+			minLevel = ok and ml or nil
+		end
+		out(lines, ("%d : %s · prix %s · objet %s · niv. %s · utilisable %s · lien %s"):format(i,
+			show(info and info.name), show(info and info.price), show(okI and id), show(minLevel),
+			show(info and info.isUsable), show(okL and link ~= nil)))
+		if TI and TI.GetMerchantItem then
+			local okT, data = call(TI.GetMerchantItem, i)
+			if okT and type(data) == "table" and type(data.lines) == "table" then
+				local texts = {}
+				for k = 2, math.min(#data.lines, 6) do texts[#texts + 1] = show(data.lines[k].leftText) end
+				out(lines, "   infobulle : " .. table.concat(texts, " | "))
+			end
+		end
+	end
+	Hydre:Print(L.PROBE_SAVED)
+end

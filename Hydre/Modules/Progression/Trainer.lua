@@ -7,6 +7,7 @@
 --   trainerChars[clé du perso] = { missing = { [clé] = true }, level, at }  -- sorts listés (pas appris) à la visite
 --   skips[CLASSE] = { [clé] = true }                                          -- sorts sautés par le joueur
 local Hydre = _G.Hydre
+local L = Hydre.L
 
 local P = Hydre.Progression
 local Trainer = {}
@@ -139,29 +140,44 @@ end
 --     total = { cost, n }, saved = { cost, n } }
 -- state : "buy" (choisi), "skip" (sauté), "talent" (sort d'un talent ni appris ni prévu : pas compté).
 -- talents = { [nom du talent] = true si appris ou prévu, false sinon }.
-function Trainer:Summary(db, class, charKey, charLevel, talents)
+-- opts (grimoires des démons) : known = { [clé] = true } (appris : ce rang et ceux d'avant), group = function(sort)
+-- » clé du groupe, libellé, ordre (lignes par démon au lieu de par niveau).
+function Trainer:Summary(db, class, charKey, charLevel, talents, opts)
 	local cat = self:Catalog(db, class)
 	local out = { levels = {}, now = { cost = 0, n = 0 }, total = { cost = 0, n = 0 }, saved = { cost = 0, n = 0 } }
 	if not cat then return out end
 	local visit = db.trainerChars[charKey]
 	local skips = db.skips[class] or {}
 	local byLevel = {}
+	local knownRank = {}
+	for k in pairs(opts and opts.known or {}) do
+		local s = cat.spells[k]
+		if s then knownRank[s.name] = math.max(knownRank[s.name] or 0, s.rank) end
+	end
 	for key, s in pairs(cat.spells) do
-		if not self:Learned(visit, key, s, charLevel) then
+		local learned
+		if opts and opts.known then
+			learned = (knownRank[s.name] or 0) >= math.max(1, s.rank)
+		else
+			learned = self:Learned(visit, key, s, charLevel)
+		end
+		if not learned then
 			local state = "buy"
 			if talents and talents[s.name] == false then
 				state = "talent"
 			elseif skips[key] then
 				state = "skip"
 			end
-			local row = byLevel[s.level]
+			local gk, glabel, gorder = s.level, nil, s.level
+			if opts and opts.group then gk, glabel, gorder = opts.group(s) end
+			local row = byLevel[gk]
 			if not row then
-				row = { level = s.level, spells = {}, cost = 0 }
-				byLevel[s.level] = row
+				row = { level = s.level, label = glabel, order = gorder, spells = {}, cost = 0 }
+				byLevel[gk] = row
 				out.levels[#out.levels + 1] = row
 			end
 			row.spells[#row.spells + 1] = { key = key, name = s.name, rank = s.rank, cost = s.cost, icon = s.icon, state = state,
-				tip = s.tip }
+				tip = s.tip, level = s.level, item = s.item }
 			if state == "buy" then
 				row.cost = row.cost + s.cost
 				out.total.cost, out.total.n = out.total.cost + s.cost, out.total.n + 1
@@ -171,14 +187,95 @@ function Trainer:Summary(db, class, charKey, charLevel, talents)
 			end
 		end
 	end
-	table.sort(out.levels, function(a, b) return a.level < b.level end)
+	table.sort(out.levels, function(a, b)
+		if a.order ~= b.order then return a.order < b.order end
+		return (a.label or "") < (b.label or "")
+	end)
 	for _, row in ipairs(out.levels) do
 		table.sort(row.spells, function(a, b)
+			if opts and opts.group and a.level ~= b.level then return a.level < b.level end
 			if a.name ~= b.name then return a.name < b.name end
 			return a.rank < b.rank
 		end)
 	end
 	return out
+end
+
+---------------------------------------------------------------------------
+-- Maître des familiers (chasseur) et grimoires des démons (démoniste) : 3.2b
+---------------------------------------------------------------------------
+-- Maître des familiers : ses sorts sont tous des techniques de familier (Grondement, Armure naturelle...).
+function Trainer:IsPetTrainer(services)
+	local pet = {}
+	for w in (L.PROG_PET_SKILLS or ""):gmatch("[^,]+") do pet[Hydre.Inventory.Plain(w)] = true end
+	if #services == 0 then return false end
+	for _, s in ipairs(services) do
+		if not pet[Hydre.Inventory.Plain(s.name)] then return false end
+	end
+	return true
+end
+
+-- « Grimoire d'Eclair de feu (rang 2) » » « Eclair de feu », 2 (nil si ce n'est pas un grimoire).
+function Trainer:ParseGrimoire(itemName)
+	if type(itemName) ~= "string" then return nil end
+	for pattern in (L.PROG_GRIMOIRE_PATTERNS or ""):gmatch("[^|]+") do
+		local name, rank = itemName:match(pattern)
+		if name then return name, tonumber(rank) or 0 end
+	end
+end
+
+-- Démon qui apprend ce sort : clé (IMP, VOIDWALKER, SUCCUBUS, FELHUNTER) et ordre, d'après les listes des textes.
+local DEMONS = { "IMP", "VOIDWALKER", "SUCCUBUS", "FELHUNTER" }
+function Trainer:DemonOf(spellName)
+	local plain = Hydre.Inventory.Plain(spellName or "")
+	for i, demon in ipairs(DEMONS) do
+		for w in (L["PROG_DEMON_" .. demon .. "_SPELLS"] or ""):gmatch("[^,]+") do
+			if Hydre.Inventory.Plain(w) == plain then return demon, i end
+		end
+	end
+	return "OTHER", #DEMONS + 1
+end
+
+-- Grimoires du marchand ouvert : { { index, name, rank, level, cost, icon, item, demon } }.
+function Trainer:ReadMerchant()
+	local MF = _G.C_MerchantFrame
+	local okN, n = call(_G.GetMerchantNumItems)
+	n = okN and safe(n) or 0
+	local out = {}
+	for i = 1, n do
+		local info
+		if MF and MF.GetItemInfo then
+			local ok, v = call(MF.GetItemInfo, i)
+			info = ok and type(v) == "table" and v or nil
+		end
+		local itemName = info and safe(info.name)
+		local name, rank = self:ParseGrimoire(itemName)
+		if name then
+			local okI, id = call(_G.GetMerchantItemID, i)
+			id = okI and safe(id) or nil
+			local level = 0
+			if id and _G.C_Item and _G.C_Item.GetItemInfo then
+				local ok, _, _, _, _, ml = call(_G.C_Item.GetItemInfo, id)
+				level = ok and safe(ml) or 0
+			end
+			out[#out + 1] = { index = i, name = name, rank = rank, level = level or 0, cost = info and safe(info.price) or 0,
+				icon = info and safe(info.texture), item = id, demon = (self:DemonOf(name)) }
+		end
+	end
+	return out
+end
+
+-- Enregistre les grimoires relevés (catalogue « CLASSE_DEMON »).
+function Trainer:RecordGrimoires(db, catKey, grimoires, now)
+	db.trainer[catKey] = db.trainer[catKey] or { spells = {} }
+	local cat = db.trainer[catKey]
+	for _, g in ipairs(grimoires) do
+		local key = self:Key(g.name, g.rank)
+		local old = cat.spells[key]
+		cat.spells[key] = { name = g.name, rank = g.rank, level = g.level > 0 and g.level or (old and old.level or 0),
+			cost = g.cost, icon = g.icon, item = g.item, demon = g.demon, tip = old and old.tip }
+	end
+	cat.at = now
 end
 
 -- Sorts à acheter maintenant (services « available » choisis), du moins cher au plus cher, sans dépasser l'or.

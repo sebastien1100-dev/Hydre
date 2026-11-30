@@ -27,11 +27,17 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    docs/maquette-progression-maitre-panneau.png ; fait, 0.3.20 à 0.3.26 (achat automatique compris).
    Sorts fournis avec l'addon (0.3.23) : visiter le maître de chaque classe (filtres « disponible », « indisponible »
    et « déjà appris » cochés), puis python tools/export_trainer.py <sauvegarde Hydre.lua du compte>, puis commit.
-   3.2b (après la 3.2) : sorts des démons et des familiers, séparés de ceux de la classe. Démoniste : ce sont des
+   3.2b : maquette docs/maquette-progression-demons.png ; fait, 0.3.35 à 0.3.38. Sorts des démons et des familiers, séparés de ceux de la classe. Démoniste : ce sont des
    grimoires vendus par le maître des démons (fenêtre de marchand, ex. « Grimoire d'Éclair de feu (rang 2) », prix
    par rang) ; chasseur : maître des familiers (fenêtre de maître, de mémoire du joueur : à confirmer par
    /hydre maitre ; risque actuel : ses techniques mélangées aux sorts du chasseur).
    3.3 : maquettes docs/maquette-progression-xp.png et docs/maquette-progression-xp-compte.png ; fait, 0.3.27 à 0.3.34.
+   3.2d (idée, 30/11/2026, à décider) : dressage du familier du chasseur. Sur Forever (guides Warcraft Tavern) : le
+   maître des familiers n'apprend que les passifs (Grondement, Endurance supérieure, Armure naturelle, résistances) ;
+   les autres techniques s'apprennent en apprivoisant une bête qui les connaît puis en les utilisant en combat, et se
+   transmettent ensuite par Dressage des bêtes contre des points d'apprentissage (selon la loyauté, 300 au max).
+   Hydre pourrait montrer par chasseur les techniques connues, les points du familier, et où apprivoiser les autres.
+   Essai d'abord (fenêtre Dressage des bêtes, points du familier).
    3.2c (idée du joueur, 30/11/2026) : après l'apprentissage d'un rang supérieur, proposer de remplacer le rang
    inférieur sur les barres d'action (proposition à accepter, hors combat seulement ; vérifier d'abord en jeu si
    Forever ne le fait pas déjà tout seul, et ce que l'addon a le droit de changer sur les barres). Essai d'abord (lecture de la fenêtre du marchand), puis maquette.

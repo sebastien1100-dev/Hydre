@@ -2,6 +2,27 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.3.38 · 30/11/2026
+
+- Progression, onglet Maître : les deux réglages du bas sont un peu remontés.
+
+## 0.3.37 · 30/11/2026
+
+- Progression, Démons : les grimoires ont tous la même largeur, alignés en colonnes, le niveau calé à droite.
+
+## 0.3.36 · 30/11/2026
+
+- Progression, onglet Maître : démoniste et chasseur ont un choix « Sorts du démoniste / Démons » (« Sorts du
+  chasseur / Familier »). Les sorts des démons sont les grimoires du maître des démons, relevés à l'ouverture de
+  sa fenêtre et rangés par démon (diablotin, marcheur du Vide, succube, chasseur corrompu), avec le niveau requis.
+- Le maître des familiers est reconnu : ses techniques ne se mélangent plus aux sorts du chasseur.
+- Chez le maître des démons, le panneau Hydre propose « Acheter la sélection » (grimoires utilisables, pas encore
+  appris ni dans les sacs). Les grimoires appris par le démon invoqué sont notés comme appris.
+
+## 0.3.35 · 30/11/2026
+
+- Commande d'essai /hydre marchand : ce que le jeu donne sur les objets d'un marchand (grimoires des démons).
+
 ## 0.3.34 · 30/11/2026
 
 - Progression : une icône « Tout le compte » (les trois cous d'Hydre) avant celles des persos. L'onglet XP montre

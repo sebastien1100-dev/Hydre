@@ -86,13 +86,20 @@ function P.RefreshAll()
 end
 
 local trainerOpen, buying = false, false
+local trainerMode = "class" -- maître ouvert : « class » (de classe) ou « pet » (des familiers, chasseur)
 
--- Relevé de la liste du maître (sorts, rangs, niveaux, prix) pour la classe et le perso connectés.
+-- Relevé de la liste du maître (sorts, rangs, niveaux, prix) pour la classe et le perso connectés. Le maître des
+-- familiers (ses sorts sont tous des techniques de familier) est rangé à part : catalogue « CLASSE_PET ».
 local function readTrainer()
 	local key, c = Data:Key(), Data:Current()
 	if not (key and c and c.class and Trainer:IsClassTrainer()) then return false end
-	local cat = Trainer:Catalog(module.db, c.class)
-	Trainer:Record(module.db, c.class, key, Trainer:Read(cat and cat.spells), UnitLevel("player") or c.level or 0, time())
+	local services = Trainer:Read()
+	local pet = Trainer:IsPetTrainer(services)
+	if pet and c.class ~= "HUNTER" then return false end
+	trainerMode = pet and "pet" or "class"
+	local catKey, visitKey = TrainerUI:Context(key, c, trainerMode)
+	local cat = Trainer:Catalog(module.db, catKey)
+	Trainer:Record(module.db, catKey, visitKey, Trainer:Read(cat and cat.spells), UnitLevel("player") or c.level or 0, time())
 	return true
 end
 
@@ -103,11 +110,10 @@ function P.BuySelection(manual)
 	local key, c = Data:Key(), Data:Current()
 	if not (key and c and c.class) then return end
 	local db = module.db
-	local talents = Trainer:TalentNames(db.trees[c.class], db.chars[key] and db.chars[key].ranks,
-		Talents:Planned(Talents:ActivePlan(db, c.class)))
-	local cat = Trainer:Catalog(db, c.class)
+	local catKey, _, talents = TrainerUI:Context(key, c, trainerMode)
+	local cat = Trainer:Catalog(db, catKey)
 	local spells = cat and cat.spells
-	local list, left, total = Trainer:BuyList(Trainer:Read(spells), db.skips[c.class], talents,
+	local list, left, total = Trainer:BuyList(Trainer:Read(spells), db.skips[catKey], talents,
 		_G.GetMoney and _G.GetMoney() or 0)
 	if #list == 0 then
 		if manual and #left > 0 then Hydre:Print(L.PROG_TRAIN_NO_GOLD, #left) end
@@ -140,7 +146,7 @@ local function trainerShown()
 	trainerOpen = true
 	Hydre:After(0.2, function()
 		if not (trainerOpen and readTrainer()) then return end
-		TrainerUI:ShowPanel()
+		TrainerUI:ShowPanel(trainerMode)
 		P.RefreshAll()
 		if module.db.trainerAuto then P.BuySelection(false) end
 	end)
@@ -154,6 +160,122 @@ end
 local function trainerClosed()
 	trainerOpen = false
 	TrainerUI:HidePanel()
+end
+
+---------------------------------------------------------------------------
+-- Grimoires des démons (démoniste) : fenêtre de marchand du maître des démons
+---------------------------------------------------------------------------
+local merchantOpen = false
+
+-- Grimoire déjà appris par un démon du perso (ce rang ou un rang au-dessus du même sort).
+function P.GrimoireKnown(known, g)
+	for k in pairs(known or {}) do
+		local name, rank = k:match("^(.*)#(%d+)$")
+		if name == g.name and (tonumber(rank) or 0) >= g.rank then return true end
+	end
+	return false
+end
+
+function P.InBags(item)
+	local CI = _G.C_Item
+	if not (item and CI and CI.GetItemCount) then return false end
+	local ok, n = pcall(CI.GetItemCount, item)
+	return ok and type(n) == "number" and n > 0
+end
+
+local function readMerchant()
+	local key, c = Data:Key(), Data:Current()
+	if not (key and c and c.class == "WARLOCK") then return false end
+	local list = Trainer:ReadMerchant()
+	if #list == 0 then return false end
+	Trainer:RecordGrimoires(module.db, c.class .. "_DEMON", list, time())
+	return true
+end
+
+-- Achète les grimoires choisis utilisables maintenant (pas appris, pas déjà dans les sacs), du moins cher au plus
+-- cher, sans dépasser l'or ; un par un, chaque grimoire retrouvé par son nom et son rang avant l'achat.
+function P.BuyGrimoires(manual)
+	if buying or not merchantOpen then return end
+	local key, c = Data:Key(), Data:Current()
+	if not (key and c) then return end
+	local catKey, _, _, opts = TrainerUI:Context(key, c, "demons")
+	local skips = module.db.skips[catKey] or {}
+	local list, money, total, left = {}, _G.GetMoney and _G.GetMoney() or 0, 0, 0
+	local all = Trainer:ReadMerchant()
+	table.sort(all, function(a, b) return a.cost < b.cost end)
+	for _, g in ipairs(all) do
+		if g.level <= (c.level or 0) and not skips[Trainer:Key(g.name, g.rank)] and not P.GrimoireKnown(opts.known, g)
+			and not P.InBags(g.item) then
+			if total + g.cost <= money then
+				list[#list + 1] = g
+				total = total + g.cost
+			else
+				left = left + 1
+			end
+		end
+	end
+	if #list == 0 then
+		if manual and left > 0 then Hydre:Print(L.PROG_TRAIN_NO_GOLD, left) end
+		return
+	end
+	buying = true
+	local bought = 0
+	local function step(i)
+		if i > #list or not merchantOpen then
+			buying = false
+			Hydre:Print(L.PROG_DEMON_BOUGHT, bought, Hydre:FormatMoneyText(total))
+			if left > 0 then Hydre:Print(L.PROG_TRAIN_NO_GOLD, left) end
+			P.RefreshAll()
+			return
+		end
+		local want = list[i]
+		for _, g in ipairs(Trainer:ReadMerchant()) do
+			if g.name == want.name and g.rank == want.rank then
+				if pcall(_G.BuyMerchantItem, g.index, 1) then bought = bought + 1 end
+				break
+			end
+		end
+		Hydre:After(0.4, function() step(i + 1) end)
+	end
+	step(1)
+end
+
+local function merchantShown()
+	merchantOpen = true
+	Hydre:After(0.3, function()
+		if not (merchantOpen and readMerchant()) then return end
+		TrainerUI:ShowPanel("demons")
+		P.RefreshAll()
+	end)
+end
+
+local function merchantClosed()
+	merchantOpen = false
+	TrainerUI:HidePanel()
+end
+
+-- Sorts du démon invoqué (grimoire du familier) : notés comme appris pour ce perso.
+local function readPetSpells()
+	local key, c = Data:Key(), Data:Current()
+	if not (key and c and c.class == "WARLOCK") then return end
+	local SB, S = _G.C_SpellBook, _G.C_Spell
+	local bank = _G.Enum and _G.Enum.SpellBookSpellBank and _G.Enum.SpellBookSpellBank.Pet
+	if not (SB and SB.HasPetSpells and SB.GetSpellBookItemInfo and bank) then return end
+	local ok, n = pcall(SB.HasPetSpells)
+	if not (ok and type(n) == "number" and n > 0) then return end
+	module.db.demonKnown[key] = module.db.demonKnown[key] or {}
+	local known = module.db.demonKnown[key]
+	for i = 1, n do
+		local okI, info = pcall(SB.GetSpellBookItemInfo, i, bank)
+		if okI and type(info) == "table" and type(info.name) == "string" and info.spellID then
+			local rank = 1
+			if S and S.GetSpellSubtext then
+				local okR, sub = pcall(S.GetSpellSubtext, info.spellID)
+				if okR and type(sub) == "string" then rank = Trainer:Rank(sub) > 0 and Trainer:Rank(sub) or 1 end
+			end
+			known[Trainer:Key(info.name, rank)] = true
+		end
+	end
 end
 
 -- Rappel au passage de niveau : les sorts choisis à apprendre maintenant chez le maître.
@@ -240,6 +362,7 @@ module = Hydre:RegisterModule({
 		trainerAuto = false,   -- acheter tout seul les sorts choisis à l'ouverture du maître
 		trainerRemind = true,  -- rappel des sorts à apprendre au passage de niveau
 		xp = {},               -- [clé du perso] = XP par jour, passages de niveau, séance (Modules/Progression/XP.lua)
+		demonKnown = {},       -- [clé du perso] = { [« sort#rang »] = true } : sorts vus dans le grimoire du démon
 	},
 	pages = {
 		{
@@ -269,6 +392,17 @@ module = Hydre:RegisterModule({
 		end)
 		on(self, "QUEST_TURNED_IN", questXP)
 		Hydre:After(2, readXP) -- premier relevé (point de départ des gains)
+		on(self, "MERCHANT_SHOW", merchantShown)
+		on(self, "MERCHANT_UPDATE", function()
+			if merchantOpen and not buying and readMerchant() then P.RefreshAll() end
+		end)
+		on(self, "MERCHANT_CLOSED", merchantClosed)
+		for _, event in ipairs({ "UNIT_PET", "PET_BAR_UPDATE", "SPELLS_CHANGED" }) do
+			on(self, event, function()
+				readPetSpells()
+			end)
+		end
+		Hydre:After(4, readPetSpells)
 		on(self, "TRAINER_SHOW", trainerShown)
 		on(self, "TRAINER_UPDATE", trainerUpdated)
 		on(self, "TRAINER_CLOSED", trainerClosed)
@@ -280,5 +414,6 @@ module = Hydre:RegisterModule({
 	OnDisable = function()
 		UI:OnDisable()
 		trainerClosed()
+		merchantClosed()
 	end,
 })

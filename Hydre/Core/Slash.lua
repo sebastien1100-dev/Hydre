@@ -48,6 +48,9 @@ local COMMANDS = {
 	talents = function()
 		Hydre.Dev:ProbeTalents()
 	end,
+	marchand = function()
+		Hydre.Dev:ProbeMerchant()
+	end,
 	grimoire = function()
 		Hydre.Dev:ProbeSpellbook()
 	end,

@@ -1141,6 +1141,111 @@ def mockup_xp_account():
     return cv.img
 
 
+# --------------------------------------------------------------------------- Progression : démons et familiers (3.2b)
+DEMONS = [  # démon, [(sort, rang, niveau, état)], prix total choisi
+    ("Diablotin", [("Éclair de feu", "3", "18", "buy"), ("Pacte de sang", "2", "14", "learned"), ("Bouclier de feu", "1", "14", "buy"),
+                   ("Éclair de feu", "4", "28", "buy"), ("Pacte de sang", "3", "26", "skip"), ("Bouclier de feu", "2", "24", "buy")]),
+    ("Marcheur du Vide", [("Tourment", "2", "20", "buy"), ("Sacrifice", "1", "16", "buy"), ("Consumer les ombres", "1", "18", "buy"),
+                          ("Souffrance", "1", "24", "skip")]),
+    ("Succube", [("Fouet de la douleur", "2", "28", "buy"), ("Séduction", "1", "26", "buy"), ("Invisibilité adoucie", "1", "32", "buy")]),
+    ("Chasseur corrompu", [("Dévorer la magie", "2", "38", "buy"), ("Verrou magique", "1", "36", "buy"),
+                           ("Paranoïa", "1", "42", "buy")]),
+]
+
+
+def mockup_demons():
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Progression", footer="9 persos",
+          ingame=("WARLOCK", "Satan Lespieds", "niv. 14 · Hurlevent · depuis 20 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "21", "sans changement", "text2"),
+              (1640, "Cette semaine", "10 h 21", "de jeu, 8 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 8", "Lapine dans 3 j 5 h", "accent"),
+          ],
+          spark=[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True)],
+                [("Modules", True), ("Réglages", True)]])
+    cv.label((150, 158), "v0.3.36", size=17, color="text2", track=0.3, upper=False)
+
+    # icônes : compte puis persos (le démoniste choisi)
+    x = CX0
+    cv.rrect((x, 266, x + 40, 306), 9, "tile")
+    cv.rrect((x, 266, x + 40, 306), 9, "accent", width=2)
+    x += 64
+    for i, cls in enumerate(["PALADIN", "ROGUE", "WARLOCK", "PRIEST", "WARRIOR", "HUNTER", "MAGE", "SHAMAN", "DRUID"]):
+        cv.rrect((x, 266, x + 40, 306), 9, "tile")
+        cv.rrect((x, 266, x + 40, 306), 9, cls, width=3 if cls == "WARLOCK" else 2)
+        if cls == "WARLOCK":
+            cv.hline(x + 4, x + 36, 318, "text")
+        x += 52
+    cv.text((x + 20, 296), "Satan Lespieds", 26, "WARLOCK")
+    cv.text((x + 26 + cv.width("Satan Lespieds", 26), 296), "niv. 14 · 23 pa 89 pc", 20, "text2")
+    px = CX1
+    for name, on in reversed([("Talents", False), ("Maître", True), ("XP", False)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 296), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 312, "text")
+        px -= w + 36
+
+    # choix : sorts de la classe / démons (chasseur : « Familier »)
+    xx = CX0
+    for name, on in (("Sorts du démoniste", False), ("Démons", True)):
+        cv.text((xx, 372), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(xx, int(xx + cv.width(name, 22)), 386, "text")
+        xx += int(cv.width(name, 22) + 40)
+    cv.text((CX1, 372), "Grimoires du maître des démons · relevés le 30/11", 18, "text3", anchor="rs")
+
+    # repères
+    def stat(x, label, parts, sub, color="text", subc="text2"):
+        cv.label((x, 440), label)
+        xx = x
+        for value, kind in parts:
+            cv.text((xx, 494), value, 44, color, "Light")
+            xx += cv.width(value, 44, "Light") + 12
+            cv.coin(int(xx + 10), int(494 - 15), 10, kind)
+            xx += 40
+        cv.text((x, 528), sub, 20, subc)
+    stat(CX0, "Maintenant · niv. 14", [("9", "silver")], "1 grimoire à acheter", subc="accent")
+    stat(CX0 + 560, "Jusqu'au niv. 60", [("38", "gold"), ("40", "silver")], "52 grimoires choisis")
+    stat(CX0 + 1120, "Économie", [("4", "gold"), ("70", "silver")], "5 grimoires sautés", color="gain")
+
+    # par démon : grimoires en pastilles (sort, rang, niveau requis), coût à droite
+    cv.label((CX0, 610), "Par démon")
+    cv.label((CX1, 610), "Coût", right=True)
+    cv.hline(CX0, CX1, 628)
+    y = 680
+    for demon, spells in DEMONS:
+        cv.rrect((CX0, y - 20, CX0 + 40, y + 20), 9, "tile")
+        cv.rrect((CX0, y - 20, CX0 + 40, y + 20), 9, "WARLOCK", width=2)
+        cv.text((CX0 + 56, y + 8), demon, 22, "text")
+        x = CX0 + 300
+        for name, rank, lvl, state in spells:
+            label = f"{name} {rank}"
+            w = int(cv.width(label, 19) + cv.width(f"niv. {lvl}", 16)) + 80
+            if x + w > CX1 - 200:
+                x = CX0 + 300
+                y += 50
+            dim = state != "buy"
+            cv.rrect((x, y - 19, x + w, y + 19), 19, "tile")
+            cv.rrect((x, y - 19, x + w, y + 19), 19, "line2" if dim else "WARLOCK", width=2)
+            cv.text((x + 18, y + 7), name, 19, "text3" if dim else "text")
+            cv.text((x + 18 + cv.width(name, 19) + 6, y + 7), rank, 19, "text3" if dim else "gold")
+            cv.text((x + w - 16, y + 6), f"niv. {lvl}", 16, "text3", anchor="rs")
+            if state == "skip":
+                cv.d.line((x + 16, y, x + w - 70, y), fill=rgb("text3"), width=2)
+            if state == "learned":
+                cv.icon("Check32", int(x + w - 92), y - 11, 20, "accent")
+            x += w + 12
+        cv.text((CX1, y + 8), "4 po 20 pa" if demon == "Diablotin" else "8 po 10 pa", 22, "text", anchor="rs")
+        cv.hline(CX0, CX1, y + 36)
+        y += 84
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -1149,7 +1254,8 @@ def main() -> int:
                      ("maquette-progression-maitre.png", mockup_trainer),
                      ("maquette-progression-maitre-panneau.png", mockup_trainer_panel),
                      ("maquette-progression-xp.png", mockup_xp),
-                     ("maquette-progression-xp-compte.png", mockup_xp_account)):
+                     ("maquette-progression-xp-compte.png", mockup_xp_account),
+                     ("maquette-progression-demons.png", mockup_demons)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

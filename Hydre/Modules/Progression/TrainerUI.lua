@@ -7,6 +7,7 @@ local Widgets = Hydre.Widgets
 local Data = Hydre.Data
 
 local CreateFrame = _G.CreateFrame
+local date = _G.date
 local IsShiftKeyDown = _G.IsShiftKeyDown
 
 local P = Hydre.Progression
@@ -17,11 +18,13 @@ local UI = {}
 P.TrainerUI = UI
 
 -- mise en page de l'onglet (maquette / 2, depuis le haut à gauche de la rubrique)
-local STAT_Y, STAT_X = 74, { 0, 280, 560 }
-local LIST_Y, LINE_Y, ROW0 = 160, 172, 180
+local SUB_Y = 54 -- choix « Sorts de la classe / Démons (Familier) »
+local STAT_Y, STAT_X = 80, { 0, 280, 560 }
+local LIST_Y, LINE_Y, ROW0 = 166, 178, 186
 local LEVEL_W, PILL_H, PILL_GAP, PILL_LINE = 75, 19, 6, 25
+local GROUP_W = 150 -- grimoires : place du nom du démon
 local COST_W = 110
-local BOTTOM = 54 -- place gardée en bas (réglages)
+local BOTTOM = 66 -- place gardée en bas (réglages)
 
 local view, module
 local panel
@@ -36,8 +39,33 @@ local function talentNames(class, key)
 	return Trainer:TalentNames(db.trees[class], m and m.ranks, Talents:Planned(Talents:ActivePlan(db, class)))
 end
 
-function UI:Summary(key, c)
-	return Trainer:Summary(module.db, c.class, key, c.level, talentNames(c.class, key))
+-- Ce qu'on montre : « class » (sorts du maître de classe), « pet » (maître des familiers, chasseur),
+-- « demons » (grimoires du maître des démons, démoniste). Rend la clé du catalogue, celle de la visite, les talents
+-- (sorts de classe seulement) et les options du résumé (grimoires : appris, regroupés par démon).
+function UI:Context(key, c, mode)
+	if mode == "pet" then return c.class .. "_PET", key .. "#PET", nil, nil end
+	if mode == "demons" then
+		local known = module.db.demonKnown[key] or {}
+		return c.class .. "_DEMON", key, nil, {
+			known = known,
+			group = function(s)
+				local demon, order = Trainer:DemonOf(s.name)
+				return demon, L["PROG_DEMON_" .. demon], order
+			end,
+		}
+	end
+	return c.class, key, talentNames(c.class, key), nil
+end
+
+-- Partie supplémentaire de la classe : démons (démoniste), familier (chasseur), sinon aucune.
+function UI:ExtraMode(c)
+	if c.class == "WARLOCK" then return "demons" end
+	if c.class == "HUNTER" then return "pet" end
+end
+
+function UI:Summary(key, c, mode)
+	local cat, visit, talents, opts = self:Context(key, c, mode or "class")
+	return Trainer:Summary(module.db, cat, visit, c.level, talents, opts)
 end
 
 ---------------------------------------------------------------------------
@@ -78,6 +106,8 @@ local function makePill(parent)
 	b.name:SetPoint("LEFT", 22, 0)
 	b.rank = Widgets:Text(b, "small", "gold")
 	b.rank:SetPoint("LEFT", b.name, "RIGHT", 3, 0)
+	b.lvl = Widgets:Text(b, "label", "text3") -- grimoires : niveau requis, à droite de la pastille
+	b.lvl:SetPoint("LEFT", b.rank, "RIGHT", 8, 0)
 	b.strike = b:CreateTexture(nil, "OVERLAY")
 	b.strike:SetHeight(1)
 	b.strike:SetPoint("LEFT", b.name, "LEFT", -1, 0)
@@ -97,6 +127,9 @@ local function makePill(parent)
 		-- description du sort (relevée chez le maître), puis les lignes d'Hydre
 		local extra = { { text, "text2" }, { help, "text2" }, { L.PROG_TRAIN_HELP, "text3" } }
 		if Widgets:ShowGameTip(self, "lines", self.tip, { "TOPLEFT", self, "BOTTOMLEFT", 0, -4 }, extra) then return end
+		if self.item and Widgets:ShowGameTip(self, "item", self.item, { "TOPLEFT", self, "BOTTOMLEFT", 0, -4 }, extra) then
+			return
+		end
 		Widgets:ShowTooltip(self, self.title, text .. "\n" .. help .. "\n" .. L.PROG_TRAIN_HELP)
 	end)
 	b:SetScript("OnLeave", function(self)
@@ -106,8 +139,8 @@ local function makePill(parent)
 	return b
 end
 
-local function fillPill(b, class, s)
-	b.class, b.key, b.cost, b.state, b.tip = class, s.key, s.cost, s.state, s.tip
+local function fillPill(b, catKey, class, s, showLevel)
+	b.class, b.key, b.cost, b.state, b.tip, b.item = catKey, s.key, s.cost, s.state, s.tip, s.item
 	b.title = s.name .. (s.rank > 0 and (" " .. s.rank) or "")
 	local on = s.state == "buy"
 	b.name:SetText(s.name)
@@ -118,7 +151,15 @@ local function fillPill(b, class, s)
 	b.icon:SetAlpha(on and 1 or 0.45)
 	tint(b.border, on and class or "line2")
 	b.strike:SetShown(s.state == "skip")
-	b:SetWidth(22 + math.ceil(b.name:GetStringWidth() + (s.rank > 0 and b.rank:GetStringWidth() + 3 or 0)) + 9)
+	b.lvl:SetText(showLevel and L.PROG_LEVEL:format(s.level or 0) or "")
+	b.lvl:ClearAllPoints()
+	if showLevel then
+		b.lvl:SetPoint("RIGHT", -9, 0) -- grimoires : niveau calé à droite (pastilles de même largeur, alignées)
+	else
+		b.lvl:SetPoint("LEFT", b.rank, "RIGHT", 8, 0)
+	end
+	b:SetWidth(22 + math.ceil(b.name:GetStringWidth() + (s.rank > 0 and b.rank:GetStringWidth() + 3 or 0)
+		+ (showLevel and b.lvl:GetStringWidth() + 8 or 0)) + 9)
 end
 
 ---------------------------------------------------------------------------
@@ -147,12 +188,36 @@ function UI:Build(root, mod)
 	view:Hide()
 	root.trainerView = view
 	view.rows, view.pills = {}, {}
+	view.sub = "class"
+	view.subs = {}
+	for i, mode in ipairs({ "class", "extra" }) do
+		local b = CreateFrame("Button", nil, view)
+		b.text = Widgets:Text(b, "text", "text2")
+		b.text:SetPoint("LEFT")
+		b.line = Widgets:Line(b, "text", "ARTWORK")
+		b.line:SetPoint("BOTTOMLEFT", 0, -1)
+		b.line:SetPoint("BOTTOMRIGHT", 0, -1)
+		b.mode = mode
+		b:SetScript("OnClick", function(self)
+			view.sub = self.mode
+			view.offset = 0
+			P.RefreshAll()
+		end)
+		if i == 1 then
+			b:SetPoint("TOPLEFT", 0, -SUB_Y)
+		else
+			b:SetPoint("LEFT", view.subs[1], "RIGHT", 22, 0)
+		end
+		view.subs[i] = b
+	end
+	view.subNote = Widgets:Text(view, "small", "text3")
+	view.subNote:SetPoint("TOPRIGHT", 0, -(SUB_Y + 2))
 	view.now = stat(STAT_X[1], "")
 	view.total = stat(STAT_X[2], L.PROG_TRAIN_TOTAL)
 	view.saved = stat(STAT_X[3], L.PROG_TRAIN_SAVED)
 
-	local by = Widgets:Label(view, L.PROG_TRAIN_BY_LEVEL)
-	by:SetPoint("TOPLEFT", 0, -LIST_Y)
+	view.by = Widgets:Label(view, L.PROG_TRAIN_BY_LEVEL)
+	view.by:SetPoint("TOPLEFT", 0, -LIST_Y)
 	local cost = Widgets:Label(view, L.PROG_TRAIN_COL_COST)
 	cost:SetPoint("TOPRIGHT", 0, -LIST_Y)
 	local line = Widgets:Line(view, "line")
@@ -180,8 +245,8 @@ function UI:Build(root, mod)
 		labels[#labels + 1] = label
 		return sw
 	end
-	view.autoSwitch = option(28, L.PROG_TRAIN_AUTO, "trainerAuto")
-	view.remindSwitch = option(4, L.PROG_TRAIN_REMIND_OPT, "trainerRemind")
+	view.autoSwitch = option(40, L.PROG_TRAIN_AUTO, "trainerAuto")
+	view.remindSwitch = option(16, L.PROG_TRAIN_REMIND_OPT, "trainerRemind")
 	-- interrupteurs alignés l'un sous l'autre, après le plus long texte (place pour « Activé / Désactivé »)
 	local function align()
 		local w = 0
@@ -216,16 +281,35 @@ end
 
 function UI:Refresh(key, c)
 	if not (view and view:IsVisible()) then return end
-	local sum = self:Summary(key, c)
+	local extra = self:ExtraMode(c)
+	if not extra then view.sub = "class" end
+	local mode = view.sub == "extra" and extra or "class"
+	view.subs[1].text:SetText(L.PROG_SUB_CLASS:format(Hydre.Data:ClassName(c):lower()))
+	view.subs[2].text:SetText(extra == "demons" and L.PROG_SUB_DEMONS or L.PROG_SUB_PET)
+	for _, b in ipairs(view.subs) do
+		local on = (b.mode == "extra") == (mode ~= "class")
+		b.text:SetTextColor(T:RGB(on and "white" or "text2"))
+		b.line:SetShown(on)
+		b:SetSize(math.ceil(b.text:GetStringWidth()) + 2, 18)
+		b:SetShown(extra ~= nil)
+	end
+	local catKey = self:Context(key, c, mode)
+	local cat = Trainer:Catalog(module.db, catKey)
+	view.subNote:SetText((mode ~= "class" and cat and cat.at) and
+		L[mode == "demons" and "PROG_DEMON_NOTE" or "PROG_PET_NOTE"]:format(date(L.DATE_SHORT, cat.at)) or "")
+	view.by:SetText(T:SmallCaps(mode == "demons" and L.PROG_DEMON_BY or L.PROG_TRAIN_BY_LEVEL))
+	local sum = self:Summary(key, c, mode)
+	local grouped = mode == "demons"
 	local level = c.level or 0
 	view.now.label:SetText(T:SmallCaps(L.PROG_TRAIN_NOW:format(level)))
 	view.now.coins:SetAmount(sum.now.cost, false, sum.now.cost > 0 and "text" or "text2")
-	view.now.sub:SetText(sum.now.n > 0 and L.PROG_TRAIN_NOW_SUB:format(sum.now.n) or L.PROG_TRAIN_NOW_NONE)
+	view.now.sub:SetText(sum.now.n > 0 and (grouped and L.PROG_DEMON_NOW_SUB or L.PROG_TRAIN_NOW_SUB):format(sum.now.n)
+		or L.PROG_TRAIN_NOW_NONE)
 	view.now.sub:SetTextColor(T:RGB(sum.now.n > 0 and "accent" or "text2"))
 	view.total.coins:SetAmount(sum.total.cost, false, "text")
-	view.total.sub:SetText(L.PROG_TRAIN_TOTAL_SUB:format(sum.total.n))
+	view.total.sub:SetText((grouped and L.PROG_DEMON_TOTAL_SUB or L.PROG_TRAIN_TOTAL_SUB):format(sum.total.n))
 	view.saved.coins:SetAmount(sum.saved.cost, false, sum.saved.cost > 0 and "gain" or "text2")
-	view.saved.sub:SetText(L.PROG_TRAIN_SAVED_SUB:format(sum.saved.n))
+	view.saved.sub:SetText((grouped and L.PROG_DEMON_SAVED_SUB or L.PROG_TRAIN_SAVED_SUB):format(sum.saved.n))
 
 	for _, r in ipairs(view.rows) do
 		r.level:Hide()
@@ -235,7 +319,9 @@ function UI:Refresh(key, c)
 		r.line:Hide()
 	end
 	for _, b in ipairs(view.pills) do b:Hide() end
-	local hasCatalog = Trainer:Catalog(module.db, c.class) ~= nil
+	local hasCatalog = cat ~= nil
+	view.empty:SetText(mode == "demons" and L.PROG_DEMON_NOT_SEEN or (mode == "pet" and L.PROG_PET_NOT_SEEN
+		or L.PROG_TRAIN_NOT_SEEN))
 	view.empty:SetShown(not hasCatalog)
 	if not hasCatalog then return end
 
@@ -243,10 +329,25 @@ function UI:Refresh(key, c)
 	local limit = (view:GetHeight() or 500) - BOTTOM
 	view.offset = math.max(0, math.min(view.offset or 0, #sum.levels - 1))
 	local y, nPill = ROW0 + 6, 0
+	local gridW
 	for i = view.offset + 1, #sum.levels do
 		local row = sum.levels[i]
 		-- hauteur de la ligne : pastilles qui reviennent à la ligne
-		local x, lines = LEVEL_W, 1
+		local left = grouped and GROUP_W or LEVEL_W
+		if grouped and not gridW then
+			-- grimoires : toutes les pastilles à la largeur de la plus large, pour qu'elles s'alignent en colonnes
+			gridW = 0
+			local probe = view.pills[1] or makePill(view)
+			view.pills[1] = probe
+			for _, rw in ipairs(sum.levels) do
+				for _, sp in ipairs(rw.spells) do
+					fillPill(probe, catKey, c.class, sp, true)
+					gridW = math.max(gridW, probe:GetWidth())
+				end
+			end
+			probe:Hide()
+		end
+		local x, lines = left, 1
 		local placed = {}
 		for _, s in ipairs(row.spells) do
 			nPill = nPill + 1
@@ -255,9 +356,10 @@ function UI:Refresh(key, c)
 				b = makePill(view)
 				view.pills[nPill] = b
 			end
-			fillPill(b, c.class, s)
-			if x + b:GetWidth() > width - COST_W and x > LEVEL_W then
-				x, lines = LEVEL_W, lines + 1
+			fillPill(b, catKey, c.class, s, grouped)
+			if grouped then b:SetWidth(gridW) end
+			if x + b:GetWidth() > width - COST_W and x > left then
+				x, lines = left, lines + 1
 			end
 			placed[#placed + 1] = { b = b, x = x, line = lines }
 			x = x + b:GetWidth() + PILL_GAP
@@ -273,8 +375,8 @@ function UI:Refresh(key, c)
 			p.b:Show()
 		end
 		local r = rowFrame(i - view.offset)
-		local now = row.level <= level
-		r.level:SetText(L.PROG_LEVEL:format(row.level))
+		local now = not grouped and row.level <= level
+		r.level:SetText(row.label or L.PROG_LEVEL:format(row.level))
 		r.level:SetTextColor(T:RGB(now and "white" or "text2"))
 		r.level:ClearAllPoints()
 		r.level:SetPoint("TOPLEFT", 0, -(y + 3))
@@ -349,7 +451,9 @@ local function buildPanel()
 	panel.goldLabel = Widgets:Label(panel, L.PROG_PANEL_GOLD)
 	panel.gold = Widgets:Text(panel, "text", "text2")
 	panel.sep = Widgets:Line(panel, "line")
-	panel.learn = Widgets:Button(panel, L.PROG_PANEL_LEARN, true, function() P.BuySelection(true) end)
+	panel.learn = Widgets:Button(panel, L.PROG_PANEL_LEARN, true, function()
+		if panel.mode == "demons" then P.BuyGrimoires(true) else P.BuySelection(true) end
+	end)
 	panel.later = Widgets:Text(panel, "small", "text3")
 	panel.note = Widgets:Text(panel, "small", "text3", L.PROG_PANEL_NOTE)
 	panel.none = Widgets:Text(panel, "small", "text3", L.PROG_PANEL_NONE)
@@ -359,9 +463,11 @@ local function buildPanel()
 	panel.auto:SetPoint("BOTTOMRIGHT", -14, 12)
 end
 
-function UI:ShowPanel()
+function UI:ShowPanel(mode)
 	if not panel then buildPanel() end
-	local frame = _G.ClassTrainerFrame
+	panel.mode = mode or "class"
+	panel.learn.label:SetText(panel.mode == "demons" and L.PROG_PANEL_BUY or L.PROG_PANEL_LEARN)
+	local frame = panel.mode == "demons" and _G.MerchantFrame or _G.ClassTrainerFrame
 	panel:ClearAllPoints()
 	if frame and frame:IsShown() then
 		panel:SetPoint("TOPLEFT", frame, "TOPRIGHT", 8, 0)
@@ -382,13 +488,22 @@ function UI:RefreshPanel()
 	if not (key and c) then return end
 	panel.who:SetText(Data:DisplayName(c) .. " · " .. L.PROG_LEVEL:format(c.level or 0))
 	panel.who:SetTextColor(T:RGB(c.class or "text"))
-	local cat = Trainer:Catalog(module.db, c.class)
-	local services = Trainer:Read(cat and cat.spells)
-	local skips = module.db.skips[c.class] or {}
-	local talents = talentNames(c.class, key)
+	local mode = panel.mode or "class"
+	local catKey, _, talents, opts = self:Context(key, c, mode)
+	local cat = Trainer:Catalog(module.db, catKey)
+	local skips = module.db.skips[catKey] or {}
 	local avail = {}
-	for _, s in ipairs(services) do
-		if s.category == "available" and not (talents[s.name] == false) then avail[#avail + 1] = s end
+	if mode == "demons" then
+		-- grimoires utilisables maintenant, pas encore appris par le démon, pas déjà dans les sacs
+		for _, g in ipairs(Trainer:ReadMerchant()) do
+			if g.level <= (c.level or 0) and not P.GrimoireKnown(opts and opts.known, g) and not P.InBags(g.item) then
+				avail[#avail + 1] = g
+			end
+		end
+	else
+		for _, s in ipairs(Trainer:Read(cat and cat.spells)) do
+			if s.category == "available" and not (talents and talents[s.name] == false) then avail[#avail + 1] = s end
+		end
 	end
 	for _, r in ipairs(panel.rows) do r:Hide() end
 	local y = 72
@@ -419,14 +534,16 @@ function UI:RefreshPanel()
 			-- survol : description du sort, à droite du panneau
 			r:EnableMouse(true)
 			r:SetScript("OnEnter", function(self)
-				Widgets:ShowGameTip(self, "lines", self.tip, { "TOPLEFT", panel, "TOPRIGHT", 6, 0 })
+				if not Widgets:ShowGameTip(self, "lines", self.tip, { "TOPLEFT", panel, "TOPRIGHT", 6, 0 }) and self.item then
+					Widgets:ShowGameTip(self, "item", self.item, { "TOPLEFT", panel, "TOPRIGHT", 6, 0 })
+				end
 			end)
 			r:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
 			panel.rows[i] = r
 		end
 		local k = Trainer:Key(s.name, s.rank)
 		local on = not skips[k]
-		r.class, r.key, r.tip = c.class, k, s.tip
+		r.class, r.key, r.tip, r.item = catKey, k, s.tip, s.item
 		r.check:SetOn(on)
 		r.icon:SetItem(s.icon, on and c.class or "line2")
 		r.name:SetText(s.name)
@@ -463,8 +580,9 @@ function UI:RefreshPanel()
 	panel.learn:SetPoint("TOPLEFT", 14, -(y + 64))
 	panel.learn:SetPoint("TOPRIGHT", -14, -(y + 64))
 	panel.learn:SetShown(selN > 0)
-	local sum = self:Summary(key, c)
-	panel.later:SetText(L.PROG_PANEL_LATER:format(math.max(0, sum.total.n - sum.now.n)))
+	local sum = self:Summary(key, c, mode)
+	panel.later:SetText((mode == "demons" and L.PROG_PANEL_LATER_DEMONS or L.PROG_PANEL_LATER)
+		:format(math.max(0, sum.total.n - sum.now.n)))
 	panel.later:ClearAllPoints()
 	panel.later:SetPoint("TOPLEFT", 14, -(y + 102))
 	panel.note:ClearAllPoints()

@@ -550,6 +550,29 @@ test("progression : maître de classe (relevé, sorts sautés, coûts, achats)",
 	eq(fixed[3].rank, 8, "rang suivant")
 	eq(fixed[3].raw, 0, "rang lu gardé pour l'achat")
 	eq(fixed[4].rank, 0, "sort à un seul rang : sans rang")
+	-- maître des familiers, grimoires des démons (3.2b)
+	eq(Tr:IsPetTrainer({ { name = "Grondement" }, { name = "Résistance au Feu" } }), true, "maître des familiers")
+	eq(Tr:IsPetTrainer({ { name = "Grondement" }, { name = "Tir des arcanes" } }), false, "maître de classe")
+	local gname, grank = Tr:ParseGrimoire("Grimoire d'Eclair de feu (rang 2)")
+	eq(gname, "Eclair de feu", "grimoire : sort")
+	eq(grank, 2, "grimoire : rang")
+	eq(select(1, Tr:ParseGrimoire("Grimoire de Pacte de sang (rang 4)")), "Pacte de sang", "grimoire « de »")
+	eq(Tr:ParseGrimoire("Pierre de foyer"), nil, "pas un grimoire")
+	eq(Tr:DemonOf("Eclair de feu"), "IMP", "démon trouvé sans accent")
+	eq(Tr:DemonOf("Tourment"), "VOIDWALKER", "marcheur du Vide")
+	Tr:RecordGrimoires(db, "WARLOCK_DEMON", {
+		{ name = "Eclair de feu", rank = 2, level = 8, cost = 100, item = 16302 },
+		{ name = "Eclair de feu", rank = 3, level = 18, cost = 1500, item = 16316 },
+		{ name = "Tourment", rank = 1, level = 10, cost = 500, item = 1 },
+	}, 1000)
+	local dsum = Tr:Summary(db, "WARLOCK_DEMON", "sl", 14, nil, {
+		known = { ["Eclair de feu#2"] = true },
+		group = function(sp) local d, o = Tr:DemonOf(sp.name) return d, d, o end,
+	})
+	eq(#dsum.levels, 2, "deux démons")
+	eq(dsum.levels[1].label, "IMP", "diablotin d'abord")
+	eq(#dsum.levels[1].spells, 1, "rang 2 appris : il reste le rang 3")
+	eq(dsum.now.n, 1, "Tourment (niv. 10) à acheter maintenant")
 	-- sorts fournis avec l'addon : servent tant que le joueur n'a pas relevé le maître de la classe
 	H.Progression.TrainerData = { MAGE = { at = 1, spells = { { "Éclair de givre", 2, 8, 200, 0 } } } }
 	local cat = Tr:Catalog(db, "MAGE")
