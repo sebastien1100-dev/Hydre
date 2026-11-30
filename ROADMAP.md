@@ -18,7 +18,13 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
 
 ## Ensuite
 
-3. Mue (leveling).
+3. Progression (leveling) : 3.1 talents (journal automatique : quel talent, quel rang, à quel niveau, quand ; plan par
+   classe suivi par ses persos ; rappel du prochain talent) ; 3.2 maître de classe (relevé des sorts et des vrais
+   prix, à acheter / à sauter par classe, coût et économie, « Apprendre la sélection ») ; 3.3 XP (par heure, temps
+   avant le niveau, historique des niveaux). Idées reprises de WarbandKeeper « Montée en niveau », simplifiées.
+   Essais en jeu faits (0.3.0 : /hydre talents, /hydre maitre).
+   3.1 : maquette docs/maquette-progression-talents.png ; fait, 0.3.0 à 0.3.19. 3.2 : ajouter l'achat automatique des sorts
+   choisis chez le maître (demandé par le joueur).
 4. Savoir-faire (métiers).
 5. Repaire : tri automatique des sacs et des banques.
 6. Traques : toutes les quêtes du jeu, faites ou non, par perso.
@@ -30,6 +36,9 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
 Idées notées pendant le travail, pas encore commencées.
 
 - Fenêtre redimensionnable à la souris (pour l'instant : taille fixe et échelle réglable).
+- Infobulles d'objet (Inventaire) et de talent (Progression) : fonctionnelles mais « pas super jolies » (joueur,
+  30/11/2026). Repenser la mise en page avec une maquette, par exemple une seule carte (icône et nom en tête,
+  caractéristiques, puis « Chez qui » sous un trait) au lieu de deux infobulles côte à côte.
 - (fait en 0.2.0) Retirer le module « Essai » (outil de test de l'écran Modules).
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

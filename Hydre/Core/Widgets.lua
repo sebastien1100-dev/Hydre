@@ -705,17 +705,149 @@ function Widgets:ShowDetail(owner, d)
 	end
 	t:SetSize(math.ceil(width) + DET_PAD * 2, math.ceil(y) + DET_PAD)
 	t:ClearAllPoints()
-	if d.anchor == "BELOW" then
+	if d.after then -- à droite d'un autre cadre (Inventaire : après l'infobulle de l'objet)
+		t:SetPoint("TOPLEFT", d.after, "TOPRIGHT", 6, 0)
+	elseif d.anchor == "BELOW" then
 		t:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", d.x or 0, -4)
 	else
 		t:SetPoint("TOPLEFT", owner, "TOPRIGHT", 8, 0)
 	end
 	t:Show()
+	return t -- pour y accrocher une autre infobulle (Inventaire : l'objet à droite du détail)
 end
 
 function Widgets:HideDetail(owner)
 	if detail and detail.owner == owner then
 		detail:Hide()
 		detail.owner = nil
+	end
+end
+
+---------------------------------------------------------------------------
+-- Infobulle d'objet ou de sort dessinée par Hydre : les lignes viennent du jeu (C_TooltipInfo, comme sa propre
+-- infobulle), mais le cadre est à nous. Une extension d'infobulles qui déplace celles du jeu (même les copies du
+-- modèle GameTooltip) ne peut pas la déplacer.
+-- Widgets:ShowGameTip(owner, "item" | "spell", id, { point, relativeTo, relativePoint, x, y }, extra)
+--   extra = { { texte, couleur } } : lignes ajoutées en dessous (après un trait). Rend le cadre, ou nil si le jeu
+--   ne donne rien. Widgets:HideGameTip(owner).
+---------------------------------------------------------------------------
+local GT_PAD, GT_W, GT_GAP = 10, 270, 3
+local gameTip
+
+local function readable(v)
+	if _G.issecretvalue and _G.issecretvalue(v) then return nil end
+	return v
+end
+
+local function lineColor(c)
+	if type(c) ~= "table" then return nil end
+	local r, g, b = readable(c.r), readable(c.g), readable(c.b)
+	if r and g and b then return r, g, b end
+end
+
+local function getGameTip()
+	if gameTip then return gameTip end
+	gameTip = CreateFrame("Frame", "HydreGameTip", UIParent)
+	gameTip:SetFrameStrata("TOOLTIP")
+	gameTip:SetClampedToScreen(true)
+	gameTip:Hide()
+	gameTip:SetScript("OnUpdate", function(self)
+		if not (self.owner and self.owner:IsVisible() and self.owner:IsMouseOver()) then
+			self:Hide()
+			self.owner = nil
+		end
+	end)
+	local edge = gameTip:CreateTexture(nil, "BACKGROUND", nil, -8)
+	edge:SetPoint("TOPLEFT", -1, 1)
+	edge:SetPoint("BOTTOMRIGHT", 1, -1)
+	edge:SetColorTexture(T:RGB("label"))
+	local bg = gameTip:CreateTexture(nil, "BACKGROUND", nil, -7)
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("tile"))
+	gameTip.lefts, gameTip.rights = {}, {}
+	gameTip.sep = Widgets:Line(gameTip, "line2", "ARTWORK")
+	return gameTip
+end
+
+local function gameLines(kind, id)
+	local C = _G.C_TooltipInfo
+	local fn = C and (kind == "item" and C.GetItemByID or kind == "spell" and C.GetSpellByID)
+	if not fn then return nil end
+	local ok, data = pcall(fn, id)
+	if not (ok and type(data) == "table" and type(data.lines) == "table" and data.lines[1]) then return nil end
+	return data.lines
+end
+
+function Widgets:ShowGameTip(owner, kind, id, anchor, extra)
+	local lines = id and gameLines(kind, id)
+	if not lines then return nil end
+	local t = getGameTip()
+	t.owner = owner
+	t:SetScale(owner:GetEffectiveScale() / UIParent:GetEffectiveScale())
+	for _, fs in ipairs(t.lefts) do fs:Hide() end
+	for _, fs in ipairs(t.rights) do fs:Hide() end
+	t.sep:Hide()
+	local rows = {}
+	for _, l in ipairs(lines) do
+		local left = readable(l.leftText)
+		if type(left) == "string" then
+			local r, g, b = lineColor(l.leftColor)
+			local rr, rg, rb = lineColor(l.rightColor)
+			rows[#rows + 1] = { left = left, right = readable(l.rightText), r = r, g = g, b = b, rr = rr, rg = rg, rb = rb }
+		end
+	end
+	local firstExtra = #rows + 1
+	for _, e in ipairs(extra or {}) do
+		local r, g, b = T:RGB(e[2] or "text2")
+		rows[#rows + 1] = { left = e[1], r = r, g = g, b = b, extra = true }
+	end
+	local y = GT_PAD
+	for i, row in ipairs(rows) do
+		if i == firstExtra and row.extra then
+			y = y + 4
+			t.sep:ClearAllPoints()
+			t.sep:SetPoint("TOPLEFT", GT_PAD, -y)
+			t.sep:SetPoint("TOPRIGHT", -GT_PAD, -y)
+			t.sep:Show()
+			y = y + 6
+		end
+		local rfs = t.rights[i] or Widgets:Text(t, "small", "text")
+		t.rights[i] = rfs
+		local rightW = 0
+		if type(row.right) == "string" and row.right ~= "" then
+			rfs:SetText(row.right)
+			rfs:SetTextColor(T:RGB("text"))
+			if row.rr then rfs:SetTextColor(row.rr, row.rg, row.rb) end
+			rfs:ClearAllPoints()
+			rfs:SetPoint("TOPRIGHT", -GT_PAD, -y)
+			rfs:Show()
+			rightW = textWidth(rfs) + 12
+		else
+			rfs:Hide()
+		end
+		local fs = t.lefts[i] or Widgets:Text(t, "small", "text")
+		t.lefts[i] = fs
+		T:Apply(fs, i == 1 and "name" or "small", "text")
+		fs:SetWordWrap(true)
+		fs:SetJustifyH("LEFT")
+		fs:SetWidth(GT_W - rightW)
+		fs:SetText(row.left)
+		if row.r then fs:SetTextColor(row.r, row.g, row.b) end
+		fs:ClearAllPoints()
+		fs:SetPoint("TOPLEFT", GT_PAD, -y)
+		fs:Show()
+		y = y + fs:GetStringHeight() + GT_GAP
+	end
+	t:SetSize(GT_W + GT_PAD * 2, math.ceil(y + GT_PAD - GT_GAP))
+	t:ClearAllPoints()
+	t:SetPoint(anchor[1], anchor[2], anchor[3], anchor[4] or 0, anchor[5] or 0)
+	t:Show()
+	return t
+end
+
+function Widgets:HideGameTip(owner)
+	if gameTip and gameTip.owner == owner then
+		gameTip:Hide()
+		gameTip.owner = nil
 	end
 end

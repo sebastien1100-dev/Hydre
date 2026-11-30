@@ -17,6 +17,7 @@ local FILES = {
 	"Hydre/Core/DataProfessions.lua",
 	"Hydre/Core/Slash.lua",
 	"Hydre/Modules/Personnages/Calc.lua", -- calculs du module Personnages (sans interface)
+	"Hydre/Modules/Progression/Talents.lua", -- talents du module Progression (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -417,6 +418,81 @@ test("inventaire du compte : recherche, endroits, ordre", function()
 	eq(#bank, 1, "seulement la banque")
 	eq(bank[1].total, 40, "total en banque")
 	eq(#Calc:Inventory(chars, names, "xyz"), 0, "rien trouvé")
+end)
+
+test("progression : arbres, journal des talents, plan", function()
+	local H = load()
+	local Tal = H.Progression.Talents
+	-- trois arbres séparés par de grands écarts, cases de 600 (relevé du paladin, 0.3.0)
+	local nodes = {
+		{ node = 1, name = "Focalisation", x = 1620, y = 2130, rank = 0, max = 5 },
+		{ node = 2, name = "Lumière", x = 1020, y = 2730, rank = 0, max = 3 },
+		{ node = 3, name = "Redoute", x = 6220, y = 2130, rank = 0, max = 5 },
+		{ node = 4, name = "Bénédiction", x = 10280, y = 2130, rank = 5, max = 5 },
+		{ node = 5, name = "Vengeance", x = 10280, y = 4530, rank = 1, max = 3 },
+		{ node = 6, name = "Déviation", x = 9680, y = 2130, rank = 0, max = 5 },
+	}
+	local layout, n = Tal:Layout(nodes)
+	eq(n, 3, "trois arbres")
+	local byNode = {}
+	for _, x in ipairs(layout) do byNode[x.node] = x end
+	eq(byNode[2].tree, 1, "Sacré à gauche")
+	eq(byNode[3].tree, 2, "Protection au milieu")
+	eq(byNode[4].tree, 3, "Vindicte à droite")
+	eq(byNode[1].col, 1, "colonne dans l'arbre")
+	eq(byNode[2].row, 1, "rangée")
+	eq(byNode[5].row, 4, "rangée 5")
+	eq(byNode[4].col, 1, "colonne relative au bord de l'arbre")
+
+	-- premier relevé : ce qui est pris l'a été avant Hydre
+	local m = {}
+	local data = { spent = 6, free = 0, nodes = nodes }
+	local c = { played = 3600, playedAt = 1000, sessions = { { s = 900, e = 2000 } } }
+	local _, fresh = Tal:Record(m, data, 15, 2000, c)
+	eq(#fresh, 0, "premier relevé : pas d'étape")
+	eq(m.before.spent, 6, "points d'avant Hydre")
+	-- un rang pris
+	nodes[5].rank = 2
+	data.spent = 7
+	_, fresh = Tal:Record(m, data, 16, 2500, c)
+	eq(#fresh, 1, "un rang pris")
+	eq(m.journal[1].name, "Vengeance", "talent noté")
+	eq(m.journal[1].rank, 2, "rang noté")
+	eq(m.journal[1].level, 16, "niveau noté")
+	eq(m.journal[1].played, 3600 + 1000, "temps de jeu estimé (dernier /played + séance)")
+	-- relevé vide pas prêt : rien ne bouge
+	_, fresh = Tal:Record(m, { spent = 0, free = 0, nodes = {} }, 16, 2600, c)
+	eq(#fresh, 0, "relevé pas prêt ignoré")
+	eq(m.spent, 7, "rangs gardés")
+
+	-- plan : un point par niveau dès le 10 ; règles des arbres (5 points par rangée, prérequis au maximum)
+	local plan = { name = "Vindicte", steps = {} }
+	eq(Tal:AddStep(plan, 5, layout), false, "rangée 5 fermée sans 20 points dans l'arbre")
+	eq(Tal:AddStep(plan, 4, layout), true, "ajout")
+	for _ = 1, 4 do Tal:AddStep(plan, 4, layout) end
+	local ok, why = Tal:AddStep(plan, 4, layout)
+	eq(ok, false, "pas plus que le rang maximum")
+	eq(why.kind, "max", "raison : rang maximum")
+	ok, why = Tal:CanAdd(layout, plan, 5)
+	eq(ok, false, "rangée encore fermée")
+	eq(why.need, 20, "raison : 20 points dans l'arbre")
+	for _ = 1, 5 do Tal:AddStep(plan, 6, layout) end -- Déviation 5/5 : 10 points dans l'arbre
+	layout[#layout + 1] = { node = 7, name = "Sceau", tree = 3, col = 2, row = 2, max = 1, edges = { 8 } }
+	layout[#layout + 1] = { node = 8, name = "Repentir", tree = 3, col = 2, row = 3, max = 3, edges = {} }
+	layout[#layout + 1] = { node = 9, name = "Aura", tree = 3, col = 0, row = 2, max = 5, edges = {} }
+	for _ = 1, 5 do Tal:AddStep(plan, 9, layout) end -- 15 points : rangée 4 ouverte
+	ok, why = Tal:CanAdd(layout, plan, 8)
+	eq(ok, false, "prérequis manquant")
+	eq(why.kind, "prereq", "raison : prérequis")
+	eq(why.node, 7, "prérequis : Sceau")
+	eq(Tal:AddStep(plan, 7, layout), true, "prérequis pris")
+	eq(Tal:AddStep(plan, 8, layout), true, "talent ouvert par son prérequis")
+	-- étapes à venir : celles que le perso n'a pas encore (Bénédiction 5/5 déjà prise)
+	local up = Tal:Upcoming(plan, m.ranks)
+	eq(up[1].node, 6, "prochaine étape : Déviation")
+	eq(up[1].rank, 1, "rang visé")
+	eq(up[1].level, 15, "niveau de l'étape (6e point)")
+	eq(Tal:Planned(plan)[4], 5, "points prévus par nœud")
 end)
 
 ---------------------------------------------------------------------------

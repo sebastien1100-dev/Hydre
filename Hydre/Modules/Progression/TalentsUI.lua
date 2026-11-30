@@ -1,0 +1,744 @@
+-- Hydre, module Progression : écran des talents (3.1). Maquette validée : docs/maquette-progression-talents.png.
+-- Choix du perso (une icône par perso) ; les trois arbres en grand (pris / prévus / prochain) ; liste des plans de la
+-- classe ; prochain talent ; journal (à venir, puis pris, deux lignes par étape) ; réglages : rappel, placement auto.
+local Hydre = _G.Hydre
+local L = Hydre.L
+local T = Hydre.Theme
+local Widgets = Hydre.Widgets
+local Data = Hydre.Data
+
+local CreateFrame = _G.CreateFrame
+local date = _G.date
+
+local P = Hydre.Progression
+local Talents = P.Talents
+
+local UI = {}
+P.TalentsUI = UI
+
+-- mise en page (maquette / 2, depuis le haut à gauche de la rubrique)
+local CHIPS_Y, CHIP, CHIP_STEP = 17, 20, 26
+local TITLE_Y, GRID_Y, STEP, IC = 70, 89, 46, 36
+local TREE_GAP = 26
+local TREE_W = 3 * STEP + IC
+local TREES_W = 3 * TREE_W + 2 * TREE_GAP
+local PLANS_Y, PLAN_ROW, PLAN_ROWS = 423, 21, 3
+local RX = 601
+local NEXT_Y, JOURNAL_Y, JLINE_Y, JROW0, JROW_H = 70, 140, 152, 160, 33
+local UPCOMING = 2
+local POPUP_RENAME, POPUP_DELETE, POPUP_CLEAR = "HYDRE_PROG_RENAME", "HYDRE_PROG_DELETE", "HYDRE_PROG_CLEAR"
+
+local page, module
+
+---------------------------------------------------------------------------
+-- Données affichées
+---------------------------------------------------------------------------
+local function selected()
+	local key = page.key or Data:Key()
+	local c = key and Hydre.db.chars[key]
+	if not c then
+		key = Data:Key()
+		c = key and Hydre.db.chars[key]
+	end
+	page.key = key
+	return key, c
+end
+
+local function treeNames(class, n)
+	local names = {}
+	for w in (L["PROG_TREES_" .. tostring(class)] or ""):gmatch("[^,]+") do names[#names + 1] = w end
+	local out = {}
+	for i = 1, n do out[i] = names[i] or L.PROG_TREE_N:format(i) end
+	return out
+end
+
+local function nodeByID(tree, node)
+	for _, n in ipairs(tree and tree.nodes or {}) do
+		if n.node == node then return n end
+	end
+end
+
+local function treeCount(tree)
+	local n = 0
+	for _, x in ipairs(tree and tree.nodes or {}) do n = math.max(n, x.tree) end
+	return n
+end
+
+local function textButton(parent, onClick)
+	local b = CreateFrame("Button", nil, parent)
+	b.text = Widgets:Text(b, "text", "text2")
+	b.text:SetPoint("LEFT")
+	b.line = Widgets:Line(b, "text", "ARTWORK")
+	b.line:SetPoint("BOTTOMLEFT", 0, -1)
+	b.line:SetPoint("BOTTOMRIGHT", 0, -1)
+	b.line:Hide()
+	b:SetScript("OnClick", onClick)
+	b:SetScript("OnEnter", function(self) self.text:SetTextColor(T:RGB("text")) end)
+	b:SetScript("OnLeave", function(self) self.text:SetTextColor(T:RGB(self.on and "white" or self.color or "text2")) end)
+	function b:SetLabel(text, on, color)
+		self.on, self.color = on, color
+		self.text:SetText(text)
+		self.text:SetTextColor(T:RGB(on and "white" or color or "text2"))
+		self.line:SetShown(on)
+		self:SetSize(math.ceil(self.text:GetStringWidth()) + 2, 18)
+	end
+	return b
+end
+
+---------------------------------------------------------------------------
+-- Choix du perso : une icône de classe par perso, le choisi souligné et nommé à côté
+---------------------------------------------------------------------------
+local function sortedChars()
+	local current = Data:Key()
+	local list = {}
+	for key, c in pairs(Hydre.db.chars) do list[#list + 1] = { key = key, c = c } end
+	table.sort(list, function(a, b)
+		if (a.key == current) ~= (b.key == current) then return a.key == current end
+		if (a.c.level or 0) ~= (b.c.level or 0) then return (a.c.level or 0) > (b.c.level or 0) end
+		return a.key < b.key
+	end)
+	return list
+end
+
+local function refreshChips(c, m)
+	local list = sortedChars()
+	for i, item in ipairs(list) do
+		local b = page.chips[i]
+		if not b then
+			b = CreateFrame("Button", nil, page)
+			b:SetSize(CHIP, CHIP)
+			b.icon = Widgets:ClassIcon(b, CHIP)
+			b.icon:SetAllPoints()
+			b.line = Widgets:Line(b, "text", "ARTWORK")
+			b.line:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 2, -5)
+			b.line:SetPoint("TOPRIGHT", b, "BOTTOMRIGHT", -2, -5)
+			b:SetScript("OnClick", function(self)
+				page.key = self.key
+				UI:Refresh()
+			end)
+			b:SetScript("OnEnter", function(self)
+				local ch = Hydre.db.chars[self.key]
+				if ch then
+					Widgets:ShowTooltip(self, T:Wrap(Data:DisplayName(ch), ch.class or "text"),
+						L.CHARS_SUB:format(ch.level or 0, ch.zone or "?"))
+				end
+			end)
+			b:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+			page.chips[i] = b
+		end
+		b.key = item.key
+		b.icon:SetClass(item.c.class)
+		b.line:SetShown(item.key == page.key)
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", (i - 1) * CHIP_STEP, -CHIPS_Y)
+		b:Show()
+	end
+	for i = #list + 1, #page.chips do page.chips[i]:Hide() end
+	page.who:ClearAllPoints()
+	page.who:SetPoint("LEFT", page, "TOPLEFT", #list * CHIP_STEP + 10, -(CHIPS_Y + CHIP / 2))
+	page.who:SetText(Data:DisplayName(c))
+	page.who:SetTextColor(T:RGB(c.class or "text"))
+	local sub = L.PROG_WHO_SUB:format(c.level or 0)
+	if m and m.spent then sub = sub .. " · " .. L.PROG_POINTS:format(m.spent, m.free or 0) end
+	page.whoSub:SetText(sub)
+end
+
+---------------------------------------------------------------------------
+-- Arbres
+---------------------------------------------------------------------------
+local function editPlan(class, node, add)
+	local plans = Talents:Plans(module.db, class)
+	if add then
+		if #plans.list == 0 then
+			plans.list[1] = { name = L.PROG_PLAN_DEFAULT:format(1), steps = {} }
+			plans.active = 1
+		end
+		local plan = plans.list[plans.active or 1]
+		local tree = module.db.trees[class]
+		if not Talents:AddStep(plan, node, tree and tree.nodes) then return end
+	else
+		local plan = plans.list[plans.active or 1]
+		if not (plan and #plan.steps > 0) then return end
+		table.remove(plan.steps)
+	end
+	UI:Refresh()
+	P.RequestScan() -- placement automatique : le plan vient peut-être de donner un point à placer
+end
+
+-- Infobulle d'un talent : la description du sort lue dans le jeu, dessinée par Hydre (Widgets:ShowGameTip, qu'une
+-- extension d'infobulles ne peut pas déplacer), suivie des lignes d'Hydre.
+local function showNodeTip(b)
+	local extra = { { L.PROG_NODE_RANK:format(b.rank, b.max), "text2" } }
+	if b.planned > 0 then extra[#extra + 1] = { L.PROG_NODE_PLANNED:format(b.planned), "text2" } end
+	if b.why then extra[#extra + 1] = { b.why, "text3" } end
+	extra[#extra + 1] = { L.PROG_HELP, "text3" }
+	return Widgets:ShowGameTip(b, "spell", b.spell, { "TOPLEFT", b, "TOPRIGHT", 8, 0 }, extra) ~= nil
+end
+
+local function hideNodeTip(b)
+	Widgets:HideGameTip(b)
+end
+
+local function makeNode(parent)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(IC, IC)
+	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	b.icon = Widgets:ClassIcon(b, IC)
+	b.icon:SetAllPoints()
+	-- le rang sur un cadre au-dessus de l'icône (l'icône est un cadre enfant : elle couvrirait un texte du bouton)
+	local over = CreateFrame("Frame", nil, b)
+	over:SetAllPoints()
+	over:SetFrameLevel(b.icon:GetFrameLevel() + 3)
+	b.tag = Widgets:Text(over, "text", "text") -- rang bien lisible (texte normal, pas petit)
+	b.tag:SetDrawLayer("OVERLAY", 2)
+	b.tag:SetPoint("BOTTOMRIGHT", 6, -5)
+	-- étiquette : fond sombre et fin liseré autour du rang, sous le texte (cadre entre l'icône et le texte)
+	local box = CreateFrame("Frame", nil, b)
+	box:SetFrameLevel(b.icon:GetFrameLevel() + 2)
+	box:SetPoint("TOPLEFT", b.tag, "TOPLEFT", -3, 2)
+	box:SetPoint("BOTTOMRIGHT", b.tag, "BOTTOMRIGHT", 3, -2)
+	b.tagBg = box
+	local bg = box:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("bg"))
+	Widgets:Border(box, "line2")
+	b:SetScript("OnClick", function(self, button)
+		editPlan(self.class, self.node, button ~= "RightButton")
+		if self:IsMouseOver() then self:GetScript("OnEnter")(self) end -- infobulle à jour (raison d'un refus)
+	end)
+	b:SetScript("OnEnter", function(self)
+		if showNodeTip(self) then return end
+		local text = L.PROG_NODE_RANK:format(self.rank, self.max)
+		if self.planned > 0 then text = text .. "\n" .. L.PROG_NODE_PLANNED:format(self.planned) end
+		if self.why then text = text .. "\n" .. T:Wrap(self.why, "text3") end
+		Widgets:ShowTooltip(self, self.name, text .. "\n" .. L.PROG_HELP)
+	end)
+	b:SetScript("OnLeave", function(self)
+		hideNodeTip(self)
+		Widgets:HideTooltip(self)
+	end)
+	return b
+end
+
+local function refreshTrees(c, m, tree, plan, nextNode)
+	for _, b in ipairs(page.nodes) do b:Hide() end
+	for _, t in ipairs(page.titles) do
+		t.label:Hide()
+		t.points:Hide()
+	end
+	page.empty:SetShown(not tree)
+	if not tree then return end
+	local ranks = m and m.ranks or {}
+	local planned = Talents:Planned(plan)
+	local names = treeNames(c.class, treeCount(tree))
+	local spent = {}
+	for i, n in ipairs(tree.nodes) do
+		local b = page.nodes[i]
+		if not b then
+			b = makeNode(page)
+			page.nodes[i] = b
+		end
+		local rank = ranks[n.node] or 0
+		local want = planned[n.node] or 0
+		b.class, b.node, b.max, b.name, b.rank, b.planned = c.class, n.node, n.max, n.name, rank, want
+		b.spell = n.spell
+		-- les arbres montrent le plan suivi (partant de zéro ; vides sans plan), jamais les talents déjà appris du
+		-- perso : ceux-ci restent dans l'infobulle de chaque talent et dans le journal
+		local shown = want
+		spent[n.tree] = (spent[n.tree] or 0) + shown
+		-- talent qu'on ne peut pas encore ajouter (rangée fermée, prérequis pas au maximum) : très estompé
+		local ok, why = Talents:CanAdd(tree.nodes, plan, n.node)
+		b.why = nil
+		if not ok and why.kind == "row" then
+			b.why = L.PROG_NEED_ROW:format(why.need, names[why.tree] or "")
+		elseif not ok and why.kind == "prereq" then
+			b.why = L.PROG_NEED_PREREQ:format((nodeByID(tree, why.node) or {}).name or "?")
+		end
+		local color = (n.node == nextNode and "white") or (shown > 0 and (c.class or "text")) or "line2"
+		b.icon:SetItem(n.icon, color)
+		b.icon:SetAlpha(shown > 0 and 1 or (b.why and 0.3 or 0.7))
+		if shown > 0 then
+			b.tag:SetText(shown .. "/" .. n.max)
+			b.tag:SetTextColor(T:RGB(shown >= n.max and "gold" or "white"))
+		else
+			b.tag:SetText("0/" .. n.max) -- rien encore : rang maximum en gris clair
+			b.tag:SetTextColor(T:RGB("text2"))
+		end
+		b.tagBg:SetShown(b.tag:GetText() ~= "")
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", (n.tree - 1) * (TREE_W + TREE_GAP) + n.col * STEP, -(GRID_Y + n.row * STEP))
+		b:Show()
+	end
+	-- traits des prérequis (du talent requis vers celui qu'il ouvre), sous les icônes
+	for _, ln in ipairs(page.links) do ln:Hide() end
+	if page.CreateLine then
+		local pos = {}
+		for _, n in ipairs(tree.nodes) do
+			pos[n.node] = {
+				x = (n.tree - 1) * (TREE_W + TREE_GAP) + n.col * STEP + IC / 2,
+				y = GRID_Y + n.row * STEP + IC / 2,
+				planned = (planned[n.node] or 0) > 0,
+			}
+		end
+		local k = 0
+		for _, n in ipairs(tree.nodes) do
+			for _, target in ipairs(n.edges or {}) do
+				local a, b = pos[n.node], pos[target]
+				if a and b then
+					k = k + 1
+					local ln = page.links[k]
+					if not ln then
+						ln = page:CreateLine(nil, "BACKGROUND")
+						ln:SetThickness(2)
+						page.links[k] = ln
+					end
+					-- du bord de l'icône requise au bord de l'icône ouverte
+					local dx, dy = b.x - a.x, b.y - a.y
+					local len = math.max(1, math.sqrt(dx * dx + dy * dy))
+					local ox, oy = dx / len * (IC / 2 + 1), dy / len * (IC / 2 + 1)
+					ln:SetStartPoint("TOPLEFT", page, a.x + ox, -(a.y + oy))
+					ln:SetEndPoint("TOPLEFT", page, b.x - ox, -(b.y - oy))
+					ln:SetColorTexture(T:RGB(b.planned and (c.class or "text") or "label"))
+					ln:Show()
+				end
+			end
+		end
+	end
+	for i, name in ipairs(names) do
+		local t = page.titles[i]
+		if not t then
+			t = { label = Widgets:Label(page, ""), points = Widgets:Text(page, "text", "text") }
+			t.points:SetJustifyH("RIGHT")
+			page.titles[i] = t
+		end
+		local x = (i - 1) * (TREE_W + TREE_GAP)
+		t.label:SetText(T:SmallCaps(name))
+		t.label:ClearAllPoints()
+		t.label:SetPoint("TOPLEFT", x, -TITLE_Y)
+		t.points:SetText(spent[i] or 0)
+		t.points:SetTextColor(T:RGB((spent[i] or 0) > 0 and "text" or "text3"))
+		t.points:ClearAllPoints()
+		t.points:SetPoint("BOTTOMRIGHT", page, "TOPLEFT", x + TREE_W, -(TITLE_Y + 11))
+		t.label:Show()
+		t.points:Show()
+	end
+end
+
+---------------------------------------------------------------------------
+-- Plans de la classe : une liste ; le plan suivi en blanc avec un point ; survol : renommer, supprimer
+---------------------------------------------------------------------------
+local function popups()
+	local dialogs = _G.StaticPopupDialogs
+	if not dialogs then return false end
+	if dialogs[POPUP_RENAME] then return true end
+	local function box(self) return (self.GetEditBox and self:GetEditBox()) or self.editBox or self.EditBox end
+	dialogs[POPUP_RENAME] = {
+		text = L.PROG_RENAME_PROMPT,
+		button1 = _G.OKAY or "OK",
+		button2 = _G.CANCEL or "Annuler",
+		hasEditBox = true,
+		maxLetters = 32,
+		OnShow = function(self, data)
+			local b = box(self)
+			if b then
+				b:SetText(data.plan.name or "")
+				b:HighlightText()
+			end
+		end,
+		OnAccept = function(self, data)
+			local b = box(self)
+			local text = b and _G.strtrim(b:GetText() or "") or ""
+			if text ~= "" then data.plan.name = text end
+			UI:Refresh()
+		end,
+		EditBoxOnEnterPressed = function(self)
+			local parent = self:GetParent()
+			local text = _G.strtrim(self:GetText() or "")
+			if text ~= "" and parent.data then parent.data.plan.name = text end
+			parent:Hide()
+			UI:Refresh()
+		end,
+		EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+		timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+	}
+	dialogs[POPUP_CLEAR] = {
+		text = L.PROG_CLEAR_CONFIRM,
+		button1 = _G.YES or "Oui",
+		button2 = _G.NO or "Non",
+		OnAccept = function(_, data)
+			data.plan.steps = {}
+			UI:Refresh()
+		end,
+		timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+	}
+	dialogs[POPUP_DELETE] = {
+		text = L.PROG_DELETE_CONFIRM,
+		button1 = _G.YES or "Oui",
+		button2 = _G.NO or "Non",
+		OnAccept = function(_, data)
+			local plans = data.plans
+			for i, p in ipairs(plans.list) do
+				if p == data.plan then
+					table.remove(plans.list, i)
+					if (plans.active or 1) > i then plans.active = plans.active - 1 end
+					break
+				end
+			end
+			plans.active = math.max(1, math.min(plans.active or 1, #plans.list))
+			UI:Refresh()
+		end,
+		timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+	}
+	return true
+end
+
+local function planRow(i)
+	local r = page.planRows[i]
+	if r then return r end
+	r = CreateFrame("Button", nil, page)
+	r:SetHeight(PLAN_ROW)
+	r.hover = r:CreateTexture(nil, "BACKGROUND")
+	r.hover:SetPoint("TOPLEFT", -6, 0)
+	r.hover:SetPoint("BOTTOMRIGHT", 6, 0)
+	r.hover:SetColorTexture(T:RGB("tile"))
+	r.hover:SetAlpha(0)
+	r.name = Widgets:Text(r, "text", "text")
+	r.name:SetPoint("LEFT", 0, 0)
+	r.dot = r:CreateTexture(nil, "ARTWORK")
+	r.dot:SetTexture(T.tex.dot)
+	r.dot:SetSize(4, 4)
+	r.dot:SetVertexColor(T:RGB("accent"))
+	r.dot:SetPoint("LEFT", r.name, "RIGHT", 6, 0)
+	r.sub = Widgets:Text(r, "small", "text2")
+	r.sub:SetPoint("LEFT", 165, 0)
+	r.sub:SetPoint("RIGHT", -150, 0) -- place gardée à droite pour « renommer · supprimer » (au survol)
+	r.sub:SetJustifyH("LEFT")
+	r.sub:SetWordWrap(false)
+	r.delete = textButton(r, function(self)
+		local row = self:GetParent()
+		if popups() then
+			_G.StaticPopup_Show(POPUP_DELETE, row.plan.name, nil, { plan = row.plan, plans = row.plans })
+		end
+	end)
+	r.delete:SetLabel(L.PROG_DELETE, false, "text2")
+	r.delete:SetPoint("RIGHT", 0, 0)
+	r.rename = textButton(r, function(self)
+		local row = self:GetParent()
+		if popups() then _G.StaticPopup_Show(POPUP_RENAME, nil, nil, { plan = row.plan }) end
+	end)
+	r.rename:SetLabel(L.PROG_RENAME, false, "text2")
+	r.rename:SetPoint("RIGHT", r.delete, "LEFT", -14, 0)
+	local line = Widgets:Line(r, "line")
+	line:SetPoint("BOTTOMLEFT")
+	line:SetPoint("BOTTOMRIGHT")
+	r:SetScript("OnClick", function(self)
+		self.plans.active = self.index
+		UI:Refresh()
+		P.RequestScan()
+	end)
+	-- renommer / supprimer seulement au survol de la ligne (boutons compris)
+	r:SetScript("OnUpdate", function(self)
+		local over = self:IsMouseOver()
+		if over ~= self.over then
+			self.over = over
+			self.hover:SetAlpha(over and 0.6 or 0)
+			self.rename:SetShown(over)
+			self.delete:SetShown(over)
+		end
+	end)
+	r.rename:Hide()
+	r.delete:Hide()
+	page.planRows[i] = r
+	return r
+end
+
+local function followers(class)
+	local names = {}
+	for _, item in ipairs(sortedChars()) do
+		if item.c.class == class then names[#names + 1] = Data:DisplayName(item.c) end
+	end
+	return table.concat(names, ", ")
+end
+
+local function refreshPlans(c)
+	local plans = Talents:Plans(module.db, c.class)
+	page.plansLabel:SetText(T:SmallCaps(L.PROG_PLANS_OF:format(Data:ClassName(c))))
+	page.newPlan.plans = plans
+	local count = #plans.list
+	page.planOffset = math.max(0, math.min(page.planOffset or 0, count - PLAN_ROWS))
+	for _, r in ipairs(page.planRows) do r:Hide() end
+	for i = 1, math.min(PLAN_ROWS, count) do
+		local index = page.planOffset + i
+		local plan = plans.list[index]
+		local r = planRow(i)
+		r.plan, r.plans, r.index = plan, plans, index
+		local on = index == (plans.active or 1)
+		r.name:SetText(plan.name)
+		r.name:SetTextColor(T:RGB(on and "white" or "text"))
+		r.dot:SetShown(on)
+		local n = #plan.steps
+		local sub = n > 0 and L.PROG_PLAN_SUB:format(n, Talents.FIRST_LEVEL, Talents.FIRST_LEVEL + n - 1)
+			or L.PROG_PLAN_EMPTY
+		if on then sub = sub .. " · " .. L.PROG_FOLLOWED:format(followers(c.class)) end
+		r.sub:SetText(sub)
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", 0, -(PLANS_Y + 14 + (i - 1) * PLAN_ROW))
+		r:SetWidth(TREES_W)
+		r:Show()
+	end
+	page.noPlan:SetShown(count == 0)
+end
+
+---------------------------------------------------------------------------
+-- Prochain talent et journal
+---------------------------------------------------------------------------
+local function whenText(step)
+	local day = date(L.DATE_SHORT, step.at)
+	if step.played then return L.PROG_WHEN:format(day, Hydre:FormatDuration(step.played)) end
+	return day
+end
+
+local function journalRow(i)
+	local r = page.jrows[i]
+	if r then return r end
+	r = CreateFrame("Frame", nil, page)
+	r:SetHeight(JROW_H)
+	r.icon = Widgets:ClassIcon(r, 18)
+	r.icon:SetPoint("TOPLEFT", 0, -4)
+	r.name = Widgets:Text(r, "text", "text")
+	r.name:SetPoint("TOPLEFT", 26, -2)
+	r.rank = Widgets:Text(r, "small", "text2")
+	r.rank:SetPoint("LEFT", r.name, "RIGHT", 5, 0)
+	r.sub = Widgets:Text(r, "small", "text2")
+	r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
+	page.jrows[i] = r
+	return r
+end
+
+local function refreshJournal(c, m, tree, upcoming)
+	for _, r in ipairs(page.jrows) do r:Hide() end
+	page.sep:Hide()
+	local room = math.max(3, math.floor(((page:GetHeight() or 500) - JROW0 - 100) / JROW_H))
+	local n = 0
+	local y = JROW0
+	local function place(r)
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", RX, -y)
+		r:SetPoint("TOPRIGHT", 0, -y)
+		r:Show()
+		y = y + JROW_H
+	end
+	-- à venir (du plus lointain au prochain), puis ce qui a été pris (le plus récent en haut)
+	for k = math.min(#upcoming, UPCOMING), 1, -1 do
+		local u = upcoming[k]
+		local info = nodeByID(tree, u.node) or {}
+		n = n + 1
+		local r = journalRow(n)
+		r.icon:SetItem(info.icon, k == 1 and "white" or "line2")
+		r.icon:Show()
+		r.name:SetText(info.name or "?")
+		r.name:SetTextColor(T:RGB(k == 1 and "white" or "text3"))
+		r.rank:SetText(u.rank .. "/" .. (info.max or 1))
+		r.rank:SetTextColor(T:RGB("text2"))
+		r.sub:SetText(L.PROG_LEVEL:format(u.level) .. " · " .. (k == 1 and L.PROG_NEXT_TAG or L.PROG_PLANNED))
+		r.sub:SetTextColor(T:RGB("text3"))
+		place(r)
+	end
+	if n > 0 then
+		page.sep:ClearAllPoints()
+		page.sep:SetPoint("TOPLEFT", RX, -(y - 2))
+		page.sep:SetPoint("TOPRIGHT", 0, -(y - 2))
+		page.sep:Show()
+		y = y + 2
+	end
+	local journal = m and m.journal or {}
+	for k = #journal, 1, -1 do
+		if n >= room then break end
+		local step = journal[k]
+		n = n + 1
+		local r = journalRow(n)
+		if step.reset then
+			r.icon:Hide()
+			r.name:SetText(L.PROG_RESET)
+			r.name:SetTextColor(T:RGB("text3"))
+			r.rank:SetText("")
+		else
+			local info = nodeByID(tree, step.node) or {}
+			r.icon:SetItem(info.icon, c.class)
+			r.icon:Show()
+			r.name:SetText(step.name or info.name or "?")
+			r.name:SetTextColor(T:RGB("text"))
+			r.rank:SetText(step.rank .. "/" .. (step.max or 1))
+			r.rank:SetTextColor(T:RGB(step.rank >= (step.max or 1) and "gold" or "text2"))
+		end
+		r.sub:SetText(L.PROG_LEVEL:format(step.level or 0) .. " · " .. whenText(step))
+		r.sub:SetTextColor(T:RGB("text2"))
+		place(r)
+	end
+	local before = m and m.before
+	if before and (before.spent or 0) > 0 then
+		page.before:SetText(L.PROG_BEFORE:format(before.spent, date(L.DATE_SHORT, before.at)))
+		page.before:ClearAllPoints()
+		page.before:SetPoint("TOPLEFT", RX, -(y + 4))
+		page.before:Show()
+	else
+		page.before:Hide()
+	end
+	local ahead = #Talents:Upcoming(Talents:ActivePlan(module.db, c.class), m and m.ranks)
+	page.ahead:SetText(ahead > 0 and T:SmallCaps(L.PROG_AHEAD:format(ahead)) or "")
+end
+
+local function refreshNext(c, m, tree, plan, upcoming)
+	local u = upcoming[1]
+	page.place:Hide()
+	if not plan or not u then
+		page.nextIcon:SetItem(nil, "line2")
+		page.nextName:SetText(plan and L.PROG_PLAN_DONE or L.PROG_NO_PLAN)
+		page.nextName:SetTextColor(T:RGB("text2"))
+		page.nextSub:SetText(plan and L.PROG_PLAN_SUB_DONE:format(plan.name) or L.PROG_NO_PLAN_SUB)
+		return
+	end
+	local info = nodeByID(tree, u.node) or {}
+	local names = treeNames(c.class, treeCount(tree))
+	page.nextIcon:SetItem(info.icon, "white")
+	page.nextName:SetText(("%s %d/%d"):format(info.name or "?", u.rank, info.max or 1))
+	page.nextName:SetTextColor(T:RGB("text"))
+	page.nextSub:SetText(L.PROG_NEXT_SUB:format(u.level, names[info.tree or 1] or ""))
+	if page.key == Data:Key() and m and (m.free or 0) > 0 then page.place:Show() end
+end
+
+---------------------------------------------------------------------------
+-- Écran
+---------------------------------------------------------------------------
+function UI:Build(frame, mod)
+	page, module = frame, mod
+	frame.chips, frame.nodes, frame.titles, frame.planRows, frame.jrows, frame.links = {}, {}, {}, {}, {}, {}
+
+	frame.who = Widgets:Text(frame, "name", "text")
+	frame.whoSub = Widgets:Text(frame, "small", "text2")
+	frame.whoSub:SetPoint("LEFT", frame.who, "RIGHT", 6, 0)
+
+	-- parties de Progression : Talents (3.1) ; Maître (3.2) et XP (3.3) à venir
+	local prev
+	for _, tab in ipairs({ { L.PROG_TAB_XP, false }, { L.PROG_TAB_TRAINER, false }, { L.PROG_TAB_TALENTS, true } }) do
+		local b = textButton(frame, nil)
+		b:SetLabel(tab[1], tab[2], "text3")
+		if not tab[2] then Widgets:SetTooltip(b, tab[1], L.PROG_SOON) end
+		if prev then
+			b:SetPoint("RIGHT", prev, "LEFT", -18, 0)
+		else
+			b:SetPoint("TOPRIGHT", 0, -(CHIPS_Y + 1))
+		end
+		prev = b
+	end
+
+	frame.empty = Widgets:Text(frame, "text", "text3", L.PROG_NOT_SEEN)
+	frame.empty:SetPoint("TOPLEFT", 0, -GRID_Y)
+	frame.empty:SetWidth(TREES_W)
+	frame.empty:SetJustifyH("LEFT")
+
+	-- plans de la classe
+	frame.plansLabel = Widgets:Label(frame, "")
+	frame.plansLabel:SetPoint("TOPLEFT", 0, -PLANS_Y)
+	frame.newPlan = textButton(frame, function(self)
+		local plans = self.plans
+		plans.list[#plans.list + 1] = { name = L.PROG_PLAN_DEFAULT:format(#plans.list + 1), steps = {} }
+		plans.active = #plans.list
+		page.planOffset = #plans.list
+		UI:Refresh()
+	end)
+	frame.newPlan:SetLabel(L.PROG_NEW, false, "text2")
+	frame.newPlan:SetPoint("RIGHT", frame, "TOPLEFT", TREES_W, -(PLANS_Y + 4))
+	-- vider le plan suivi (après confirmation) ; les vrais talents du perso ne bougent pas
+	frame.clear = Widgets:IconButton(frame, T.tex.reload, 12, "text2")
+	frame.clear:SetPoint("RIGHT", frame.newPlan, "LEFT", -12, 0)
+	Widgets:SetTooltip(frame.clear, L.PROG_CLEAR, L.PROG_CLEAR_TIP)
+	frame.clear:SetScript("OnClick", function()
+		local key, c = selected()
+		local plan = key and c and Talents:ActivePlan(module.db, c.class)
+		if plan and #plan.steps > 0 and popups() then
+			_G.StaticPopup_Show(POPUP_CLEAR, plan.name, nil, { plan = plan })
+		end
+	end)
+	local line = Widgets:Line(frame, "line")
+	line:SetPoint("TOPLEFT", 0, -(PLANS_Y + 13))
+	line:SetWidth(TREES_W)
+	frame.noPlan = Widgets:Text(frame, "small", "text3", L.PROG_NO_PLAN_SUB)
+	frame.noPlan:SetPoint("TOPLEFT", 0, -(PLANS_Y + 20))
+	local wheel = CreateFrame("Frame", nil, frame)
+	wheel:SetPoint("TOPLEFT", 0, -(PLANS_Y + 14))
+	wheel:SetSize(TREES_W, PLAN_ROWS * PLAN_ROW)
+	wheel:EnableMouseWheel(true)
+	wheel:SetScript("OnMouseWheel", function(_, delta)
+		page.planOffset = (page.planOffset or 0) - delta
+		UI:Refresh()
+	end)
+	wheel:SetFrameLevel(frame:GetFrameLevel())
+
+	-- prochain talent
+	local nextLabel = Widgets:Label(frame, L.PROG_NEXT)
+	nextLabel:SetPoint("TOPLEFT", RX, -NEXT_Y)
+	frame.nextIcon = Widgets:ClassIcon(frame, 28)
+	frame.nextIcon:SetPoint("TOPLEFT", RX, -(NEXT_Y + 14))
+	frame.nextName = Widgets:Text(frame, "text", "text")
+	frame.nextName:SetPoint("TOPLEFT", RX + 37, -(NEXT_Y + 15))
+	frame.nextSub = Widgets:Text(frame, "small", "text2")
+	frame.nextSub:SetPoint("TOPLEFT", frame.nextName, "BOTTOMLEFT", 0, -3)
+	frame.place = Widgets:Button(frame, L.PROG_PLACE, true, function() P.PlaceNext(true) end)
+	-- sous le nom du prochain talent (à droite, il passait par-dessus un nom long)
+	frame.place:SetPoint("TOPLEFT", frame.nextSub, "BOTTOMLEFT", 0, -6)
+
+	-- journal
+	local journal = Widgets:Label(frame, L.PROG_JOURNAL)
+	journal:SetPoint("TOPLEFT", RX, -JOURNAL_Y)
+	frame.ahead = Widgets:Label(frame, "")
+	frame.ahead:SetPoint("TOPRIGHT", 0, -JOURNAL_Y)
+	local jline = Widgets:Line(frame, "line")
+	jline:SetPoint("TOPLEFT", RX, -JLINE_Y)
+	jline:SetPoint("TOPRIGHT", 0, -JLINE_Y)
+	frame.sep = Widgets:Line(frame, "line2")
+	frame.before = Widgets:Text(frame, "small", "text3")
+
+	-- réglages du module (un seul endroit : ici)
+	local function option(y, text, key)
+		local sw = Widgets:Switch(frame, function(checked) module.db[key] = checked end)
+		sw:SetPoint("BOTTOMRIGHT", 0, y)
+		sw:SetChecked(module.db[key])
+		local label = Widgets:Text(frame, "small", "text2", text)
+		label:SetPoint("BOTTOMLEFT", RX, y + 4)
+		return sw
+	end
+	frame.remindSwitch = option(52, L.PROG_REMIND_OPT, "remind")
+	frame.autoSwitch = option(24, L.PROG_AUTO, "auto")
+
+	local footer = Widgets:Text(frame, "small", "text3", L.PROG_FOOTER)
+	footer:SetPoint("BOTTOMLEFT", 0, 4)
+
+	frame:SetScript("OnSizeChanged", function() UI:Refresh() end)
+end
+
+function UI:Refresh()
+	if not (page and page:IsVisible()) then return end
+	local key, c = selected()
+	if not c then return end
+	local m = module.db.chars[key]
+	local tree = module.db.trees[c.class]
+	local plan = Talents:ActivePlan(module.db, c.class)
+	local upcoming = Talents:Upcoming(plan, m and m.ranks)
+	refreshChips(c, m)
+	refreshTrees(c, m, tree, plan, upcoming[1] and upcoming[1].node)
+	refreshPlans(c)
+	refreshNext(c, m, tree, plan, upcoming)
+	refreshJournal(c, m, tree, upcoming)
+	page.autoSwitch:SetChecked(module.db.auto)
+	page.remindSwitch:SetChecked(module.db.remind)
+end
+
+function UI:OnDisable()
+	local dialogs = _G.StaticPopupDialogs
+	if dialogs then
+		dialogs[POPUP_RENAME] = nil
+		dialogs[POPUP_DELETE] = nil
+		dialogs[POPUP_CLEAR] = nil
+	end
+end

@@ -2,6 +2,105 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.3.19 · 30/11/2026
+
+- Progression : le bouton « Placer ce point » est sous le prochain talent, et ne cache plus son nom.
+
+## 0.3.18 · 30/11/2026
+
+- Bandeau : les chiffres « Trésor · 7 j » et « Cette semaine » sont aussi en gras.
+
+## 0.3.17 · 30/11/2026
+
+- Bandeau : le chiffre « Repos plein » (1 / 8) est en gras et centré sous son étiquette.
+
+## 0.3.16 · 29/11/2026
+
+- Inventaire : l'infobulle de l'objet s'ouvre sous son nom, et le détail « Chez qui » à sa droite (ordre inversé,
+  plus près de ce qu'on survole).
+
+## 0.3.15 · 29/11/2026
+
+- Inventaire : l'infobulle de l'objet s'ouvre enfin à droite du détail « Chez qui ». La vraie cause était dans
+  Hydre (le détail ne donnait pas sa place, l'infobulle s'accrochait donc au coin haut droit de l'écran), pas dans
+  une autre extension.
+
+## 0.3.14 · 29/11/2026
+
+- Inventaire et Progression : l'infobulle d'un objet ou d'un talent est maintenant dessinée par Hydre, aux couleurs
+  d'Hydre, avec les lignes que donne le jeu (caractéristiques, description du sort). Une autre extension
+  d'infobulles ne peut plus l'envoyer près de la minicarte : elle s'ouvre à côté de ce qu'on survole.
+
+## 0.3.13 · 29/11/2026
+
+- Progression : au survol d'un talent, l'infobulle du jeu décrit le sort (effet, rangs), suivie des lignes d'Hydre
+  (appris par ce perso, prévu dans le plan, ce qui manque pour le prendre).
+
+## 0.3.12 · 29/11/2026
+
+- Progression : les arbres de talents des 9 classes sont relevés dès la connexion de n'importe quel perso ; on peut
+  préparer le plan d'une classe sans avoir connecté un perso de cette classe.
+
+## 0.3.11 · 29/11/2026
+
+- Commande d'essai /hydre arbres : le jeu donne-t-il les arbres de talents des autres classes ?
+
+## 0.3.10 · 29/11/2026
+
+- Progression : les rangs des talents réapparaissent (le fond de l'étiquette passait par-dessus le texte en 0.3.9).
+
+## 0.3.9 · 29/11/2026
+
+- Progression : les rangs des talents sont plus lisibles (texte plus grand, plus clair, dans une étiquette à fin
+  liseré) : blanc pour un talent prévu, doré au maximum, gris clair pour « 0/5 ».
+
+## 0.3.8 · 29/11/2026
+
+- Progression : le plan suit les règles des arbres. Une rangée s'ouvre tous les 5 points mis dans l'arbre, et un
+  talent relié par un trait demande d'abord le talent du dessus au rang maximum.
+- Les traits entre talents sont dessinés comme dans le jeu (de la couleur de classe quand le talent ouvert est dans
+  le plan) ; un talent pas encore accessible est très estompé, et son infobulle dit ce qu'il manque.
+
+## 0.3.7 · 29/11/2026
+
+- Progression : sans plan, les arbres sont vides (prêts pour un nouveau plan) au lieu de montrer les talents du perso.
+
+## 0.3.6 · 29/11/2026
+
+- Progression : quand un plan est suivi, les arbres montrent le plan seul, en partant de zéro (rangs prévus, total
+  par arbre) : les talents déjà appris par le perso n'y apparaissent plus comme s'ils en faisaient partie. Ils
+  restent dans l'infobulle de chaque talent et dans le journal. Sans plan, les arbres montrent les talents du perso.
+
+## 0.3.5 · 29/11/2026
+
+- Progression : une icône à côté de « + nouveau plan » vide le plan suivi (après confirmation), pour le refaire de
+  zéro ; les talents du perso ne changent pas.
+
+## 0.3.4 · 29/11/2026
+
+- Progression : les rangs s'affichent enfin sur les talents (ils étaient cachés sous l'icône) ; un talent pas encore
+  pris montre son rang maximum en gris (« 0/5 »).
+
+## 0.3.3 · 29/11/2026
+
+- Progression : dans la liste des plans, « renommer » et « supprimer » ne passent plus par-dessus le texte du plan.
+
+## 0.3.2 · 29/11/2026
+
+- Nouveau module « Progression » (montée en niveau), première partie : les talents.
+- Les trois arbres de talents du perso, en grand, avec ce qui est pris, ce qui est prévu et le prochain talent ;
+  en haut, une icône par perso pour passer de l'un à l'autre.
+- Un journal qui note tout seul chaque talent pris : le niveau, la date et le temps de jeu de ce moment-là.
+- Des plans de talents par classe, en liste (plusieurs par classe, à nommer), partagés par les persos de la même
+  classe : un clic sur un talent l'ajoute au plan suivi, un clic droit retire la dernière étape.
+- Bouton « Placer ce point », rappel du prochain talent au passage de niveau, et placement automatique des points
+  du plan (à activer).
+
+## 0.3.0 · 29/11/2026
+
+- Préparation du module Progression : deux commandes d'essai, /hydre talents (vos talents tels que le jeu les donne) et
+  /hydre maitre (les sorts du maître de classe ouvert, avec prix et niveau).
+
 ## 0.2.19 · 29/11/2026
 
 - Inventaire : quand trop de persos ont le même objet, « Chez qui » montre ceux qui tiennent en entier puis « +N »

@@ -28,7 +28,7 @@ local function stat(parent, x, label, tip)
 	f:SetSize(150, 60)
 	f.label = Widgets:Label(f, label)
 	f.label:SetPoint("TOPLEFT", 0, 0)
-	f.big = Widgets:Text(f, "big", "text")
+	f.big = Widgets:Text(f, "bigStrong", "text") -- grands chiffres du bandeau en gras (demande du joueur, 0.3.18)
 	f.big:SetPoint("TOPLEFT", f.label, "BOTTOMLEFT", 0, -5)
 	f.sub = Widgets:Text(f, "small", "text2")
 	f.sub:SetPoint("TOPLEFT", f.big, "BOTTOMLEFT", 0, -3)
@@ -96,6 +96,9 @@ local function build()
 
 	box.week = stat(box, STAT_X[2], L.STAT_WEEK, L.STAT_WEEK_TIP)
 	box.rest = stat(box, STAT_X[3], L.STAT_REST, L.STAT_REST_TIP)
+	-- repos plein : chiffre centré sous son étiquette (demande du joueur, 0.3.17)
+	box.rest.big:ClearAllPoints()
+	box.rest.big:SetPoint("TOP", box.rest.label, "BOTTOM", 0, -5)
 end
 
 function Header:Refresh()
@@ -143,6 +146,9 @@ function Header:Refresh()
 	local full, total, nextC, nextT = Calc:RestSummary(chars, now, key)
 	box.rest:SetShown(total > 0)
 	box.rest.big:SetText(("%d / %d"):format(full, total))
+	-- la ligne du dessous reste alignée à gauche, sous le chiffre centré
+	box.rest.sub:ClearAllPoints()
+	box.rest.sub:SetPoint("TOPLEFT", box.rest.label, "BOTTOMLEFT", 0, -(8 + box.rest.big:GetStringHeight()))
 	if nextC then
 		box.rest.sub:SetText(L.STAT_REST_NEXT:format(nextC.name or Data:DisplayName(nextC), Hydre:FormatDuration(nextT)))
 	elseif full == total then

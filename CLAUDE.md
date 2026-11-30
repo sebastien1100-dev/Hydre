@@ -32,7 +32,7 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
 - **Couleurs de classe adoucies** : guerrier `#e8cfae`, paladin `#f6b8d1`, chasseur `#c7e3a3`, voleur `#f4eca0`,
   prêtre `#ece9e2`, chaman `#9cc8f5`, mage `#a6e3e9`, démoniste `#c6b8f5`, druide `#ffc89a`.
 - **Écriture** : fine et petite (police type Inter, fournie dans l'addon si sa licence le permet, avec les accents
-  français) ; étiquettes en petites capitales espacées (« TRÉSOR · 7 J »), **toujours en gris clair `#8e9097`** (comme le texte secondaire : plus sombres, le joueur les lit mal ; couleur par défaut de `Widgets:Label`) ; grands chiffres en trait fin. Un réglage de
+  français) ; étiquettes en petites capitales espacées (« TRÉSOR · 7 J »), **toujours en gris clair `#8e9097`** (comme le texte secondaire : plus sombres, le joueur les lit mal ; couleur par défaut de `Widgets:Label`) ; grands chiffres en trait fin, sauf ceux du bandeau du haut, en gras (Inter Medium, demande du joueur en 0.3.18). Un réglage de
   taille du texte, avec un minimum, pour rester lisible quand l'interface du jeu est réduite.
 - **Menu de gauche** : logo + « HYDRE » en lettres espacées, rubriques en texte simple, la rubrique active en blanc avec
   un point d'accent ; les groupes sont séparés par un **trait fin estompé sur les côtés**, sans titre de catégorie.
@@ -45,7 +45,7 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
 - **Objets** : icône du jeu habillée comme les icônes de classe, liseré et nom de la couleur de qualité adoucie
   (palette `q0` à `q7` de `Core/Theme.lua`).
 - **Or** : montant suivi d'une petite pièce de couleur (or, argent, cuivre `#e6b596`) : une vraie pièce (texture `Coin64`, rebord plus foncé, cercle gravé), jamais un simple rond qu'on prendrait pour un point.
-- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png` (dessinées par `tools/make_mockups.py`,
+- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png`, `docs/maquette-progression-talents.png` (dessinées par `tools/make_mockups.py`,
   à réutiliser pour les maquettes suivantes).
 - **Coin haut droit de la fenêtre** : icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
   turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.
@@ -54,7 +54,7 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
 - **Curseur** : piste fine grise, partie remplie turquoise, bouton rond blanc ; valeur dans une case encadrée à droite (fond `#252629`),
   où l'on peut aussi taper la valeur (remise dans les bornes).
 - Vocabulaire du menu (à confirmer à chaque module) : Personnages, Trésor, Inventaire (recherche d'objets sur le
-  compte, module Personnages), Repaire (sacs, banques, tri), Mue (leveling),
+  compte, module Personnages), Repaire (sacs, banques, tri), Progression (leveling),
   Savoir-faire (métiers), Traques (quêtes), Chaque jour (journalières) ; l'infobulle donne toujours le mot clair.
   Un module peut déclarer plusieurs rubriques (Trésor est une rubrique du module Personnages). Un module coupé
   disparaît du menu. Dernier groupe du menu : Modules, Réglages.
@@ -101,9 +101,9 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
 
 0. Noyau : fenêtre, menu, thème, réglages, écran Modules, `/hydre`.
 1. Données du compte (dans le noyau).
-2. **Personnages** : liste des persos (icône, nom, classe, niveau, Mue), or du compte et évolution, inventaire du compte
+2. **Personnages** : liste des persos (icône, nom, classe, niveau, Progression), or du compte et évolution, inventaire du compte
    avec recherche, repos, métiers ; bandeau du haut.
-3. **Mue** (leveling).
+3. **Progression** (leveling).
 4. **Savoir-faire** (métiers).
 5. **Repaire** : tri automatique des sacs et des banques.
 6. **Traques** : toutes les quêtes du jeu, faites ou non, par perso.

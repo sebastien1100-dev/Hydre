@@ -26,7 +26,7 @@ local SEARCH_W, SEARCH_H, SEARCH_Y = 410, 30, 14
 local LIST_LABEL, LIST_TOP, ROW_H = 84, 97, 46
 local COL_NAME, COL_WHO, COL_WHERE, ICON = 36, 240, 501, 24
 local PILL_H, PILL_GAP = 17, 6
-local DETAIL_X = 300 -- l'infobulle s'ouvre sous la ligne, à cette distance du bord gauche
+local DETAIL_X = 36 -- les infobulles s'ouvrent sous la ligne, à partir du nom de l'objet
 
 local page, module
 
@@ -98,33 +98,6 @@ local function detailFor(item, now)
 	}
 end
 
--- Infobulle du jeu à nous (même modèle que celle du jeu) : une extension d'infobulles qui replace GameTooltip
--- à sa place habituelle (en haut à droite de l'écran...) ne la déplace pas.
----@type GameTooltip|nil
-local itemTip
-
-local function showGameTooltip(owner, detail, id)
-	if not itemTip then
-		local ok, tip = pcall(CreateFrame, "GameTooltip", "HydreItemTooltip", _G.UIParent, "GameTooltipTemplate")
-		if not (ok and tip and tip.SetItemByID) then return end
-		tip:SetFrameStrata("TOOLTIP")
-		itemTip = tip --[[@as GameTooltip]]
-	end
-	local tip = itemTip --[[@as GameTooltip]]
-	tip:SetOwner(owner, "ANCHOR_NONE")
-	tip:ClearAllPoints()
-	tip:SetPoint("TOPLEFT", detail, "TOPRIGHT", 6, 0)
-	if pcall(function() tip:SetItemByID(id) end) then
-		tip:Show()
-	else
-		tip:Hide()
-	end
-end
-
-local function hideGameTooltip(owner)
-	if itemTip and itemTip:IsOwned(owner) then itemTip:Hide() end
-end
-
 ---------------------------------------------------------------------------
 -- Lignes (liste virtuelle : autant de lignes que de place, remplies selon le défilement)
 ---------------------------------------------------------------------------
@@ -193,14 +166,17 @@ local function makeRow(parent)
 	r:SetScript("OnEnter", function(self)
 		self.hover:SetAlpha(0.6)
 		if self.item then
-			local t = Widgets:ShowDetail(self, detailFor(self.item, time()))
-			showGameTooltip(self, t, self.item.id)
+			-- d'abord l'objet (caractéristiques) sous son nom, puis le détail d'Hydre à sa droite
+			local gt = Widgets:ShowGameTip(self, "item", self.item.id, { "TOPLEFT", self, "BOTTOMLEFT", DETAIL_X, -4 })
+			local d = detailFor(self.item, time())
+			d.after = gt
+			Widgets:ShowDetail(self, d)
 		end
 	end)
 	r:SetScript("OnLeave", function(self)
 		self.hover:SetAlpha(0)
 		Widgets:HideDetail(self)
-		hideGameTooltip(self)
+		Widgets:HideGameTip(self)
 	end)
 	return r
 end

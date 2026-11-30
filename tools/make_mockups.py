@@ -191,7 +191,7 @@ class Canvas:
 # --------------------------------------------------------------------------- cadre commun
 MENU = [
     [("Personnages", True), ("Trésor", True), ("Repaire", False)],
-    [("Mue", True), ("Savoir-faire", True), ("Traques", True), ("Chaque jour", False)],
+    [("Progression", True), ("Savoir-faire", True), ("Traques", True), ("Chaque jour", False)],
     [("Modules", True), ("Réglages", True)],
 ]
 LEFT, TOP, RIGHT, BOTTOM = 40, 40, 2240, 1320
@@ -275,7 +275,7 @@ def mockup_modules():
 
     modules = [
         ("Personnages", "Liste des persos du compte, or, inventaire, repos, métiers ; bandeau du haut.", True, False),
-        ("Mue", "Montée de niveau : progression, repos, prochain palier.", True, False),
+        ("Progression", "Montée de niveau : progression, repos, prochain palier.", True, False),
         ("Savoir-faire", "Métiers de tous les persos, recettes connues et manquantes.", True, False),
         ("Repaire", "Tri automatique des sacs et des banques.", False, True),
         ("Traques", "Toutes les quêtes du jeu, faites ou non, par perso.", True, False),
@@ -356,9 +356,9 @@ def mockup_characters():
           ],
           spark=[0.1, 0.15, 0.05, 0.4, 0.45, 0.7, 0.9])
 
-    COL_MUE0, COL_MUE1, COL_PROF, COL_REST, COL_GOLD = 1090, 1330, 1470, 1990, CX1
+    COL_LVL0, COL_LVL1, COL_PROF, COL_REST, COL_GOLD = 1090, 1330, 1470, 1990, CX1
     cv.label((CX0, 286), "Personnage", 17)
-    cv.label((COL_MUE0, 286), "Niveau · XP", 17)
+    cv.label((COL_LVL0, 286), "Niveau · XP", 17)
     cv.label((COL_PROF, 286), "Métiers", 17)
     cv.label((COL_REST, 286), "Repos", 17, right=True)
     cv.label((COL_GOLD, 286), "Or", 17, right=True)
@@ -376,7 +376,7 @@ def mockup_characters():
          False),
     ]
     y = 360
-    for i, (cls, name, sub, mue, prof, rest, gold, kind, here) in enumerate(chars):
+    for i, (cls, name, sub, xpfrac, prof, rest, gold, kind, here) in enumerate(chars):
         if i == len(chars) - 1:  # ligne survolée
             cv.d.rectangle((CX0 - 18, y - 52, CX1 + 18, y + 52), fill=rgb("hover"))
         cv.rrect((CX0, y - 30, CX0 + 60, y + 30), 12, "tile")
@@ -385,9 +385,9 @@ def mockup_characters():
         cv.text((CX0 + 84, y + 28), sub, 20, "text2")
         if here:
             cv.label((CX0 + 84 + cv.width(name, 28) + 18, y - 6), "En jeu", 14, "text3")
-        cv.rrect((COL_MUE0, y - 1, COL_MUE1, y + 2), 1, "line2")
-        cv.rrect((COL_MUE0, y - 1, int(COL_MUE0 + (COL_MUE1 - COL_MUE0) * mue), y + 2), 1, cls)
-        cv.text((COL_MUE1 + 20, y + 8), f"{round(mue * 100)} %", 20, "text3")
+        cv.rrect((COL_LVL0, y - 1, COL_LVL1, y + 2), 1, "line2")
+        cv.rrect((COL_LVL0, y - 1, int(COL_LVL0 + (COL_LVL1 - COL_LVL0) * xpfrac), y + 2), 1, cls)
+        cv.text((COL_LVL1 + 20, y + 8), f"{round(xpfrac * 100)} %", 20, "text3")
         cv.text((COL_PROF, y + 8), prof or "aucun connu", 22, "text2" if prof else "text3")
         cv.text((COL_REST, y + 8), rest, 24, "accent" if rest == "plein" else "text2", anchor="rs")
         coin(cv, COL_GOLD, y + 9, gold, kind)
@@ -605,10 +605,155 @@ def mockup_inventory():
     return cv.img
 
 
+# --------------------------------------------------------------------------- écran Progression : talents (3.1)
+# Arbre du paladin relevé en jeu (/hydre talents, 0.3.0) : (colonne, rangée, rang, max) par arbre.
+PALADIN_TREES = [
+    ("Sacré", [(1, 0, 0, 5), (2, 0, 0, 5), (0, 1, 0, 3), (1, 1, 0, 2), (2, 1, 0, 5), (3, 1, 0, 2), (0, 2, 0, 1),
+               (1, 2, 0, 5), (2, 2, 0, 2), (0, 3, 0, 2), (1, 3, 0, 2), (2, 3, 0, 1), (0, 4, 0, 2), (1, 4, 0, 1),
+               (2, 4, 0, 2), (2, 5, 0, 5), (1, 6, 0, 1)]),
+    ("Protection", [(1, 0, 0, 5), (2, 0, 0, 5), (0, 1, 0, 3), (1, 1, 0, 2), (3, 1, 0, 2), (0, 2, 0, 1), (1, 2, 0, 3),
+                    (2, 2, 0, 2), (3, 2, 0, 5), (0, 3, 0, 1), (1, 3, 0, 3), (2, 3, 0, 5), (0, 4, 0, 2), (1, 4, 0, 1),
+                    (2, 4, 0, 5), (2, 5, 0, 3), (1, 6, 0, 1)]),
+    ("Vindicte", [(1, 0, 0, 5), (2, 0, 5, 5), (0, 1, 2, 2), (1, 1, 3, 3), (2, 1, 3, 3), (0, 2, 3, 3), (1, 2, 0, 2),
+                  (2, 2, 1, 1), (3, 2, 1, 2), (0, 3, 0, 2), (1, 3, 1, 1), (3, 3, 3, 3), (0, 4, 0, 2), (1, 4, 0, 1),
+                  (2, 4, 3, 3), (2, 5, 0, 5), (1, 6, 0, 1)]),
+]
+# talents du plan pas encore pris : (arbre, colonne, rangée) » rang visé
+PALADIN_PLAN = {(2, 2, 5): 5, (2, 1, 2): 2, (2, 3, 2): 2, (2, 1, 6): 1}
+PALADIN_NEXT = (2, 2, 5)
+
+
+def mockup_progression():
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Progression", footer="9 persos",
+          ingame=("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 12 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "22", "+1 po 40 pa", "gain"),
+              (1640, "Cette semaine", "7 h 45", "de jeu, 4 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 4", "Bière dans 5 j 7 h", "accent"),
+          ],
+          spark=[0.1, 0.15, 0.15, 0.3, 0.45, 0.5, 0.6],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True)],
+                [("Modules", True), ("Réglages", True)]])
+    cv.label((150, 158), "v0.3.2", size=17, color="text2", track=0.3, upper=False)
+
+    # choix du perso : une icône de classe par perso (9 classes, ou plus de persos), le choisi en grand à côté
+    x = CX0
+    chars = ["PALADIN", "ROGUE", "WARLOCK", "PRIEST", "WARRIOR", "HUNTER", "MAGE", "SHAMAN", "DRUID"]
+    for i, cls in enumerate(chars):
+        on = i == 0
+        cv.rrect((x, 266, x + 40, 306), 9, "tile")
+        cv.rrect((x, 266, x + 40, 306), 9, cls, width=3 if on else 2)
+        if on:
+            cv.hline(x + 4, x + 36, 318, "text")
+        x += 52
+    cv.text((x + 20, 296), "Bière Bénite", 26, "PALADIN")
+    cv.text((x + 26 + cv.width("Bière Bénite", 26), 296), "niv. 34 · 25 points, 0 libre", 20, "text2")
+    px = CX1
+    for name, on in reversed([("Talents", True), ("Maître", False), ("XP", False)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 296), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 312, "text")
+        px -= w + 36
+
+    # les trois arbres, en grand : 4 colonnes x 7 rangées au plus (toutes les classes y tiennent)
+    TX, STEP, IC, TY, GAP = CX0, 92, 72, 410, 52
+    TW = 3 * STEP + IC
+    for t, (tname, nodes) in enumerate(PALADIN_TREES):
+        x0 = TX + t * (TW + GAP)
+        spent = sum(n[2] for n in nodes)
+        cv.label((x0, 376), tname)
+        cv.text((x0 + TW, 378), str(spent), 24, "text" if spent else "text3", anchor="rs")
+        for col, row, rank, mx in nodes:
+            ix, iy = x0 + col * STEP, TY + row * STEP
+            planned = PALADIN_PLAN.get((t, col, row))
+            nxt = (t, col, row) == PALADIN_NEXT
+            if rank > 0:
+                cv.rrect((ix, iy, ix + IC, iy + IC), 14, "#3a3b40")
+                cv.rrect((ix, iy, ix + IC, iy + IC), 14, "PALADIN", width=3)
+            else:
+                cv.rrect((ix, iy, ix + IC, iy + IC), 14, "tile")
+                cv.rrect((ix, iy, ix + IC, iy + IC), 14, "white" if nxt else ("text2" if planned else "line2"),
+                         width=3 if nxt else 2)
+            if rank > 0 or planned:
+                tag = f"{rank}/{mx}" if not planned else f"{rank} » {planned}"
+                tw = cv.width(tag, 18) + 14
+                cv.rrect((ix + IC - tw + 8, iy + IC - 16, ix + IC + 8, iy + IC + 10), 7, "bg")
+                cv.text((ix + IC + 1, iy + IC + 5), tag, 18,
+                        ("gold" if rank == mx else "text") if not planned else "text2", anchor="rs")
+    # plans de la classe : une liste (le plan suivi en blanc, avec un point) ; survol : renommer, supprimer
+    py = 1078
+    cv.label((CX0, py), "Plans du paladin")
+    cv.text((CX0 + 1144, py + 2), "+ nouveau plan", 20, "text2", anchor="rs")
+    cv.hline(CX0, CX0 + 1144, py + 16)
+    plans = [("Vindicte 2M", "31 étapes · niv. 10 à 40 · suivi par Bière Bénite", True, False),
+             ("Tank", "18 étapes · niv. 10 à 27", False, True),
+             ("Soins en donjon", "12 étapes · niv. 10 à 21", False, False)]
+    y = py + 50
+    for name, sub, on, hover in plans:
+        if hover:
+            cv.d.rectangle((CX0 - 12, y - 22, CX0 + 1156, y + 18), fill=rgb("hover"))
+        cv.text((CX0, y + 4), name, 22, "white" if on else "text")
+        if on:
+            cv.dot(int(CX0 + cv.width(name, 22) + 14), y - 4, 4, "accent")
+        cv.text((CX0 + 330, y + 4), sub, 19, "text2")
+        if hover:
+            cv.text((CX0 + 1144, y + 4), "renommer   ·   supprimer", 19, "text2", anchor="rs")
+        cv.hline(CX0, CX0 + 1144, y + 20)
+        y += 42
+    # colonne de droite : prochain talent, journal (deux lignes par étape), réglages
+    RX = 1640
+    cv.label((RX, 376), "Prochain talent")
+    cv.rrect((RX, 402, RX + 56, 458), 11, "tile")
+    cv.rrect((RX, 402, RX + 56, 458), 11, "white", width=3)
+    cv.text((RX + 74, 426), "Champion de la lumière 1/5", 24, "text")
+    cv.text((RX + 74, 454), "niv. 35 · Vindicte", 19, "text2")
+
+    cv.label((RX, 520), "Journal")
+    cv.label((CX1, 520), "10 à venir", right=True)
+    cv.hline(RX, CX1, 538)
+    rows = [  # talent, rang, ligne 2, état
+        ("Champion de la lumière", "2/5", "niv. 36 · prévu", "plan"),
+        ("Champion de la lumière", "1/5", "niv. 35 · prochain", "next"),
+        ("Vengeance", "3/3", "niv. 34 · 29/11 · 2 j 4 h de jeu", "done"),
+        ("Vengeance", "2/3", "niv. 33 · 27/11 · 2 j 1 h de jeu", "done"),
+        ("Spécialisation Arme 2M", "3/3", "niv. 32 · 26/11 · 1 j 22 h", "done"),
+        ("Sentence sacrée", "1/1", "niv. 31 · 25/11 · 1 j 20 h", "done"),
+        ("Poursuite de la justice", "1/2", "niv. 30 · 24/11 · 1 j 17 h", "done"),
+    ]
+    y = 572
+    for name, rank, sub, state in rows:
+        col = {"plan": "text3", "next": "white", "done": "text"}[state]
+        cv.rrect((RX, y - 16, RX + 36, y + 20), 8, "tile")
+        cv.rrect((RX, y - 16, RX + 36, y + 20), 8, "PALADIN" if state == "done" else
+                 ("white" if state == "next" else "line2"), width=2)
+        cv.text((RX + 52, y + 2), name, 21, col)
+        cv.text((RX + 52 + cv.width(name, 21) + 10, y + 2), rank, 19,
+                "gold" if state == "done" and rank[0] == rank[-1] else "text2")
+        cv.text((RX + 52, y + 28), sub, 17, "text2" if state == "done" else "text3")
+        if state == "next":
+            cv.hline(RX, CX1, y + 44, "line2")
+        y += 66
+    cv.text((RX, y + 4), "Avant Hydre : 20 points, avant le 29/11", 17, "text3")
+
+    for i, label in enumerate(("Rappel au passage de niveau", "Placer les points tout seul")):
+        yy = 1150 + i * 56
+        cv.text((RX, yy + 7), label, 19, "text2")
+        cv.switch(CX1, yy, i == 0, state_text=False)
+
+    cv.text((CX0, 1272), "Clic sur un talent : l'ajouter au plan suivi · clic droit : retirer la dernière étape. "
+                         "Clic sur un plan : le suivre. Un perso par icône en haut (survol : son nom).", 18, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
-                     ("maquette-inventaire.png", mockup_inventory)):
+                     ("maquette-inventaire.png", mockup_inventory),
+                     ("maquette-progression-talents.png", mockup_progression)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

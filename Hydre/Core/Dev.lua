@@ -205,3 +205,171 @@ function Dev:TogglePreview()
 	end
 	self.preview:SetShown(not self.preview:IsShown())
 end
+
+---------------------------------------------------------------------------
+-- Commandes d'essai pour le module Progression (étape 3) : ce que Forever renvoie pour les talents et le maître de classe.
+-- /hydre talents : arbre(s), nœuds, rangs, points libres. /hydre maitre : sorts proposés par le maître ouvert.
+-- Résultat dans le chat et dans HydreDB.probe. À retirer quand Progression lira ces données lui-même.
+---------------------------------------------------------------------------
+local function show(v)
+	if _G.issecretvalue and _G.issecretvalue(v) then return "<secret>" end
+	if type(v) == "table" then return "{table}" end
+	return tostring(v)
+end
+
+local function call(fn, ...)
+	if type(fn) ~= "function" then return false end
+	return pcall(fn, ...)
+end
+
+local function out(list, line)
+	list[#list + 1] = line
+	Hydre:Print(line)
+end
+
+local function nodeName(TR, cfg, n)
+	local entry = n.activeEntry and n.activeEntry.entryID or (n.entryIDs and n.entryIDs[1])
+	local okE, e = call(TR.GetEntryInfo, cfg, entry)
+	if not (okE and e and e.definitionID) then return "?" end
+	local okF, d = call(TR.GetDefinitionInfo, e.definitionID)
+	if not (okF and d) then return "?" end
+	local name = d.overrideName
+	if (not name or name == "") and d.spellID then
+		local S = _G.C_Spell
+		local okS, sn = call(S and S.GetSpellName, d.spellID)
+		name = okS and sn or ("sort " .. show(d.spellID))
+	end
+	return show(name)
+end
+
+local function probeTree(lines, TR, cfg, tree)
+	local okC, cur = call(TR.GetTreeCurrencyInfo, cfg, tree, false)
+	if okC and cur then
+		for _, c in ipairs(cur) do
+			out(lines, ("arbre %s : monnaie %s, quantité %s, dépensé %s"):format(show(tree), show(c.traitCurrencyID),
+				show(c.quantity), show(c.spent)))
+		end
+	end
+	local okN, nodes = call(TR.GetTreeNodes, tree)
+	nodes = okN and nodes or {}
+	local list = {}
+	for _, node in ipairs(nodes) do
+		local okD, n = call(TR.GetNodeInfo, cfg, node)
+		if okD and n and n.isVisible ~= false then
+			local edges = {}
+			for _, ed in ipairs(n.visibleEdges or {}) do edges[#edges + 1] = show(ed.targetNode) end
+			list[#list + 1] = {
+				x = tonumber(show(n.posX)) or 0,
+				y = tonumber(show(n.posY)) or 0,
+				text = ("[%s,%s] n%s %s %s/%s%s%s"):format(show(n.posX), show(n.posY), show(node), nodeName(TR, cfg, n),
+					show(n.activeRank), show(n.maxRanks),
+					n.subTreeID and (" sous-arbre " .. show(n.subTreeID)) or "",
+					#edges > 0 and (" > " .. table.concat(edges, ",")) or ""),
+			}
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.y ~= b.y then return a.y < b.y end
+		return a.x < b.x
+	end)
+	out(lines, ("arbre %s : %d noeuds, %d visibles"):format(show(tree), #nodes, #list))
+	for _, item in ipairs(list) do out(lines, item.text) end
+end
+
+function Dev:ProbeTalents()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.talents = lines
+	Hydre:Print(L.PROBE_TALENTS)
+	local CT, TR = _G.C_ClassTalents, _G.C_Traits
+	local ok, cfg = call(CT and CT.GetActiveConfigID)
+	out(lines, "C_ClassTalents.GetActiveConfigID : " .. show(ok and cfg))
+	if ok and cfg and TR then
+		local okI, info = call(TR.GetConfigInfo, cfg)
+		local trees = okI and info and info.treeIDs or {}
+		local ids = {}
+		for i, id in ipairs(trees) do ids[i] = show(id) end
+		out(lines, ("treeIDs : %d (%s)"):format(#trees, table.concat(ids, ", ")))
+		for _, tree in ipairs(trees) do probeTree(lines, TR, cfg, tree) end
+	end
+	-- ancien système (secours)
+	local okT, tabs = call(_G.GetNumTalentTabs)
+	out(lines, "GetNumTalentTabs : " .. show(okT and tabs))
+	if okT and type(tabs) == "number" and tabs > 0 then
+		local okA, a, b, c, d = call(_G.GetTalentTabInfo, 1)
+		out(lines, ("GetTalentTabInfo(1) : %s, %s, %s, %s"):format(show(okA and a), show(b), show(c), show(d)))
+		local okG, n1, n2, n3, n4, n5, n6 = call(_G.GetTalentInfo, 1, 1)
+		out(lines, ("GetTalentInfo(1,1) : %s, %s, %s, %s, %s, %s"):format(show(okG and n1), show(n2), show(n3),
+			show(n4), show(n5), show(n6)))
+	end
+	local okU, free = call(_G.UnitCharacterPoints, "player")
+	out(lines, "UnitCharacterPoints : " .. show(okU and free))
+	local okP, unspent = call(_G.GetUnspentTalentPoints)
+	out(lines, "GetUnspentTalentPoints : " .. show(okP and unspent))
+	Hydre:Print(L.PROBE_SAVED)
+end
+
+function Dev:ProbeTrainer()
+	local okN, n = call(_G.GetNumTrainerServices)
+	if not (okN and type(n) == "number" and n > 0) then
+		Hydre:Print(L.PROBE_NO_TRAINER)
+		return
+	end
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.trainer = lines
+	Hydre:Print(L.PROBE_TRAINER)
+	local okS, skill = call(_G.IsTradeskillTrainer)
+	out(lines, ("services : %d, métier : %s"):format(n, show(okS and skill)))
+	for _, f in ipairs({ "available", "unavailable", "used" }) do
+		local okF, v = call(_G.GetTrainerServiceTypeFilter, f)
+		out(lines, ("filtre %s : %s"):format(f, show(okF and v)))
+	end
+	for i = 1, n do
+		local ok, a, b, c, d, e = call(_G.GetTrainerServiceInfo, i)
+		local okC, cost, cost2 = call(_G.GetTrainerServiceCost, i)
+		local okL, lvl = call(_G.GetTrainerServiceLevelReq, i)
+		local okK, sk, skr = call(_G.GetTrainerServiceSkillReq, i)
+		out(lines, ("%d : %s | %s | %s | %s | %s · prix %s %s · niv. %s · compétence %s %s"):format(i,
+			show(ok and a), show(b), show(c), show(d), show(e), show(okC and cost), show(cost2), show(okL and lvl),
+			show(okK and sk), show(skr)))
+	end
+	Hydre:Print(L.PROBE_SAVED)
+end
+
+-- /hydre arbres : le jeu donne-t-il les arbres des autres classes ? Parcourt les numéros d'arbre 1 à 3000 et liste
+-- ceux qui ont des nœuds (nombre de nœuds, nom des deux premiers talents s'il les donne).
+function Dev:ProbeTrees()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.trees = lines
+	Hydre:Print(L.PROBE_TREES)
+	local CT, TR = _G.C_ClassTalents, _G.C_Traits
+	local ok, cfg = call(CT and CT.GetActiveConfigID)
+	cfg = ok and cfg or nil
+	out(lines, "config active : " .. show(cfg))
+	if not (TR and TR.GetTreeNodes) then
+		out(lines, "C_Traits.GetTreeNodes absent")
+		return
+	end
+	local found = 0
+	for tree = 1, 3000 do
+		local okN, nodes = call(TR.GetTreeNodes, tree)
+		if okN and type(nodes) == "table" and #nodes > 0 then
+			found = found + 1
+			local names = {}
+			for i = 1, math.min(2, #nodes) do
+				local okD, n = call(TR.GetNodeInfo, cfg, nodes[i])
+				if okD and n then
+					names[#names + 1] = ("%s [%s,%s] max %s"):format(nodeName(TR, cfg, n), show(n.posX), show(n.posY),
+						show(n.maxRanks))
+				else
+					names[#names + 1] = "n" .. show(nodes[i]) .. " (illisible)"
+				end
+			end
+			out(lines, ("arbre %d : %d nœuds · %s"):format(tree, #nodes, table.concat(names, " · ")))
+		end
+	end
+	out(lines, ("%d arbre(s) trouvé(s)"):format(found))
+	Hydre:Print(L.PROBE_SAVED)
+end

@@ -11,6 +11,7 @@ local function printHelp()
 	Hydre:Print(L.SLASH_HELP_DATA)
 	Hydre:Print(L.SLASH_HELP_NAME)
 	Hydre:Print(L.SLASH_HELP_ITEM)
+	Hydre:Print(L.SLASH_HELP_PROBE)
 	Hydre:Print(L.SLASH_HELP_DEV)
 	if Hydre.db.dev then Hydre:Print(L.SLASH_HELP_PREVIEW) end
 	Hydre:Print(L.SLASH_HELP_HELP)
@@ -44,6 +45,15 @@ local COMMANDS = {
 		end
 		Hydre.Dev:TogglePreview()
 	end,
+	talents = function()
+		Hydre.Dev:ProbeTalents()
+	end,
+	arbres = function()
+		Hydre.Dev:ProbeTrees()
+	end,
+	maitre = function()
+		Hydre.Dev:ProbeTrainer()
+	end,
 	aide = printHelp,
 	help = printHelp,
 }
@@ -51,6 +61,7 @@ COMMANDS.preview = COMMANDS.apercu
 COMMANDS.data = COMMANDS.donnees
 COMMANDS.name = COMMANDS.nom
 COMMANDS.item = COMMANDS.objet
+COMMANDS.trainer = COMMANDS.maitre
 
 _G.SLASH_HYDRE1 = "/hydre"
 _G.SLASH_HYDRE2 = "/hy"

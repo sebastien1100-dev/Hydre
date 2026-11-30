@@ -127,6 +127,7 @@ T.roles = {
 	hero   = { font = "regular", k = 1.35, color = "text" },  -- nom du perso en jeu (bandeau)
 	title  = { font = "light",   k = 1.6,  color = "text" },
 	big    = { font = "light",   k = 2.0,  color = "text" },  -- grands chiffres
+	bigStrong = { font = "medium", k = 2.0, color = "text" }, -- grands chiffres en gras (bandeau)
 	strong = { font = "medium",  k = 1,    color = "text" },
 }
 
