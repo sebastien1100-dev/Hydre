@@ -810,7 +810,7 @@ function UI:Refresh()
 		return
 	end
 	if tab == "trainer" then
-		page.whoSub:SetText(L.PROG_WHO_SUB:format(c.level or 0) .. " · " .. Hydre:FormatMoneyText(c.money or 0))
+		page.whoSub:SetText(L.PROG_WHO_SUB:format(c.level or 0) .. " · " .. Hydre:FormatMoney(c.money or 0))
 		P.TrainerUI:Refresh(key, c)
 		return
 	end

@@ -195,7 +195,7 @@ function Mail:SummaryText(c)
 	local m = c and c.mail
 	if not (m and m.letters and m.letters > 0) then return nil end
 	local text = L.MAIL_LETTERS:format(m.letters)
-	if m.money and m.money > 0 then text = text .. " · " .. Hydre:FormatMoneyText(m.money) end
+	if m.money and m.money > 0 then text = text .. " · " .. Hydre:FormatMoney(m.money) end
 	if m.expires then
 		local left = m.expires - time()
 		text = text .. " · " .. (left > 0 and L.MAIL_EXPIRES:format(Hydre:FormatDuration(left)) or L.MAIL_EXPIRED)

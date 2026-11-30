@@ -125,7 +125,7 @@ function P.BuySelection(manual)
 	local function step(i)
 		if i > #list or not trainerOpen then
 			buying = false
-			Hydre:Print(L.PROG_TRAIN_BOUGHT, bought, Hydre:FormatMoneyText(total))
+			Hydre:Print(L.PROG_TRAIN_BOUGHT, bought, Hydre:FormatMoney(total))
 			if #left > 0 then Hydre:Print(L.PROG_TRAIN_NO_GOLD, #left) end
 			readTrainer()
 			P.RefreshAll()
@@ -302,7 +302,7 @@ function P.BuyGrimoires(manual)
 	local function step(i)
 		if i > #list or not merchantOpen then
 			buying = false
-			Hydre:Print(L.PROG_DEMON_BOUGHT, bought, Hydre:FormatMoneyText(total))
+			Hydre:Print(L.PROG_DEMON_BOUGHT, bought, Hydre:FormatMoney(total))
 			if left > 0 then Hydre:Print(L.PROG_TRAIN_NO_GOLD, left) end
 			P.RefreshAll()
 			return
@@ -402,7 +402,7 @@ local function trainerRemind(level)
 		Talents:Planned(Talents:ActivePlan(db, c.class)))
 	local sum = Trainer:Summary(db, c.class, key, level, talents)
 	if sum.now.n > 0 then
-		Hydre:Print(L.PROG_TRAIN_REMIND, level, sum.now.n, Hydre:FormatMoneyText(sum.now.cost))
+		Hydre:Print(L.PROG_TRAIN_REMIND, level, sum.now.n, Hydre:FormatMoney(sum.now.cost))
 	end
 end
 

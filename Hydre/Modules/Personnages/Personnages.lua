@@ -41,7 +41,7 @@ local function detailFor(key, c, now)
 	local rows = {}
 	local function add(label, value, color) rows[#rows + 1] = { label, value, color } end
 
-	add(L.CHARS_TIP_GOLD, Hydre:FormatMoneyText(c.money))
+	add(L.CHARS_TIP_GOLD, Hydre:FormatMoney(c.money))
 	if c.played then
 		add(L.CHARS_TIP_PLAYED, Hydre:FormatDuration(c.played))
 	else
@@ -72,7 +72,7 @@ local function detailFor(key, c, now)
 		add(L.CHARS_TIP_MAIL, L.CHARS_TIP_MAIL_EMPTY)
 	else
 		local text = L.CHARS_TIP_LETTERS:format(m.letters)
-		if m.money and m.money > 0 then text = text .. " · " .. Hydre:FormatMoneyText(m.money) end
+		if m.money and m.money > 0 then text = text .. " · " .. Hydre:FormatMoney(m.money) end
 		if m.expires then
 			local left = m.expires - now
 			text = text .. " · " .. (left > 0 and L.MAIL_EXPIRES:format(Hydre:FormatDuration(left)) or L.MAIL_EXPIRED)

@@ -675,3 +675,85 @@ function Dev:ProbeTradeSkill()
 	out(lines, ("GetTradeSkillLine : %s, %s / %s"):format(show(okT and tname), show(trank), show(tmax)))
 	Hydre:Print(L.PROBE_SAVED)
 end
+
+-- /hydre fabriquer : fenêtre de métier ouverte. CraftRecipe appelé par un addon est bloqué (0.4.23, « action
+-- bloquée ») ; essai 2 : bouton protégé du jeu (SecureActionButtonTemplate) qui lance une macro
+-- « /run C_TradeSkillUI.CraftRecipe(n°, 1) » : c'est le jeu qui l'exécute, comme le /reload d'Hydre. Un seul
+-- exemplaire de la première recette faisable ; les évènements reçus pendant 15 secondes sont notés.
+local craftBox
+function Dev:ProbeCraft()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.craft = lines
+	Hydre:Print(L.PROBE_CRAFT)
+	if _G.InCombatLockdown and _G.InCombatLockdown() then
+		out(lines, "en combat : réessayez après le combat")
+		return
+	end
+	local TS = _G.C_TradeSkillUI
+	local okI, ids = call(TS and TS.GetAllRecipeIDs)
+	local pick, n = nil, 0
+	for _, id in ipairs(okI and type(ids) == "table" and ids or {}) do
+		local okR, r = call(TS.GetRecipeInfo, id)
+		if okR and type(r) == "table" and r.learned then
+			local okC, c1 = call(TS.GetCraftableCount, id)
+			if okC and type(c1) == "number" and c1 > 0 then
+				n = n + 1
+				if n <= 5 then out(lines, ("faisable : %s (%s) · possible %s"):format(show(r.name), show(id), show(c1))) end
+				pick = pick or { id = id, name = r.name }
+			end
+		end
+	end
+	if not pick then
+		out(lines, "aucune recette faisable avec les composants dans les sacs : prenez-en, puis recommencez")
+		return
+	end
+	if not craftBox then
+		craftBox = CreateFrame("Frame", "HydreProbeCraft", UIParent)
+		craftBox:SetSize(340, 56)
+		craftBox:SetPoint("TOP", UIParent, "TOP", 0, -160)
+		craftBox:SetFrameStrata("DIALOG")
+		local bg = craftBox:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints()
+		bg:SetColorTexture(T:RGB("bg"))
+		Hydre.Widgets:Border(craftBox, "edge")
+		craftBox.label = Hydre.Widgets:Text(craftBox, "text", "accent")
+		craftBox.label:SetPoint("CENTER")
+		-- bouton protégé (invisible) posé sur tout le cadre : un clic lance la macro
+		local b = CreateFrame("Button", "HydreProbeCraftButton", craftBox, "SecureActionButtonTemplate")
+		b:SetAllPoints()
+		b:RegisterForClicks("AnyUp", "AnyDown")
+		b:SetAttribute("type", "macro")
+		craftBox.secure = b
+	end
+	craftBox.label:SetText(L.PROBE_CRAFT_BTN:format(pick.name or "?"))
+	craftBox.secure:SetAttribute("macrotext", ("/run C_TradeSkillUI.CraftRecipe(%d, 1)"):format(pick.id))
+	craftBox.secure:SetScript("PostClick", function()
+		if craftBox.done then return end
+		craftBox.done = true
+		out(lines, ("clic : macro /run C_TradeSkillUI.CraftRecipe(%s, 1) lancée"):format(show(pick.id)))
+		_G.C_Timer.After(0.1, function() if not _G.InCombatLockdown() then craftBox:Hide() end end)
+	end)
+	craftBox.done = false
+	local events = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_STOP",
+		"UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "TRADE_SKILL_ITEM_CRAFTED_RESULT",
+		"TRADE_SKILL_CRAFT_BEGIN", "UPDATE_TRADESKILL_CAST_COMPLETE", "UPDATE_TRADESKILL_RECAST",
+		"BAG_UPDATE_DELAYED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }
+	local util = _G.C_EventUtils
+	for _, ev in ipairs(events) do
+		if not (util and util.IsEventValid) or util.IsEventValid(ev) then
+			pcall(Hydre.On, Hydre, ev, "Hydre.Dev.Craft", function(...)
+				local a = { ... }
+				for k = 1, #a do a[k] = show(a[k]) end
+				out(lines, ev .. " : " .. table.concat(a, ", "))
+			end)
+		end
+	end
+	_G.C_Timer.After(40, function()
+		Hydre:OffAll("Hydre.Dev.Craft")
+		if not _G.InCombatLockdown() then craftBox:Hide() end
+		Hydre:Print(L.PROBE_SAVED)
+	end)
+	craftBox:Show()
+	out(lines, "cliquez sur le bouton « Essai : fabriquer 1 » en haut de l'écran (40 secondes)")
+end

@@ -865,6 +865,11 @@ test("savoir-faire : couleurs apprises et plan pour monter", function()
 	eq(pg.steps[4].find, true, "recette à trouver (pas chez le maître)")
 	eq(pg.steps[3].keep[1] and pg.steps[3].keep[1].n, 15, "garder 15 pierres pour la dernière étape")
 	eq(Pl:Yellow(dbg.catalog.Forge[2660]), 15, "jaune exact d'après le guide")
+	-- file de fabrication : recettes connues, dans l'ordre ; ce que les sacs permettent
+	local q, nq = Pl:Queue(pg, { [2660] = 0, [3320] = 0 }, function(id) return id == 2660 and 4 or 30 end)
+	eq(#q, 2, "deux recettes connues dans la file")
+	eq(q[1].n, 4, "4 possibles sur 10")
+	eq(nq and nq.id, 2660, "la première à lancer")
 	H.SavoirFaire.GuideData = nil
 	local t, kind = Pl:Target(96, 150)
 	eq(t, 125, "but : palier à 125")

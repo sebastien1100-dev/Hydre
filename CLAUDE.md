@@ -154,6 +154,9 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
   que le prénom ; le nom complet vient de `GetUnitName("player", true)` (ou du cadre du perso). `GetRealmName()` est vide.
 - **À la déconnexion** (`PLAYER_LOGOUT`), le jeu rend de fausses valeurs (or, XP, repos à 0, niveau - 1) : ne rien y relire.
 - `C_LFGList.Search` : seulement dans un clic du joueur, jamais différée.
+- **Fabriquer** : `C_TradeSkillUI.CraftRecipe` appelé par un addon est bloqué, même dans un clic ; un bouton protégé
+  (`SecureActionButtonTemplate`, macro `/run C_TradeSkillUI.CraftRecipe(n°, nombre)`) marche. `C_TradeSkillUI.OpenTradeSkill`
+  est bloqué aussi (pas d'ouverture d'un métier par Hydre).
 - CVars : `nameplateShowFriends` n'existe pas sur Forever (`nameplateShowFriendlyPlayers` / `nameplateShowFriendlyNPCs`).
   Toute CVar changée par un module est notée et rendue quand le module est coupé.
 - **Pas de banque de compte** (banque de bataillon) sur Forever : banque de perso seulement.

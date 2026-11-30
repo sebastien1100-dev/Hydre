@@ -321,6 +321,29 @@ function Hydre:FormatMoneyText(copper)
 	return L.MONEY_TEXT:format(g, s, c)
 end
 
+-- Montant avec les pièces d'Hydre dans le texte (texture Coin64 teintée or, argent, cuivre, à la hauteur du texte) :
+-- « 97 (argent) 20 (cuivre) ». Pièces à zéro omises, comme Widgets:Coins. Pour tout texte : écrans, infobulles, chat.
+function Hydre:FormatMoney(copper)
+	local T = Hydre.Theme
+	if not (T and T.Color and T.tex) then return Hydre:FormatMoneyText(copper) end -- thème pas encore chargé
+	copper = math.floor((copper or 0) + 0.5)
+	local negative = copper < 0
+	copper = math.abs(copper)
+	local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+	local shown = { g > 0, s > 0 or (g > 0 and c > 0), c > 0 or (g == 0 and s == 0) }
+	local values = { Hydre:FormatNumber(g), tostring(s), tostring(c) }
+	local parts = {}
+	for i, kind in ipairs({ "gold", "silver", "copper" }) do
+		if shown[i] then
+			local col = T:Color(kind)
+			local coin = ("|T%s:0:0:0:0:64:64:0:64:0:64:%d:%d:%d|t"):format(T.tex.coin,
+				math.floor(col.r * 255 + 0.5), math.floor(col.g * 255 + 0.5), math.floor(col.b * 255 + 0.5))
+			parts[#parts + 1] = values[i] .. " " .. coin
+		end
+	end
+	return (negative and "-" or "") .. table.concat(parts, "  ")
+end
+
 -- 1284 » « 1 284 » (espace entre les milliers)
 function Hydre:FormatNumber(n)
 	local s = tostring(math.floor(n or 0))
@@ -347,14 +370,14 @@ end
 function Data:PrintSummary()
 	local list = self:Chars()
 	table.sort(list, function(a, b) return (a.level or 0) > (b.level or 0) end)
-	Hydre:Print(L.DATA_TITLE, #list, Hydre:FormatMoneyText(self:AccountMoney()))
+	Hydre:Print(L.DATA_TITLE, #list, Hydre:FormatMoney(self:AccountMoney()))
 	local T = Hydre.Theme
 	for _, c in ipairs(list) do
 		local className = self:ClassName(c)
 		local line = L.DATA_LINE:format(
 			T:Wrap(self:DisplayName(c), c.class or "text"),
 			(c.realm and c.realm ~= "") and (" (" .. c.realm .. ")") or "", className, c.level or 0,
-			Hydre:FormatMoneyText(c.money), c.zone or "?",
+			Hydre:FormatMoney(c.money), c.zone or "?",
 			c.played and Hydre:FormatDuration(c.played) or "?",
 			c.xpMax and c.xpMax > 0 and math.floor((c.xp or 0) / c.xpMax * 100) or 0,
 			c.xpMax and c.xpMax > 0 and math.floor((c.rested or 0) / c.xpMax * 100) or 0)

@@ -133,9 +133,9 @@ local function row(list, i, parent)
 	r.icon:SetPoint("TOPLEFT", 0, -2)
 	r.name = Widgets:Text(r, "text", "text")
 	r.name:SetPoint("TOPLEFT", 23, -2)
-	r.name:SetWidth(210)
+	r.name:SetWidth(170)
 	r.n = Widgets:Text(r, "text", "text2")
-	r.n:SetPoint("TOPRIGHT", r, "TOPLEFT", 280, -2)
+	r.n:SetPoint("TOPRIGHT", r, "TOPLEFT", 236, -2)
 	r.price = Widgets:Text(r, "text", "text")
 	r.price:SetPoint("TOPRIGHT", 0, -2)
 	r.sub = Widgets:Text(r, "small", "text3")
@@ -253,7 +253,7 @@ function UI:Refresh()
 			r.name:SetTextColor(T:RGB(here and "text" or "text3"))
 			r.n:SetText("×" .. it.n)
 			r.n:SetTextColor(T:RGB(here and "text2" or "text3"))
-			r.price:SetText(here and Hydre:FormatMoneyText(math.ceil(it.price * it.n - 1e-6)) or "")
+			r.price:SetText(here and Hydre:FormatMoney(math.ceil(it.price * it.n - 1e-6)) or "")
 			local sub = not here and v and v.who and L.SF_SHOP_SOLD_BY:format(v.who, v.zone or "?") or ""
 			r.sub:SetText(sub)
 			r:SetHeight(sub ~= "" and 38 or 22)
@@ -270,11 +270,11 @@ function UI:Refresh()
 	panel.sep:ClearAllPoints()
 	panel.sep:SetPoint("TOPLEFT", 14, -y)
 	panel.sep:SetPoint("TOPRIGHT", -14, -y)
-	local money = _G.GetMoney and _G.GetMoney() or 0
+	local gold = _G.GetMoney and _G.GetMoney() or 0
 	local free = freeSlots()
 	local lines = {
-		{ panel.totalLabel, panel.total, Hydre:FormatMoneyText(data.cost) },
-		{ panel.goldLabel, panel.gold, Hydre:FormatMoneyText(money) },
+		{ panel.totalLabel, panel.total, Hydre:FormatMoney(data.cost) },
+		{ panel.goldLabel, panel.gold, Hydre:FormatMoney(gold) },
 		{ panel.spaceLabel, panel.space, L.SF_SHOP_SLOTS:format(data.slots, free) },
 	}
 	y = y + 14
@@ -287,12 +287,12 @@ function UI:Refresh()
 		y = y + 22
 	end
 	local why
-	if money < data.cost then
+	if gold < data.cost then
 		why = L.SF_SHOP_NO_GOLD
 	elseif free < data.slots then
 		why = L.SF_SHOP_NO_SPACE:format(data.slots - free)
 	end
-	panel.gold:SetTextColor(T:RGB(money < data.cost and "gold" or "text2"))
+	panel.gold:SetTextColor(T:RGB(gold < data.cost and "gold" or "text2"))
 	panel.space:SetTextColor(T:RGB(free < data.slots and "gold" or "text2"))
 	panel.buy.why = why
 	panel.buy:SetEnabled(not why and not buying)

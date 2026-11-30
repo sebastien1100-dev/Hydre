@@ -86,3 +86,15 @@
 3. Plus d'« env. » sur ce métier ; « en garder N pour l'étape K » sur les étapes « tout fabriquer ».
 4. Survol de l'onglet Étapes : la source (wowtbc.gg, avec l'accord de son auteur).
 5. Un métier hors du guide (ex. Minage) : Hydre choisit lui-même comme avant.
+
+## 4.3c Fabrication (0.4.25)
+
+1. Panneau « monter le métier » : trois onglets, Étapes, Fabrication, Composants.
+2. Fabrication : la file (recettes connues des étapes, dans l'ordre), « ×N », « composants pour X sur N » quand les
+   sacs n'en ont pas assez, « à lancer » sur la suivante ; place dans les sacs en haut à droite.
+3. « Fabriquer : recette ×N » : la recette est fabriquée N fois (sans « action bloquée ») ; la ligne passe « en
+   cours », puis la file se met à jour (niveau, composants).
+4. Sans composants ou sans place : bouton grisé, l'infobulle dit pourquoi ; un clic ne fait rien.
+5. Changer d'onglet, fermer le métier : le bouton n'est plus cliquable ailleurs à l'écran.
+6. En combat : rien ne bouge ; après le combat, le bouton revient.
+7. Aucune erreur Lua.

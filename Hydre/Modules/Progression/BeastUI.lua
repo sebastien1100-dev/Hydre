@@ -505,7 +505,7 @@ function UI:Refresh(key, c)
 		local parts = {}
 		for i, it in ipairs(todo.buy) do
 			parts[i] = ("%s %d · %s · %s"):format(it.name, it.rank, L.PROG_LEVEL:format(it.level or 0),
-				Hydre:FormatMoneyText(it.cost or 0))
+				Hydre:FormatMoney(it.cost or 0))
 		end
 		items[#items + 1] = { "gold", L.PROG_BEAST_DO_BUY, L.PROG_BEAST_DO_BUY_TEXT:format(table.concat(parts, ", ")) }
 	end

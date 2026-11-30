@@ -444,3 +444,33 @@ function Plan:Components(plan, opts)
 	out.cost = math.floor(out.cost + 0.5)
 	return out
 end
+
+---------------------------------------------------------------------------
+-- File de fabrication (onglet Fabrication, 4.3c)
+---------------------------------------------------------------------------
+-- Étapes du plan à faire maintenant, dans l'ordre, pour les recettes que le perso connaît : { { id, e, want, can, n } }
+-- want : fabrications de l'étape ; can : possibles avec les composants dans les sacs (craftable(id)) ; n = min.
+-- Deux étapes de la même recette sont regroupées. Rend aussi next : la première ligne qu'on peut lancer.
+function Plan:Queue(plan, known, craftable, max)
+	local out, byId = {}, {}
+	for _, s in ipairs(plan.steps) do
+		if s.kind == "craft" and known[s.id] then
+			local q = byId[s.id]
+			if q then
+				q.want = q.want + s.crafts
+			else
+				q = { id = s.id, e = s.e, want = s.crafts }
+				byId[s.id] = q
+				out[#out + 1] = q
+			end
+		end
+		if #out >= (max or 6) then break end
+	end
+	local nextQ
+	for _, q in ipairs(out) do
+		q.can = craftable(q.id) or 0
+		q.n = math.min(q.want, q.can)
+		if not nextQ and q.n > 0 then nextQ = q end
+	end
+	return out, nextQ
+end

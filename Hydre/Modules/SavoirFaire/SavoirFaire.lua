@@ -612,6 +612,12 @@ module = Hydre:RegisterModule({
 		P.LevelUI:SetModule(self)
 		P.ShopUI:SetModule(self)
 		on(self, "MERCHANT_SHOW", function() P.ShopUI:MerchantShown() end)
+		-- fabrication lancée par le bouton « Fabriquer la suite » (ou le jeu) : début, fin
+		on(self, "TRADE_SKILL_CRAFT_BEGIN", function(id) P.LevelUI:CraftBegin(id) end)
+		for _, ev in ipairs({ "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }) do
+			on(self, ev, function(unit) if unit == "player" then P.LevelUI:CraftStopped() end end)
+		end
+		on(self, "PLAYER_REGEN_ENABLED", function() P.LevelUI:CombatEnded() end)
 		on(self, "MERCHANT_UPDATE", function() P.ShopUI:MerchantUpdated() end)
 		on(self, "MERCHANT_CLOSED", function() P.ShopUI:MerchantClosed() end)
 		self:On("HYDRE_WINDOW_SHOWN", function() P.Refresh() end)

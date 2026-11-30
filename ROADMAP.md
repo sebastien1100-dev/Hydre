@@ -51,7 +51,9 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    et liste d'achat collée au marchand (maquette docs/maquette-metiers-achats.png). 4.3a : panneau et onglet
    Étapes, relevé du maître de métier, couleurs apprises en jouant : fait, 0.4.16 à 0.4.17. 4.3b : Composants, liste
    d'achat, panneau au marchand : 0.4.18 à 0.4.20 (étapes du guide de wowtbc.gg, avec l'accord de
-   l'auteur) et 0.4.21 : fait. Plus tard : prix de l'hôtel des ventes (tools/export_guide.py --prices). 4.3c : Fabrication (essai d'abord).
+   l'auteur) et 0.4.21 : fait. Plus tard : prix de l'hôtel des ventes (tools/export_guide.py --prices). 4.3c : Fabrication (essais 0.4.22 à 0.4.24 :
+   CraftRecipe bloqué pour un addon, permis par un bouton protégé avec macro) : fait, 0.4.25 à 0.4.27
+   (pièces d'Hydre partout pour les montants).
 5. Repaire : tri automatique des sacs et des banques.
    Idée du joueur (30/11/2026) : dans le panneau « monter le métier », une icône à côté de « Déjà sur le compte »
    pour récupérer ces composants (banque du perso, autres persos par courrier). Repaire fera le travail ; les deux

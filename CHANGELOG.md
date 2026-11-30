@@ -2,6 +2,39 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.4.27 · 30/11/2026
+
+- Partout dans Hydre (panneaux du maître, du métier, du marchand, infobulles des persos, messages dans la discussion) :
+  les montants s'écrivent avec les pièces d'Hydre (or, argent, cuivre) au lieu de « po pa pc », sans les pièces à
+  zéro.
+
+## 0.4.26 · 30/11/2026
+
+- Liste d'achat chez le marchand : prix courts (« 97 pa 20 pc ») ; la quantité ne passe plus sous le prix.
+
+## 0.4.25 · 30/11/2026
+
+- Savoir-faire, panneau « monter le métier » : nouvel onglet « Fabrication » (maquette docs/maquette-metiers-monter.png) :
+  la file de ce que les composants dans vos sacs permettent, dans l'ordre des étapes (« composants pour 4 sur 13 »,
+  « en cours »), la place dans les sacs, et le bouton « Fabriquer : recette ×N », qui lance la recette suivante
+  (un clic par recette ; pas en combat). Le bouton passe par un bouton protégé du jeu (une fabrication lancée
+  directement par un addon est bloquée).
+
+## 0.4.24 · 30/11/2026
+
+- /hydre fabriquer : le jeu bloque une fabrication lancée par un addon ; essai 2 avec un bouton protégé du jeu qui
+  lance la fabrication par une macro (comme le bouton /reload d'Hydre).
+
+## 0.4.23 · 30/11/2026
+
+- /hydre fabriquer : le bouton d'essai, qui ne s'affichait pas, est maintenant un bouton Hydre sur un petit fond,
+  en haut de l'écran.
+
+## 0.4.22 · 30/11/2026
+
+- Commande d'essai /hydre fabriquer (fenêtre de métier ouverte) : le jeu laisse-t-il Hydre lancer une fabrication
+  depuis un clic ? Un bouton « Essai : fabriquer 1 » fabrique un seul exemplaire et note ce que le jeu répond.
+
 ## 0.4.21 · 30/11/2026
 
 - Savoir-faire : le champ de recherche des recettes ne passe plus sous les filtres (« Toutes », « Font monter »,

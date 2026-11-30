@@ -1,6 +1,10 @@
 -- Hydre, module Savoir-faire : panneau « monter le métier » (4.3a), collé à droite de la fenêtre du métier du jeu
 -- (jamais dans la fenêtre du jeu). Maquette validée : docs/maquette-metiers-monter.png. Visible tant que le métier
--- n'est pas au maximum (300). Onglets Étapes et Composants (4.3b ; Fabrication viendra en 4.3c).
+-- n'est pas au maximum (300). Onglets Étapes, Fabrication (4.3c) et Composants (4.3b).
+-- Fabrication : le jeu bloque C_TradeSkillUI.CraftRecipe appelé par un addon (essai 0.4.23) ; un bouton protégé du jeu
+-- (SecureActionButtonTemplate) qui lance la macro « /run C_TradeSkillUI.CraftRecipe(n°, nombre) » marche (0.4.24).
+-- Ce bouton est posé sur UIParent, par-dessus notre bouton « Fabriquer la suite », jamais créé, déplacé, montré ou
+-- caché en combat (à la sortie du combat sinon).
 local Hydre = _G.Hydre
 local L = Hydre.L
 local T = Hydre.Theme
@@ -34,17 +38,6 @@ local function itemName(id)
 	local ok, n = pcall(C and C.GetItemNameByID, id)
 	if ok and type(n) == "string" and not (_G.issecretvalue and _G.issecretvalue(n)) then return n end
 	return "?"
-end
-
--- Prix court, sans les zéros : « 9 pa », « 1 po 20 pa », « 35 pc ».
-local function money(copper)
-	copper = math.floor((copper or 0) + 0.5)
-	local g, sv, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
-	local parts = {}
-	if g > 0 then parts[#parts + 1] = L.MONEY_SHORT_G:format(Hydre:FormatNumber(g)) end
-	if sv > 0 then parts[#parts + 1] = L.MONEY_SHORT_S:format(sv) end
-	if c > 0 or #parts == 0 then parts[#parts + 1] = L.MONEY_SHORT_C:format(c) end
-	return table.concat(parts, " ")
 end
 
 -- Nom d'une recette : celui du catalogue (français), sinon celui de l'objet qu'elle fabrique.
@@ -161,7 +154,8 @@ local function build()
 	hit(panel, panel.total, L.SF_LEVEL_TOTAL_TIP_TITLE, L.SF_LEVEL_TOTAL_TIP)
 	panel.tabs = {}
 	local x = 14
-	for _, t in ipairs({ { "steps", L.SF_LEVEL_STEPS, L.SF_LEVEL_STEPS_TIP }, { "comp", L.SF_LEVEL_COMP, L.SF_LEVEL_COMP_TIP } }) do
+	for _, t in ipairs({ { "steps", L.SF_LEVEL_STEPS, L.SF_LEVEL_STEPS_TIP }, { "craft", L.SF_LEVEL_CRAFT, L.SF_LEVEL_CRAFT_TIP },
+		{ "comp", L.SF_LEVEL_COMP, L.SF_LEVEL_COMP_TIP } }) do
 		local b = CreateFrame("Button", nil, panel)
 		b.text = Widgets:Text(b, "text", "text2", t[2])
 		b.text:SetPoint("LEFT")
@@ -211,11 +205,198 @@ local function build()
 	end)
 	panel.compRows = {}
 	panel.compOffset = 0
+	-- onglet Fabrication : file et bouton « Fabriquer la suite »
+	panel.craft = CreateFrame("Frame", nil, panel)
+	panel.craft:SetPoint("TOPLEFT", 14, -LIST_Y)
+	panel.craft:SetPoint("BOTTOMRIGHT", -14, 16)
+	panel.craftInfo = Widgets:Text(panel.craft, "small", "text2", L.SF_QUEUE_INFO)
+	panel.craftInfo:SetPoint("TOPLEFT", 0, 0)
+	panel.craftSlots = Widgets:Text(panel.craft, "small", "text2")
+	panel.craftSlots:SetPoint("TOPRIGHT", 0, 0)
+	panel.queueRows = {}
+	panel.craftBtn = Widgets:Button(panel.craft, L.SF_CRAFT_NEXT, true)
+	panel.craftBtn:SetHeight(28)
+	panel.craftBtn:SetScript("OnEnter", function(self)
+		Widgets:ShowTooltip(self, L.SF_CRAFT_NEXT, self.why or L.SF_CRAFT_NEXT_TIP)
+	end)
+	panel.craftBtn:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
 	panel.cart = Widgets:IconButton(panel.comp, T.tex.cart, 16, "accent")
 	panel.cart:SetScript("OnClick", function()
 		if panel.buyList then P.ShopUI:MakeList(state.key, state.prof, panel.buyList) end
 	end)
 	Widgets:SetTooltip(panel.cart, L.SF_SHOP_CART, L.SF_SHOP_CART_TIP)
+end
+
+---------------------------------------------------------------------------
+-- Fabrication : bouton protégé du jeu par-dessus « Fabriquer la suite »
+---------------------------------------------------------------------------
+local secure, securePending
+local function inCombat() return _G.InCombatLockdown and _G.InCombatLockdown() end
+
+local function placeSecure(macro)
+	if inCombat() then
+		securePending = true
+		return
+	end
+	securePending = false
+	if not macro then
+		if secure then secure:Hide() end
+		return
+	end
+	if not secure then
+		secure = CreateFrame("Button", "HydreCraftButton", _G.UIParent, "SecureActionButtonTemplate")
+		secure:SetFrameStrata("DIALOG")
+		secure:RegisterForClicks("AnyUp", "AnyDown")
+		secure:SetAttribute("type", "macro")
+		secure:SetScript("OnEnter", function()
+			panel.craftBtn.hover:SetAlpha(0.08)
+			Widgets:ShowTooltip(secure, L.SF_CRAFT_NEXT, L.SF_CRAFT_NEXT_TIP)
+		end)
+		secure:SetScript("OnLeave", function()
+			panel.craftBtn.hover:SetAlpha(0)
+			Widgets:HideTooltip(secure)
+		end)
+	end
+	-- même place que notre bouton, en coordonnées de l'écran (jamais ancré à notre panneau, qu'on cache)
+	local b = panel.craftBtn
+	local l, bottom, w, h = b:GetRect()
+	if not l then
+		secure:Hide()
+		return
+	end
+	local k = b:GetEffectiveScale() / _G.UIParent:GetEffectiveScale()
+	secure:ClearAllPoints()
+	secure:SetPoint("BOTTOMLEFT", _G.UIParent, "BOTTOMLEFT", l * k, bottom * k)
+	secure:SetSize(w * k, h * k)
+	secure:SetAttribute("macrotext", macro)
+	secure:Show()
+end
+
+function UI:CombatEnded()
+	if securePending then self:Refresh() end
+end
+
+function UI:CraftBegin(id)
+	state.crafting = id
+	self:Refresh()
+end
+
+function UI:CraftStopped()
+	local TS = _G.C_TradeSkillUI
+	local ok, rep = pcall(TS and TS.IsRecipeRepeating)
+	if ok and rep then return end
+	state.crafting = nil
+	Hydre:After(0.3, function() UI:Refresh() end)
+end
+
+local function queueRow(i)
+	local r = panel.queueRows[i]
+	if r then return r end
+	r = CreateFrame("Frame", nil, panel.craft)
+	r:SetHeight(36)
+	r.num = Widgets:Text(r, "small", "text2")
+	r.num:SetPoint("TOPLEFT", 0, -2)
+	r.icon = Widgets:ClassIcon(r, 14)
+	r.icon:SetPoint("TOPLEFT", 16, 0)
+	r.name = Widgets:Text(r, "text", "text")
+	r.name:SetPoint("TOPLEFT", 38, -1)
+	r.name:SetWidth(W - 28 - 38 - 50)
+	r.n = Widgets:Text(r, "text", "text")
+	r.n:SetPoint("TOPRIGHT", 0, -1)
+	r.state = Widgets:Text(r, "small", "text3")
+	r.state:SetPoint("TOPLEFT", 38, -18)
+	r.state:SetWidth(W - 28 - 38)
+	r:EnableMouse(true)
+	r:SetScript("OnEnter", function(self)
+		if self.out then Widgets:ShowGameTip(self, "item", self.out, { "TOPLEFT", panel, "TOPRIGHT", 6, 0 }) end
+	end)
+	r:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
+	panel.queueRows[i] = r
+	return r
+end
+
+local function freeSlots()
+	local free = 0
+	for bag = 0, 4 do
+		local ok, n = pcall(_G.C_Container and _G.C_Container.GetContainerNumFreeSlots, bag)
+		if ok and type(n) == "number" then free = free + n end
+	end
+	return free
+end
+
+local function craftable(id)
+	local TS = _G.C_TradeSkillUI
+	local ok, n = pcall(TS and TS.GetCraftableCount, id)
+	if ok and type(n) == "number" and not (_G.issecretvalue and _G.issecretvalue(n)) then return n end
+	return 0
+end
+
+-- Onglet Fabrication : ce que les composants dans les sacs permettent, dans l'ordre des étapes.
+local function showCraft(plan)
+	local db = module.db
+	local known = db.known[state.key] and db.known[state.key][state.prof] and db.known[state.key][state.prof].recipes or {}
+	local queue, nextQ = Plan:Queue(plan, known, craftable, 6)
+	for _, r in ipairs(panel.queueRows) do r:Hide() end
+	local y = 26
+	for i, q in ipairs(queue) do
+		local r = queueRow(i)
+		r.out = q.e.out
+		r.num:SetText(i .. ".")
+		r.icon:SetItem(q.e.icon or (q.e.out and itemIcon(q.e.out)), itemColor(q.e.out))
+		r.name:SetText(recipeName(q.e))
+		r.name:SetTextColor(T:RGB(q.n > 0 and itemColor(q.e.out) or "text3"))
+		r.n:SetText("×" .. q.want)
+		r.n:SetTextColor(T:RGB(q.n > 0 and "text" or "text3"))
+		if state.crafting == q.id then
+			r.state:SetText(L.SF_QUEUE_NOW)
+			r.state:SetTextColor(T:RGB("accent"))
+		elseif q.n < q.want then
+			r.state:SetText(L.SF_QUEUE_PARTIAL:format(q.n, q.want))
+			r.state:SetTextColor(T:RGB("text3"))
+		else
+			r.state:SetText(q == nextQ and L.SF_QUEUE_NEXT or "")
+			r.state:SetTextColor(T:RGB("text2"))
+		end
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", 0, -y)
+		r:SetPoint("TOPRIGHT", 0, -y)
+		r:Show()
+		y = y + 40
+	end
+	-- place pour ce qui sera fabriqué ensuite
+	local need = 0
+	if nextQ then
+		local ok, st = pcall(_G.C_Item and _G.C_Item.GetItemMaxStackCountByID, nextQ.e.out)
+		st = ok and type(st) == "number" and st > 0 and st or 20
+		need = nextQ.e.out and math.ceil(nextQ.n / st) or 0
+	end
+	local free = freeSlots()
+	panel.craftSlots:SetText(L.SF_SHOP_SLOTS:format(need, free))
+	panel.craftSlots:SetTextColor(T:RGB(free < need and "gold" or "text2"))
+	local why
+	if #queue == 0 then
+		why = L.SF_QUEUE_NONE
+	elseif not nextQ then
+		why = L.SF_QUEUE_NO_REAG
+	elseif free < need then
+		why = L.SF_SHOP_NO_SPACE:format(need - free)
+	elseif state.crafting then
+		why = L.SF_QUEUE_BUSY
+	end
+	panel.craftBtn.why = why
+	panel.craftBtn.label:SetText(nextQ and L.SF_CRAFT_NEXT_N:format(recipeName(nextQ.e), nextQ.n) or L.SF_CRAFT_NEXT)
+	panel.craftBtn:SetAlpha(why and 0.4 or 1)
+	panel.craftBtn:ClearAllPoints()
+	panel.craftBtn:SetPoint("TOPLEFT", 0, -(y + 10))
+	panel.craftBtn:SetPoint("TOPRIGHT", 0, -(y + 10))
+	if #queue == 0 then
+		panel.craftInfo:SetText(L.SF_QUEUE_NONE)
+	else
+		panel.craftInfo:SetText(L.SF_QUEUE_INFO)
+	end
+	-- le bouton protégé se pose une fois la mise en page faite
+	local macro = not why and ("/run C_TradeSkillUI.CraftRecipe(%d, %d)"):format(nextQ.id, nextQ.n) or nil
+	Hydre:After(0, function() placeSecure(panel.craft:IsVisible() and macro or nil) end)
 end
 
 -- Ligne de l'onglet Composants : titre de partie (étiquette, trait, prix) ou objet (icône, nom, quantité, détail).
@@ -285,7 +466,7 @@ local function showComponents(plan, stock)
 		end
 		for _, l in ipairs(comp.learn) do
 			add({ icon = l.e.icon, name = L.SF_COMP_RECIPE:format(recipeName(l.e)), color = "gain",
-				right = l.price and money(l.price) or "", rightColor = "text2",
+				right = l.price and Hydre:FormatMoney(l.price) or "", rightColor = "text2",
 				sub = l.find and L.SF_LEARN_FIND_SUB or L.SF_LEARN_SUB:format(state.prof) })
 		end
 	end
@@ -341,7 +522,7 @@ local function showComponents(plan, stock)
 			r.icon:Hide()
 			r.name:Hide()
 			r.sub:Hide()
-			r.right:SetText(e.money and money(e.money) or "")
+			r.right:SetText(e.money and Hydre:FormatMoney(e.money) or "")
 			r.right:SetTextColor(T:RGB("text"))
 			r.right:ClearAllPoints()
 			r.right:SetPoint("TOPRIGHT", 0, -6)
@@ -413,7 +594,8 @@ end
 
 function UI:Hide()
 	if panel then panel:Hide() end
-	state.prof = nil
+	state.prof, state.crafting = nil, nil
+	placeSecure(nil)
 end
 
 -- reset : vider les textes avant de les reposer (le jeu ne redessine pas un texte inchangé)
@@ -440,9 +622,11 @@ function UI:Refresh(reset)
 	panel.after:SetText("")
 	panel.total:SetText("")
 	panel.comp:Hide()
+	panel.craft:Hide()
 	panel.list:Show()
 	panel.after:Show()
 	if kind == "buy" then
+		placeSecure(nil)
 		panel.goal:SetText(L.SF_GOAL_BUY:format(nextTier))
 		panel.goal:SetTextColor(T:RGB("accent"))
 		return
@@ -457,11 +641,14 @@ function UI:Refresh(reset)
 		b.text:SetTextColor(T:RGB(on and "white" or "text2"))
 		b.line:SetShown(on)
 	end
-	local comp = panel.tabKey == "comp"
-	panel.list:SetShown(not comp)
-	panel.after:SetShown(not comp)
+	local comp, craft = panel.tabKey == "comp", panel.tabKey == "craft"
+	panel.list:SetShown(not comp and not craft)
+	panel.after:SetShown(not comp and not craft)
 	panel.comp:SetShown(comp)
+	panel.craft:SetShown(craft)
+	if not craft then placeSecure(nil) end
 	if comp then return showComponents(plan, stock) end
+	if craft then return showCraft(plan) end
 	if #plan.steps == 0 then
 		panel.none:SetText(L.SF_LEVEL_NONE)
 		panel.none:Show()
@@ -484,7 +671,7 @@ function UI:Refresh(reset)
 			r.dot:Hide()
 			r.name:SetText((s.find and L.SF_LEARN_FIND or L.SF_LEARN):format(recipeName(s.e)))
 			r.name:SetTextColor(T:RGB("text"))
-			r.n:SetText(s.price and money(s.price) or "")
+			r.n:SetText(s.price and Hydre:FormatMoney(s.price) or "")
 			r.n:SetTextColor(T:RGB("text2"))
 			r.name:SetWidth(W - 28 - 94 - math.ceil(r.n:GetStringWidth()) - 10)
 			r.reag:SetText(s.find and L.SF_LEARN_FIND_SUB or L.SF_LEARN_SUB:format(state.prof))
