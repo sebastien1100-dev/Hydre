@@ -12,10 +12,12 @@ if chunk then
 	pcall(chunk)
 end
 local data = P.TrainerData or {}
+local costs = P.BeastCosts or {}
 
 assert(loadfile(saved))()
 local settings = _G.HydreDB and _G.HydreDB.moduleSettings and _G.HydreDB.moduleSettings.progression
 local trainer = settings and settings.trainer or {}
+for k, v in pairs(settings and settings.beastCosts or {}) do costs[k] = v end
 
 -- relevés d'avant 0.3.36 : techniques du familier rangées avec les sorts du chasseur » catalogue HUNTER_PET
 local PET = {}
@@ -103,6 +105,14 @@ for _, class in ipairs(classes) do
 	out[#out + 1] = "\t} },"
 end
 out[#out + 1] = "}"
+-- coûts complets des rangs des techniques de familier (points d'apprentissage), relevés par Hydre
+local ckeys = {}
+for k in pairs(costs) do ckeys[#ckeys + 1] = k end
+table.sort(ckeys)
+out[#out + 1] = "\nP.BeastCosts = {"
+for _, k in ipairs(ckeys) do out[#out + 1] = ("\t[%q] = %d,"):format(k, costs[k]) end
+out[#out + 1] = "}"
+added[#added + 1] = ("coûts des rangs du familier : %d"):format(#ckeys)
 local f = assert(io.open(dataPath, "wb"))
 f:write(table.concat(out, "\n") .. "\n")
 f:close()

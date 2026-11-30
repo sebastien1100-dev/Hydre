@@ -517,11 +517,23 @@ function Widgets:Bar(parent, width, height)
 	local fill = f:CreateTexture(nil, "ARTWORK")
 	fill:SetPoint("TOPLEFT")
 	fill:SetPoint("BOTTOMLEFT")
+	-- part en plus, juste après la partie remplie (ex. XP du repos) : bar:SetExtra(0.2, "accent")
+	local extra = f:CreateTexture(nil, "ARTWORK", nil, 1)
+	extra:SetPoint("TOPLEFT", fill, "TOPRIGHT")
+	extra:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT")
+	extra:Hide()
 	function f:SetValue(frac, color)
 		frac = math.max(0, math.min(1, frac or 0))
+		self.frac = frac
 		fill:SetColorTexture(T:RGB(color or "accent"))
 		fill:SetWidth(math.max(1, self:GetWidth() * frac))
 		fill:SetShown(frac > 0)
+	end
+	function f:SetExtra(frac, color)
+		frac = math.max(0, math.min(1 - (self.frac or 0), frac or 0))
+		extra:SetColorTexture(T:RGB(color or "accent"))
+		extra:SetWidth(math.max(1, self:GetWidth() * frac))
+		extra:SetShown(frac > 0)
 	end
 	f:SetValue(0)
 	return f

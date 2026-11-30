@@ -20,6 +20,7 @@ local FILES = {
 	"Hydre/Modules/Progression/Talents.lua", -- talents du module Progression (calculs sans interface)
 	"Hydre/Modules/Progression/Trainer.lua", -- maître de classe du module Progression (calculs sans interface)
 	"Hydre/Modules/Progression/XP.lua", -- XP du module Progression (calculs sans interface)
+	"Hydre/Modules/Progression/Beast.lua", -- dressage du familier (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -635,6 +636,63 @@ test("progression : XP (gains, passage de niveau, quêtes, rythme)", function()
 	eq(week.levels, 4, "niveaux gagnés sur 7 jours (3 + 1)")
 	local all = X:AccountLevels(db, chars)
 	eq(all[1].level, 37, "niveau le plus récent en premier")
+end)
+
+test("progression : dressage du familier (techniques, plan, à faire)", function()
+	local H = load()
+	local B = H.Progression.Beast
+	local db = { beast = {}, petPlans = {}, beastSeen = {} }
+	local e = B:Record(db, "lp", {
+		{ name = "Morsure", rank = 1, cost = 1, level = 1 },
+		{ name = "Morsure", rank = 2, cost = 4, level = 8 },
+		{ name = "Armure naturelle", rank = 1, cost = 1, level = 1 },
+		{ name = "Grondement", rank = 1, cost = 0, level = 1 },
+	}, { family = "Crocilisque", level = 25 }, 125, 1, 1000)
+	local catalog = { spells = { ["Armure naturelle#2"] = { name = "Armure naturelle", rank = 2, level = 12, cost = 1600 } } }
+	local known = { ["Morsure#1"] = true, ["Grondement#1"] = true }
+	local techs = B:Techniques(e, catalog, known)
+	local by = {}
+	for _, t in ipairs(techs) do by[t.name] = t end
+	eq(by["Armure naturelle"].passive, true, "passive")
+	eq(by["Morsure"].passive, false, "active")
+	eq(by["Morsure"].max, 3, "rang suivant à apprivoiser")
+	eq(by["Morsure"].ranks[3].tame, true, "rang 3 inconnu du chasseur")
+	eq(techs[#techs].name, "Armure naturelle", "passives après les actives")
+	local plans = B:Plans(db, "lp")
+	plans.list[1] = { name = "Plan 1", ranks = {} }
+	local plan = plans.list[1]
+	B:SetTarget(plan, "Morsure", 3)
+	B:SetTarget(plan, "Armure naturelle", 2)
+	B:SetTarget(plan, "Grondement", 1)
+	eq(B:State(by["Morsure"], 1, 3, known), "pet", "appris par le familier")
+	eq(B:State(by["Morsure"], 2, 3, known), "teach", "à enseigner")
+	eq(B:State(by["Morsure"], 3, 3, known), "tame", "à apprivoiser")
+	eq(B:State(by["Armure naturelle"], 2, 2, known), "buy", "à acheter (rang suivant, maître des familiers)")
+	local points, actives, unknown = B:PlanCost(plan, techs, known)
+	eq(actives, 2, "deux actives (Morsure, Grondement)")
+	eq(unknown, true, "coût inconnu (rang à apprivoiser)")
+	local todo = B:Todo(plan, techs, known)
+	eq(#todo.tame, 1, "apprivoiser Morsure 3")
+	eq(#todo.buy, 1, "acheter Armure naturelle 2")
+	eq(points >= 0, true, "points du plan")
+	B:SetTarget(plan, "Morsure", 3)
+	eq(plan.ranks["Morsure"], 2, "re-clic : rang d'avant")
+	-- coûts complets construits par Hydre : technique inconnue du familier = coût complet ; connue = restant + payé
+	db.beastCosts = {}
+	B:LearnCosts(db, {
+		{ name = "Endurance supérieure", rank = 1, cost = 5 }, { name = "Endurance supérieure", rank = 2, cost = 10 },
+		{ name = "Armure naturelle", rank = 3, cost = 0, category = "used" },
+		{ name = "Armure naturelle", rank = 4, cost = 5 },
+	}, { ["Armure naturelle#3"] = true })
+	eq(db.beastCosts["Endurance supérieure#2"], 10, "coût complet (technique inconnue du familier)")
+	eq(db.beastCosts["Armure naturelle#4"], nil, "restant sans coût complet du rang 3 : pas de calcul")
+	db.beastCosts["Armure naturelle#3"] = 10
+	B:LearnCosts(db, { { name = "Armure naturelle", rank = 4, cost = 5 } }, { ["Armure naturelle#3"] = true })
+	eq(db.beastCosts["Armure naturelle#4"], 15, "coût complet = restant (5) + rang 3 (10)")
+	eq(B:CostTo(db, "Armure naturelle", 4, { ["Armure naturelle#3"] = true }), 5, "à mettre pour passer de 3 à 4")
+	B:Observe(db, "Crocilisque", 25, "Marécage", { ["Morsure#3"] = true }, 1000)
+	B:Observe(db, "Crocilisque", 20, "Loch Modan", { ["Morsure#3"] = true }, 1001)
+	eq(db.beastSeen.Crocilisque["Morsure#3"].level, 20, "relevé : plus bas niveau vu")
 end)
 
 ---------------------------------------------------------------------------

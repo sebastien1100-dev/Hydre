@@ -258,6 +258,7 @@ function UI:Build(root, mod)
 	end
 	align()
 	view:HookScript("OnShow", align)
+	P.BeastUI:Build(view, mod) -- « Familier » du chasseur : dressage et plans (3.2d)
 end
 
 local function rowFrame(i)
@@ -292,6 +293,11 @@ function UI:Refresh(key, c)
 		b.line:SetShown(on)
 		b:SetSize(math.ceil(b.text:GetStringWidth()) + 2, 18)
 		b:SetShown(extra ~= nil)
+	end
+	P.BeastUI:Show(mode == "pet")
+	if mode == "pet" then
+		P.BeastUI:Refresh(key, c)
+		return
 	end
 	local catKey = self:Context(key, c, mode)
 	local cat = Trainer:Catalog(module.db, catKey)
@@ -452,13 +458,20 @@ local function buildPanel()
 	panel.gold = Widgets:Text(panel, "text", "text2")
 	panel.sep = Widgets:Line(panel, "line")
 	panel.learn = Widgets:Button(panel, L.PROG_PANEL_LEARN, true, function()
-		if panel.mode == "demons" then P.BuyGrimoires(true) else P.BuySelection(true) end
+		if panel.mode == "demons" then
+			P.BuyGrimoires(true)
+		elseif panel.mode == "beast" then
+			P.TeachSelection(panel.beastList or {})
+		else
+			P.BuySelection(true)
+		end
 	end)
 	panel.later = Widgets:Text(panel, "small", "text3")
 	panel.note = Widgets:Text(panel, "small", "text3", L.PROG_PANEL_NOTE)
 	panel.none = Widgets:Text(panel, "small", "text3", L.PROG_PANEL_NONE)
 	local autoLabel = Widgets:Text(panel, "small", "text2", L.PROG_PANEL_AUTO)
 	autoLabel:SetPoint("BOTTOMLEFT", 14, 16)
+	panel.autoLabel = autoLabel
 	panel.auto = Widgets:Switch(panel, function(checked) module.db.trainerAuto = checked end)
 	panel.auto:SetPoint("BOTTOMRIGHT", -14, 12)
 end
@@ -466,7 +479,9 @@ end
 function UI:ShowPanel(mode)
 	if not panel then buildPanel() end
 	panel.mode = mode or "class"
-	panel.learn.label:SetText(panel.mode == "demons" and L.PROG_PANEL_BUY or L.PROG_PANEL_LEARN)
+	panel.learn.label:SetText(panel.mode == "demons" and L.PROG_PANEL_BUY
+		or (panel.mode == "beast" and L.PROG_PANEL_TEACH or L.PROG_PANEL_LEARN))
+	panel.off = {} -- dressage : rangs décochés pour cette fois (le plan ne change pas)
 	local frame = panel.mode == "demons" and _G.MerchantFrame or _G.ClassTrainerFrame
 	panel:ClearAllPoints()
 	if frame and frame:IsShown() then
@@ -489,6 +504,13 @@ function UI:RefreshPanel()
 	panel.who:SetText(Data:DisplayName(c) .. " · " .. L.PROG_LEVEL:format(c.level or 0))
 	panel.who:SetTextColor(T:RGB(c.class or "text"))
 	local mode = panel.mode or "class"
+	if mode == "beast" then return self:RefreshBeastPanel(key, c) end
+	panel.auto:Show()
+	panel.autoLabel:Show()
+	panel.goldLabel:SetText(T:SmallCaps(L.PROG_PANEL_GOLD))
+	panel.note:SetText(L.PROG_PANEL_NOTE)
+	panel.none:SetText(L.PROG_PANEL_NONE)
+	panel.sel:SetTextColor(T:RGB("text"))
 	local catKey, _, talents, opts = self:Context(key, c, mode)
 	local cat = Trainer:Catalog(module.db, catKey)
 	local skips = module.db.skips[catKey] or {}
@@ -589,4 +611,131 @@ function UI:RefreshPanel()
 	panel.note:SetPoint("TOPLEFT", 14, -(y + 120))
 	panel.auto:SetChecked(module.db.trainerAuto)
 	panel:SetHeight(y + 180)
+end
+
+---------------------------------------------------------------------------
+-- Panneau collé au Dressage des bêtes (chasseur) : rangs du plan du familier qu'on peut enseigner maintenant,
+-- cases à cocher, « Enseigner la sélection » (même panneau que chez le maître).
+---------------------------------------------------------------------------
+function UI:RefreshBeastPanel(key, c)
+	local db = module.db
+	local Beast = P.Beast
+	local services = Trainer:Read()
+	local known = {}
+	for k in pairs(db.demonKnown[key] or {}) do known[k] = true end
+	for _, s in ipairs(services) do
+		if s.category == "used" then known[s.name .. "#" .. s.rank] = true end
+	end
+	local plans = Beast:Plans(db, key)
+	local plan = plans.list[plans.active or 1]
+	-- par technique du plan : le plus haut rang disponible ici entre le rang du familier et le rang visé
+	local best = {}
+	for _, s in ipairs(services) do
+		local target = plan and plan.ranks[s.name]
+		-- la fenêtre du jeu sait mieux que nous ce que ce familier peut apprendre : on se fie à « disponible »
+		if s.category == "available" and target and s.rank <= target then
+			if not best[s.name] or s.rank > best[s.name].rank then best[s.name] = s end
+		end
+	end
+	local avail = {}
+	for _, s in pairs(best) do avail[#avail + 1] = s end
+	table.sort(avail, function(a, b) return a.name < b.name end)
+	local total, spent = Beast:Points()
+	local free = total and (total - (spent or 0)) or nil
+	local pet = Beast:PetInfo()
+	local petName = pet.name or L.PROG_BEAST_NO_PET
+	panel.who:SetText(petName .. ((pet.family and pet.family ~= petName) and (" · " .. pet.family) or ""))
+	panel.who:SetTextColor(T:RGB(c.class or "text"))
+
+	for _, r in ipairs(panel.rows) do r:Hide() end
+	local y = 72
+	local selCost, selN = 0, 0
+	panel.beastList = {}
+	for i, s in ipairs(avail) do
+		local r = panel.rows[i]
+		if not r then
+			r = CreateFrame("Frame", nil, panel)
+			r:SetHeight(PANEL_ROW)
+			r.check = makeCheck(r)
+			r.check:SetPoint("LEFT", 0, 0)
+			r.icon = Widgets:ClassIcon(r, 15)
+			r.icon:SetPoint("LEFT", 23, 0)
+			r.name = Widgets:Text(r, "text", "text")
+			r.name:SetPoint("LEFT", 46, 0)
+			r.rank = Widgets:Text(r, "text", "gold")
+			r.rank:SetPoint("LEFT", r.name, "RIGHT", 4, 0)
+			r.cost = Widgets:Text(r, "small", "text2")
+			r.cost:SetPoint("RIGHT", 0, 0)
+			r:EnableMouse(true)
+			r:SetScript("OnEnter", function(self)
+				Widgets:ShowGameTip(self, "lines", self.tip, { "TOPLEFT", panel, "TOPRIGHT", 6, 0 })
+			end)
+			r:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
+			panel.rows[i] = r
+		end
+		local k = s.name .. "#" .. s.rank
+		local on = not panel.off[k]
+		r.key, r.tip = k, s.tip
+		r.check:SetScript("OnClick", function(self)
+			local kk = self:GetParent().key
+			panel.off[kk] = not panel.off[kk] or nil
+			UI:RefreshPanel()
+		end)
+		r.check:SetOn(on)
+		r.icon:SetItem(s.icon, on and c.class or "line2")
+		r.name:SetText(s.name)
+		r.name:SetTextColor(T:RGB(on and "text" or "text3"))
+		r.rank:SetText(s.rank)
+		r.rank:SetTextColor(T:RGB(on and "gold" or "text3"))
+		r.cost:SetText(L.PROG_BEAST_PT:format(s.cost or 0))
+		r.cost:SetTextColor(T:RGB(on and "text2" or "text3"))
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", 14, -y)
+		r:SetPoint("TOPRIGHT", -14, -y)
+		r:Show()
+		y = y + PANEL_ROW
+		if on then
+			selCost, selN = selCost + (s.cost or 0), selN + 1
+			panel.beastList[#panel.beastList + 1] = s
+		end
+	end
+	panel.none:SetText(plan and L.PROG_PANEL_BEAST_NONE or L.PROG_PANEL_BEAST_NOPLAN)
+	panel.none:SetShown(#avail == 0)
+	panel.none:ClearAllPoints()
+	panel.none:SetPoint("TOPLEFT", 14, -(y + 4))
+	panel.none:SetPoint("TOPRIGHT", -14, -(y + 4))
+	panel.none:SetJustifyH("LEFT")
+	panel.none:SetWordWrap(true)
+	if #avail == 0 then y = y + 6 + panel.none:GetStringHeight() end
+	panel.sep:ClearAllPoints()
+	panel.sep:SetPoint("TOPLEFT", 14, -(y + 4))
+	panel.sep:SetPoint("TOPRIGHT", -14, -(y + 4))
+	panel.selLabel:ClearAllPoints()
+	panel.selLabel:SetPoint("TOPLEFT", 14, -(y + 16))
+	panel.sel:ClearAllPoints()
+	panel.sel:SetPoint("TOPRIGHT", -14, -(y + 14))
+	panel.sel:SetText(L.PROG_PANEL_SEL_PTS:format(selN, selCost))
+	panel.sel:SetTextColor(T:RGB((free and selCost > free) and "gold" or "text"))
+	panel.goldLabel:SetText(T:SmallCaps(L.PROG_PANEL_FREE))
+	panel.goldLabel:ClearAllPoints()
+	panel.goldLabel:SetPoint("TOPLEFT", 14, -(y + 38))
+	panel.gold:ClearAllPoints()
+	panel.gold:SetPoint("TOPRIGHT", -14, -(y + 36))
+	panel.gold:SetText(free or "?")
+	panel.learn:ClearAllPoints()
+	panel.learn:SetPoint("TOPLEFT", 14, -(y + 64))
+	panel.learn:SetPoint("TOPRIGHT", -14, -(y + 64))
+	panel.learn:SetShown(selN > 0)
+	panel.later:SetText(plan and L.PROG_PANEL_BEAST_PLAN:format(plan.name) or "")
+	panel.later:ClearAllPoints()
+	panel.later:SetPoint("TOPLEFT", 14, -(y + 102))
+	panel.note:SetText(L.PROG_PANEL_BEAST_NOTE)
+	panel.note:ClearAllPoints()
+	panel.note:SetPoint("TOPLEFT", 14, -(y + 120))
+	panel.note:SetPoint("TOPRIGHT", -14, -(y + 120))
+	panel.note:SetJustifyH("LEFT")
+	panel.note:SetWordWrap(true)
+	panel.auto:Hide()
+	panel.autoLabel:Hide()
+	panel:SetHeight(y + 140 + panel.note:GetStringHeight())
 end

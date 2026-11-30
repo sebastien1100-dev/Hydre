@@ -6,6 +6,8 @@
 local Hydre = _G.Hydre
 local P = Hydre.Progression
 
+P.BeastCosts = P.BeastCosts or {} -- coûts complets des rangs de familier (remplis par tools/export_trainer.py)
+
 P.TrainerData = {
 	HUNTER = { at = 1796036629, spells = {
 		{ "Trait provocateur", 1, 12, 600, 135736, { { leftText = "Trait provocateur", leftColor = { r = 1.000, g = 1.000, b = 1.000 } }, { leftText = "Mana : 20", leftColor = { r = 1.000, g = 1.000, b = 1.000 }, rightText = "portée de 8-35 m.", rightColor = { r = 1.000, g = 1.000, b = 1.000 } }, { leftText = "Instantané", leftColor = { r = 1.000, g = 1.000, b = 1.000 }, rightText = "8 s de recharge", rightColor = { r = 1.000, g = 1.000, b = 1.000 } }, { leftText = "Distrait la cible, génère de la menace.", leftColor = { r = 1.000, g = 0.824, b = 0.000 } } } },

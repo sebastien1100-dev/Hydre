@@ -32,7 +32,7 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    par rang) ; chasseur : maître des familiers (fenêtre de maître, de mémoire du joueur : à confirmer par
    /hydre maitre ; risque actuel : ses techniques mélangées aux sorts du chasseur).
    3.3 : maquettes docs/maquette-progression-xp.png et docs/maquette-progression-xp-compte.png ; fait, 0.3.27 à 0.3.34.
-   3.2d (idée, 30/11/2026, à décider) : dressage du familier du chasseur. Sur Forever (guides Warcraft Tavern) : le
+   3.2d : maquette docs/maquette-progression-dressage.png ; fait, 0.3.44 à 0.3.65. Dressage du familier du chasseur. Sur Forever (guides Warcraft Tavern) : le
    maître des familiers n'apprend que les passifs (Grondement, Endurance supérieure, Armure naturelle, résistances) ;
    les autres techniques s'apprennent en apprivoisant une bête qui les connaît puis en les utilisant en combat, et se
    transmettent ensuite par Dressage des bêtes contre des points d'apprentissage (selon la loyauté, 300 au max).

@@ -2,6 +2,128 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.3.65 · 30/11/2026
+
+- Progression, Familier : les rangs connus d'un ancien familier ne comptent plus pour le familier invoqué (son
+  grimoire est relu en entier) : les rangs à enseigner réapparaissent dans le panneau du dressage.
+- Panneau du dressage : textes qui reviennent à la ligne au lieu d'être coupés ; nom du familier pas répété.
+
+## 0.3.64 · 30/11/2026
+
+- Progression, Familier : à l'ouverture du Dressage des bêtes, le panneau Hydre s'ouvre à côté (comme chez le
+  maître) : les rangs du plan suivi qu'on peut enseigner maintenant, cases à cocher, total en points face aux points
+  libres, « Enseigner la sélection ».
+
+## 0.3.63 · 30/11/2026
+
+- Progression, Familier : Hydre construit sa propre liste des coûts complets des rangs (points d'apprentissage) à
+  chaque ouverture du dressage, sur tous les chasseurs et tous les familiers ; les pastilles montrent ce coût
+  complet, et le solde « après le plan » se calcule avec. Cette liste pourra être livrée avec l'addon.
+
+## 0.3.62 · 30/11/2026
+
+- Progression, Familier : sous les points restants, le solde une fois tous les rangs du plan appris (« après le
+  plan : 22 », en doré s'il est négatif ; « 22 - ? » si un coût n'est pas encore connu).
+
+## 0.3.61 · 30/11/2026
+
+- Progression, Familier : en grand, les points qu'il reste au familier (comme dans le jeu) ; dessous, ce que le plan
+  demande encore (en doré s'il en demande plus qu'il n'en reste).
+
+## 0.3.60 · 30/11/2026
+
+- Progression, Familier : « À dépenser pour le plan » compte les points qu'il reste à mettre (rangs pas encore appris
+  par le familier, au coût montré par le dressage), face aux points libres du familier.
+
+## 0.3.59 · 30/11/2026
+
+- Progression, Familier : quand le coût d'un rang visé n'est pas encore connu, les points du plan l'indiquent
+  (« 12 + ? ») au lieu d'afficher 0.
+
+## 0.3.58 · 30/11/2026
+
+- Progression, Familier : un changement de familier est pris en compte tout de suite (fiche, régime, rangs connus),
+  et ce qu'on savait de l'ancien familier n'est plus compté pour le nouveau.
+
+## 0.3.57 · 30/11/2026
+
+- Progression, Familier : une fenêtre de dressage vide (filtres, plus rien à apprendre) n'efface plus les techniques
+  déjà relevées ; points libres affichés (« sur 125 (50 libres) ») ; régime alimentaire lu aussi quand le jeu le
+  donne sous forme de liste.
+- Les lignes « déjà appris » de la fenêtre du dressage comptent comme rangs connus du familier.
+- Commande d'essai /hydre familier : grimoire du familier invoqué et régime, tels que le jeu les donne.
+
+## 0.3.56 · 30/11/2026
+
+- Personnages : « +1 niv. » passe sous la barre d'XP (il chevauchait la colonne Métiers).
+
+## 0.3.55 · 30/11/2026
+
+- Progression, Familier : le régime alimentaire du familier (« Mange : Viande, Poisson »), lu dans le jeu ; sa fiche
+  se met à jour dès qu'il est invoqué, sans ouvrir le dressage.
+
+## 0.3.54 · 30/11/2026
+
+- Progression, Familier : les plans du familier sont une liste en bas, comme les plans de talents : nom, techniques
+  visées, points, actives ; clic : le suivre ; au survol, « renommer » et « supprimer » ; « + nouveau plan » et
+  l'icône pour vider le plan suivi.
+
+## 0.3.53 · 30/11/2026
+
+- Progression, Familier : « Rien à faire... » revient à la ligne au lieu de dépasser de la fenêtre.
+
+## 0.3.52 · 30/11/2026
+
+- Progression, Familier : une icône à côté de « + nouveau plan » vide le plan suivi (après confirmation) ; pastilles
+  des rangs un peu plus larges (le texte ne se touche plus).
+
+## 0.3.51 · 30/11/2026
+
+- Personnages : la barre d'XP montre aussi l'XP du repos (en turquoise, après l'XP faite) ; « +1 niv. » quand le
+  repos couvre la fin du niveau.
+
+## 0.3.50 · 30/11/2026
+
+- Progression, Familier : les rangs sont des pastilles arrondies, comme les sorts du maître.
+
+## 0.3.49 · 30/11/2026
+
+- Progression, Familier : par technique, seulement les rangs connus (chasseur ou familier) et le rang suivant ; la
+  liste s'arrête avant le bas de la fenêtre et défile à la molette.
+
+## 0.3.48 · 30/11/2026
+
+- Progression, chasseur, « Familier » : le dressage du familier. Hydre relève la fenêtre Dressage des bêtes
+  (techniques connues du chasseur, coût en points), les points et la loyauté du familier, et les rangs qu'il connaît.
+- Plans de familier (vides au départ) : un clic sur un rang le vise ; points du plan sur les points du familier,
+  techniques actives (4 au plus) ; chaque rang dit s'il est appris, à enseigner, à acheter ou à apprivoiser.
+- « À faire pour ce plan » : apprivoiser, enseigner (total de points), acheter chez le maître des familiers ; bouton
+  « Voir dans Forever Bestiary » si cet addon est installé.
+- Hydre note aussi les techniques de chaque familier invoqué (famille, niveau, zone), pour pouvoir un jour dire seul
+  où apprivoiser.
+
+## 0.3.47 · 30/11/2026
+
+- Progression : les relevés du chasseur et de son familier mélangés à la fenêtre Dressage des bêtes (0.3.45) sont
+  oubliés une fois ; ceux livrés avec l'addon les remplacent jusqu'aux prochaines visites aux maîtres.
+
+## 0.3.46 · 30/11/2026
+
+- Progression : la fenêtre Dressage des bêtes (chasseur) n'est plus prise pour un maître de classe : ses techniques
+  ne se mêlent pas aux sorts du chasseur.
+- /hydre dressage : type de la fenêtre, points d'apprentissage et loyauté du familier (fonctions de Forever),
+  liste des techniques.
+
+## 0.3.45 · 30/11/2026
+
+- /hydre dressage cherche aussi les fonctions et fenêtres du jeu liées au dressage (Forever n'utilise pas celles de
+  la version classique).
+
+## 0.3.44 · 30/11/2026
+
+- Commande d'essai /hydre dressage : ce que le jeu donne dans la fenêtre Dressage des bêtes (techniques, coûts en
+  points d'apprentissage, points et loyauté du familier).
+
 ## 0.3.43 · 30/11/2026
 
 - Progression : Hydre est livré avec les sorts relevés chez les maîtres du démoniste (136 sorts) et du chasseur

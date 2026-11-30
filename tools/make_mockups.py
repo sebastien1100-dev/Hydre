@@ -1246,6 +1246,132 @@ def mockup_demons():
     return cv.img
 
 
+# --------------------------------------------------------------------------- Progression : dressage du familier (3.2d)
+def mockup_beast():
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Progression", footer="8 persos",
+          ingame=("HUNTER", "Lapine Desbois", "niv. 26 · Marche de l'Ouest · depuis 30 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "21", "sans changement", "text2"),
+              (1640, "Cette semaine", "10 h 21", "de jeu, 8 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 8", "Lapine dans 3 j 5 h", "accent"),
+          ],
+          spark=[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True)],
+                [("Modules", True), ("Réglages", True)]])
+    cv.label((150, 158), "v0.3.48", size=17, color="text2", track=0.3, upper=False)
+    x = CX0
+    for cls in ["PALADIN", "ROGUE", "WARLOCK", "PRIEST", "WARRIOR", "HUNTER", "MAGE", "SHAMAN"]:
+        cv.rrect((x, 266, x + 40, 306), 9, "tile")
+        cv.rrect((x, 266, x + 40, 306), 9, cls, width=3 if cls == "HUNTER" else 2)
+        if cls == "HUNTER":
+            cv.hline(x + 4, x + 36, 318, "text")
+        x += 52
+    cv.text((x + 20, 296), "Lapine Desbois", 26, "HUNTER")
+    cv.text((x + 26 + cv.width("Lapine Desbois", 26), 296), "niv. 26 · 1 po 12 pa", 20, "text2")
+    px = CX1
+    for name, on in reversed([("Talents", False), ("Maître", True), ("XP", False)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 296), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 312, "text")
+        px -= w + 36
+    xx = CX0
+    for name, on in (("Sorts du chasseur", False), ("Familier", True)):
+        cv.text((xx, 372), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(xx, int(xx + cv.width(name, 22)), 386, "text")
+        xx += int(cv.width(name, 22) + 40)
+    cv.text((CX1, 372), "Dressage relevé le 30/11", 18, "text3", anchor="rs")
+
+    # le familier, et les plans de familier (comme les plans de talents)
+    cv.rrect((CX0, 420, CX0 + 64, 484), 14, "tile")
+    cv.rrect((CX0, 420, CX0 + 64, 484), 14, "HUNTER", width=2)
+    cv.text((CX0 + 84, 448), "Crocilisque", 28, "text")
+    cv.text((CX0 + 84, 478), "niv. 25 · Meilleur ami (loyauté 6 / 6)", 20, "text2")
+    cv.label((CX0 + 620, 432), "Plan du familier")
+    xx = CX0 + 620
+    for name, on in (("Plan 1", True), ("+ nouveau", False)):
+        cv.text((xx, 474), name, 22, "white" if on else "text2")
+        if on:
+            cv.dot(int(xx + cv.width(name, 22) + 12), 466, 4, "accent")
+            cv.hline(xx, int(xx + cv.width(name, 22)), 486, "text")
+        xx += int(cv.width(name, 22) + 44)
+    # points : plan / disponibles ; actives : 3 / 4
+    cv.label((CX0 + 1180, 432), "Points du plan")
+    cv.text((CX0 + 1180, 484), "118", 44, "text", "Light")
+    cv.text((CX0 + 1180 + cv.width("118", 44, "Light") + 12, 484), "sur 125 · actives 3 / 4", 20, "text2")
+    cv.rrect((CX0 + 1180, 500, CX1, 506), 3, "line2")
+    cv.rrect((CX0 + 1180, 500, int(CX0 + 1180 + (CX1 - CX0 - 1180) * 118 / 125), 506), 3, "HUNTER")
+
+    # techniques : rangs en pastilles ; état de chaque rang du plan
+    L0, L1 = CX0, CX0 + 1060
+    cv.label((L0, 570), "Techniques · clic : ajouter au plan")
+    cv.hline(L0, L1, 588)
+    # état : "pet" appris par le familier, "teach" à enseigner (connu du chasseur), "tame" à apprivoiser,
+    #        "buy" à acheter (maître des familiers), "off" hors du plan
+    techs = [
+        ("Morsure", [("1", "1", "pet"), ("2", "4", "teach"), ("3", "7", "tame"), ("4", "10", "tame")]),
+        ("Dérobade", [("1", "8", "off")]),
+        ("Grondement", [("1", "0", "pet"), ("2", "0", "pet"), ("3", "0", "pet"), ("4", "0", "buy")]),
+        ("Armure naturelle", [("1", "1", "teach"), ("2", "5", "teach"), ("3", "10", "teach"), ("4", "15", "teach")]),
+        ("Endurance supérieure", [("1", "5", "teach"), ("2", "10", "teach"), ("3", "15", "teach"), ("4", "25", "off")]),
+        ("Résistance au Feu", [("1", "5", "off")]),
+    ]
+    style = {"pet": ("HUNTER", "text", "gold"), "teach": ("white", "text", "text"), "tame": ("label", "text2", "text2"),
+             "buy": ("gold", "text", "gold"), "off": ("line2", "text3", "text3")}
+    y = 630
+    for name, ranks in techs:
+        cv.text((L0, y + 8), name, 22, "text")
+        x = L0 + 300
+        for rank, pts, state in ranks:
+            border, tc, pc = style[state]
+            w = 170
+            cv.rrect((x, y - 17, x + w, y + 17), 17, "tile")
+            cv.rrect((x, y - 17, x + w, y + 17), 17, border, width=2)
+            cv.text((x + 16, y + 7), f"rang {rank}", 18, tc)
+            cv.text((x + w - 14, y + 7), f"{pts} pt", 17, pc, anchor="rs")
+            if state == "tame":  # à apprivoiser : petit trait en pointillés sous le rang
+                for k in range(x + 16, x + 76, 10):
+                    cv.d.line((k, y + 12, k + 5, y + 12), fill=rgb("text2"), width=2)
+            x += w + 10
+        cv.hline(L0, L1, y + 34)
+        y += 66
+
+    # à faire pour ce plan
+    R0 = CX0 + 1140
+    cv.label((R0, 570), "À faire pour ce plan")
+    cv.hline(R0, CX1, 588)
+    todo = [
+        ("Apprivoiser", "une bête qui connaît Morsure rang 3 (familier niv. 24 et +)", "label"),
+        ("Enseigner", "Morsure 2, Armure naturelle 1 à 4, Endurance supérieure 1 à 3 · 67 pt", "white"),
+        ("Acheter", "Grondement 4 chez le maître des familiers · niv. 30 · 16 pa", "gold"),
+    ]
+    y = 640
+    for verb, what, color in todo:
+        cv.rrect((R0, y - 16, R0 + 16, y), 5, color, width=2)
+        cv.text((R0 + 30, y), verb, 21, "text")
+        yy = y + 30
+        words, line = what.split(" "), ""
+        for wd in words:
+            if cv.width(line + " " + wd, 18) > CX1 - R0 - 30:
+                cv.text((R0 + 30, yy), line.strip(), 18, "text2")
+                yy += 26
+                line = ""
+            line += " " + wd
+        cv.text((R0 + 30, yy), line.strip(), 18, "text2")
+        if verb == "Apprivoiser":  # Forever Bestiary installé : ouvre sa fenêtre (bêtes qui enseignent ce rang)
+            yy += 22
+            bw = int(cv.width("Voir dans Forever Bestiary", 18)) + 40
+            cv.rrect((R0 + 30, yy, R0 + 30 + bw, yy + 40), 8, "line2", width=2)
+            cv.text((R0 + 30 + bw / 2, yy + 20), "Voir dans Forever Bestiary", 18, "text2", anchor="mm")
+            yy += 40
+        y = yy + 52
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -1255,7 +1381,8 @@ def main() -> int:
                      ("maquette-progression-maitre-panneau.png", mockup_trainer_panel),
                      ("maquette-progression-xp.png", mockup_xp),
                      ("maquette-progression-xp-compte.png", mockup_xp_account),
-                     ("maquette-progression-demons.png", mockup_demons)):
+                     ("maquette-progression-demons.png", mockup_demons),
+                     ("maquette-progression-dressage.png", mockup_beast)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

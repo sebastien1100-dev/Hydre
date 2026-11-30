@@ -100,3 +100,19 @@
 6. Chasseur, maître des familiers : panneau avec ses techniques ; onglet Maître, « Familier » : techniques par niveau ;
    « Sorts du chasseur » ne les contient pas.
 7. Aucune erreur Lua (marchands, maître des démons, des familiers, achats).
+
+## 3.2d Dressage du familier (0.3.48)
+
+**Redémarrer le jeu** (nouveaux fichiers), pas seulement /reload.
+
+1. Chasseur, onglet Maître, « Familier » : avant tout relevé, « Dressage pas encore relevé... ».
+2. Familier invoqué, ouvrir Dressage des bêtes : pas de panneau Hydre ; l'onglet montre le familier (famille, niveau,
+   loyauté), « Dressage relevé le JJ/MM », les techniques et leurs rangs (« rang N · X pt »).
+3. Clic sur un rang : « Plan 1 » est créé, le rang est visé ; re-clic : le rang d'avant. « + nouveau » : Plan 2.
+   Points du plan sur les points du familier, « actives N / 4 », barre.
+4. Liserés : couleur de classe = appris par le familier ; blanc = à enseigner ; doré = à acheter ; gris souligné =
+   à apprivoiser ; éteint = hors du plan. Survol : description (si connue), état, niveau requis.
+5. « À faire pour ce plan » : Apprivoiser (avec « Voir dans Forever Bestiary » si l'addon est installé : ouvre sa
+   fenêtre), Enseigner (total de points), Acheter (niveau, prix).
+6. Sorts du chasseur : ne contiennent ni le dressage ni les techniques du familier.
+7. Aucune erreur Lua (dressage, plans, changement de perso).

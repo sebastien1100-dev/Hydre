@@ -15,6 +15,7 @@ local Talents = P.Talents
 local Trainer = P.Trainer
 local UI = P.TalentsUI
 local TrainerUI = P.TrainerUI
+local Beast = P.Beast
 local XP = P.XP
 
 local module
@@ -142,7 +143,56 @@ function P.BuySelection(manual)
 	step(1)
 end
 
+-- Fenêtre « Dressage des bêtes » (chasseur) : techniques connues du chasseur, coûts en points, familier.
+local function readBeast()
+	local key, c = Data:Key(), Data:Current()
+	if not (key and c and c.class == "HUNTER") then return end
+	local total, spent = Beast:Points()
+	local services = Trainer:Read()
+	Beast:Record(module.db, key, services, Beast:PetInfo(), total, spent, time())
+	-- coûts complets des rangs (liste construite par Hydre) : rangs connus du familier = grimoire + « déjà appris »
+	local known = {}
+	for k in pairs(module.db.demonKnown[key] or {}) do known[k] = true end
+	for _, s in ipairs(services) do
+		if s.category == "used" then known[s.name .. "#" .. s.rank] = true end
+	end
+	Beast:LearnCosts(module.db, services, known)
+end
+
+-- Enseigne au familier les rangs choisis (dressage ouvert), un par un, chacun retrouvé par son nom et son rang.
+function P.TeachSelection(list)
+	if buying or not Beast:IsOpen() or #list == 0 then return end
+	buying = true
+	local taught, spentPts = 0, 0
+	local function step(i)
+		if i > #list or not Beast:IsOpen() then
+			buying = false
+			Hydre:Print(L.PROG_BEAST_TAUGHT, taught, spentPts)
+			readBeast()
+			P.RefreshAll()
+			return
+		end
+		local want = list[i]
+		for _, s in ipairs(Trainer:Read()) do
+			if s.name == want.name and s.rank == want.rank and s.category == "available" then
+				if Trainer:Buy(s) then
+					taught, spentPts = taught + 1, spentPts + (s.cost or 0)
+				end
+				break
+			end
+		end
+		Hydre:After(0.4, function() step(i + 1) end)
+	end
+	step(1)
+end
+
 local function trainerShown()
+	if Beast:IsOpen() then
+		readBeast()
+		TrainerUI:ShowPanel("beast")
+		P.RefreshAll()
+		return
+	end
 	trainerOpen = true
 	Hydre:After(0.2, function()
 		if not (trainerOpen and readTrainer()) then return end
@@ -153,6 +203,11 @@ local function trainerShown()
 end
 
 local function trainerUpdated()
+	if Beast:IsOpen() then
+		readBeast()
+		P.RefreshAll()
+		return
+	end
 	if not trainerOpen or buying then return end
 	if readTrainer() then P.RefreshAll() end
 end
@@ -254,16 +309,36 @@ local function merchantClosed()
 	TrainerUI:HidePanel()
 end
 
--- Sorts du démon invoqué (grimoire du familier) : notés comme appris pour ce perso.
+-- Sorts du familier invoqué (démon du démoniste, bête du chasseur) : notés comme appris pour ce perso. Chasseur :
+-- la bête est aussi relevée pour Hydre (famille, niveau, zone, rangs connus : Beast:Observe).
 local function readPetSpells()
 	local key, c = Data:Key(), Data:Current()
-	if not (key and c and c.class == "WARLOCK") then return end
+	if not (key and c and (c.class == "WARLOCK" or c.class == "HUNTER")) then return end
+	-- chasseur : autre familier qu'avant (nom ou famille) » ce qu'on savait de l'ancien ne vaut plus pour lui
+	if c.class == "HUNTER" then
+		local pet = Beast:PetInfo()
+		local e = module.db.beast[key]
+		local old = e and e.pet
+		if pet.family and old and (old.name ~= pet.name or old.family ~= pet.family) then
+			module.db.demonKnown[key] = {}
+			for _, sk in pairs(e.skills or {}) do
+				if sk.category == "used" then sk.category = nil end
+			end
+		end
+		-- sa fiche (famille, niveau, loyauté, régime), même si le jeu ne donne pas son grimoire
+		if pet.family then
+			module.db.beast[key] = module.db.beast[key] or { skills = {} }
+			module.db.beast[key].pet = pet
+		end
+	end
 	local SB, S = _G.C_SpellBook, _G.C_Spell
 	local bank = _G.Enum and _G.Enum.SpellBookSpellBank and _G.Enum.SpellBookSpellBank.Pet
 	if not (SB and SB.HasPetSpells and SB.GetSpellBookItemInfo and bank) then return end
 	local ok, n = pcall(SB.HasPetSpells)
 	if not (ok and type(n) == "number" and n > 0) then return end
-	module.db.demonKnown[key] = module.db.demonKnown[key] or {}
+	-- chasseur : le grimoire du familier invoqué est relu en entier (un seul familier à la fois : rien d'un ancien ne
+	-- doit rester) ; démoniste : on cumule (chaque démon a ses propres sorts)
+	if c.class == "HUNTER" or not module.db.demonKnown[key] then module.db.demonKnown[key] = {} end
 	local known = module.db.demonKnown[key]
 	for i = 1, n do
 		local okI, info = pcall(SB.GetSpellBookItemInfo, i, bank)
@@ -275,6 +350,22 @@ local function readPetSpells()
 			end
 			known[Trainer:Key(info.name, rank)] = true
 		end
+	end
+	if c.class == "HUNTER" then
+		local pet = Beast:PetInfo()
+		local here = {}
+		for i = 1, n do
+			local okI, info = pcall(SB.GetSpellBookItemInfo, i, bank)
+			if okI and type(info) == "table" and type(info.name) == "string" and info.spellID then
+				local rank = 1
+				if S and S.GetSpellSubtext then
+					local okR, sub = pcall(S.GetSpellSubtext, info.spellID)
+					if okR and type(sub) == "string" and Trainer:Rank(sub) > 0 then rank = Trainer:Rank(sub) end
+				end
+				here[Trainer:Key(info.name, rank)] = true
+			end
+		end
+		Beast:Observe(module.db, pet.family, pet.level, c.zone, here, time())
 	end
 end
 
@@ -362,7 +453,11 @@ module = Hydre:RegisterModule({
 		trainerAuto = false,   -- acheter tout seul les sorts choisis à l'ouverture du maître
 		trainerRemind = true,  -- rappel des sorts à apprendre au passage de niveau
 		xp = {},               -- [clé du perso] = XP par jour, passages de niveau, séance (Modules/Progression/XP.lua)
-		demonKnown = {},       -- [clé du perso] = { [« sort#rang »] = true } : sorts vus dans le grimoire du démon
+		demonKnown = {},       -- [clé du perso] = { [« sort#rang »] = true } : sorts vus dans le grimoire du familier
+		beast = {},            -- [clé du perso] = fenêtre Dressage des bêtes relevée (Modules/Progression/Beast.lua)
+		petPlans = {},         -- [clé du perso] = plans de familier
+		beastSeen = {},        -- [famille] = rangs de techniques vus sur des familiers (relevé d'Hydre)
+		beastCosts = {},       -- [« technique#rang »] = coût complet en points (liste construite par Hydre)
 	},
 	pages = {
 		{
@@ -377,6 +472,14 @@ module = Hydre:RegisterModule({
 	},
 	OnEnable = function(self)
 		TrainerUI:SetModule(self)
+		-- 0.3.45 : la fenêtre Dressage des bêtes a été relevée comme maître du chasseur (coûts en points, pas en or),
+		-- puis en partie rangée dans le familier (0.3.46). Ces deux relevés sont oubliés une fois : ceux livrés avec
+		-- l'addon prennent le relais jusqu'aux prochaines visites.
+		if not self.db.beastFix then
+			self.db.beastFix = true
+			self.db.trainer.HUNTER = nil
+			self.db.trainer.HUNTER_PET = nil
+		end
 		Trainer:SplitPetSkills(self.db) -- anciens relevés du chasseur : techniques du familier rangées à part
 		for _, event in ipairs({ "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "PLAYER_TALENT_UPDATE",
 			"CHARACTER_POINTS_CHANGED", "PLAYER_REGEN_ENABLED" }) do
@@ -398,10 +501,23 @@ module = Hydre:RegisterModule({
 			if merchantOpen and not buying and readMerchant() then P.RefreshAll() end
 		end)
 		on(self, "MERCHANT_CLOSED", merchantClosed)
-		for _, event in ipairs({ "UNIT_PET", "PET_BAR_UPDATE", "SPELLS_CHANGED" }) do
-			on(self, event, function()
+		-- familier invoqué ou changé : relu tout de suite puis une seconde après (le jeu ne donne pas tout d'un coup)
+		local petQueued = false
+		local function petChanged()
+			if petQueued then return end
+			petQueued = true
+			Hydre:After(0.3, function()
 				readPetSpells()
+				P.RefreshAll()
+				Hydre:After(1, function()
+					petQueued = false
+					readPetSpells()
+					P.RefreshAll()
+				end)
 			end)
+		end
+		for _, event in ipairs({ "UNIT_PET", "PET_BAR_UPDATE", "SPELLS_CHANGED" }) do
+			on(self, event, petChanged)
 		end
 		Hydre:After(4, readPetSpells)
 		on(self, "TRAINER_SHOW", trainerShown)

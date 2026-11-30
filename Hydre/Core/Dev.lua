@@ -520,3 +520,88 @@ function Dev:ProbeBars()
 		show(_G.PlaceAction ~= nil), show(S and S.PickupSpell ~= nil)))
 	Hydre:Print(L.PROBE_SAVED)
 end
+
+-- /hydre dressage : fenêtre « Dressage des bêtes » ouverte (chasseur) : techniques que le chasseur peut enseigner,
+-- rang, coût en points d'apprentissage, niveau requis ; points du familier ; loyauté. Fonctions de la version
+-- classique du jeu (« Craft »), essayées une à une.
+function Dev:ProbeBeastTraining()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.beast = lines
+	Hydre:Print(L.PROBE_BEAST)
+	local okT, total, spent = call(_G.GetPetTrainingPoints)
+	out(lines, ("GetPetTrainingPoints : %s, %s"):format(show(okT and total), show(spent)))
+	local okY, loyalty = call(_G.GetPetLoyalty)
+	out(lines, "GetPetLoyalty : " .. show(okY and loyalty))
+	local okE, pex, pexMax = call(_G.GetPetExperience)
+	out(lines, ("GetPetExperience : %s / %s"):format(show(okE and pex), show(pexMax)))
+	local okF, fam = call(_G.UnitCreatureFamily, "pet")
+	local okL, plvl = call(_G.UnitLevel, "pet")
+	out(lines, ("familier : %s, niveau %s"):format(show(okF and fam), show(okL and plvl)))
+	local CT, PI = _G.C_Trainer, _G.C_PetInfo
+	local okTy, ty = call(CT and CT.GetTrainerType)
+	out(lines, "C_Trainer.GetTrainerType : " .. show(okTy and ty))
+	local okP, p1, p2, p3 = call(PI and PI.GetPetTrainingPoints)
+	out(lines, ("C_PetInfo.GetPetTrainingPoints : %s, %s, %s"):format(show(okP and p1), show(p2), show(p3)))
+	local okLy, l1, l2, l3 = call(PI and PI.GetPetLoyalty)
+	out(lines, ("C_PetInfo.GetPetLoyalty : %s, %s, %s"):format(show(okLy and l1), show(l2), show(l3)))
+	local okH, h1, h2 = call(PI and PI.GetPetHappiness)
+	out(lines, ("C_PetInfo.GetPetHappiness : %s, %s"):format(show(okH and h1), show(h2)))
+	local label = _G.ClassTrainerFrameTrainingPointsLabel
+	out(lines, "ClassTrainerFrameTrainingPointsLabel : " .. show(label and label:IsShown() and label.GetText and label:GetText()))
+	local okS, ns = call(_G.GetNumTrainerServices)
+	out(lines, "GetNumTrainerServices : " .. show(okS and ns))
+	if okS and type(ns) == "number" then
+		for i = 1, math.min(ns, 20) do
+			local ok, a, b, c, d, e = call(_G.GetTrainerServiceInfo, i)
+			local okC, cost, cost2, cost3 = call(_G.GetTrainerServiceCost, i)
+			local okL, lvl = call(_G.GetTrainerServiceLevelReq, i)
+			out(lines, ("%d : %s | %s | %s | %s | %s · coût %s %s %s · niv. %s"):format(i, show(ok and a), show(b),
+				show(c), show(d), show(e), show(okC and cost), show(cost2), show(cost3), show(okL and lvl)))
+		end
+	end
+	local okC, name = call(_G.GetCraftName)
+	out(lines, "GetCraftName : " .. show(okC and name))
+	local okN, n = call(_G.GetNumCrafts)
+	out(lines, "GetNumCrafts : " .. show(okN and n))
+	if okN and type(n) == "number" then
+		for i = 1, math.min(n, 40) do
+			local ok, a, b, c, d, e, f, g = call(_G.GetCraftInfo, i)
+			out(lines, ("%d : %s | %s | %s | %s | %s | %s | %s"):format(i, show(ok and a), show(b), show(c), show(d),
+				show(e), show(f), show(g)))
+		end
+	end
+	Hydre:Print(L.PROBE_SAVED)
+end
+
+-- /hydre familier : grimoire du familier invoqué (sorts, rangs) et régime alimentaire, tels que le jeu les donne.
+function Dev:ProbePet()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.pet = lines
+	Hydre:Print(L.PROBE_PET)
+	local SB, S, PI = _G.C_SpellBook, _G.C_Spell, _G.C_PetInfo
+	local bank = _G.Enum and _G.Enum.SpellBookSpellBank and _G.Enum.SpellBookSpellBank.Pet
+	out(lines, "Enum.SpellBookSpellBank.Pet : " .. show(bank))
+	local okH, n, token = call(SB and SB.HasPetSpells)
+	out(lines, ("C_SpellBook.HasPetSpells : %s, %s"):format(show(okH and n), show(token)))
+	local okO, n2 = call(_G.HasPetSpells)
+	out(lines, "HasPetSpells : " .. show(okO and n2))
+	local count = (okH and type(n) == "number" and n) or (okO and type(n2) == "number" and n2) or 12
+	for i = 1, math.min(count, 16) do
+		local okI, info = call(SB and SB.GetSpellBookItemInfo, i, bank)
+		if okI and type(info) == "table" then
+			local okR, sub = call(S and S.GetSpellSubtext, info.spellID)
+			out(lines, ("%d : %s · sort %s · %s · type %s"):format(i, show(info.name), show(info.spellID),
+				show(okR and sub), show(info.itemType)))
+		else
+			out(lines, ("%d : %s"):format(i, show(okI and info)))
+		end
+	end
+	local okF, a, b, c = call(PI and PI.GetPetFoodTypes)
+	out(lines, ("C_PetInfo.GetPetFoodTypes : %s, %s, %s"):format(show(okF and (type(a) == "table" and
+		table.concat(a, "/") or a)), show(b), show(c)))
+	local okT, t1, t2 = call(PI and PI.GetPetTrainingPoints)
+	out(lines, ("C_PetInfo.GetPetTrainingPoints : %s, %s"):format(show(okT and t1), show(t2)))
+	Hydre:Print(L.PROBE_SAVED)
+end

@@ -158,6 +158,8 @@ local function makeRow(parent)
 	r.bar:SetPoint("LEFT", COL_BAR, 0)
 	r.pct = Widgets:Text(r, "small", "text3")
 	r.pct:SetPoint("LEFT", COL_PCT, 0)
+	r.up = Widgets:Text(r, "label", "accent") -- le repos fait passer le niveau : sous la barre (pas de place à côté)
+	r.up:SetPoint("TOPLEFT", r.bar, "BOTTOMLEFT", 0, -4)
 
 	r.prof = Widgets:Text(r, "text", "text2")
 	r.prof:SetPoint("LEFT", COL_PROF, 0)
@@ -205,6 +207,11 @@ local function fillRow(r, key, c, now, current)
 	local frac = Calc:XPFrac(c)
 	r.bar:SetValue(frac, c.class or "text")
 	r.pct:SetText(maxed and L.CHARS_MAX or L.PERCENT:format(math.floor(frac * 100)))
+	-- XP du repos (turquoise) dans la barre, et « +1 niv. » quand le repos couvre la fin du niveau
+	local rested = maxed and 0 or Calc:Rested(c, now, live)
+	r.bar:SetExtra((c.xpMax and c.xpMax > 0) and rested / c.xpMax or 0, "accent")
+	local covers = not maxed and c.xpMax and c.xpMax > 0 and (c.xp or 0) + rested >= c.xpMax
+	r.up:SetText(covers and L.CHARS_REST_LEVEL or "")
 
 	local profs = Calc:Professions(c, true)
 	if #profs > 0 then

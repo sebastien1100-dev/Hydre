@@ -391,6 +391,9 @@ end
 
 -- Maître de classe ouvert ? (pas un maître de métier ; les maîtres d'armes ou de monte ont très peu de sorts)
 function Trainer:IsClassTrainer()
+	-- Dressage des bêtes (chasseur) : même fenêtre que le maître, avec les points d'apprentissage affichés
+	local tp = _G.ClassTrainerFrameTrainingPointsLabel
+	if tp and tp.IsShown and tp:IsShown() then return false end
 	local okN, n = call(_G.GetNumTrainerServices)
 	n = okN and safe(n)
 	if type(n) ~= "number" or n < 10 then return false end
