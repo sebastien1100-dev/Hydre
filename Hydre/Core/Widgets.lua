@@ -218,7 +218,7 @@ function Widgets:Switch(parent, onChange)
 	b.knob:SetTexture(T.tex.dot)
 	b.knob:SetSize(SW_H - SW_PAD * 2, SW_H - SW_PAD * 2)
 
-	b.state = Widgets:Text(b, "small", "text2")
+	b.state = Widgets:Text(b, "label", "text2") -- « Activé / Désactivé » en petit (demande du joueur, 0.3.30)
 	b.state:SetPoint("RIGHT", b, "LEFT", -10, 0)
 	b.state:SetJustifyH("RIGHT")
 

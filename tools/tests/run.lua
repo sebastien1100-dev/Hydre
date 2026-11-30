@@ -19,6 +19,7 @@ local FILES = {
 	"Hydre/Modules/Personnages/Calc.lua", -- calculs du module Personnages (sans interface)
 	"Hydre/Modules/Progression/Talents.lua", -- talents du module Progression (calculs sans interface)
 	"Hydre/Modules/Progression/Trainer.lua", -- maître de classe du module Progression (calculs sans interface)
+	"Hydre/Modules/Progression/XP.lua", -- XP du module Progression (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -556,6 +557,54 @@ test("progression : maître de classe (relevé, sorts sautés, coûts, achats)",
 	eq(cat.spells["Éclair de givre#2"].cost, 200, "prix fourni")
 	eq(Tr:Catalog(db, "PALADIN").shipped, nil, "relevé du joueur prioritaire")
 	eq(Tr:Summary(db, "MAGE", "zz", 4, {}).total.n, 1, "résumé sur les données fournies")
+end)
+
+test("progression : XP (gains, passage de niveau, quêtes, rythme)", function()
+	local H = load()
+	local X = H.Progression.XP
+	local db = { xp = {} }
+	local e = X:Entry(db, "bb")
+	local now = W.clock
+	eq(X:Record(e, 34, 1000, 40000, now, 1), 0, "premier relevé : pas de gain")
+	eq(X:Record(e, 34, 1800, 40000, now, 1), 800, "gain simple")
+	eq(X:Record(e, 34, 500, 40000, now, 1), 38200 + 500, "XP repartie à zéro avant le nouveau niveau")
+	eq(e.last.level, 35, "niveau suivant supposé")
+	eq(X:Record(e, 35, 900, 42000, now, 1), 400, "le jeu donne ensuite le nouveau niveau : pas de doublon")
+	eq(X:Record(e, 36, 100, 44000, now, 1), (42000 - 900) + 100, "passage de niveau donné par le jeu")
+	eq(e.session.xp, 800 + 38700 + 400 + 41200, "XP de la séance")
+	X:Record(e, 36, 200, 44000, now, 2)
+	eq(e.session.xp, 100, "nouvelle séance : repart de zéro")
+	X:Quest(e, 5000, now)
+	local d = e.days[X:Day(now)]
+	eq(d.quest, 5000, "XP des quêtes du jour")
+	-- passages de niveau : temps de jeu passé au niveau
+	X:LevelUp(e, 35, now, nil, 7000)
+	eq(e.levels[1].played, 7000, "premier passage : temps donné par le jeu")
+	X:LevelUp(e, 36, now + 100, 20000, nil)
+	eq(e.levels[2].played, nil, "temps inconnu sans repère")
+	X:LevelUp(e, 37, now + 200, 26000, nil)
+	eq(e.levels[3].played, 6000, "temps entre deux passages")
+	-- rythme sur 7 jours : XP / temps de jeu
+	local sessions = { { s = now - 2 * 3600, e = now } }
+	local xp, share, rate = X:Week(e, sessions, now)
+	eq(xp, d.xp, "XP de la semaine")
+	eq(rate, math.floor(d.xp / 7200 * 3600 + 0.5), "XP par heure")
+	eq(share > 0, true, "part des quêtes")
+	eq(X:TimeToLevel({ xp = 1000, xpMax = 11000 }, 5000), 7200, "temps avant le niveau (10 000 XP à 5 000/h)")
+	eq(#X:Days(e, sessions, now, 14), 14, "14 jours")
+	-- tout le compte : XP de chaque perso par jour, semaine, niveaux
+	local e2 = X:Entry(db, "sl")
+	e2.days[X:Day(now)] = { xp = 3000, quest = 1000 }
+	e2.levels = { { level = 14, at = now - 50 } }
+	local chars = { bb = { class = "PALADIN", sessions = sessions }, sl = { class = "WARLOCK", sessions = {} } }
+	local days, week = X:Account(db, chars, now, 14)
+	eq(#days[14].parts, 2, "aujourd'hui : deux persos")
+	eq(days[14].parts[1].key, "bb", "rangés par classe (PALADIN avant WARLOCK)")
+	eq(days[14].xp, d.xp + 3000, "XP du jour sur le compte")
+	eq(week.chars, 2, "persos qui ont gagné de l'XP")
+	eq(week.levels, 4, "niveaux gagnés sur 7 jours (3 + 1)")
+	local all = X:AccountLevels(db, chars)
+	eq(all[1].level, 37, "niveau le plus récent en premier")
 end)
 
 ---------------------------------------------------------------------------

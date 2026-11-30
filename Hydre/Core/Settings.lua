@@ -86,8 +86,6 @@ local function build(frame)
 	minimap:SetChecked(s.minimap.show)
 	row(L.SET_MINIMAP_BTN, L.SET_MINIMAP_DESC, minimap)
 
-	local footer = Widgets:Text(frame, "small", "text3", L.SET_FOOTER)
-	footer:SetPoint("BOTTOMLEFT", 0, 24)
 
 	frame.textSize, frame.scale, frame.lock, frame.minimap = textSize, scale, lock, minimap
 end

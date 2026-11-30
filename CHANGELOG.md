@@ -2,6 +2,48 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.3.34 · 30/11/2026
+
+- Progression : une icône « Tout le compte » (les trois cous d'Hydre) avant celles des persos. L'onglet XP montre
+  alors tout le compte : XP par heure de tous les persos, XP et niveaux des 7 derniers jours, persos au repos plein,
+  XP par jour découpée par perso à la couleur de sa classe (détail au survol), part des quêtes, tous les niveaux
+  gagnés. Talents et Maître restent propres à un perso.
+
+## 0.3.33 · 30/11/2026
+
+- Progression, onglet XP : les barres de l'XP par jour sont de la couleur de la classe du perso (celle d'aujourd'hui
+  pleine, les jours d'avant un peu estompés), au lieu de blanc pour aujourd'hui.
+
+## 0.3.32 · 30/11/2026
+
+- Progression, onglet Maître : les deux interrupteurs sont alignés l'un sous l'autre.
+
+## 0.3.31 · 30/11/2026
+
+- Plus de phrases d'aide en bas des écrans (Modules, Réglages, Progression : Talents, Maître, XP) : l'aide reste dans
+  les infobulles.
+
+## 0.3.30 · 30/11/2026
+
+- Partout dans Hydre : « Activé » / « Désactivé » à côté des interrupteurs est écrit plus petit.
+
+## 0.3.29 · 30/11/2026
+
+- Trésor : la liste « Par personnage » montre un nombre entier de persos (plus de perso coupé en bas) ; la molette
+  fait défiler d'un perso à la fois.
+
+## 0.3.28 · 30/11/2026
+
+- Progression, onglet XP : la barre du niveau ne passe plus sur le texte des repères ; sans XP relevée, « D'où vient
+  l'XP » le dit au lieu d'afficher « 100 % ».
+
+## 0.3.27 · 30/11/2026
+
+- Progression : nouvel onglet « XP ». En haut : l'XP par heure sur 7 jours, le temps estimé avant le niveau
+  suivant, l'XP de la séance et le repos qui reste ; une barre du niveau en cours avec la part reposée.
+- L'XP gagnée jour par jour sur 14 jours (avec les niveaux gagnés), la part des quêtes, et pour chaque niveau la
+  date et le temps de jeu passé dessus. L'historique commence avec cette version.
+
 ## 0.3.26 · 30/11/2026
 
 - Progression, maître de classe : au survol d'un sort (onglet Maître et panneau du maître), sa description, comme

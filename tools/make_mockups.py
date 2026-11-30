@@ -930,13 +930,226 @@ def mockup_trainer_panel():
     return cv.img
 
 
+# --------------------------------------------------------------------------- Progression : XP (3.3)
+def mockup_xp():
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Progression", footer="9 persos",
+          ingame=("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 42 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "22", "+1 po 40 pa", "gain"),
+              (1640, "Cette semaine", "7 h 45", "de jeu, 4 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 4", "Bière dans 5 j 7 h", "accent"),
+          ],
+          spark=[0.1, 0.15, 0.15, 0.3, 0.45, 0.5, 0.6],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True)],
+                [("Modules", True), ("Réglages", True)]])
+    cv.label((150, 158), "v0.3.27", size=17, color="text2", track=0.3, upper=False)
+
+    # choix du perso et parties de Progression (XP actif)
+    x = CX0
+    for i, cls in enumerate(["PALADIN", "ROGUE", "WARLOCK", "PRIEST", "WARRIOR", "HUNTER", "MAGE", "SHAMAN", "DRUID"]):
+        cv.rrect((x, 266, x + 40, 306), 9, "tile")
+        cv.rrect((x, 266, x + 40, 306), 9, cls, width=3 if i == 0 else 2)
+        if i == 0:
+            cv.hline(x + 4, x + 36, 318, "text")
+        x += 52
+    cv.text((x + 20, 296), "Bière Bénite", 26, "PALADIN")
+    cv.text((x + 26 + cv.width("Bière Bénite", 26), 296), "niv. 34 · 46 % du niveau", 20, "text2")
+    px = CX1
+    for name, on in reversed([("Talents", False), ("Maître", False), ("XP", True)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 296), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 312, "text")
+        px -= w + 36
+
+    # quatre repères
+    stats = [
+        (CX0, "XP par heure", "14 200", "sur les 7 derniers jours", "text2", "text"),
+        (CX0 + 440, "Niveau 35 dans", "env. 1 h 20", "18 400 XP à faire", "text2", "text"),
+        (CX0 + 880, "Cette séance", "+8 450", "XP en 42 min", "text2", "gain"),
+        (CX0 + 1320, "Repos", "4 300", "XP doublées encore", "accent", "text"),
+    ]
+    for sx, lab, big, sub, subc, bigc in stats:
+        cv.label((sx, 380), lab)
+        cv.text((sx, 436), big, 44, bigc, "Light")
+        cv.text((sx, 470), sub, 20, subc)
+    # barre du niveau en cours (XP du niveau, part reposée en turquoise)
+    cv.rrect((CX0, 506, CX1, 512), 3, "line2")
+    cv.rrect((CX0, 506, int(CX0 + (CX1 - CX0) * 0.46), 512), 3, "PALADIN")
+    cv.rrect((int(CX0 + (CX1 - CX0) * 0.46), 506, int(CX0 + (CX1 - CX0) * 0.57), 512), 3, "accent")
+
+    # XP par jour (14 jours) : barres, passages de niveau marqués
+    G0, G1, GT, GB = CX0, 1380, 600, 900
+    cv.label((G0, 570), "XP par jour · 14 j")
+    vals = [0.2, 0.0, 0.55, 0.7, 0.1, 0.0, 0.85, 0.6, 0.3, 0.95, 0.0, 0.4, 0.75, 0.5]
+    lvls = {3: "31", 6: "32", 9: "33", 12: "34"}
+    bw = (G1 - G0) / len(vals)
+    for i, v in enumerate(vals):
+        bx = G0 + i * bw + 8
+        h = (GB - GT) * v
+        if v > 0:
+            cv.rrect((int(bx), int(GB - h), int(bx + bw - 16), GB), 4, "PALADIN" if i < len(vals) - 1 else "white")
+        if i in lvls:
+            cv.dot(int(bx + (bw - 16) / 2), int(GB - h - 22), 5, "accent")
+            cv.text((bx + (bw - 16) / 2, GB - h - 38), lvls[i], 17, "accent", anchor="ms")
+    cv.hline(G0, G1, GB + 2)
+    for i, lab in ((0, "17/11"), (7, "24/11"), (13, "aujourd'hui")):
+        cv.text((G0 + i * bw + 8 + (bw - 16) / 2, GB + 32), lab, 17, "text2", anchor="ms")
+    cv.text((G0, 970), "Point turquoise : niveau gagné ce jour-là. Survol d'une barre : XP, temps de jeu, XP par heure.",
+            17, "text3")
+
+    # d'où vient l'XP (7 jours) : quêtes / monstres et le reste
+    cv.label((G0, 1040), "D'où vient l'XP · 7 j")
+    cv.rrect((G0, 1066, G1, 1078), 6, "line2")
+    cv.rrect((G0, 1066, int(G0 + (G1 - G0) * 0.62), 1078), 6, "gold")
+    cv.text((G0, 1114), "Quêtes 62 %", 20, "gold")
+    cv.text((G0 + 260, 1114), "Monstres, découvertes et le reste 38 %", 20, "text2")
+
+    # niveaux : date et temps de jeu de chaque niveau
+    RX = 1460
+    cv.label((RX, 570), "Niveaux")
+    cv.label((CX1, 570), "Temps de jeu", right=True)
+    cv.hline(RX, CX1, 588)
+    rows = [("34", "29/11", "2 h 10"), ("33", "27/11", "1 h 55"), ("32", "26/11", "2 h 02"), ("31", "25/11", "1 h 41"),
+            ("30", "24/11", "1 h 48"), ("29", "22/11", "1 h 37"), ("28", "21/11", "1 h 29")]
+    y = 630
+    for lvl, day, dur in rows:
+        cv.text((RX, y), f"niv. {lvl}", 22, "text")
+        cv.text((RX + 120, y), day, 20, "text2")
+        cv.text((CX1, y), dur, 22, "text", anchor="rs")
+        cv.hline(RX, CX1, y + 18)
+        y += 52
+    cv.text((RX, y + 6), "En moyenne : 1 h 49 par niveau", 19, "text2")
+    cv.text((RX, y + 38), "Niveaux d'avant Hydre : temps inconnu", 17, "text3")
+
+    return cv.img
+
+
+def mockup_xp_account():
+    """Onglet XP avec l'icône « Tout le compte » (avant les persos) : XP de tous les persos, à la couleur de leur classe."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Progression", footer="9 persos",
+          ingame=("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 42 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "22", "+1 po 40 pa", "gain"),
+              (1640, "Cette semaine", "7 h 45", "de jeu, 4 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 4", "Bière dans 5 j 7 h", "accent"),
+          ],
+          spark=[0.1, 0.15, 0.15, 0.3, 0.45, 0.5, 0.6],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True)],
+                [("Modules", True), ("Réglages", True)]])
+    cv.label((150, 158), "v0.3.34", size=17, color="text2", track=0.3, upper=False)
+
+    # icône « Tout le compte » (logo d'Hydre) avant les icônes des persos, puis un petit trait de séparation
+    x = CX0
+    cv.rrect((x, 266, x + 40, 306), 9, "tile")
+    cv.rrect((x, 266, x + 40, 306), 9, "accent", width=3)
+    tex = Image.open(REPO / "Hydre" / "Media" / "Textures" / "Necks64.tga").convert("RGBA").resize((28, 28), Image.LANCZOS)
+    cv.img.paste(Image.new("RGB", (28, 28), rgb("accent")), (x + 6, 272), tex.getchannel("A"))
+    cv.hline(x + 4, x + 36, 318, "text")
+    x += 52
+    cv.d.line((x - 2, 272, x - 2, 300), fill=rgb("line2"), width=2)
+    x += 12
+    for cls in ["PALADIN", "ROGUE", "WARLOCK", "PRIEST", "WARRIOR", "HUNTER", "MAGE", "SHAMAN", "DRUID"]:
+        cv.rrect((x, 266, x + 40, 306), 9, "tile")
+        cv.rrect((x, 266, x + 40, 306), 9, cls, width=2)
+        x += 52
+    cv.text((x + 20, 296), "Tout le compte", 26, "text")
+    cv.text((x + 26 + cv.width("Tout le compte", 26), 296), "9 persos", 20, "text2")
+    px = CX1
+    for name, on in reversed([("Talents", False), ("Maître", False), ("XP", True)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 296), name, 22, "white" if on else ("text2" if name == "XP" else "text3"))
+        if on:
+            cv.hline(int(px - w), int(px), 312, "text")
+        px -= w + 36
+
+    # repères du compte
+    stats = [
+        (CX0, "XP par heure", "13 100", "tous les persos, 7 jours", "text2", "text"),
+        (CX0 + 440, "XP · 7 j", "312 400", "sur 5 persos", "text2", "text"),
+        (CX0 + 880, "Niveaux · 7 j", "9", "gagnés sur le compte", "text2", "text"),
+        (CX0 + 1320, "Repos plein", "1 / 9", "Bière dans 5 j 7 h", "accent", "text"),
+    ]
+    for sx, lab, big, sub, subc, bigc in stats:
+        cv.label((sx, 380), lab)
+        cv.text((sx, 436), big, 44, bigc, "Light")
+        cv.text((sx, 470), sub, 20, subc)
+
+    # XP par jour : un morceau par perso, à la couleur de sa classe (jusqu'à 9 classes)
+    G0, G1, GT, GB = CX0, 1380, 600, 900
+    cv.label((G0, 570), "XP par jour · 14 j")
+    days = [
+        [("PALADIN", 0.20)], [], [("PALADIN", 0.35), ("WARLOCK", 0.20)], [("PALADIN", 0.40), ("ROGUE", 0.30)],
+        [("PRIEST", 0.10)], [], [("PALADIN", 0.45), ("WARLOCK", 0.25), ("HUNTER", 0.15)],
+        [("ROGUE", 0.30), ("MAGE", 0.30)], [("WARLOCK", 0.30)], [("PALADIN", 0.40), ("DRUID", 0.20), ("SHAMAN", 0.25)],
+        [], [("WARRIOR", 0.40)], [("PALADIN", 0.35), ("WARLOCK", 0.30), ("PRIEST", 0.10)], [("WARLOCK", 0.50)],
+    ]
+    bw = (G1 - G0) / len(days)
+    for i, parts in enumerate(days):
+        bx = G0 + i * bw + 8
+        y = GB
+        for cls, v in parts:
+            h = (GB - GT) * v
+            cv.d.rectangle((int(bx), int(y - h) + 2, int(bx + bw - 16), int(y)), fill=rgb(cls))
+            y -= h
+    cv.hline(G0, G1, GB + 2)
+    for i, lab in ((0, "17/11"), (7, "24/11"), (13, "aujourd'hui")):
+        cv.text((G0 + i * bw + 8 + (bw - 16) / 2, GB + 32), lab, 17, "text2", anchor="ms")
+    # d'où vient l'XP (compte)
+    cv.label((G0, 1040), "D'où vient l'XP · 7 j")
+    cv.rrect((G0, 1066, G1, 1078), 6, "line2")
+    cv.rrect((G0, 1066, int(G0 + (G1 - G0) * 0.55), 1078), 6, "gold")
+    cv.text((G0, 1114), "Quêtes 55 %", 20, "gold")
+    cv.text((G0 + 260, 1114), "Monstres, découvertes et le reste 45 %", 20, "text2")
+
+    # niveaux gagnés sur le compte (perso en couleur de classe)
+    RX = 1460
+    cv.label((RX, 570), "Niveaux")
+    cv.label((CX1, 570), "Temps de jeu", right=True)
+    cv.hline(RX, CX1, 588)
+    rows = [("WARLOCK", "Satan Lespieds", "14", "30/11", "1 h 02"), ("PALADIN", "Bière Bénite", "34", "29/11", "2 h 10"),
+            ("PRIEST", "Prêt Asoigner", "9", "28/11", "38 min"), ("PALADIN", "Bière Bénite", "33", "27/11", "1 h 55"),
+            ("ROGUE", "Arsène Lupink", "20", "26/11", "1 h 12"), ("SHAMAN", "Nestor Grospaf", "6", "26/11", "21 min"),
+            ("PALADIN", "Bière Bénite", "32", "26/11", "2 h 02")]
+    y = 630
+    for cls, name, lvl, day, dur in rows:
+        cv.text((RX, y), name, 21, cls)
+        cv.text((RX + 250, y), f"niv. {lvl}", 20, "text")
+        cv.text((RX + 360, y), day, 19, "text2")
+        cv.text((CX1, y), dur, 21, "text", anchor="rs")
+        cv.hline(RX, CX1, y + 18)
+        y += 52
+    # survol (dessiné en dernier, par-dessus le reste) : d'une barre : le détail par perso
+    hx = G0 + 9 * bw + 8 + (bw - 16) / 2
+    tx0, ty0, tx1 = int(hx) + 40, 610, int(hx) + 440
+    cv.rrect((tx0, ty0, tx1, ty0 + 200), 8, "tip")
+    cv.rrect((tx0, ty0, tx1, ty0 + 200), 8, "label", width=2)
+    cv.text((tx0 + 20, ty0 + 36), "mar. 26/11 · 21 400 XP", 20, "white")
+    for k, (cls, name, xp) in enumerate((("PALADIN", "Bière Bénite", "10 200"), ("SHAMAN", "Nestor Grospaf", "6 300"),
+                                          ("DRUID", "Cerf Pillière", "4 900"))):
+        yy = ty0 + 80 + k * 38
+        cv.d.rectangle((tx0 + 20, yy - 14, tx0 + 32, yy - 2), fill=rgb(cls))
+        cv.text((tx0 + 44, yy), name, 20, cls)
+        cv.text((tx1 - 20, yy), xp, 20, "text", anchor="rs")
+
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
                      ("maquette-inventaire.png", mockup_inventory),
                      ("maquette-progression-talents.png", mockup_progression),
                      ("maquette-progression-maitre.png", mockup_trainer),
-                     ("maquette-progression-maitre-panneau.png", mockup_trainer_panel)):
+                     ("maquette-progression-maitre-panneau.png", mockup_trainer_panel),
+                     ("maquette-progression-xp.png", mockup_xp),
+                     ("maquette-progression-xp-compte.png", mockup_xp_account)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

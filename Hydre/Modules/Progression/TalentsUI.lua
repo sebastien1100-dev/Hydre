@@ -33,7 +33,10 @@ local page, module
 ---------------------------------------------------------------------------
 -- Données affichées
 ---------------------------------------------------------------------------
+local ACCOUNT = "*compte" -- icône « Tout le compte » (pas une clé de perso)
+
 local function selected()
+	if page.key == ACCOUNT then return ACCOUNT, nil end
 	local key = page.key or Data:Key()
 	local c = key and Hydre.db.chars[key]
 	if not c then
@@ -130,12 +133,19 @@ local function refreshChips(c, m)
 		b.icon:SetClass(item.c.class)
 		b.line:SetShown(item.key == page.key)
 		b:ClearAllPoints()
-		b:SetPoint("TOPLEFT", (i - 1) * CHIP_STEP, -CHIPS_Y)
+		b:SetPoint("TOPLEFT", CHIP_STEP + 8 + (i - 1) * CHIP_STEP, -CHIPS_Y)
 		b:Show()
 	end
 	for i = #list + 1, #page.chips do page.chips[i]:Hide() end
 	page.who:ClearAllPoints()
-	page.who:SetPoint("LEFT", page, "TOPLEFT", #list * CHIP_STEP + 10, -(CHIPS_Y + CHIP / 2))
+	page.who:SetPoint("LEFT", page, "TOPLEFT", (#list + 1) * CHIP_STEP + 18, -(CHIPS_Y + CHIP / 2))
+	page.account.line:SetShown(page.key == ACCOUNT)
+	if not c then -- « Tout le compte »
+		page.who:SetText(L.PROG_ACCOUNT)
+		page.who:SetTextColor(T:RGB("text"))
+		page.whoSub:SetText(L.FOOTER_CHARS:format(#list))
+		return
+	end
 	page.who:SetText(Data:DisplayName(c))
 	page.who:SetTextColor(T:RGB(c.class or "text"))
 	local sub = L.PROG_WHO_SUB:format(c.level or 0)
@@ -614,22 +624,49 @@ function UI:Build(frame, mod)
 	page, module = frame, mod
 	frame.chips, frame.nodes, frame.titles, frame.planRows, frame.jrows, frame.links = {}, {}, {}, {}, {}, {}
 
+	-- icône « Tout le compte » (les trois cous du logo), avant celles des persos, séparée par un petit trait
+	local acc = CreateFrame("Button", nil, frame)
+	acc:SetSize(CHIP, CHIP)
+	acc:SetPoint("TOPLEFT", 0, -CHIPS_Y)
+	local accBg = acc:CreateTexture(nil, "BACKGROUND")
+	accBg:SetAllPoints()
+	accBg:SetColorTexture(T:RGB("tile"))
+	Widgets:Border(acc, "accent")
+	local necks = acc:CreateTexture(nil, "ARTWORK")
+	necks:SetTexture(T.tex.necks)
+	necks:SetPoint("CENTER")
+	necks:SetSize(CHIP - 6, CHIP - 6)
+	necks:SetVertexColor(T:RGB("accent"))
+	acc.line = Widgets:Line(acc, "text", "ARTWORK")
+	acc.line:SetPoint("TOPLEFT", acc, "BOTTOMLEFT", 2, -5)
+	acc.line:SetPoint("TOPRIGHT", acc, "BOTTOMRIGHT", -2, -5)
+	acc:SetScript("OnClick", function()
+		page.key = ACCOUNT
+		page.tab = "xp" -- seul l'onglet XP a un sens pour tout le compte
+		UI:Refresh()
+	end)
+	Widgets:SetTooltip(acc, L.PROG_ACCOUNT, L.PROG_ACCOUNT_TIP)
+	frame.account = acc
+	local sep = frame:CreateTexture(nil, "ARTWORK")
+	sep:SetColorTexture(T:RGB("line2"))
+	sep:SetSize(1, CHIP - 6)
+	sep:SetPoint("LEFT", acc, "RIGHT", 7, 0)
+
 	frame.who = Widgets:Text(frame, "name", "text")
 	frame.whoSub = Widgets:Text(frame, "small", "text2")
 	frame.whoSub:SetPoint("LEFT", frame.who, "RIGHT", 6, 0)
 
-	-- parties de Progression : Talents (3.1), Maître (3.2) ; XP (3.3) à venir
+	-- parties de Progression : Talents (3.1), Maître (3.2), XP (3.3)
 	local prev
 	frame.tabs = {}
 	for _, tab in ipairs({ { "xp", L.PROG_TAB_XP }, { "trainer", L.PROG_TAB_TRAINER }, { "talents", L.PROG_TAB_TALENTS } }) do
 		local b = textButton(frame, function(self)
-			if self.tab == "xp" then return end
+			if page.key == ACCOUNT and self.tab ~= "xp" then return end -- Talents et Maître : un perso à la fois
 			page.tab = self.tab
 			UI:Refresh()
 		end)
 		b.tab = tab[1]
 		b:SetLabel(tab[2], false, "text2")
-		if tab[1] == "xp" then Widgets:SetTooltip(b, tab[2], L.PROG_SOON) end
 		if prev then
 			b:SetPoint("RIGHT", prev, "LEFT", -18, 0)
 		else
@@ -723,16 +760,27 @@ function UI:Build(frame, mod)
 	frame.remindSwitch = option(52, L.PROG_REMIND_OPT, "remind")
 	frame.autoSwitch = option(24, L.PROG_AUTO, "auto")
 
-	local footer = Widgets:Text(v, "small", "text3", L.PROG_FOOTER)
-	footer:SetPoint("BOTTOMLEFT", 0, 4)
 
 	frame:SetScript("OnSizeChanged", function() UI:Refresh() end)
 	P.TrainerUI:Build(frame, mod)
+	P.XPUI:Build(frame, mod)
 end
 
 function UI:Refresh()
 	if not (page and page:IsVisible()) then return end
 	local key, c = selected()
+	if key == ACCOUNT then
+		refreshChips(nil, nil)
+		page.tab = "xp"
+		for _, b in ipairs(page.tabs) do
+			b:SetLabel(b.text:GetText(), b.tab == "xp", b.tab == "xp" and "text2" or "text3")
+		end
+		page.view:Hide()
+		page.trainerView:Hide()
+		page.xpView:Show()
+		P.XPUI:RefreshAccount()
+		return
+	end
 	if not c then return end
 	local m = module.db.chars[key]
 	local tree = module.db.trees[c.class]
@@ -741,10 +789,17 @@ function UI:Refresh()
 	refreshChips(c, m)
 	local tab = page.tab or "talents"
 	for _, b in ipairs(page.tabs) do
-		b:SetLabel(b.text:GetText(), b.tab == tab, b.tab == "xp" and "text3" or "text2")
+		b:SetLabel(b.text:GetText(), b.tab == tab, "text2")
 	end
 	page.view:SetShown(tab == "talents")
 	page.trainerView:SetShown(tab == "trainer")
+	page.xpView:SetShown(tab == "xp")
+	if tab == "xp" then
+		local pct = (c.xpMax and c.xpMax > 0) and math.floor((c.xp or 0) / c.xpMax * 100) or 0
+		page.whoSub:SetText(L.PROG_WHO_SUB:format(c.level or 0) .. " · " .. L.PROG_XP_PCT:format(pct))
+		P.XPUI:Refresh(key, c)
+		return
+	end
 	if tab == "trainer" then
 		page.whoSub:SetText(L.PROG_WHO_SUB:format(c.level or 0) .. " · " .. Hydre:FormatMoneyText(c.money or 0))
 		P.TrainerUI:Refresh(key, c)

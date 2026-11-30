@@ -304,8 +304,6 @@ local function build(frame)
 
 	frame.hint = Widgets:Text(frame, "small", "text3", L.PENDING_HINT)
 
-	local footer = Widgets:Text(frame, "small", "text3", L.MODULES_FOOTER)
-	footer:SetPoint("BOTTOMLEFT", 0, 24)
 end
 
 Hydre:On("HYDRE_MODULES_CHANGED", "Hydre.Modules.Screen", refresh)

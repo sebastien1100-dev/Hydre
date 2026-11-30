@@ -341,7 +341,14 @@ function Treasure:Build(frame, mod)
 
 	local scroll = CreateFrame("ScrollFrame", nil, frame)
 	scroll:SetPoint("TOPLEFT", 0, -(LIST_TOP + 1))
-	scroll:SetPoint("BOTTOMRIGHT", 0, 16)
+	scroll:SetPoint("TOPRIGHT", 0, -(LIST_TOP + 1))
+	-- hauteur : un nombre entier de lignes (jamais un perso coupé en bas), la molette avance d'une ligne
+	local function fit()
+		local room = (frame:GetHeight() or 0) - (LIST_TOP + 1) - 16
+		scroll:SetHeight(math.max(ROW_H, math.floor(room / ROW_H) * ROW_H))
+	end
+	frame:HookScript("OnSizeChanged", fit)
+	fit()
 	local child = CreateFrame("Frame", nil, scroll)
 	child:SetSize(1, 1)
 	scroll:SetScrollChild(child)

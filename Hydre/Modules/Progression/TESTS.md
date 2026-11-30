@@ -58,3 +58,26 @@
 10. Un autre perso de la même classe : mêmes sorts sautés ; avant sa propre visite, Hydre suppose appris les sorts
     sous son niveau.
 11. Aucune erreur Lua (ouvrir / fermer le maître, acheter, changer d'onglet, de perso).
+
+## 3.3 XP (0.3.27)
+
+**Redémarrer le jeu** (nouveaux fichiers), pas seulement /reload.
+
+1. Rubrique Progression : l'onglet « XP » se clique ; à côté du nom du perso, « niv. N · X % du niveau ».
+2. Repères : « XP par heure » (« - » et « pas encore assez de jeu relevé » au début), « Niveau N+1 dans »
+   (« env. 1 h 20 » ou « ? », XP à faire), « Cette séance » (+XP en vert, depuis combien de temps), « Repos » (XP
+   doublées encore, en turquoise). Barre du niveau : XP faite en couleur de classe, part reposée en turquoise.
+3. Tuer un monstre : « Cette séance » et la barre d'aujourd'hui (blanche) montent ; /reload : la séance est gardée.
+4. Rendre une quête : « D'où vient l'XP » : la part des quêtes (doré) monte.
+5. Passer un niveau : point turquoise avec le niveau au-dessus de la barre du jour ; ligne « niv. N · JJ/MM »
+   en haut de « Niveaux » avec le temps de jeu passé au niveau d'avant (« ? » si inconnu) ; moyenne.
+6. Survol d'une barre : date, XP, temps de jeu, XP par heure, niveau atteint.
+7. Perso au niveau maximum : « - », « niveau maximum », barre pleine.
+8. Autre perso (icône en haut) : son XP à lui.
+9. Aucune erreur Lua (gains d'XP, quêtes, passage de niveau, changement d'onglet).
+10. Icône « Tout le compte » (trois cous turquoise, avant les persos, séparée par un trait ; infobulle) : onglet XP
+    du compte ; « Talents » et « Maître » grisés (sans effet). Repères : XP par heure (tous les persos), « XP · 7 j »
+    (« sur N perso(s) »), « Niveaux · 7 j », « Repos plein » (N / M). Pas de barre du niveau.
+11. XP par jour du compte : chaque barre découpée par perso, couleur de sa classe ; survol : date, XP du jour, une
+    ligne par perso (nom en couleur de classe, XP). Liste des niveaux : perso, niveau, date, temps de jeu.
+12. Cliquer l'icône d'un perso : retour à son XP ; Talents et Maître de nouveau cliquables.

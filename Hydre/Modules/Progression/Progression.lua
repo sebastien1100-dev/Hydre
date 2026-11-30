@@ -1,6 +1,7 @@
 -- Hydre, module Progression (étape 3) : la montée en niveau. 3.1 : talents (journal automatique, plans par classe, rappel
 -- et placement automatique des points). 3.2 : maître de classe (relevé des sorts et des prix, sorts sautés par classe,
--- « Apprendre la sélection », achat automatique, rappel au passage de niveau). À venir : 3.3 XP.
+-- « Apprendre la sélection », achat automatique, rappel au passage de niveau). 3.3 : XP (gains par jour, part des
+-- quêtes, passages de niveau, séance ; XP par heure, temps avant le niveau suivant).
 -- Ne dépend que du noyau (fiches des persos : Core/Data.lua).
 local Hydre = _G.Hydre
 local L = Hydre.L
@@ -14,6 +15,7 @@ local Talents = P.Talents
 local Trainer = P.Trainer
 local UI = P.TalentsUI
 local TrainerUI = P.TrainerUI
+local XP = P.XP
 
 local module
 local failed = false -- placement automatique refusé par le jeu : pas de nouvel essai avant le prochain niveau
@@ -167,6 +169,36 @@ local function trainerRemind(level)
 	end
 end
 
+---------------------------------------------------------------------------
+-- XP : chaque gain, les quêtes rendues, les passages de niveau
+---------------------------------------------------------------------------
+local function sessionStart(c)
+	local s = c.sessions and c.sessions[#c.sessions]
+	return s and s.s or 0
+end
+
+local function readXP()
+	local key, c = Data:Key(), Data:Current()
+	if not (key and c) then return end
+	local level, xp, max = UnitLevel("player"), _G.UnitXP and _G.UnitXP("player"), _G.UnitXPMax and _G.UnitXPMax("player")
+	if _G.issecretvalue and (_G.issecretvalue(xp) or _G.issecretvalue(max)) then return end
+	if not (level and xp and max) then return end
+	XP:Record(XP:Entry(module.db, key), level, xp, max, time(), sessionStart(c))
+end
+
+local function questXP(_, amount)
+	local key = Data:Key()
+	if not key or (_G.issecretvalue and _G.issecretvalue(amount)) then return end
+	XP:Quest(XP:Entry(module.db, key), tonumber(amount), time())
+end
+
+local function levelXP(level)
+	local key, c = Data:Key(), Data:Current()
+	if not (key and c) then return end
+	XP:LevelUp(XP:Entry(module.db, key), tonumber(level) or UnitLevel("player") or 0, time(),
+		Talents:PlayedNow(c, time()), c.playedLevel)
+end
+
 -- Relevé regroupé (plusieurs évènements d'affilée = un seul relevé), jamais en combat.
 local queued, pendingLevelUp = false, false
 local function request(levelUp)
@@ -207,6 +239,7 @@ module = Hydre:RegisterModule({
 		skips = {},         -- [CLASSE] = sorts sautés par le joueur
 		trainerAuto = false,   -- acheter tout seul les sorts choisis à l'ouverture du maître
 		trainerRemind = true,  -- rappel des sorts à apprendre au passage de niveau
+		xp = {},               -- [clé du perso] = XP par jour, passages de niveau, séance (Modules/Progression/XP.lua)
 	},
 	pages = {
 		{
@@ -226,9 +259,16 @@ module = Hydre:RegisterModule({
 			on(self, event, function() request(false) end)
 		end
 		on(self, "PLAYER_LEVEL_UP", function(level)
+			levelXP(level)
 			request(true)
 			Hydre:After(1, function() trainerRemind(tonumber(level) or UnitLevel("player") or 0) end)
 		end)
+		on(self, "PLAYER_XP_UPDATE", function()
+			readXP()
+			UI:Refresh()
+		end)
+		on(self, "QUEST_TURNED_IN", questXP)
+		Hydre:After(2, readXP) -- premier relevé (point de départ des gains)
 		on(self, "TRAINER_SHOW", trainerShown)
 		on(self, "TRAINER_UPDATE", trainerUpdated)
 		on(self, "TRAINER_CLOSED", trainerClosed)

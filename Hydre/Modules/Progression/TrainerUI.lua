@@ -21,7 +21,7 @@ local STAT_Y, STAT_X = 74, { 0, 280, 560 }
 local LIST_Y, LINE_Y, ROW0 = 160, 172, 180
 local LEVEL_W, PILL_H, PILL_GAP, PILL_LINE = 75, 19, 6, 25
 local COST_W = 110
-local BOTTOM = 76 -- place gardée en bas (réglages, aide)
+local BOTTOM = 54 -- place gardée en bas (réglages)
 
 local view, module
 local panel
@@ -170,18 +170,29 @@ function UI:Build(root, mod)
 	end)
 
 	-- réglages (un seul endroit : ici) et aide
+	local labels = {}
 	local function option(y, text, key)
 		local label = Widgets:Text(view, "small", "text2", text)
 		label:SetPoint("BOTTOMLEFT", 0, y)
 		local sw = Widgets:Switch(view, function(checked) module.db[key] = checked end)
-		sw:SetPoint("LEFT", label, "RIGHT", 90, 0) -- place pour « Activé / Désactivé », écrit à gauche du bouton
 		sw:SetChecked(module.db[key])
+		sw.y = y
+		labels[#labels + 1] = label
 		return sw
 	end
-	view.autoSwitch = option(50, L.PROG_TRAIN_AUTO, "trainerAuto")
-	view.remindSwitch = option(26, L.PROG_TRAIN_REMIND_OPT, "trainerRemind")
-	local help = Widgets:Text(view, "small", "text3", L.PROG_TRAIN_FOOTER)
-	help:SetPoint("BOTTOMLEFT", 0, 4)
+	view.autoSwitch = option(28, L.PROG_TRAIN_AUTO, "trainerAuto")
+	view.remindSwitch = option(4, L.PROG_TRAIN_REMIND_OPT, "trainerRemind")
+	-- interrupteurs alignés l'un sous l'autre, après le plus long texte (place pour « Activé / Désactivé »)
+	local function align()
+		local w = 0
+		for _, l in ipairs(labels) do w = math.max(w, l:GetStringWidth()) end
+		for _, sw in ipairs({ view.autoSwitch, view.remindSwitch }) do
+			sw:ClearAllPoints()
+			sw:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", math.ceil(w) + 80, sw.y - 3)
+		end
+	end
+	align()
+	view:HookScript("OnShow", align)
 end
 
 local function rowFrame(i)
