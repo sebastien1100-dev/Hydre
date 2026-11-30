@@ -605,3 +605,73 @@ function Dev:ProbePet()
 	out(lines, ("C_PetInfo.GetPetTrainingPoints : %s, %s"):format(show(okT and t1), show(t2)))
 	Hydre:Print(L.PROBE_SAVED)
 end
+
+-- /hydre metier : fenêtre d'un métier ouverte, ce que le jeu donne (système récent C_TradeSkillUI, sinon ancien) :
+-- nombre de recettes, nom, appris ou non, difficulté (couleur), niveau requis, objet fabriqué, composants.
+function Dev:ProbeTradeSkill()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.tradeskill = lines
+	Hydre:Print(L.PROBE_TRADESKILL)
+	local TS = _G.C_TradeSkillUI
+	out(lines, "C_TradeSkillUI : " .. show(TS ~= nil))
+	if TS then
+		local okL, linked = call(TS.IsTradeSkillLinked)
+		out(lines, "IsTradeSkillLinked : " .. show(okL and linked))
+		local okP, info = call(TS.GetBaseProfessionInfo)
+		if okP and type(info) == "table" then
+			out(lines, ("GetBaseProfessionInfo : %s, niveau %s / %s"):format(show(info.professionName), show(info.skillLevel),
+				show(info.maxSkillLevel)))
+		end
+		local okI, ids = call(TS.GetAllRecipeIDs)
+		out(lines, "GetAllRecipeIDs : " .. show(okI and type(ids) == "table" and #ids))
+		if okI and type(ids) == "table" then
+			for i = 1, math.min(#ids, 8) do
+				local okR, r = call(TS.GetRecipeInfo, ids[i])
+				if okR and type(r) == "table" then
+					local okS, sch = call(TS.GetRecipeSchematic, ids[i], false)
+					local reag = {}
+					if okS and type(sch) == "table" then
+						for _, slot in ipairs(sch.reagentSlotSchematics or {}) do
+							local it = slot.reagents and slot.reagents[1]
+							reag[#reag + 1] = show(it and it.itemID) .. "x" .. show(slot.quantityRequired)
+						end
+					end
+					out(lines, ("%d : %s · appris %s · difficulté %s · niv. %s · objet %s · %s"):format(ids[i], show(r.name),
+						show(r.learned), show(r.relativeDifficulty), show(r.minSkillLevel or r.skillLineAbilityID),
+						show(okS and sch and sch.outputItemID), table.concat(reag, ", ")))
+				end
+			end
+		end
+	end
+	-- toutes les informations d'une recette apprise (niveau requis, points de compétence ?) : noms des champs et valeurs
+	if TS and TS.GetAllRecipeIDs then
+		local okI, ids = call(TS.GetAllRecipeIDs)
+		for _, id in ipairs(okI and ids or {}) do
+			local okR, r = call(TS.GetRecipeInfo, id)
+			if okR and type(r) == "table" and r.learned then
+				local keys = {}
+				for k, v in pairs(r) do
+					if type(v) ~= "table" and type(v) ~= "function" then keys[#keys + 1] = k .. "=" .. show(v) end
+				end
+				table.sort(keys)
+				out(lines, "recette apprise " .. show(id) .. " : " .. table.concat(keys, " · "))
+				break
+			end
+		end
+	end
+	local okN, n = call(_G.GetNumTradeSkills)
+	out(lines, "GetNumTradeSkills (ancien) : " .. show(okN and n))
+	if okN and type(n) == "number" then
+		for i = 1, math.min(n, 8) do
+			local ok, name, kind, avail = call(_G.GetTradeSkillInfo, i)
+			local okLk, link = call(_G.GetTradeSkillItemLink, i)
+			local okNr, nr = call(_G.GetTradeSkillNumReagents, i)
+			out(lines, ("%d : %s | %s | %s · lien %s · composants %s"):format(i, show(ok and name), show(kind), show(avail),
+				show(okLk and link ~= nil), show(okNr and nr)))
+		end
+	end
+	local okT, tname, trank, tmax = call(_G.GetTradeSkillLine)
+	out(lines, ("GetTradeSkillLine : %s, %s / %s"):format(show(okT and tname), show(trank), show(tmax)))
+	Hydre:Print(L.PROBE_SAVED)
+end

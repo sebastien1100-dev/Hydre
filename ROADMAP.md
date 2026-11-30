@@ -41,7 +41,11 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    3.2c (idée du joueur, 30/11/2026) : après l'apprentissage d'un rang supérieur, proposer de remplacer le rang
    inférieur sur les barres d'action (proposition à accepter, hors combat seulement ; vérifier d'abord en jeu si
    Forever ne le fait pas déjà tout seul, et ce que l'addon a le droit de changer sur les barres). Essai d'abord (lecture de la fenêtre du marchand), puis maquette.
-4. Savoir-faire (métiers).
+4. Savoir-faire (métiers) : une seule page organisée par métier (liste des métiers du compte à gauche ; fiche du
+   métier : qui pratique, niveau, palier ; recettes du compte avec « qui la connaît », difficulté par perso,
+   recherche) ; maquette docs/maquette-metiers.png. Idées de WarbandKeeper (simplifiées) ; pas de base de recettes
+   d'un site sans licence. Plus tard : fabrications possibles avec le stock du compte, aide pour monter un métier.
+   Essais faits (0.4.0 à 0.4.1 : /hydre metier). 4.1 : page des métiers, fait, 0.4.6 à 0.4.10.
 5. Repaire : tri automatique des sacs et des banques.
 6. Traques : toutes les quêtes du jeu, faites ou non, par perso.
 7. Chaque jour : quêtes journalières.

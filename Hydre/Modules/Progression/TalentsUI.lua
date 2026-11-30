@@ -268,6 +268,8 @@ local function refreshTrees(c, m, tree, plan, nextNode)
 			b.why = L.PROG_NEED_ROW:format(why.need, names[why.tree] or "")
 		elseif not ok and why.kind == "prereq" then
 			b.why = L.PROG_NEED_PREREQ:format((nodeByID(tree, why.node) or {}).name or "?")
+		elseif not ok and why.kind == "full" and rank < n.max then
+			b.why = L.PROG_PLAN_FULL:format(Talents.MAX_POINTS)
 		end
 		local color = (n.node == nextNode and "white") or (shown > 0 and (c.class or "text")) or "line2"
 		b.icon:SetItem(n.icon, color)

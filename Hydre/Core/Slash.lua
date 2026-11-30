@@ -48,6 +48,9 @@ local COMMANDS = {
 	talents = function()
 		Hydre.Dev:ProbeTalents()
 	end,
+	metier = function()
+		Hydre.Dev:ProbeTradeSkill()
+	end,
 	familier = function()
 		Hydre.Dev:ProbePet()
 	end,

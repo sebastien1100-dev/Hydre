@@ -1,0 +1,459 @@
+-- Hydre, module Savoir-faire (étape 4) : une seule page organisée par métier. Maquette validée : docs/maquette-metiers.png.
+-- À gauche les métiers du compte (persos qui les pratiquent, meilleur niveau) ; à droite la fiche du métier choisi :
+-- qui pratique (niveau, palier, palier suivant), recettes du compte avec « qui la connaît » et sa difficulté pour
+-- chaque perso, recherche, filtre « Font monter ». Les recettes se relèvent à l'ouverture de la fenêtre du métier.
+-- Ne dépend que du noyau (métiers des persos : Core/DataProfessions.lua).
+local Hydre = _G.Hydre
+local L = Hydre.L
+local T = Hydre.Theme
+local Widgets = Hydre.Widgets
+local Data = Hydre.Data
+
+local CreateFrame = _G.CreateFrame
+local time = _G.time
+
+local P = Hydre.SavoirFaire
+local Recipes = P.Recipes
+
+local LEFT_W, LIST_Y, ROW = 230, 26, 32
+local R0 = 270
+local WHO_Y, WHO_ROW = 74, 30
+local REC_ROW = 28
+local DIFF = { [0] = "diff0", [1] = "gold", [2] = "gain", [3] = "text3" } -- orange, jaune, vert, gris
+
+local module, page
+
+---------------------------------------------------------------------------
+-- Données
+---------------------------------------------------------------------------
+-- Métiers à lister : ceux du compte (meilleur niveau, nombre de persos), puis les autres du jeu (« aucun »).
+local function professions()
+	local byName = {}
+	for key, c in pairs(Hydre.db.chars) do
+		for name, p in pairs(c.professions or {}) do
+			local e = byName[name] or { name = name, n = 0, best = 0, icon = p.icon, chars = {} }
+			byName[name] = e
+			e.n = e.n + 1
+			e.best = math.max(e.best, p.rank or 0)
+			e.icon = e.icon or p.icon
+			e.chars[#e.chars + 1] = { key = key, c = c, p = p }
+		end
+	end
+	for w in (L.SF_ALL or ""):gmatch("[^,]+") do
+		byName[w] = byName[w] or { name = w, n = 0, best = 0, chars = {} }
+	end
+	local list = {}
+	for _, e in pairs(byName) do list[#list + 1] = e end
+	table.sort(list, function(a, b)
+		if (a.n > 0) ~= (b.n > 0) then return a.n > 0 end
+		if a.best ~= b.best then return a.best > b.best end
+		return a.name < b.name
+	end)
+	return list
+end
+
+-- Icône d'un métier : celle relevée par le noyau, sinon celle d'une de ses recettes.
+local function profIcon(e)
+	if e.icon then return e.icon end
+	for _, r in pairs(module.db.catalog[e.name] or {}) do
+		if r.icon then return r.icon end
+	end
+end
+
+local function itemColor(id)
+	local C = _G.C_Item
+	local q = id and C and C.GetItemQualityByID and C.GetItemQualityByID(id)
+	if q == nil and id and C and C.RequestLoadItemDataByID then pcall(C.RequestLoadItemDataByID, id) end
+	if _G.issecretvalue and _G.issecretvalue(q) then q = nil end
+	return "q" .. tostring(q or 1)
+end
+
+---------------------------------------------------------------------------
+-- Colonne de gauche : les métiers
+---------------------------------------------------------------------------
+local function leftRow(i)
+	local r = page.left[i]
+	if r then return r end
+	r = CreateFrame("Button", nil, page)
+	r:SetSize(LEFT_W, ROW)
+	r.hover = r:CreateTexture(nil, "BACKGROUND")
+	r.hover:SetPoint("TOPLEFT", -6, 0)
+	r.hover:SetPoint("BOTTOMRIGHT", 6, 0)
+	r.hover:SetColorTexture(T:RGB("tile"))
+	r.icon = Widgets:ClassIcon(r, 20)
+	r.icon:SetPoint("LEFT", 0, 0)
+	r.name = Widgets:Text(r, "text", "text")
+	r.name:SetPoint("LEFT", 28, 0)
+	r.dot = r:CreateTexture(nil, "ARTWORK")
+	r.dot:SetTexture(T.tex.dot)
+	r.dot:SetSize(4, 4)
+	r.dot:SetVertexColor(T:RGB("accent"))
+	r.dot:SetPoint("LEFT", r.name, "RIGHT", 6, 0)
+	r.sub = Widgets:Text(r, "small", "text2")
+	r.sub:SetPoint("RIGHT", 0, 0)
+	r:SetScript("OnClick", function(self)
+		page.prof = self.prof
+		page.offset = 0
+		P.Refresh()
+	end)
+	page.left[i] = r
+	return r
+end
+
+---------------------------------------------------------------------------
+-- Fiche du métier : qui pratique
+---------------------------------------------------------------------------
+local function whoRow(i)
+	local r = page.who[i]
+	if r then return r end
+	r = {}
+	r.icon = Widgets:ClassIcon(page, 20)
+	r.name = Widgets:Text(page, "text", "text")
+	r.sub = Widgets:Text(page, "small", "text2")
+	r.bar = Widgets:Bar(page, 210, 3)
+	r.level = Widgets:Text(page, "text", "text")
+	r.tier = Widgets:Text(page, "small", "text2")
+	page.who[i] = r
+	return r
+end
+
+---------------------------------------------------------------------------
+-- Recettes
+---------------------------------------------------------------------------
+local function recRow(i)
+	local r = page.recs[i]
+	if r then return r end
+	r = CreateFrame("Frame", nil, page.list)
+	r:SetHeight(REC_ROW)
+	r.icon = Widgets:ClassIcon(r, 18)
+	r.icon:SetPoint("LEFT", 0, 0)
+	r.name = Widgets:Text(r, "text", "text")
+	r.name:SetPoint("LEFT", 26, 0)
+	r.name:SetWidth(270)
+	r.name:SetJustifyH("LEFT")
+	r.name:SetWordWrap(false)
+	r.level = Widgets:Text(r, "small", "text3")
+	r.level:SetPoint("LEFT", 300, 0)
+	r.who = Widgets:Text(r, "small", "text")
+	r.who:SetPoint("LEFT", 370, 0)
+	r.who:SetPoint("RIGHT", 0, 0)
+	r.who:SetJustifyH("LEFT")
+	r.who:SetWordWrap(false)
+	local line = Widgets:Line(r, "line")
+	line:SetPoint("BOTTOMLEFT")
+	line:SetPoint("BOTTOMRIGHT")
+	r:EnableMouse(true)
+	r:SetScript("OnEnter", function(self)
+		if self.out then Widgets:ShowGameTip(self, "item", self.out, { "TOPLEFT", self, "BOTTOMLEFT", 26, -4 }) end
+	end)
+	r:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
+	page.recs[i] = r
+	return r
+end
+
+local function searchBox(parent)
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetSize(300, 22)
+	local bg = f:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("tile"))
+	Widgets:Border(f, "line2")
+	local box = CreateFrame("EditBox", nil, f)
+	box:SetPoint("TOPLEFT", 8, 0)
+	box:SetPoint("BOTTOMRIGHT", -8, 0)
+	box:SetAutoFocus(false)
+	box:SetMaxLetters(60)
+	T:Apply(box, "small", "text")
+	local hint = Widgets:Text(f, "small", "text3", L.SF_SEARCH)
+	hint:SetPoint("LEFT", box, "LEFT", 0, 0)
+	local function look() hint:SetShown((box:GetText() or "") == "" and not box:HasFocus()) end
+	box:SetScript("OnTextChanged", function(self)
+		look()
+		page.text = self:GetText() or ""
+		page.offset = 0
+		P.Refresh()
+	end)
+	box:SetScript("OnEditFocusGained", function()
+		f:SetBorderColor("accent")
+		look()
+	end)
+	box:SetScript("OnEditFocusLost", function()
+		f:SetBorderColor("line2")
+		look()
+	end)
+	box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+	f:EnableMouse(true)
+	f:SetScript("OnMouseDown", function() box:SetFocus() end)
+	f.box = box
+	look()
+	return f
+end
+
+local function filterButton(parent, key, label)
+	local b = CreateFrame("Button", nil, parent)
+	b.text = Widgets:Text(b, "text", "text2", label)
+	b.text:SetPoint("LEFT")
+	b.line = Widgets:Line(b, "text", "ARTWORK")
+	b.line:SetPoint("BOTTOMLEFT", 0, -2)
+	b.line:SetPoint("BOTTOMRIGHT", 0, -2)
+	b:SetSize(math.ceil(b.text:GetStringWidth()) + 2, 18)
+	b.key = key
+	b:SetScript("OnClick", function(self)
+		page.filter = self.key
+		page.offset = 0
+		P.Refresh()
+	end)
+	return b
+end
+
+---------------------------------------------------------------------------
+-- Écran
+---------------------------------------------------------------------------
+local function build(frame)
+	page = frame
+	frame.left, frame.who, frame.recs = {}, {}, {}
+	frame.filter, frame.text, frame.offset = "all", "", 0
+
+	local ll = Widgets:Label(frame, L.SF_ACCOUNT)
+	ll:SetPoint("TOPLEFT", 0, -LIST_Y + 18)
+	local line = Widgets:Line(frame, "line")
+	line:SetPoint("TOPLEFT", 0, -LIST_Y + 6)
+	line:SetWidth(LEFT_W)
+
+	frame.icon = Widgets:ClassIcon(frame, 32)
+	frame.icon:SetPoint("TOPLEFT", R0, -4)
+	frame.title = Widgets:Text(frame, "name", "text")
+	frame.title:SetPoint("TOPLEFT", R0 + 42, -4)
+	frame.titleSub = Widgets:Text(frame, "small", "text2")
+	frame.titleSub:SetPoint("TOPLEFT", frame.title, "BOTTOMLEFT", 0, -3)
+
+	frame.whoLabel = Widgets:Label(frame, L.SF_WHO)
+	frame.whoLabel:SetPoint("TOPLEFT", R0, -WHO_Y + 18)
+	local wl = Widgets:Line(frame, "line")
+	wl:SetPoint("TOPLEFT", R0, -WHO_Y + 6)
+	wl:SetPoint("TOPRIGHT", 0, -WHO_Y + 6)
+	frame.whoNone = Widgets:Text(frame, "small", "text3", L.SF_WHO_NONE)
+
+	frame.recLabel = Widgets:Label(frame, L.SF_RECIPES)
+	frame.search = searchBox(frame)
+	frame.fAll = filterButton(frame, "all", L.SF_ALL_RECIPES)
+	frame.fUp = filterButton(frame, "skillup", L.SF_SKILLUP)
+	frame.recLine = Widgets:Line(frame, "line")
+	frame.list = CreateFrame("Frame", nil, frame)
+	frame.list:EnableMouseWheel(true)
+	frame.list:SetScript("OnMouseWheel", function(_, delta)
+		page.offset = math.max(0, (page.offset or 0) - delta * 3)
+		P.Refresh()
+	end)
+	frame.recNone = Widgets:Text(frame.list, "small", "text3")
+	frame.recNone:SetPoint("TOPLEFT", 0, -6)
+	frame.recNone:SetPoint("TOPRIGHT", 0, -6)
+	frame.recNone:SetJustifyH("LEFT")
+	frame:HookScript("OnHide", function() frame.search.box:ClearFocus() end)
+	frame:SetScript("OnSizeChanged", function() P.Refresh() end)
+end
+
+function P.Refresh()
+	if not (page and page:IsVisible()) then return end
+	local db = module.db
+	local profs = professions()
+	if not page.prof then page.prof = profs[1] and profs[1].name end
+	local current
+	-- gauche
+	for _, r in ipairs(page.left) do r:Hide() end
+	for i, e in ipairs(profs) do
+		local r = leftRow(i)
+		r.prof = e.name
+		local on = e.name == page.prof
+		if on then current = e end
+		r.hover:SetAlpha(on and 0.6 or 0)
+		r.icon:SetItem(profIcon(e), e.n > 0 and "text2" or "line2")
+		r.icon:SetAlpha(e.n > 0 and 1 or 0.4)
+		r.name:SetText(e.name)
+		r.name:SetTextColor(T:RGB(on and "white" or (e.n > 0 and "text" or "text3")))
+		r.dot:SetShown(on)
+		r.sub:SetText(e.n > 0 and L.SF_COUNT:format(e.n, e.best) or L.SF_NONE)
+		r.sub:SetTextColor(T:RGB(e.n > 0 and "text2" or "text3"))
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", 0, -(LIST_Y + 12 + (i - 1) * ROW))
+		r:Show()
+	end
+	if not current then return end
+
+	-- en-tête
+	page.icon:SetItem(profIcon(current), "text2")
+	page.title:SetText(current.name)
+	page.titleSub:SetText(L.SF_TITLE_SUB:format(Recipes:AccountCount(db, current.name)))
+
+	-- qui pratique
+	for _, r in ipairs(page.who) do
+		for _, w in pairs(r) do w:Hide() end
+	end
+	table.sort(current.chars, function(a, b) return (a.p.rank or 0) > (b.p.rank or 0) end)
+	local y = WHO_Y + 14
+	for i, it in ipairs(current.chars) do
+		local r = whoRow(i)
+		local p = it.p
+		r.icon:SetClass(it.c.class)
+		r.icon:ClearAllPoints()
+		r.icon:SetPoint("TOPLEFT", R0, -y)
+		r.name:SetText(Data:DisplayName(it.c))
+		r.name:SetTextColor(T:RGB(it.c.class or "text"))
+		r.name:ClearAllPoints()
+		r.name:SetPoint("TOPLEFT", R0 + 28, -(y - 1))
+		local nextAt = Recipes:NextTierAt(p.max)
+		local tiers = {}
+		for w in (L.SF_TIERS or ""):gmatch("[^,]+") do tiers[#tiers + 1] = w end
+		local tier = Recipes:Tier(p.max)
+		if nextAt then
+			local ready = (p.rank or 0) >= nextAt
+			r.sub:SetText((ready and L.SF_NEXT_READY or L.SF_NEXT):format(tiers[tier + 1] or "", nextAt))
+			r.sub:SetTextColor(T:RGB(ready and "accent" or "text2"))
+		else
+			r.sub:SetText(L.SF_TOP)
+			r.sub:SetTextColor(T:RGB("text2"))
+		end
+		r.sub:ClearAllPoints()
+		r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
+		-- de droite à gauche : palier (90), niveau « 96 / 150 » (64), barre sur la place qui reste
+		r.bar:ClearAllPoints()
+		r.bar:SetPoint("TOPLEFT", R0 + 300, -(y + 8))
+		r.bar:SetWidth(math.max(40, (page:GetWidth() or 0) - R0 - 300 - 90 - 64 - 12))
+		r.bar:SetValue((p.max and p.max > 0) and (p.rank or 0) / p.max or 0, it.c.class or "text")
+		r.level:SetText(("%d / %d"):format(p.rank or 0, p.max or 0))
+		r.level:ClearAllPoints()
+		r.level:SetPoint("RIGHT", page, "TOPRIGHT", -90, -(y + 9))
+		r.level:SetWidth(64)
+		r.level:SetJustifyH("RIGHT")
+		r.tier:SetText(tiers[tier] or "")
+		r.tier:ClearAllPoints()
+		r.tier:SetPoint("RIGHT", page, "TOPRIGHT", 0, -(y + 9))
+		r.tier:SetWidth(84)
+		r.tier:SetJustifyH("RIGHT")
+		for _, w in pairs(r) do w:Show() end
+		y = y + WHO_ROW + 6
+	end
+	page.whoNone:SetShown(#current.chars == 0)
+	page.whoNone:ClearAllPoints()
+	page.whoNone:SetPoint("TOPLEFT", R0, -(WHO_Y + 16))
+	if #current.chars == 0 then y = y + 24 end
+
+	-- recettes : titre, recherche, filtres
+	local ry = y + 16
+	page.recLabel:ClearAllPoints()
+	page.recLabel:SetPoint("TOPLEFT", R0, -(ry + 4))
+	page.search:ClearAllPoints()
+	page.search:SetPoint("TOPLEFT", R0 + 80, -ry)
+	page.fUp:ClearAllPoints()
+	page.fUp:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -(ry + 2))
+	page.fAll:ClearAllPoints()
+	page.fAll:SetPoint("RIGHT", page.fUp, "LEFT", -16, 0)
+	for _, b in ipairs({ page.fAll, page.fUp }) do
+		local on = b.key == page.filter
+		b.text:SetTextColor(T:RGB(on and "white" or "text2"))
+		b.line:SetShown(on)
+	end
+	page.recLine:ClearAllPoints()
+	page.recLine:SetPoint("TOPLEFT", R0, -(ry + 28))
+	page.recLine:SetPoint("TOPRIGHT", 0, -(ry + 28))
+	page.list:ClearAllPoints()
+	page.list:SetPoint("TOPLEFT", R0, -(ry + 30))
+	page.list:SetPoint("BOTTOMRIGHT", 0, 4)
+
+	-- liste des recettes (virtuelle : autant de lignes que de place)
+	local rows = Recipes:Rows(db, Hydre.db.chars, current.name, page.filter, page.text)
+	local fit = math.max(1, math.floor((page.list:GetHeight() or 200) / REC_ROW))
+	page.offset = math.max(0, math.min(page.offset or 0, #rows - fit))
+	for _, r in ipairs(page.recs) do r:Hide() end
+	for i = 1, math.min(fit, #rows - page.offset) do
+		local rec = rows[page.offset + i]
+		local r = recRow(i)
+		local q = itemColor(rec.out)
+		r.out = rec.out
+		r.icon:SetItem(rec.icon, q)
+		r.name:SetText(rec.name)
+		r.name:SetTextColor(T:RGB(q))
+		r.level:SetText(rec.trivial and L.SF_GREY_AT:format(rec.trivial) or "")
+		local parts = {}
+		for k, w in ipairs(rec.who) do
+			local dot = T:Wrap("•", DIFF[w.diff] or "text3")
+			parts[k] = dot .. " " .. T:Wrap(Data:DisplayName(w.c), w.c.class or "text")
+		end
+		r.who:SetText(table.concat(parts, "   "))
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", 0, -((i - 1) * REC_ROW))
+		r:SetPoint("TOPRIGHT", 0, -((i - 1) * REC_ROW))
+		r:Show()
+	end
+	local scanned = false
+	for _, profs2 in pairs(db.known) do
+		if profs2[current.name] then scanned = true end
+	end
+	page.recNone:SetText(not scanned and L.SF_NOT_SEEN or L.SF_NO_RECIPE)
+	page.recNone:SetShown(#rows == 0)
+end
+
+---------------------------------------------------------------------------
+-- Relevé à l'ouverture de la fenêtre d'un métier (regroupé : la liste arrive en rafales)
+---------------------------------------------------------------------------
+local queued = false
+local told = {} -- métiers déjà annoncés dans le chat pendant cette séance
+local function scan()
+	if queued then return end
+	queued = true
+	Hydre:After(1, function()
+		queued = false
+		if not (module and module.running) then return end
+		local key = Data:Key()
+		local data = key and Recipes:Read()
+		if not data then return end
+		Recipes:Record(module.db, key, data, time(), function(id) return Recipes:Output(id) end)
+		if not told[data.prof] then
+			told[data.prof] = true
+			local n = 0
+			for _, r in ipairs(data.recipes) do
+				if r.learned then n = n + 1 end
+			end
+			Hydre:Print(L.SF_SCANNED, data.prof, n, #data.recipes)
+		end
+		P.Refresh()
+	end)
+end
+
+local function on(self, event, fn)
+	local util = _G.C_EventUtils
+	if util and util.IsEventValid and not util.IsEventValid(event) then return end
+	pcall(self.On, self, event, fn)
+end
+
+module = Hydre:RegisterModule({
+	key = "savoirfaire",
+	name = L.MOD_SF,
+	desc = L.MOD_SF_DESC,
+	defaultOn = true,
+	order = 30,
+	defaults = {
+		catalog = {}, -- [métier] = toutes les recettes vues (Modules/SavoirFaire/Recipes.lua)
+		known = {},   -- [clé du perso][métier] = recettes apprises, difficulté
+	},
+	pages = {
+		{
+			key = "savoirfaire",
+			label = L.PAGE_SF,
+			tooltip = L.PAGE_SF_TIP,
+			group = 2,
+			order = 2,
+			build = build,
+			onShow = function() P.Refresh() end,
+		},
+	},
+	OnEnable = function(self)
+		for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED" }) do
+			on(self, event, scan)
+		end
+		self:On("HYDRE_WINDOW_SHOWN", function() P.Refresh() end)
+		self:On("HYDRE_DATA_CHANGED", function() P.Refresh() end)
+		on(self, "ITEM_DATA_LOAD_RESULT", function() P.Refresh() end)
+	end,
+})

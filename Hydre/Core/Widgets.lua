@@ -792,9 +792,27 @@ local function gameLines(kind, id)
 	return data.lines
 end
 
-function Widgets:ShowGameTip(owner, kind, id, anchor, extra)
+-- Au premier survol, le jeu n'a pas toujours chargé la description (sort ou objet jamais vu) : il ne donne que le
+-- nom. On lui demande de la charger, puis on réaffiche l'infobulle un instant plus tard si la souris est toujours là.
+local function requestData(kind, id)
+	if kind == "spell" and _G.C_Spell and _G.C_Spell.RequestLoadSpellData then
+		pcall(_G.C_Spell.RequestLoadSpellData, id)
+	elseif kind == "item" and _G.C_Item and _G.C_Item.RequestLoadItemDataByID then
+		pcall(_G.C_Item.RequestLoadItemDataByID, id)
+	end
+end
+
+function Widgets:ShowGameTip(owner, kind, id, anchor, extra, retry)
 	local lines = id and gameLines(kind, id)
 	if not lines then return nil end
+	if #lines <= 2 and (kind == "spell" or kind == "item") and (retry or 0) < 3 then
+		requestData(kind, id)
+		_G.C_Timer.After(0.25, function()
+			if owner:IsVisible() and owner:IsMouseOver() and gameTip and gameTip.owner == owner then
+				Widgets:ShowGameTip(owner, kind, id, anchor, extra, (retry or 0) + 1)
+			end
+		end)
+	end
 	local t = getGameTip()
 	t.owner = owner
 	t:SetScale(owner:GetEffectiveScale() / UIParent:GetEffectiveScale())

@@ -40,6 +40,7 @@ local PALETTE = {
 	q5      = "ffc89a",
 	q6      = "e8cfae",
 	q7      = "a6e3e9",
+	diff0   = "f2a46b", -- recette orange (fait monter à coup sûr) ; jaune = gold, vert = gain, gris = text3
 }
 
 -- Couleurs de classe adoucies, par nom de classe du jeu (classFile).

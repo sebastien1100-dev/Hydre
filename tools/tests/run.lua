@@ -21,6 +21,7 @@ local FILES = {
 	"Hydre/Modules/Progression/Trainer.lua", -- maître de classe du module Progression (calculs sans interface)
 	"Hydre/Modules/Progression/XP.lua", -- XP du module Progression (calculs sans interface)
 	"Hydre/Modules/Progression/Beast.lua", -- dressage du familier (calculs sans interface)
+	"Hydre/Modules/SavoirFaire/Recipes.lua", -- recettes du module Savoir-faire (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -446,6 +447,13 @@ test("progression : arbres, journal des talents, plan", function()
 	eq(byNode[2].row, 1, "rangée")
 	eq(byNode[5].row, 4, "rangée 5")
 	eq(byNode[4].col, 1, "colonne relative au bord de l'arbre")
+	-- talent isolé loin à droite (4e « arbre ») : écarté, il reste 3 arbres
+	local extra = {}
+	for _, x in ipairs(nodes) do extra[#extra + 1] = x end
+	extra[#extra + 1] = { node = 99, name = "Isolé", x = 14000, y = 2130, rank = 0, max = 5 }
+	local lay4, n4 = Tal:Layout(extra)
+	eq(n4, 3, "toujours 3 arbres")
+	eq(#lay4, #nodes, "le talent isolé est écarté")
 
 	-- premier relevé : ce qui est pris l'a été avant Hydre
 	local m = {}
@@ -490,6 +498,15 @@ test("progression : arbres, journal des talents, plan", function()
 	eq(why.node, 7, "prérequis : Sceau")
 	eq(Tal:AddStep(plan, 7, layout), true, "prérequis pris")
 	eq(Tal:AddStep(plan, 8, layout), true, "talent ouvert par son prérequis")
+	local full = { steps = {} }
+	for i = 1, 51 do full.steps[i] = 999 end
+	local okF, whyF = Tal:CanAdd(layout, full, 4)
+	eq(okF, false, "pas plus de 51 points dans un plan")
+	eq(whyF.kind, "full", "raison : plan complet")
+	-- trait donné dans les deux sens (talent du dessous qui « pointe » vers celui du dessus) : pas un prérequis
+	layout[#layout].edges = { 7 }
+	eq((Tal:CanAdd(layout, { steps = { 4, 4, 4, 4, 4, 6, 6, 6, 6, 6, 9, 9, 9, 9, 9 } }, 7)), true,
+		"le talent du dessous n'est jamais un prérequis")
 	-- étapes à venir : celles que le perso n'a pas encore (Bénédiction 5/5 déjà prise)
 	local up = Tal:Upcoming(plan, m.ranks)
 	eq(up[1].node, 6, "prochaine étape : Déviation")
@@ -693,6 +710,31 @@ test("progression : dressage du familier (techniques, plan, à faire)", function
 	B:Observe(db, "Crocilisque", 25, "Marécage", { ["Morsure#3"] = true }, 1000)
 	B:Observe(db, "Crocilisque", 20, "Loch Modan", { ["Morsure#3"] = true }, 1001)
 	eq(db.beastSeen.Crocilisque["Morsure#3"].level, 20, "relevé : plus bas niveau vu")
+end)
+
+test("savoir-faire : recettes, qui les connaît, filtres, paliers", function()
+	local H = load()
+	local R = H.SavoirFaire.Recipes
+	local db = { catalog = {}, known = {} }
+	R:Record(db, "bb", { prof = "Forge", rank = 96, max = 150, recipes = {
+		{ id = 1, name = "Barre de bronze", learned = true, diff = 2, trivial = 85 },
+		{ id = 2, name = "Grande hache en bronze", learned = true, diff = 0, trivial = 135 },
+		{ id = 3, name = "Marteau en sulfuron", learned = false, diff = 0, trivial = 300 },
+		{ id = 4, name = "Meule à aiguiser", learned = true, diff = 3, trivial = 20 },
+	} }, 1000, function(id) return 100 + id end)
+	eq(db.catalog.Forge[3].name, "Marteau en sulfuron", "recette non apprise gardée au catalogue")
+	eq(db.catalog.Forge[1].out, 101, "objet fabriqué")
+	eq(db.known.bb.Forge.recipes[3], nil, "non apprise : pas connue du perso")
+	local chars = { bb = { class = "PALADIN" } }
+	local rows = R:Rows(db, chars, "Forge", "all", "")
+	eq(#rows, 3, "recettes connues du compte")
+	eq(rows[1].name, "Grande hache en bronze", "la plus haute d'abord")
+	eq(#R:Rows(db, chars, "Forge", "skillup", ""), 2, "font monter : pas les grises")
+	eq(#R:Rows(db, chars, "Forge", "all", "BRONZE"), 2, "recherche sans majuscules")
+	eq(R:AccountCount(db, "Forge"), 3, "recettes connues sur le compte")
+	eq(R:Tier(150), 2, "compagnon")
+	eq(R:NextTierAt(150), 125, "expert dès 125")
+	eq(R:NextTierAt(300), nil, "dernier palier")
 end)
 
 ---------------------------------------------------------------------------

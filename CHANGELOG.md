@@ -2,6 +2,63 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.4.10 · 30/11/2026
+
+- Savoir-faire : dans « Qui pratique », le niveau (« 96 / 150 ») ne chevauche plus le palier (« Compagnon ») ;
+  la barre s'arrête avant.
+
+## 0.4.9 · 30/11/2026
+
+- Savoir-faire : Hydre n'ouvre plus la fenêtre d'un métier tout seul (le jeu l'interdit aux addons : « action
+  bloquée ») ; les recettes se relèvent quand vous ouvrez vous-même le métier.
+
+## 0.4.8 · 30/11/2026
+
+- Savoir-faire : en choisissant un métier du perso connecté jamais relevé, Hydre ouvre sa fenêtre un instant pour
+  lire les recettes, puis la referme (une fois par métier et par séance, jamais en combat).
+
+## 0.4.7 · 30/11/2026
+
+- Savoir-faire : le relevé d'un métier est annoncé dans le chat (« Travail du cuir relevé : N recette(s) apprise(s)
+  sur M. »), une fois par séance ; colonne des métiers un peu plus large (le nom ne touche plus le nombre de persos).
+
+## 0.4.6 · 30/11/2026
+
+- Nouveau module « Savoir-faire » (métiers), une seule page organisée par métier : à gauche les métiers du compte
+  (persos qui les pratiquent, meilleur niveau) ; à droite la fiche du métier choisi.
+- Fiche : qui pratique (niveau, palier, palier suivant chez le maître), et les recettes du compte avec les persos
+  qui les connaissent et leur difficulté (orange, jaune, vert, gris) ; recherche et filtre « Font monter ».
+- Les recettes se relèvent à l'ouverture de la fenêtre du métier de chaque perso (toutes les recettes du métier
+  sont gardées, pour plus tard) ; le métier d'un autre joueur ouvert par un lien est ignoré.
+
+## 0.4.5 · 30/11/2026
+
+- Progression, talents : plus de 4e arbre fantôme (chasseur) : un talent isolé, que le jeu place loin à droite,
+  n'est plus affiché ; il recouvrait « Prochain talent » et le journal.
+
+## 0.4.4 · 30/11/2026
+
+- Progression, talents : un plan ne peut plus dépasser 51 points (un par niveau du 10 au 60) ; l'infobulle le dit.
+
+## 0.4.3 · 30/11/2026
+
+- Infobulles de sort et d'objet (talents, inventaire...) : au premier survol, la description manquait (le jeu ne
+  l'avait pas encore chargée) ; Hydre la demande et l'affiche dès qu'elle arrive.
+
+## 0.4.2 · 30/11/2026
+
+- Progression, talents : un talent n'exige plus celui qui est en dessous de lui quand le jeu donne le trait dans les
+  deux sens (chasseur : Intimidation n'attend plus Courroux bestial).
+
+## 0.4.1 · 30/11/2026
+
+- /hydre metier montre aussi toutes les informations d'une recette apprise (pour trouver le niveau requis).
+
+## 0.4.0 · 30/11/2026
+
+- Préparation du module Savoir-faire (métiers) : commande d'essai /hydre metier, à taper fenêtre d'un métier ouverte
+  (recettes, difficulté, niveau requis, objet fabriqué, composants).
+
 ## 0.3.65 · 30/11/2026
 
 - Progression, Familier : les rangs connus d'un ancien familier ne comptent plus pour le familier invoqué (son

@@ -150,12 +150,36 @@ function Talents:Layout(nodes)
 		if not prev or x - prev > TREE_GAP then bounds[#bounds + 1] = x end
 		prev = x
 	end
-	local out = {}
-	for _, n in ipairs(nodes) do
+	-- plus de 3 arbres (chasseur : un talent isolé, loin à droite) : on garde les 3 plus fournis, dans l'ordre
+	local function treeOf(x)
 		local tree = 1
 		for i, b in ipairs(bounds) do
-			if n.x >= b then tree = i end
+			if x >= b then tree = i end
 		end
+		return tree
+	end
+	if #bounds > 3 then
+		local count = {}
+		for _, n in ipairs(nodes) do
+			local t = treeOf(n.x)
+			count[t] = (count[t] or 0) + 1
+		end
+		local order = {}
+		for i in ipairs(bounds) do order[i] = i end
+		table.sort(order, function(a, b) return (count[a] or 0) > (count[b] or 0) end)
+		local keep = { [order[1]] = true, [order[2]] = true, [order[3]] = true }
+		local kept, newBounds = {}, {}
+		for i, b in ipairs(bounds) do
+			if keep[i] then newBounds[#newBounds + 1] = b end
+		end
+		for _, n in ipairs(nodes) do
+			if keep[treeOf(n.x)] then kept[#kept + 1] = n end
+		end
+		nodes, bounds = kept, newBounds
+	end
+	local out = {}
+	for _, n in ipairs(nodes) do
+		local tree = treeOf(n.x)
 		out[#out + 1] = {
 			node = n.node, name = n.name, icon = n.icon, spell = n.spell, max = n.max, edges = n.edges,
 			tree = tree,
@@ -240,6 +264,7 @@ end
 -- au-dessus (prérequis) demande que celui-ci soit à son rang maximum.
 local ROW_POINTS = 5
 Talents.ROW_POINTS = ROW_POINTS
+Talents.MAX_POINTS = 60 - FIRST_LEVEL + 1 -- 51 points de talent du niveau 10 au niveau 60
 
 -- Peut-on ajouter un point à ce nœud dans le plan ? Rend vrai, ou faux et la raison :
 --   { kind = "max" } | { kind = "row", need = points, tree = n° } | { kind = "prereq", node = nœud prérequis }
@@ -249,14 +274,24 @@ function Talents:CanAdd(nodes, plan, node)
 	for _, n in ipairs(nodes or {}) do
 		byNode[n.node] = n
 		perTree[n.tree] = (perTree[n.tree] or 0) + (planned[n.node] or 0)
+	end
+	-- un trait relie deux talents ; certains arbres le donnent dans les deux sens : le prérequis est toujours celui
+	-- du dessus (rangée plus haute), jamais celui du dessous (chasseur : Courroux bestial n'est pas requis pour
+	-- Intimidation, c'est l'inverse)
+	for _, n in ipairs(nodes or {}) do
 		for _, target in ipairs(n.edges or {}) do
-			required[target] = required[target] or {}
-			table.insert(required[target], n.node)
+			local t = byNode[target]
+			if t and (n.row or 0) < (t.row or 0) then
+				required[target] = required[target] or {}
+				table.insert(required[target], n.node)
+			end
 		end
 	end
 	local n = byNode[node]
 	if not n then return false, { kind = "max" } end
 	if (planned[node] or 0) >= (n.max or 1) then return false, { kind = "max" } end
+	-- un point par niveau du 10 au 60 : 51 points au plus dans un plan
+	if #(plan and plan.steps or {}) >= self.MAX_POINTS then return false, { kind = "full" } end
 	local need = (n.row or 0) * ROW_POINTS
 	if (perTree[n.tree] or 0) < need then return false, { kind = "row", need = need, tree = n.tree } end
 	for _, src in ipairs(required[node] or {}) do

@@ -1372,6 +1372,108 @@ def mockup_beast():
     return cv.img
 
 
+# --------------------------------------------------------------------------- Savoir-faire : page des métiers (4.1)
+def mockup_professions():
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Savoir-faire", footer="8 persos",
+          ingame=("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 12 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "21", "sans changement", "text2"),
+              (1640, "Cette semaine", "13 h 35", "de jeu, 8 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 8", "Lapine dans 3 j 2 h", "accent"),
+          ],
+          spark=[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True), ("Savoir-faire", True)],
+                [("Modules", True), ("Réglages", True)]])
+    cv.label((150, 158), "v0.4.0", size=17, color="text2", track=0.3, upper=False)
+
+    # colonne gauche : les métiers du compte
+    L0, L1 = CX0, CX0 + 400
+    cv.label((L0, 286), "Métiers du compte")
+    cv.hline(L0, L1, 304)
+    profs = [("Forge", "1 perso · 96", True), ("Minage", "3 persos · 115", False), ("Dépeçage", "3 persos · 163", False),
+             ("Travail du cuir", "1 perso · 54", False), ("Couture", "1 perso · 75", False),
+             ("Enchantement", "1 perso · 1", False), ("Cuisine", "aucun", False), ("Secourisme", "aucun", False),
+             ("Pêche", "aucun", False), ("Alchimie", "aucun", False), ("Herboristerie", "aucun", False),
+             ("Ingénierie", "aucun", False)]
+    y = 346
+    for name, sub, on in profs:
+        none = sub == "aucun"
+        if on:
+            cv.d.rectangle((L0 - 14, y - 30, L1 + 8, y + 26), fill=rgb("hover"))
+        cv.rrect((L0, y - 20, L0 + 40, y + 20), 9, "tile")
+        cv.rrect((L0, y - 20, L0 + 40, y + 20), 9, "line2" if none else "text2", width=2)
+        cv.text((L0 + 56, y + 2), name, 22, "white" if on else ("text3" if none else "text"))
+        if on:
+            cv.dot(int(L0 + 56 + cv.width(name, 22) + 14), y - 6, 4, "accent")
+        cv.text((L1, y + 2), sub, 18, "text3" if none else "text2", anchor="rs")
+        y += 64
+
+    # à droite : le métier choisi
+    R0 = CX0 + 480
+    cv.rrect((R0, 270, R0 + 64, 334), 14, "tile")
+    cv.rrect((R0, 270, R0 + 64, 334), 14, "text2", width=2)
+    cv.text((R0 + 84, 304), "Forge", 32, "text")
+    cv.text((R0 + 84, 330), "Métier principal · 112 recettes connues sur le compte", 19, "text2")
+
+    # qui pratique ce métier : niveau, palier, barre
+    cv.label((R0, 392), "Qui pratique")
+    cv.hline(R0, CX1, 410)
+    who = [("PALADIN", "Bière Bénite", 96, 150, "Compagnon", "palier suivant : Expert au niv. 125, chez le maître"),
+           ("WARRIOR", "Chouf Maurice", 0, 0, "", "ne pratique pas · peut l'apprendre")]
+    y = 450
+    for cls, name, r, mx, tier, sub in who[:1]:
+        cv.rrect((R0, y - 20, R0 + 40, y + 20), 9, "tile")
+        cv.rrect((R0, y - 20, R0 + 40, y + 20), 9, cls, width=2)
+        cv.text((R0 + 56, y + 2), name, 22, cls)
+        cv.text((R0 + 56, y + 28), sub, 17, "text2")
+        bx0, bx1 = R0 + 560, R0 + 980
+        cv.rrect((bx0, y - 3, bx1, y + 3), 3, "line2")
+        cv.rrect((bx0, y - 3, int(bx0 + (bx1 - bx0) * r / mx), y + 3), 3, cls)
+        cv.text((bx1 + 20, y + 8), f"{r} / {mx}", 20, "text")
+        cv.text((CX1, y + 8), tier, 19, "text2", anchor="rs")
+        y += 70
+
+    # recettes : recherche, filtres, liste avec qui la connaît (point de couleur = difficulté pour ce perso)
+    cv.label((R0, 560), "Recettes")
+    sx0, sx1 = R0 + 160, R0 + 760
+    cv.rrect((sx0, 536, sx1, 580), 8, "tile")
+    cv.rrect((sx0, 536, sx1, 580), 8, "line2", width=2)
+    cv.text((sx0 + 20, 566), "Chercher une recette ou un objet", 19, "text3")
+    px = CX1
+    for name, on in reversed([("Toutes", True), ("Font monter", False)]):
+        w = cv.width(name, 20)
+        cv.text((px - w, 566), name, 20, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 578, "text")
+        px -= w + 30
+    cv.hline(R0, CX1, 600)
+    recipes = [
+        ("Grande hache en bronze", "Q2", "niv. 115", [("PALADIN", "Bière", "orange")]),
+        ("Ceinture en bronze patiné", "Q2", "niv. 105", [("PALADIN", "Bière", "yellow")]),
+        ("Barre de bronze", "Q1", "niv. 65", [("PALADIN", "Bière", "green")]),
+        ("Pierre à aiguiser grossière", "Q1", "niv. 65", [("PALADIN", "Bière", "grey")]),
+        ("Gants en cuivre grossiers", "Q1", "niv. 20", [("PALADIN", "Bière", "grey")]),
+    ]
+    dot = {"orange": "#f2a46b", "yellow": "#f3d98b", "green": "#a8e0b4", "grey": "#7a7c83"}
+    y = 640
+    for name, q, lvl, who in recipes:
+        cv.rrect((R0, y - 18, R0 + 36, y + 18), 8, "tile")
+        cv.rrect((R0, y - 18, R0 + 36, y + 18), 8, q, width=2)
+        cv.text((R0 + 52, y + 8), name, 21, q)
+        cv.text((R0 + 560, y + 8), lvl, 18, "text3")
+        x = R0 + 700
+        for cls, pn, diff in who:
+            cv.dot(x + 6, y + 1, 6, dot[diff])
+            cv.text((x + 20, y + 8), pn, 19, cls)
+            x += int(cv.width(pn, 19) + 50)
+        cv.hline(R0, CX1, y + 30)
+        y += 60
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -1382,7 +1484,8 @@ def main() -> int:
                      ("maquette-progression-xp.png", mockup_xp),
                      ("maquette-progression-xp-compte.png", mockup_xp_account),
                      ("maquette-progression-demons.png", mockup_demons),
-                     ("maquette-progression-dressage.png", mockup_beast)):
+                     ("maquette-progression-dressage.png", mockup_beast),
+                     ("maquette-metiers.png", mockup_professions)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0
