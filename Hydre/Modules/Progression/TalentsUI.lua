@@ -105,6 +105,11 @@ end
 
 local function refreshChips(c, m)
 	local list = sortedChars()
+	-- icône « Tout le compte » : seulement dans l'onglet XP (Talents et Maître sont propres à un perso)
+	local withAccount = (page.tab or "talents") == "xp"
+	page.account:SetShown(withAccount)
+	page.accountSep:SetShown(withAccount)
+	local shift = withAccount and (CHIP_STEP + 8) or 0
 	for i, item in ipairs(list) do
 		local b = page.chips[i]
 		if not b then
@@ -133,12 +138,12 @@ local function refreshChips(c, m)
 		b.icon:SetClass(item.c.class)
 		b.line:SetShown(item.key == page.key)
 		b:ClearAllPoints()
-		b:SetPoint("TOPLEFT", CHIP_STEP + 8 + (i - 1) * CHIP_STEP, -CHIPS_Y)
+		b:SetPoint("TOPLEFT", shift + (i - 1) * CHIP_STEP, -CHIPS_Y)
 		b:Show()
 	end
 	for i = #list + 1, #page.chips do page.chips[i]:Hide() end
 	page.who:ClearAllPoints()
-	page.who:SetPoint("LEFT", page, "TOPLEFT", (#list + 1) * CHIP_STEP + 18, -(CHIPS_Y + CHIP / 2))
+	page.who:SetPoint("LEFT", page, "TOPLEFT", shift + #list * CHIP_STEP + 10, -(CHIPS_Y + CHIP / 2))
 	page.account.line:SetShown(page.key == ACCOUNT)
 	if not c then -- « Tout le compte »
 		page.who:SetText(L.PROG_ACCOUNT)
@@ -651,6 +656,7 @@ function UI:Build(frame, mod)
 	sep:SetColorTexture(T:RGB("line2"))
 	sep:SetSize(1, CHIP - 6)
 	sep:SetPoint("LEFT", acc, "RIGHT", 7, 0)
+	frame.accountSep = sep
 
 	frame.who = Widgets:Text(frame, "name", "text")
 	frame.whoSub = Widgets:Text(frame, "small", "text2")
@@ -661,7 +667,8 @@ function UI:Build(frame, mod)
 	frame.tabs = {}
 	for _, tab in ipairs({ { "xp", L.PROG_TAB_XP }, { "trainer", L.PROG_TAB_TRAINER }, { "talents", L.PROG_TAB_TALENTS } }) do
 		local b = textButton(frame, function(self)
-			if page.key == ACCOUNT and self.tab ~= "xp" then return end -- Talents et Maître : un perso à la fois
+			-- Talents et Maître depuis « Tout le compte » : on revient au perso en jeu
+			if page.key == ACCOUNT and self.tab ~= "xp" then page.key = Data:Key() end
 			page.tab = self.tab
 			UI:Refresh()
 		end)
@@ -773,7 +780,7 @@ function UI:Refresh()
 		refreshChips(nil, nil)
 		page.tab = "xp"
 		for _, b in ipairs(page.tabs) do
-			b:SetLabel(b.text:GetText(), b.tab == "xp", b.tab == "xp" and "text2" or "text3")
+			b:SetLabel(b.text:GetText(), b.tab == "xp", "text2")
 		end
 		page.view:Hide()
 		page.trainerView:Hide()

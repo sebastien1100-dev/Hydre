@@ -76,7 +76,7 @@
 8. Autre perso (icône en haut) : son XP à lui.
 9. Aucune erreur Lua (gains d'XP, quêtes, passage de niveau, changement d'onglet).
 10. Icône « Tout le compte » (trois cous turquoise, avant les persos, séparée par un trait ; infobulle) : onglet XP
-    du compte ; « Talents » et « Maître » grisés (sans effet). Repères : XP par heure (tous les persos), « XP · 7 j »
+    du compte ; « Talents » et « Maître » ramènent au perso en jeu. Repères : XP par heure (tous les persos), « XP · 7 j »
     (« sur N perso(s) »), « Niveaux · 7 j », « Repos plein » (N / M). Pas de barre du niveau.
 11. XP par jour du compte : chaque barre découpée par perso, couleur de sa classe ; survol : date, XP du jour, une
     ligne par perso (nom en couleur de classe, XP). Liste des niveaux : perso, niveau, date, temps de jeu.

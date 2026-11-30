@@ -2,6 +2,15 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.3.40 · 30/11/2026
+
+- Progression : depuis « Tout le compte » (onglet XP), Talents et Maître se cliquent et ramènent au perso en jeu.
+
+## 0.3.39 · 30/11/2026
+
+- Progression : l'icône « Tout le compte » n'apparaît que dans l'onglet XP (elle n'a pas de sens pour Talents et
+  Maître).
+
 ## 0.3.38 · 30/11/2026
 
 - Progression, onglet Maître : les deux réglages du bas sont un peu remontés.
