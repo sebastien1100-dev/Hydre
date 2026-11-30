@@ -417,6 +417,8 @@ function P.Refresh()
 	page.fUp:SetPoint("RIGHT", page.fCraft, "LEFT", -16, 0)
 	page.fAll:ClearAllPoints()
 	page.fAll:SetPoint("RIGHT", page.fUp, "LEFT", -16, 0)
+	-- recherche : de « Recettes » jusqu'au premier filtre (largeur selon la place)
+	page.search:SetPoint("TOPRIGHT", page.fAll, "TOPLEFT", -20, 2)
 	for _, b in ipairs({ page.fAll, page.fUp, page.fCraft }) do
 		local on = b.key == page.filter
 		b.text:SetTextColor(T:RGB(on and "white" or "text2"))
@@ -586,6 +588,8 @@ module = Hydre:RegisterModule({
 		known = {},   -- [clé du perso][métier] = recettes apprises, difficulté
 		cats = {},    -- [métier] = catégories du jeu (nom, ordre dans la fenêtre du métier)
 		train = {},   -- [nom de la recette] = { learn, price, prof } : relevé chez le maître de métier
+		vendor = {},  -- [n° d'objet] = { price (à l'unité), who, zone } : relevé chez les marchands (ShopUI.lua)
+		-- shop = { key, prof, items = { [n° d'objet] = quantité } } : liste d'achat (créée à la demande)
 	},
 	pages = {
 		{
@@ -606,14 +610,20 @@ module = Hydre:RegisterModule({
 		on(self, "TRAINER_SHOW", function() Hydre:After(0.3, readTrainer) end)
 		on(self, "TRAINER_UPDATE", readTrainer)
 		P.LevelUI:SetModule(self)
+		P.ShopUI:SetModule(self)
+		on(self, "MERCHANT_SHOW", function() P.ShopUI:MerchantShown() end)
+		on(self, "MERCHANT_UPDATE", function() P.ShopUI:MerchantUpdated() end)
+		on(self, "MERCHANT_CLOSED", function() P.ShopUI:MerchantClosed() end)
 		self:On("HYDRE_WINDOW_SHOWN", function() P.Refresh() end)
 		self:On("HYDRE_DATA_CHANGED", function()
 			P.Refresh()
 			P.LevelUI:Refresh()
+			P.ShopUI:Refresh()
 		end)
 		on(self, "ITEM_DATA_LOAD_RESULT", function() P.Refresh() end)
 	end,
 	OnDisable = function()
 		P.LevelUI:Hide()
+		P.ShopUI:MerchantClosed()
 	end,
 })

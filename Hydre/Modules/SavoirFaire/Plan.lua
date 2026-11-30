@@ -20,6 +20,42 @@ local Plan = {}
 P.Plan = Plan
 
 Plan.FIND = 2000      -- coût d'un composant à trouver (en cuivre, pour comparer)
+-- Guide de wowtbc.gg (GuideData.lua, repris avec l'accord de l'auteur) : couleurs exactes des recettes, parcours.
+-- gy[e] = entrée du guide pour une recette du catalogue (table faible : rien n'est ajouté à la sauvegarde).
+Plan.gy = setmetatable({}, { __mode = "k" })
+
+-- Entrée du guide pour une recette : { y, g, grey, learn, src, out, outN, reag = { { id, n } } }, et son métier.
+local index
+function Plan:Guide(id)
+	local G = P.GuideData
+	if not G then return nil end
+	if not index then
+		index = {}
+		for pid, gp in pairs(G.profs) do
+			for rid, t in pairs(gp.recipes) do index[rid] = { t = t, prof = pid } end
+		end
+	end
+	local x = index[id]
+	if not x then return nil end
+	local t = x.t
+	if not t.parsed then
+		local reag = {}
+		for i = 1, #t[8], 2 do reag[#reag + 1] = { id = t[8][i], n = t[8][i + 1] } end
+		t.parsed = { y = t[1], g = t[2], grey = t[3], learn = t[4], src = t[5], out = t[6] ~= 0 and t[6] or nil,
+			outN = t[7], reag = reag }
+	end
+	return t.parsed, x.prof
+end
+
+-- Parcours du guide pour un métier du jeu (reconnu à ses recettes) : liste { de, à, recette, fabrications, toutFaire }.
+function Plan:GuidePath(cat)
+	local G = P.GuideData
+	if not G then return nil end
+	for id in pairs(cat or {}) do
+		local _, pid = self:Guide(id)
+		if pid then return G.profs[pid].leveling, pid end
+	end
+end
 Plan.YELLOW_GAP = 40  -- estimation : le jaune commence 40 niveaux sous le gris (sans relevé)
 
 ---------------------------------------------------------------------------
@@ -43,6 +79,8 @@ end
 -- Niveau où la recette devient jaune, et s'il est exact (vu orange au niveau juste avant, ou vu jaune à son
 -- niveau d'apprentissage).
 function Plan:Yellow(e, learn)
+	local gd = self.gy[e]
+	if gd and gd.y and gd.y > 0 then return gd.y, true end
 	local grey = e.trivial
 	if not grey then return nil, false end
 	local ob = e.ob or {}
@@ -69,7 +107,9 @@ function Plan:Diff(e, r, learn)
 	if not grey or r >= grey then return 3 end
 	local y = self:Yellow(e, learn)
 	if r < y then return 0 end
-	if r < math.floor((y + grey) / 2) then return 1 end
+	local gd = self.gy[e]
+	local green = gd and gd.g and gd.g > 0 and gd.g or math.floor((y + grey) / 2)
+	if r < green then return 1 end
 	return 2
 end
 
@@ -86,14 +126,21 @@ function Plan:Build(db, key, prof, rank, target, opts)
 	local cat = db.catalog[prof] or {}
 	local known = db.known[key] and db.known[key][prof] and db.known[key][prof].recipes or {}
 	local train = db.train or {}
+	for id, e in pairs(cat) do self.gy[e] = self:Guide(id) end
+	-- le guide couvre ce métier : ses étapes
+	local path = self:GuidePath(cat)
+	if path and #path > 0 then return self:FromGuide(path, db, key, prof, rank, target, opts) end
 	local cands = {}
 	for id, e in pairs(cat) do
 		if e.reag and e.trivial and e.trivial > rank then
+			local gd = self.gy[e]
 			if known[id] then
 				cands[#cands + 1] = { id = id, e = e, learned = true }
 			elseif train[e.name] and train[e.name].learn then
 				local t = train[e.name]
 				cands[#cands + 1] = { id = id, e = e, learn = t.learn, price = t.price or 0 }
+			elseif gd and gd.src == "t" and gd.learn > 0 then
+				cands[#cands + 1] = { id = id, e = e, learn = gd.learn, price = 0 }
 			end
 		end
 	end
@@ -145,13 +192,18 @@ function Plan:Run(cands, rank, target, opts, wanted)
 	-- recette à l'autre à chaque niveau
 	local r = rank
 	while r < target do
+		-- prochain niveau où une recette du maître devient disponible : la tranche s'y arrête, pour la comparer
+		local unlock = target
+		for _, c in ipairs(cands) do
+			if c.learn and c.learn > r and c.learn < unlock then unlock = c.learn end
+		end
 		local best, bestScore, bestEnd
 		for _, c in ipairs(cands) do
 			if perPoint(c, r) then
 				local y = self:Yellow(c.e, c.learn)
 				local grey = c.e.trivial
 				local edge = r < y and y or (r < math.floor((y + grey) / 2) and math.floor((y + grey) / 2) or grey)
-				local stop = math.min(target, edge, r + 10)
+				local stop = math.min(target, edge, r + 10, unlock)
 				if stop <= r then stop = r + 1 end
 				local sum = 0
 				for rr = r, stop - 1 do
@@ -181,7 +233,7 @@ function Plan:Run(cands, rank, target, opts, wanted)
 				cur = { kind = "craft", from = rr, to = rr + 1, id = best.id, e = best.e, crafts = 0, exact = true,
 					diff = self:Diff(best.e, rr, best.learn), reag = {}, keep = {} }
 				for k, rg in ipairs(best.e.reag) do
-					cur.reag[k] = { id = rg.id, n = rg.n, need = 0, have = stock[rg.id] or 0, missing = 0 }
+					cur.reag[k] = { id = rg.id, n = rg.n, need = 0, have = stock[rg.id] or 0, missing = 0, made = 0, acct = 0 }
 				end
 				steps[#steps + 1] = cur
 			end
@@ -199,6 +251,7 @@ function Plan:Run(cands, rank, target, opts, wanted)
 					if take > 0 then
 						m.n = m.n - take
 						need = need - take
+						rg.made = rg.made + take
 						rg.fromStep = m.step
 						local src = steps[m.step]
 						src.keepFor = src.keepFor or {}
@@ -209,6 +262,7 @@ function Plan:Run(cands, rank, target, opts, wanted)
 				if take > 0 then
 					pool[rg.id] = pool[rg.id] - take
 					need = need - take
+					rg.acct = rg.acct + take
 				end
 				rg.missing = rg.missing + need
 			end
@@ -236,6 +290,7 @@ function Plan:Run(cands, rank, target, opts, wanted)
 			for _, rg in ipairs(s.reag) do
 				rg.need = math.ceil(rg.need - 1e-6)
 				rg.missing = math.ceil(rg.missing - 1e-6)
+				rg.acct = math.ceil(rg.acct - 1e-6)
 			end
 			for step, n in pairs(s.keepFor or {}) do
 				s.keep[#s.keep + 1] = { step = step, n = math.ceil(n - 1e-6) }
@@ -246,6 +301,76 @@ function Plan:Run(cands, rank, target, opts, wanted)
 	return { steps = steps, crafts = total, exact = exact, stuck = stuck }
 end
 
+-- Étapes du guide, du niveau du perso jusqu'au but. Une tranche commencée est raccourcie (fabrications au prorata).
+-- Hydre y ajoute : recettes à apprendre (maître ou recette à trouver), stock du compte, objets à garder.
+function Plan:FromGuide(path, db, key, prof, rank, target, opts)
+	local cat = db.catalog[prof] or {}
+	local known = db.known[key] and db.known[key][prof] and db.known[key][prof].recipes or {}
+	local train = db.train or {}
+	local stock = opts.stock or {}
+	local pool = {}
+	for id, n in pairs(stock) do pool[id] = n end
+	local made = {}
+	local steps, learned, total = {}, {}, 0
+	local reached = rank
+	for _, st in ipairs(path) do
+		local a, b, rid, crafts, all = st[1], st[2], st[3], st[4], st[5]
+		if b > rank and a < target then
+			local from, to = math.max(a, rank), math.min(b, target)
+			local n = math.max(1, math.ceil(crafts * (to - from) / math.max(1, b - a) - 1e-6))
+			local gd = self:Guide(rid) or {}
+			local e = cat[rid]
+			if not e then
+				e = { out = gd.out, reag = gd.reag, trivial = gd.grey }
+			end
+			self.gy[e] = self.gy[e] or self:Guide(rid)
+			if not known[rid] and not learned[rid] then
+				learned[rid] = true
+				local t = e.name and train[e.name]
+				steps[#steps + 1] = { kind = "learn", at = math.max(from, gd.learn or 0), id = rid, e = e,
+					price = t and t.price or nil, find = gd.src == "r" }
+			end
+			local s = { kind = "craft", from = from, to = to, id = rid, e = e, crafts = n, exact = true, all = all,
+				diff = self:Diff(e, from, gd.learn), reag = {}, keep = {} }
+			steps[#steps + 1] = s
+			for k, rg in ipairs(e.reag or gd.reag or {}) do
+				local need = rg.n * n
+				local x = { id = rg.id, n = rg.n, need = need, have = stock[rg.id] or 0, missing = 0, made = 0, acct = 0 }
+				for _, m in ipairs(made[rg.id] or {}) do
+					if need <= 0 then break end
+					local take = math.min(need, m.n)
+					if take > 0 then
+						m.n, need = m.n - take, need - take
+						x.made, x.fromStep = x.made + take, m.step
+						local src = steps[m.step]
+						src.keepFor = src.keepFor or {}
+						src.keepFor[#steps] = (src.keepFor[#steps] or 0) + take
+					end
+				end
+				local take = math.min(need, pool[rg.id] or 0)
+				if take > 0 then
+					pool[rg.id], need = pool[rg.id] - take, need - take
+					x.acct = take
+				end
+				x.missing = need
+				s.reag[k] = x
+			end
+			local out = e.out or gd.out
+			if out then
+				made[out] = made[out] or {}
+				table.insert(made[out], { step = #steps, n = n * (gd.outN or 1) })
+			end
+			total = total + n
+			reached = to
+		end
+	end
+	for _, s in ipairs(steps) do
+		for step, n in pairs(s.keepFor or {}) do s.keep[#s.keep + 1] = { step = step, n = n } end
+		if s.keep then table.sort(s.keep, function(x, y) return x.step < y.step end) end
+	end
+	return { steps = steps, crafts = total, exact = true, stuck = reached < target and reached or nil, guide = true }
+end
+
 -- But : le palier suivant à acheter chez le maître (50, 125, 200), sinon le maximum du palier actuel.
 -- Rend target, "tier" (palier à acheter à ce niveau) ou "max" ; nil si plus rien à monter.
 function Plan:Target(rank, max)
@@ -254,4 +379,68 @@ function Plan:Target(rank, max)
 	if nextAt and rank < nextAt then return nextAt, "tier" end
 	if rank < max then return max, "max" end
 	return rank, "buy" -- au maximum du palier : acheter le palier suivant
+end
+
+---------------------------------------------------------------------------
+-- Composants du plan (onglet Composants, 4.3b)
+---------------------------------------------------------------------------
+-- opts.price(id) » prix chez un marchand ; opts.maker(id) » { key, c, prof, rank, e } : un autre perso du compte qui
+-- sait fabriquer l'objet (ou nil) ; opts.stock[id] = quantité sur le compte.
+-- Rend { buy = { { id, n, price } }, learn = { { e, price } }, other = { { id, n, maker } }, find = { { id, n } },
+--        account = { { id, n } }, cost = prix total chez les marchands et le maître }.
+function Plan:Components(plan, opts)
+	local price = opts.price or function(_) return nil end
+	local maker = opts.maker or function(_) return nil end
+	local stock = opts.stock or {}
+	local missing, acct, order = {}, {}, {}
+	local out = { buy = {}, learn = {}, other = {}, find = {}, account = {}, cost = 0 }
+	for _, s in ipairs(plan.steps) do
+		if s.kind == "learn" then
+			out.learn[#out.learn + 1] = { e = s.e, price = s.price, find = s.find }
+			out.cost = out.cost + (s.price or 0)
+		else
+			for _, rg in ipairs(s.reag) do
+				if not missing[rg.id] then
+					missing[rg.id], acct[rg.id] = 0, 0
+					order[#order + 1] = rg.id
+				end
+				missing[rg.id] = missing[rg.id] + rg.missing
+				acct[rg.id] = acct[rg.id] + rg.acct
+			end
+		end
+	end
+	local find, findOrder = {}, {}
+	local function toFind(id, n)
+		if n <= 0 then return end
+		if not find[id] then findOrder[#findOrder + 1] = id end
+		find[id] = (find[id] or 0) + n
+	end
+	local used = {} -- stock déjà compté pour les composants d'un autre perso
+	for _, id in ipairs(order) do
+		local n = missing[id]
+		if acct[id] > 0 then out.account[#out.account + 1] = { id = id, n = acct[id] } end
+		if n > 0 then
+			local p = price(id)
+			local m = not p and maker(id) or nil
+			if p then
+				out.buy[#out.buy + 1] = { id = id, n = n, price = p }
+				out.cost = out.cost + p * n
+			elseif m then
+				out.other[#out.other + 1] = { id = id, n = n, maker = m }
+				-- ses composants à lui : sur le compte (ce qui reste), sinon à trouver
+				for _, rg in ipairs(m.e.reag or {}) do
+					local need = rg.n * n
+					local left = math.max(0, (stock[rg.id] or 0) - (acct[rg.id] or 0) - (used[rg.id] or 0))
+					local take = math.min(need, left)
+					used[rg.id] = (used[rg.id] or 0) + take
+					toFind(rg.id, need - take)
+				end
+			else
+				toFind(id, n)
+			end
+		end
+	end
+	for _, id in ipairs(findOrder) do out.find[#out.find + 1] = { id = id, n = find[id] } end
+	out.cost = math.floor(out.cost + 0.5)
+	return out
 end

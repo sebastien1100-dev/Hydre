@@ -100,6 +100,7 @@ T.tex = {
 	close       = MEDIA .. "Textures\\Close32",
 	reload      = MEDIA .. "Textures\\Reload32",
 	search      = MEDIA .. "Textures\\Search32", -- loupe du champ de recherche
+	cart        = MEDIA .. "Textures\\Cart32",   -- panier : liste d'achat (Savoir-faire)
 	pill        = MEDIA .. "Textures\\Pill64",   -- 64 x 32 : piste d'interrupteur
 	check       = MEDIA .. "Textures\\Check32",
 	dash        = MEDIA .. "Textures\\Dash32",

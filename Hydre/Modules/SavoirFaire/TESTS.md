@@ -57,3 +57,32 @@
 6. Faire quelques fabrications, rouvrir le métier : les « env. » disparaissent peu à peu.
 7. Métier au maximum (300) ou métier d'un autre joueur par un lien : pas de panneau.
 8. Aucune erreur Lua.
+
+## 4.3b Composants et liste d'achat (0.4.18)
+
+**Redémarrer le jeu** (nouveau fichier ShopUI.lua et nouvelle image du panier), pas seulement /reload.
+
+1. Panneau « monter le métier » : deux onglets, « Étapes » et « Composants » ; clic : l'onglet passe en blanc souligné.
+2. Composants : « À acheter » (objets vendus par un marchand déjà visité, recettes du maître, prix total), « Par un
+   autre perso » (« Lapine peut les fabriquer (Minage 115) »), « À trouver », « Déjà sur le compte » (« ×8 · chez
+   Lapine » en or quand ce n'est pas sur ce perso). Survol : infobulle de l'objet. Molette : défilement.
+3. Visiter un marchand de composants (fil, flux...) puis rouvrir le métier : ses objets passent dans « À acheter ».
+4. Icône panier (à côté de « À acheter ») : message « Liste d'achat créée : N objet(s) ».
+5. Chez un marchand qui vend un objet de la liste : panneau « Hydre · liste d'achat » à droite de sa fenêtre
+   (rien dans la fenêtre du jeu) ; ce qu'il vend (quantité, prix), ce qu'il ne vend pas (« vendu par ... »), total,
+   or, place dans les sacs. Chez un marchand qui n'en vend aucun : pas de panneau.
+6. « Tout acheter » : achats faits, message, les objets achetés sortent de la liste ; sans assez d'or ou de place :
+   bouton grisé, l'infobulle dit pourquoi. « vider la liste » : le panneau se ferme.
+7. Aucune erreur Lua.
+
+## 4.3b' Étapes du guide de wowtbc.gg (0.4.20)
+
+**Redémarrer le jeu** (nouveau fichier GuideData.lua).
+
+1. Ouvrir la Forge : les étapes suivent le guide (ex. Pierre à aiguiser grossière, Pierre de lest grossière...),
+   à partir du niveau du perso jusqu'au but ; une tranche commencée a moins de fabrications.
+2. Recettes pas connues : « Apprendre : ... » (chez le maître, avec le prix s'il a été relevé) ou « Recette à
+   trouver : ... » (pas chez le maître).
+3. Plus d'« env. » sur ce métier ; « en garder N pour l'étape K » sur les étapes « tout fabriquer ».
+4. Survol de l'onglet Étapes : la source (wowtbc.gg, avec l'accord de son auteur).
+5. Un métier hors du guide (ex. Minage) : Hydre choisit lui-même comme avant.

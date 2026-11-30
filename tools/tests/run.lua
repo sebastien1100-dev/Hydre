@@ -825,6 +825,47 @@ test("savoir-faire : couleurs apprises et plan pour monter", function()
 	eq(plan2.steps[1].keep[1] and plan2.steps[1].keep[1].step, 3, "garder des pierres pour l'étape 3")
 	eq(plan2.steps[3].reag[1].fromStep, 1, "la masse prend les pierres de l'étape 1")
 	eq(plan2.crafts, 14, "14 fabrications")
+	-- composants : 4 pierres lourdes manquent (10 sur le compte, 14 pierres) ; achetables à 5 pc ou fabriquées par
+	-- un autre perso
+	local comp = Pl:Components(plan2, { stock = { [800] = 10, [802] = 40 } })
+	eq(#comp.learn, 1, "la masse à apprendre")
+	eq(comp.cost, 100, "prix du maître")
+	eq(#comp.account, 2, "pierre lourde et barres sur le compte")
+	local bought = Pl:Components(plan2, { price = function(id) return id == 802 and 5 or nil end,
+		stock = { [800] = 10, [802] = 40 } })
+	eq(bought.cost, 100, "rien à acheter : tout est sur le compte")
+	local t2 = Pl:Build(db, "bb", "Forge", 96, 110, { stock = { [800] = 10, [802] = 2 }, price = function(id)
+		return id == 802 and 5 or nil end })
+	local c2 = Pl:Components(t2, { price = function(id) return id == 802 and 5 or nil end, stock = { [800] = 10, [802] = 2 } })
+	eq(c2.buy[1] and c2.buy[1].id, 802, "barres manquantes : chez un marchand")
+	eq(c2.cost, 100 + 5 * c2.buy[1].n, "prix total : maître et marchand")
+	-- recette du maître dès son niveau (100), pas 10 niveaux plus loin
+	local db3 = { catalog = { Forge = {
+		[1] = { name = "Jambières", trivial = 150, out = 910, reag = { { id = 810, n = 6 } }, ob = { o = 130 } },
+		[2] = { name = "Silex", trivial = 150, out = 911, reag = { { id = 811, n = 1 } }, ob = { o = 130 } },
+	} }, known = { bb = { Forge = { recipes = { [1] = 0 } } } }, train = { Silex = { learn = 100, price = 900 } } }
+	local plan3 = Pl:Build(db3, "bb", "Forge", 98, 110, { stock = { [811] = 50 } })
+	eq(plan3.steps[2] and plan3.steps[2].kind, "learn", "apprendre le silex")
+	eq(plan3.steps[2] and plan3.steps[2].at, 100, "dès 100")
+	-- guide de wowtbc.gg : son parcours, à partir du niveau du perso
+	H.SavoirFaire.GuideData = { profs = { [164] = { name = "Blacksmithing",
+		leveling = { { 1, 28, 2660, 31 }, { 28, 70, 3320, 75, true }, { 70, 75, 3324, 5 } },
+		recipes = {
+			[2660] = { 15, 35, 55, 1, "t", 2862, 1, { 2835, 1 } },
+			[3320] = { 45, 55, 70, 25, "t", 3470, 1, { 2835, 2 } },
+			[3324] = { 75, 80, 85, 70, "r", 3473, 1, { 2840, 8, 3470, 3 } },
+		} } } }
+	local dbg = { catalog = { Forge = { [2660] = { name = "Pierre à aiguiser grossière", trivial = 55, out = 2862,
+		reag = { { id = 2835, n = 1 } } } } }, known = { bb = { Forge = { recipes = { [2660] = 0 } } } }, train = {} }
+	local pg = Pl:Build(dbg, "bb", "Forge", 20, 75, { stock = { [2835] = 200, [2840] = 40 } })
+	local kk = {}
+	for _, s in ipairs(pg.steps) do kk[#kk + 1] = s.kind .. ":" .. s.id end
+	eq(table.concat(kk, ","), "craft:2660,learn:3320,craft:3320,learn:3324,craft:3324", "parcours du guide, recettes à apprendre")
+	eq(pg.steps[1].crafts, 10, "tranche commencée : 31 x 8 / 27, arrondi")
+	eq(pg.steps[4].find, true, "recette à trouver (pas chez le maître)")
+	eq(pg.steps[3].keep[1] and pg.steps[3].keep[1].n, 15, "garder 15 pierres pour la dernière étape")
+	eq(Pl:Yellow(dbg.catalog.Forge[2660]), 15, "jaune exact d'après le guide")
+	H.SavoirFaire.GuideData = nil
 	local t, kind = Pl:Target(96, 150)
 	eq(t, 125, "but : palier à 125")
 	eq(kind, "tier", "palier")

@@ -258,6 +258,19 @@ def search_icon(size):
     return white_shape(size, draw)
 
 
+def cart_icon(size):
+    """Panier au trait fin (liste d'achat) : bord, corbeille, deux roues."""
+    def draw(d, b):
+        w = b * STROKE
+        pts = [(0.08, 0.20), (0.22, 0.20), (0.34, 0.66), (0.80, 0.66), (0.90, 0.32), (0.28, 0.32)]
+        for a, c in zip(pts, pts[1:]):
+            _round_line(d, (b * a[0], b * a[1]), (b * c[0], b * c[1]), w)
+        for cx in (0.40, 0.74):
+            r = b * 0.075
+            d.ellipse((b * cx - r, b * 0.82 - r, b * cx + r, b * 0.82 + r), fill=255)
+    return white_shape(size, draw)
+
+
 def pill(w, h):
     """Piste d'interrupteur : rectangle aux bouts entièrement arrondis (w x h)."""
     big = (w * SS, h * SS)
@@ -352,6 +365,7 @@ def textures():
         "Reload32": reload_icon(32),
         # loupe du champ de recherche (Inventaire)
         "Search32": search_icon(32),
+        "Cart32": cart_icon(32),
         # interrupteur : piste, coche (activé), trait (coupé) ; le bouton rond est Dot32
         "Pill64": pill(64, 32),
         "Check32": check_icon(32),

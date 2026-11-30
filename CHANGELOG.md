@@ -2,6 +2,36 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.4.21 · 30/11/2026
+
+- Savoir-faire : le champ de recherche des recettes ne passe plus sous les filtres (« Toutes », « Font monter »,
+  « Fabricables ») ; sa largeur suit la place.
+
+## 0.4.20 · 30/11/2026
+
+- Savoir-faire, monter le métier : pour l'Alchimie, la Forge, la Cuisine, l'Enchantement, l'Ingénierie, le
+  Secourisme, le Travail du cuir et la Couture, les étapes suivent le guide des métiers de wowtbc.gg (Warcraft
+  Forever), repris avec l'accord de son auteur (source dans l'infobulle de l'onglet Étapes). Hydre y ajoute le stock
+  du compte, les objets à garder pour plus tard et les recettes à apprendre (chez le maître, ou « recette à trouver »).
+- Couleurs exactes des recettes d'après le guide (plus d'« env. » pour ces métiers).
+- Prix de l'hôtel des ventes : pas encore repris (prévu plus tard).
+
+## 0.4.19 · 30/11/2026
+
+- Savoir-faire, monter le métier : une recette du maître est proposée dès le niveau où elle s'apprend (le plan
+  s'arrêtait 10 niveaux plus loin) ; prix courts (« 9 pa ») qui ne chevauchent plus le nom ; textes reposés un
+  instant après l'ouverture (ils n'apparaissaient pas toujours).
+
+## 0.4.18 · 30/11/2026
+
+- Savoir-faire, panneau « monter le métier » : nouvel onglet « Composants » : à acheter (marchands, recettes chez le
+  maître, avec le prix total), par un autre perso du compte qui sait les fabriquer, à trouver, et déjà sur le compte
+  (chez qui).
+- Hydre relève les prix des marchands à vos visites ; le plan s'en sert pour choisir les recettes les moins chères.
+- Icône panier : crée la liste d'achat. Chez un marchand qui en vend, un panneau Hydre se colle à sa fenêtre
+  (maquette docs/maquette-metiers-achats.png) : ce qu'il vend, ce qu'il ne vend pas (et qui le vend), total, or,
+  place dans les sacs, « Tout acheter » si l'or et la place suffisent.
+
 ## 0.4.17 · 30/11/2026
 
 - Savoir-faire, panneau « monter le métier » : le nom du perso, le prochain but, le nom des recettes et leurs

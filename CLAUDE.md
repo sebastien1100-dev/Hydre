@@ -167,6 +167,9 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
 - Images et icônes : les icônes du jeu sont lues dans le client, jamais copiées ; aucune image d'un autre auteur sans son
   accord ou une licence qui le permet.
 - Données d'autres sites : seulement avec une licence qui le permet, source citée là où elles sont montrées.
+  Accord obtenu (par le joueur, noté le 30/11/2026) : guide des métiers de wowtbc.gg (Warcraft Forever), repris une
+  fois par `tools/export_guide.py` dans `Hydre/Modules/SavoirFaire/GuideData.lua`, source citée dans l'infobulle de
+  l'onglet Étapes. Prix de l'hôtel des ventes du site : pas repris pour l'instant (`--prices` prêt).
 - Ne jamais exécuter du code téléchargé. Aucun secret (jeton, clé) dans le dépôt ni dans le client.
 
 ## Client PC (client/)
