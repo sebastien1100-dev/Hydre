@@ -186,6 +186,30 @@ function P.TeachSelection(list)
 	step(1)
 end
 
+-- Barres d'action : après un sort appris (ou une case changée), panneau mis à jour ; remplacement tout seul si
+-- le joueur l'a choisi (hors combat ; sinon à la sortie du combat). Regroupé : SPELLS_CHANGED arrive en rafales.
+local barsQueued = false
+local function barsChanged()
+	if barsQueued then return end
+	barsQueued = true
+	Hydre:After(0.5, function()
+		barsQueued = false
+		if not (module and module.running) then return end
+		if module.db.barsAuto and not (_G.InCombatLockdown and _G.InCombatLockdown()) then
+			local n = Trainer:ReplaceOldRanks()
+			if n > 0 then Hydre:Print(L.PROG_BARS_DONE, n) end
+		end
+		TrainerUI:RefreshPanel()
+	end)
+end
+
+function P.ReplaceBars()
+	if _G.InCombatLockdown and _G.InCombatLockdown() then return end
+	local n = Trainer:ReplaceOldRanks()
+	if n > 0 then Hydre:Print(L.PROG_BARS_DONE, n) end
+	Hydre:After(0.3, function() TrainerUI:RefreshPanel() end)
+end
+
 local function trainerShown()
 	if Beast:IsOpen() then
 		readBeast()
@@ -452,6 +476,7 @@ module = Hydre:RegisterModule({
 		skips = {},         -- [CLASSE] = sorts sautés par le joueur
 		trainerAuto = false,   -- acheter tout seul les sorts choisis à l'ouverture du maître
 		trainerRemind = true,  -- rappel des sorts à apprendre au passage de niveau
+		barsAuto = false,      -- remplacer tout seul les anciens rangs sur les barres d'action (3.2c)
 		xp = {},               -- [clé du perso] = XP par jour, passages de niveau, séance (Modules/Progression/XP.lua)
 		demonKnown = {},       -- [clé du perso] = { [« sort#rang »] = true } : sorts vus dans le grimoire du familier
 		beast = {},            -- [clé du perso] = fenêtre Dressage des bêtes relevée (Modules/Progression/Beast.lua)
@@ -482,9 +507,15 @@ module = Hydre:RegisterModule({
 		end
 		Trainer:SplitPetSkills(self.db) -- anciens relevés du chasseur : techniques du familier rangées à part
 		for _, event in ipairs({ "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "PLAYER_TALENT_UPDATE",
-			"CHARACTER_POINTS_CHANGED", "PLAYER_REGEN_ENABLED" }) do
+			"CHARACTER_POINTS_CHANGED" }) do
 			on(self, event, function() request(false) end)
 		end
+		on(self, "PLAYER_REGEN_ENABLED", function()
+			request(false)
+			barsChanged()
+		end)
+		on(self, "PLAYER_REGEN_DISABLED", function() TrainerUI:RefreshPanel() end)
+		on(self, "ACTIONBAR_SLOT_CHANGED", barsChanged)
 		on(self, "PLAYER_LEVEL_UP", function(level)
 			levelXP(level)
 			request(true)
@@ -516,9 +547,13 @@ module = Hydre:RegisterModule({
 				end)
 			end)
 		end
-		for _, event in ipairs({ "UNIT_PET", "PET_BAR_UPDATE", "SPELLS_CHANGED" }) do
+		for _, event in ipairs({ "UNIT_PET", "PET_BAR_UPDATE" }) do
 			on(self, event, petChanged)
 		end
+		on(self, "SPELLS_CHANGED", function()
+			petChanged()
+			barsChanged()
+		end)
 		Hydre:After(4, readPetSpells)
 		on(self, "TRAINER_SHOW", trainerShown)
 		on(self, "TRAINER_UPDATE", trainerUpdated)

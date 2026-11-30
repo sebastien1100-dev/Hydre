@@ -930,6 +930,57 @@ def mockup_trainer_panel():
     return cv.img
 
 
+def mockup_trainer_bars():
+    """3.2c : panneau du maître après un achat : anciens rangs sur les barres d'action, à remplacer."""
+    cv = Canvas()
+    img_w, img_h = 1100, 1000
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.d.rectangle((20, 60, 420, 940), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((220, 120), "Maître de classe", 26, "#c8b48a", anchor="ms")
+    cv.text((220, 160), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+    X0, Y0, X1, Y1 = 440, 60, 1060, 940
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 28, Y0 + 26, 40)
+    cv.label((X0 + 84, Y0 + 54), "Hydre · à apprendre ici", 17)
+    cv.text((X0 + 28, Y0 + 116), "Marryk Nurribit · niv. 6", 22, "MAGE")
+    cv.hline(X0 + 28, X1 - 28, Y0 + 140)
+    cv.text((X0 + 28, Y0 + 190), "Rien à apprendre ici pour l'instant.", 20, "text3")
+    cv.hline(X0 + 28, X1 - 28, Y0 + 230)
+    cv.label((X0 + 28, Y0 + 272), "Sélection")
+    cv.text((X1 - 28, Y0 + 274), "0 sort", 21, "text2", anchor="rs")
+
+    # barres d'action : anciens rangs encore posés
+    y0 = Y0 + 360
+    cv.label((X0 + 28, y0), "Barres d'action")
+    cv.text((X1 - 28, y0 + 2), "1 ancien rang", 20, "gold", anchor="rs")
+    cv.hline(X0 + 28, X1 - 28, y0 + 18)
+    rows = [("Boule de feu", "1", "2", "barre 1, case 2")]
+    y = y0 + 66
+    for name, old, new, where in rows:
+        cv.rrect((X0 + 28, y - 18, X0 + 64, y + 18), 8, "tile")
+        cv.rrect((X0 + 28, y - 18, X0 + 64, y + 18), 8, "text2", width=2)
+        cv.text((X0 + 80, y + 8), name, 21, "text")
+        x = X0 + 80 + cv.width(name, 21) + 12
+        cv.text((x, y + 8), f"rang {old}", 20, "text3")
+        x += cv.width(f"rang {old}", 20) + 10
+        cv.text((x, y + 8), "»", 20, "text2")
+        x += cv.width("»", 20) + 10
+        cv.text((x, y + 8), f"rang {new}", 20, "gold")
+        cv.text((X1 - 28, y + 8), where, 18, "text3", anchor="rs")
+        y += 56
+    by = y + 40
+    cv.rrect((X0 + 28, by - 30, X1 - 28, by + 30), 10, "accent", width=2)
+    cv.text(((X0 + X1) / 2, by), "Remplacer sur les barres", 22, "accent", anchor="mm")
+
+    cv.text((X0 + 28, Y1 - 92), "Remplacer tout seul les anciens rangs", 19, "text2")
+    cv.switch(X1 - 28, Y1 - 100, False, state_text=False)
+    cv.text((X0 + 28, Y1 - 36), "Acheter tout seul", 19, "text2")
+    cv.switch(X1 - 28, Y1 - 44, False, state_text=False)
+    return cv.img
+
+
 # --------------------------------------------------------------------------- Progression : XP (3.3)
 def mockup_xp():
     cv = Canvas()
@@ -1373,7 +1424,7 @@ def mockup_beast():
 
 
 # --------------------------------------------------------------------------- Savoir-faire : page des métiers (4.1)
-def mockup_professions():
+def mockup_professions(mode="all"):
     cv = Canvas()
     cv.coins = True
     frame(cv, "Savoir-faire", footer="8 persos",
@@ -1443,13 +1494,17 @@ def mockup_professions():
     cv.rrect((sx0, 536, sx1, 580), 8, "line2", width=2)
     cv.text((sx0 + 20, 566), "Chercher une recette ou un objet", 19, "text3")
     px = CX1
-    for name, on in reversed([("Toutes", True), ("Font monter", False)]):
+    for name, on in reversed([("Toutes", mode == "all"), ("Font monter", False),
+                              ("Fabricables", mode == "craft")]):
         w = cv.width(name, 20)
         cv.text((px - w, 566), name, 20, "white" if on else "text2")
         if on:
             cv.hline(int(px - w), int(px), 578, "text")
         px -= w + 30
     cv.hline(R0, CX1, 600)
+    if mode == "craft":
+        craft_rows(cv, R0)
+        return cv.img
     recipes = [
         ("Grande hache en bronze", "Q2", "niv. 115", [("PALADIN", "Bière", "orange")]),
         ("Ceinture en bronze patiné", "Q2", "niv. 105", [("PALADIN", "Bière", "yellow")]),
@@ -1474,6 +1529,45 @@ def mockup_professions():
     return cv.img
 
 
+def craft_rows(cv, R0):
+    # « Fabricables » : avec le stock de tout le compte (sacs, banques, courrier de tous les persos).
+    # ligne 1 : recette, qui la connaît, combien on peut en faire ; ligne 2 : composants, « a / il faut ».
+    # composant : blanc = assez chez le perso qui la connaît ; or = assez sur le compte, mais chez d'autres persos
+    # (l'infobulle dit chez qui) ; gris = il en manque.
+    rows = [
+        ("Barre de bronze", "Q1", [("PALADIN", "Bière", "green")], "12 possibles", "accent",
+         [("Q1", "Barre de cuivre", "24 / 1", "text"), ("Q1", "Barre d'étain", "12 / 1", "gold")]),
+        ("Grande hache en bronze", "Q2", [("PALADIN", "Bière", "orange")], "2 possibles", "accent",
+         [("Q1", "Barre de bronze", "8 / 4", "gold"), ("Q1", "Pierre de lest", "5 / 2", "text"),
+          ("Q1", "Cuir moyen", "4 / 2", "gold")]),
+        ("Ceinture en bronze patiné", "Q2", [("PALADIN", "Bière", "yellow")], "il manque 1 composant", "text3",
+         [("Q1", "Barre de bronze", "8 / 4", "gold"), ("Q2", "Perle de lune", "0 / 1", "text3")]),
+    ]
+    dot = {"orange": "#f2a46b", "yellow": "#f3d98b", "green": "#a8e0b4", "grey": "#7a7c83"}
+    y = 644
+    for name, q, who, can, can_c, reags in rows:
+        cv.rrect((R0, y - 18, R0 + 36, y + 18), 8, "tile")
+        cv.rrect((R0, y - 18, R0 + 36, y + 18), 8, q, width=2)
+        cv.text((R0 + 52, y + 8), name, 21, q)
+        x = R0 + 560
+        for cls, pn, diff in who:
+            cv.dot(x + 6, y + 1, 6, dot[diff])
+            cv.text((x + 20, y + 8), pn, 19, cls)
+        cv.text((CX1, y + 8), can, 19, can_c, anchor="rs")
+        x = R0 + 52
+        yy = y + 46
+        for rq, rn, cnt, c in reags:
+            cv.rrect((x, yy - 13, x + 26, yy + 13), 6, "tile")
+            cv.rrect((x, yy - 13, x + 26, yy + 13), 6, rq, width=2)
+            cv.text((x + 36, yy + 6), rn, 17, "text2")
+            x += int(cv.width(rn, 17) + 46)
+            cv.text((x, yy + 6), cnt, 17, c)
+            x += int(cv.width(cnt, 17) + 44)
+        cv.hline(R0, CX1, y + 74)
+        y += 104
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -1481,11 +1575,13 @@ def main() -> int:
                      ("maquette-progression-talents.png", mockup_progression),
                      ("maquette-progression-maitre.png", mockup_trainer),
                      ("maquette-progression-maitre-panneau.png", mockup_trainer_panel),
+                     ("maquette-progression-barres.png", mockup_trainer_bars),
                      ("maquette-progression-xp.png", mockup_xp),
                      ("maquette-progression-xp-compte.png", mockup_xp_account),
                      ("maquette-progression-demons.png", mockup_demons),
                      ("maquette-progression-dressage.png", mockup_beast),
-                     ("maquette-metiers.png", mockup_professions)):
+                     ("maquette-metiers.png", mockup_professions),
+                     ("maquette-metiers-fabricables.png", lambda: mockup_professions("craft"))):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

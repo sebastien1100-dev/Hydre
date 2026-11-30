@@ -389,11 +389,23 @@ function Trainer:Tip(index)
 	return out[1] and out or nil
 end
 
+-- Fenêtre « Dressage des bêtes » ouverte ? Même fenêtre que le maître de classe, avec les points d'apprentissage
+-- affichés. Chasseur seulement, et type de fenêtre 3 quand le jeu le donne : le libellé des points seul ne suffit
+-- pas, il peut rester affiché chez un maître de classe (vu chez le maître des mages, 0.4.14).
+function Trainer:IsBeastTraining()
+	local okC, _, class = call(_G.UnitClass, "player")
+	if not (okC and safe(class) == "HUNTER") then return false end
+	local tp = _G.ClassTrainerFrameTrainingPointsLabel
+	if not (tp ~= nil and tp.IsShown ~= nil and tp:IsShown() == true) then return false end
+	local CT = _G.C_Trainer
+	local okT, ty = call(CT and CT.GetTrainerType)
+	ty = okT and safe(ty)
+	return type(ty) ~= "number" or ty == 3
+end
+
 -- Maître de classe ouvert ? (pas un maître de métier ; les maîtres d'armes ou de monte ont très peu de sorts)
 function Trainer:IsClassTrainer()
-	-- Dressage des bêtes (chasseur) : même fenêtre que le maître, avec les points d'apprentissage affichés
-	local tp = _G.ClassTrainerFrameTrainingPointsLabel
-	if tp and tp.IsShown and tp:IsShown() then return false end
+	if self:IsBeastTraining() then return false end
 	local okN, n = call(_G.GetNumTrainerServices)
 	n = okN and safe(n)
 	if type(n) ~= "number" or n < 10 then return false end
@@ -427,4 +439,77 @@ function Trainer:Buy(s)
 	local ok, name, _, _, _, rankText = call(_G.GetTrainerServiceInfo, s.index)
 	if not ok or safe(name) ~= s.name or self:Rank(safe(rankText)) ~= (s.raw or s.rank) then return false end
 	return (call(_G.BuyTrainerService, s.index))
+end
+
+---------------------------------------------------------------------------
+-- Barres d'action (3.2c) : sorts posés à un rang plus bas que le meilleur connu, remplacés hors combat.
+-- Maquette validée : docs/maquette-progression-barres.png. Forever ne le fait pas tout seul (vérifié en 0.4.15).
+---------------------------------------------------------------------------
+local NUM_ACTION_SLOTS = 120
+
+-- Garde les cases dont le sort a un meilleur rang connu (rangs lus « Rang N » ; raciales et sorts sans rang : non).
+-- slots : { { slot, id, name, rank (texte), best, bestRank (texte) } } » { { slot, id, best, name, old, new } }
+function Trainer:FindOldRanks(slots)
+	local out = {}
+	for _, a in ipairs(slots) do
+		local old, new = self:Rank(a.rank), self:Rank(a.bestRank)
+		if a.best and a.best ~= a.id and old > 0 and new > old then
+			out[#out + 1] = { slot = a.slot, id = a.id, best = a.best, name = a.name, old = old, new = new }
+		end
+	end
+	table.sort(out, function(a, b) return a.slot < b.slot end)
+	return out
+end
+
+-- Lecture des barres dans le jeu.
+function Trainer:OldRanks()
+	local S = _G.C_Spell
+	if not (S and S.GetSpellInfo) then return {} end
+	local function rankOf(id)
+		local ok, sub = call(S.GetSpellSubtext, id)
+		return ok and safe(sub) or nil
+	end
+	local slots = {}
+	for slot = 1, NUM_ACTION_SLOTS do
+		local ok, kind, id = call(_G.GetActionInfo, slot)
+		kind, id = ok and safe(kind), ok and safe(id)
+		if kind == "spell" and type(id) == "number" then
+			local okN, name = call(S.GetSpellName, id)
+			name = okN and safe(name)
+			if type(name) == "string" then
+				local okB, info = call(S.GetSpellInfo, name)
+				local best = okB and type(info) == "table" and safe(info.spellID) or nil
+				if best and best ~= id then
+					slots[#slots + 1] = { slot = slot, id = id, name = name, rank = rankOf(id), best = best,
+						bestRank = rankOf(best) }
+				end
+			end
+		end
+	end
+	return self:FindOldRanks(slots)
+end
+
+-- Barre et case d'un emplacement (1 à 120 : 12 cases par barre).
+function Trainer:SlotPlace(slot)
+	return math.floor((slot - 1) / 12) + 1, (slot - 1) % 12 + 1
+end
+
+-- Pose le meilleur rang à la place de l'ancien, case par case (jamais en combat). Rend le nombre de cases changées.
+function Trainer:ReplaceOldRanks()
+	if _G.InCombatLockdown and _G.InCombatLockdown() then return 0 end
+	local S = _G.C_Spell
+	local pickup = S and S.PickupSpell or _G.PickupSpell
+	local done = 0
+	for _, a in ipairs(self:OldRanks()) do
+		local ok, kind, id = call(_G.GetActionInfo, a.slot)
+		if ok and kind == "spell" and id == a.id then -- la case n'a pas changé depuis la lecture
+			call(_G.ClearCursor)
+			if call(pickup, a.best) then
+				call(_G.PlaceAction, a.slot)
+				done = done + 1
+			end
+			call(_G.ClearCursor) -- l'ancien rang revient dans la main : on le lâche
+		end
+	end
+	return done
 end

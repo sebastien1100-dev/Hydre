@@ -4,7 +4,8 @@
 -- Pas de base de recettes venue d'un site : le catalogue se remplit à chaque ouverture d'un métier.
 --
 -- Rangé dans module.db :
---   catalog[métier] = { [n° de recette] = { name, icon, trivial, out } }           -- toutes les recettes vues
+--   catalog[métier] = { [n° de recette] = { name, icon, trivial, out, cat, reag } } -- toutes les recettes vues
+--     reag = { { id = n° de l'objet, n = quantité } } : composants (relevés depuis 0.4.13)
 --   known[clé du perso][métier] = { at, rank, max, recipes = { [n°] = difficulté } } -- apprises par ce perso
 --   cats[métier] = { [n° de catégorie] = { name, order } }  -- catégories du jeu, dans l'ordre de la fenêtre du métier
 -- Difficulté : 0 orange, 1 jaune, 2 vert, 3 gris (comme le jeu).
@@ -69,18 +70,25 @@ function Recipes:Read()
 	return out
 end
 
--- Objet fabriqué par une recette (lu une fois, gardé dans le catalogue).
+-- Objet fabriqué par une recette et ses composants { { id, n } } (lus une fois, gardés dans le catalogue).
 function Recipes:Output(id)
 	local TS = _G.C_TradeSkillUI
 	local ok, sch = call(TS and TS.GetRecipeSchematic, id, false)
-	return ok and type(sch) == "table" and safe(sch.outputItemID) or nil
+	if not (ok and type(sch) == "table") then return nil, nil end
+	local reag = {}
+	for _, slot in ipairs(type(sch.reagentSlotSchematics) == "table" and sch.reagentSlotSchematics or {}) do
+		local it = type(slot.reagents) == "table" and slot.reagents[1]
+		local item, n = it and safe(it.itemID), safe(slot.quantityRequired)
+		if type(item) == "number" and type(n) == "number" and n > 0 then reag[#reag + 1] = { id = item, n = n } end
+	end
+	return safe(sch.outputItemID), #reag > 0 and reag or nil
 end
 
 ---------------------------------------------------------------------------
 -- Calculs (sans le jeu)
 ---------------------------------------------------------------------------
 -- Enregistre un relevé : catalogue du métier (toutes les recettes) et recettes apprises par le perso.
--- output : function(id) » objet fabriqué (appelée seulement pour les recettes pas encore au catalogue).
+-- output : function(id) » objet fabriqué, composants (appelée pour les recettes dont les composants manquent).
 function Recipes:Record(db, key, data, now, output)
 	db.catalog[data.prof] = db.catalog[data.prof] or {}
 	local cat = db.catalog[data.prof]
@@ -93,8 +101,12 @@ function Recipes:Record(db, key, data, now, output)
 	for _, r in ipairs(data.recipes) do
 		local e = cat[r.id]
 		if not e then
-			e = { out = output and output(r.id) or nil }
+			e = {}
 			cat[r.id] = e
+		end
+		if output and not e.reag then
+			local out, reag = output(r.id)
+			e.out, e.reag = out or e.out, reag
 		end
 		e.name, e.icon, e.trivial, e.cat = r.name, r.icon or e.icon, r.trivial or e.trivial, r.cat or e.cat
 		if r.learned then learned[r.id] = r.diff or 3 end
@@ -104,10 +116,11 @@ end
 
 -- Recettes d'un métier à montrer : { { id, name, icon, trivial, out, who = { { key, c, diff } } } }.
 -- filter : "all" (connues d'au moins un perso, rangées par catégorie du jeu, une ligne { header = nom } en tête de
--- chaque catégorie), "skillup" (font encore monter un perso : orange, jaune, vert ; de la plus haute à la plus basse).
+-- chaque catégorie), "skillup" (font encore monter un perso : orange, jaune, vert ; de la plus haute à la plus basse),
+-- "craft" (fabricables avec le stock du compte, voir Craft plus bas ; count : function(perso, n° d'objet) » quantité).
 -- other : nom donné aux recettes sans catégorie connue (relevées avant 0.4.11), placées en dernier.
 -- text : recherche dans le nom de la recette (majuscules et accents ignorés).
-function Recipes:Rows(db, chars, prof, filter, text, other)
+function Recipes:Rows(db, chars, prof, filter, text, other, count)
 	local plain = Hydre.Inventory.Plain
 	text = plain(text or "")
 	local cat = db.catalog[prof] or {}
@@ -130,13 +143,14 @@ function Recipes:Rows(db, chars, prof, filter, text, other)
 		if keep then
 			table.sort(who, function(a, b) return a.key < b.key end)
 			rows[#rows + 1] = { id = id, name = e.name, icon = e.icon, trivial = e.trivial, out = e.out, who = who,
-				cat = e.cat }
+				cat = e.cat, reag = e.reag }
 		end
 	end
 	local function byLevel(a, b)
 		if (a.trivial or 0) ~= (b.trivial or 0) then return (a.trivial or 0) > (b.trivial or 0) end
 		return (a.name or "") < (b.name or "")
 	end
+	if filter == "craft" then return self:Craft(rows, chars, count) end
 	if filter ~= "all" then
 		table.sort(rows, byLevel)
 		return rows
@@ -162,6 +176,69 @@ function Recipes:Rows(db, chars, prof, filter, text, other)
 		out[#out + 1] = r
 	end
 	return out
+end
+
+-- Fabricables : pour chaque recette dont on connaît les composants, avec le stock de tout le compte.
+-- Ajoute à chaque ligne : crafter (le perso qui la connaît et a le plus de composants sur lui), can (combien on peut
+-- en faire), missing (composants qui manquent), reags = { { id, n, total, own, state, by = { [clé] = quantité } } }
+-- state : "own" (assez chez crafter), "account" (assez sur le compte, chez d'autres persos), "missing".
+-- Gardées : celles qu'on peut faire, puis celles où il manque au plus 2 composants ; triées dans cet ordre.
+Recipes.CRAFT_MAX_MISSING = 2
+function Recipes:Craft(rows, chars, count)
+	local out = {}
+	for _, row in ipairs(rows) do
+		if row.reag then
+			local reags, totals = {}, {}
+			for k, rg in ipairs(row.reag) do
+				local by, total = {}, 0
+				for key, c in pairs(chars) do
+					local n = count(c, rg.id) or 0
+					if n > 0 then
+						by[key] = n
+						total = total + n
+					end
+				end
+				reags[k], totals[k] = { id = rg.id, n = rg.n, total = total, by = by }, total
+			end
+			local best, bestOk
+			for _, w in ipairs(row.who) do
+				local ok = 0
+				for _, rg in ipairs(reags) do
+					if (rg.by[w.key] or 0) >= rg.n then ok = ok + 1 end
+				end
+				if not best or ok > bestOk then best, bestOk = w, ok end
+			end
+			local can, missing = math.huge, 0
+			for _, rg in ipairs(reags) do
+				rg.own = rg.by[best.key] or 0
+				if rg.own >= rg.n then
+					rg.state = "own"
+				elseif rg.total >= rg.n then
+					rg.state = "account"
+				else
+					rg.state, missing = "missing", missing + 1
+				end
+				can = math.min(can, math.floor(rg.total / rg.n))
+			end
+			row.crafter, row.reags, row.can, row.missing = best, reags, can == math.huge and 0 or can, missing
+			if row.can > 0 or missing <= self.CRAFT_MAX_MISSING then out[#out + 1] = row end
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.can ~= b.can then return a.can > b.can end
+		if a.missing ~= b.missing then return a.missing < b.missing end
+		if (a.trivial or 0) ~= (b.trivial or 0) then return (a.trivial or 0) > (b.trivial or 0) end
+		return (a.name or "") < (b.name or "")
+	end)
+	return out
+end
+
+-- Le métier a-t-il au moins une recette dont on connaît les composants ?
+function Recipes:HasReagents(db, prof)
+	for _, e in pairs(db.catalog[prof] or {}) do
+		if e.reag then return true end
+	end
+	return false
 end
 
 -- Recettes du métier connues sur le compte (au moins un perso).

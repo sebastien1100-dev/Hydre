@@ -27,3 +27,15 @@
 2. Un métier pas rouvert depuis 0.4.11 : ses recettes sont sous « Autres ».
 3. « Font monter » : pas de titres, de la plus haute à la plus basse.
 4. Recherche dans « Toutes » : seuls les titres des catégories qui gardent une recette restent.
+
+## 4.2 Fabricables (0.4.13)
+
+1. Avant de rouvrir le métier : « Fabricables » dit « Composants pas encore relevés... ».
+2. Ouvrir la fenêtre du métier (Forge), puis Hydre, onglet « Fabricables » : d'abord les recettes possibles
+   (« N possible(s) » en turquoise), puis celles où il manque 1 ou 2 composants (en gris).
+3. Sous chaque recette, ses composants « a / il faut » : blanc (assez chez le perso), or (sur le compte, chez un
+   autre perso), gris (il en manque). Vérifier un nombre avec l'Inventaire.
+4. Survol d'un composant : infobulle de l'objet, puis la phrase d'état et chez qui il est.
+5. Survol de l'onglet « Fabricables » : explication des couleurs.
+6. Déplacer un composant (sac » banque, courrier) : les nombres suivent.
+7. Recherche dans « Fabricables » ; molette ; retour à « Toutes » : lignes normales, sans composants.

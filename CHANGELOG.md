@@ -2,6 +2,28 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.4.15 · 30/11/2026
+
+- Progression : barres d'action (maquette docs/maquette-progression-barres.png). Dans le panneau Hydre collé au
+  maître de classe, une partie « Barres d'action » liste les sorts posés à un ancien rang (« Boule de feu rang 1 »
+  rang 2 », barre et case) ; « Remplacer sur les barres » pose le meilleur rang dans les mêmes cases, hors combat.
+- Réglage « Remplacer tout seul les anciens rangs » (coupé par défaut), en bas de l'onglet Maître et dans le
+  panneau : le remplacement se fait dès qu'un rang supérieur est appris (à la sortie du combat sinon).
+
+## 0.4.14 · 30/11/2026
+
+- Progression : chez le maître des mages, le panneau Hydre montrait le dressage du familier au lieu des sorts à
+  apprendre. Le dressage n'est plus reconnu que chez un chasseur, dans la vraie fenêtre « Dressage des bêtes ».
+
+## 0.4.13 · 30/11/2026
+
+- Savoir-faire : nouvel onglet « Fabricables » (maquette docs/maquette-metiers-fabricables.png) : les recettes
+  connues qu'on peut faire avec le stock de tout le compte (sacs, banques, porté, courrier), combien, et celles où il
+  manque peu.
+- Sous chaque recette, ses composants « a / il faut » : blanc, assez chez le perso qui la connaît ; or, assez sur le
+  compte mais chez d'autres persos ; gris, il en manque. Au survol d'un composant : l'objet et chez qui il est.
+- Les composants se relèvent à l'ouverture de la fenêtre du métier : rouvrez une fois chaque métier.
+
 ## 0.4.12 · 30/11/2026
 
 - Savoir-faire : correction d'une erreur Lua à l'affichage des titres de catégorie dans « Toutes ».

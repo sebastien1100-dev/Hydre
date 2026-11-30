@@ -712,6 +712,22 @@ test("progression : dressage du familier (techniques, plan, à faire)", function
 	eq(db.beastSeen.Crocilisque["Morsure#3"].level, 20, "relevé : plus bas niveau vu")
 end)
 
+test("progression : anciens rangs sur les barres d'action", function()
+	local H = load()
+	local Tr = H.Progression.Trainer
+	local old = Tr:FindOldRanks({
+		{ slot = 14, id = 133, name = "Boule de feu", rank = "Rang 1", best = 143, bestRank = "Rang 2" },
+		{ slot = 9, id = 20589, name = "Maître de l'évasion", rank = "Raciale", best = 20590, bestRank = "Raciale" },
+		{ slot = 1, id = 116, name = "Éclair de givre", rank = "Rang 1", best = 116, bestRank = "Rang 1" },
+	})
+	eq(#old, 1, "seule la boule de feu (raciale et même rang : non)")
+	eq(old[1].old, 1, "ancien rang")
+	eq(old[1].new, 2, "nouveau rang")
+	local bar, case = Tr:SlotPlace(14)
+	eq(bar, 2, "case 14 : barre 2")
+	eq(case, 2, "case 14 : case 2")
+end)
+
 test("savoir-faire : recettes, qui les connaît, filtres, paliers", function()
 	local H = load()
 	local R = H.SavoirFaire.Recipes
@@ -746,6 +762,26 @@ test("savoir-faire : recettes, qui les connaît, filtres, paliers", function()
 	eq(rows[3].header, "Matériaux", "deuxième catégorie")
 	eq(rows[4].name, "Barre de bronze", "dans une catégorie : la plus haute d'abord")
 	eq(R:AccountCount(db, "Forge"), 3, "recettes connues sur le compte")
+	-- fabricables : barre de bronze (cuivre 1 + étain 1), hache (barre de bronze 4)
+	db.catalog.Forge[1].reag = { { id = 501, n = 1 }, { id = 502, n = 1 } }
+	db.catalog.Forge[2].reag = { { id = 101, n = 4 } }
+	local chars2 = { bb = { class = "PALADIN" }, la = { class = "MAGE" } }
+	local stock = { bb = { [501] = 24 }, la = { [502] = 12, [101] = 2 } }
+	local craft = R:Rows(db, chars2, "Forge", "craft", "", nil, function(c, id)
+		for key, cc in pairs(chars2) do
+			if cc == c then return stock[key][id] or 0 end
+		end
+		return 0
+	end)
+	eq(#craft, 2, "fabricables : les deux recettes (la hache : 1 composant manque)")
+	eq(craft[1].name, "Barre de bronze", "celle qu'on peut faire d'abord")
+	eq(craft[1].can, 12, "12 possibles (étain)")
+	eq(craft[1].crafter.key, "bb", "le perso qui connaît la recette")
+	eq(craft[1].reags[1].state, "own", "cuivre : chez lui")
+	eq(craft[1].reags[2].state, "account", "étain : chez un autre perso")
+	eq(craft[2].can, 0, "hache : 0")
+	eq(craft[2].missing, 1, "hache : il manque 1 composant")
+	eq(craft[2].reags[1].state, "missing", "barres : 2 sur 4")
 	eq(R:Tier(150), 2, "compagnon")
 	eq(R:NextTierAt(150), 125, "expert dès 125")
 	eq(R:NextTierAt(300), nil, "dernier palier")

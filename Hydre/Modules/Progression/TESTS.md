@@ -116,3 +116,15 @@
    fenêtre), Enseigner (total de points), Acheter (niveau, prix).
 6. Sorts du chasseur : ne contiennent ni le dressage ni les techniques du familier.
 7. Aucune erreur Lua (dressage, plans, changement de perso).
+
+## 3.2c Barres d'action (0.4.15)
+
+1. Apprendre un rang supérieur chez le maître (ex. Boule de feu rang 2) sans toucher aux barres : dans le panneau
+   Hydre, partie « Barres d'action » : « 1 ancien rang », « Boule de feu rang 1 » rang 2 », « barre 1, case 2 ».
+2. « Remplacer sur les barres » : la case montre le rang 2 (infobulle du sort), rien d'autre ne bouge, le curseur est
+   vide, message dans la discussion ; la partie disparaît.
+3. Raciales et sorts sans rang : jamais listés.
+4. Interrupteur « Remplacer tout seul les anciens rangs » (panneau et bas de l'onglet Maître, même réglage) : activé,
+   le prochain rang appris est posé tout seul.
+5. En combat : bouton grisé, rien ne bouge ; remplacement tout seul fait à la sortie du combat.
+6. Aucune erreur Lua, pas de « action bloquée ».

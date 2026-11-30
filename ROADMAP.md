@@ -38,7 +38,7 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    transmettent ensuite par Dressage des bêtes contre des points d'apprentissage (selon la loyauté, 300 au max).
    Hydre pourrait montrer par chasseur les techniques connues, les points du familier, et où apprivoiser les autres.
    Essai d'abord (fenêtre Dressage des bêtes, points du familier).
-   3.2c (idée du joueur, 30/11/2026) : après l'apprentissage d'un rang supérieur, proposer de remplacer le rang
+   3.2c : maquette docs/maquette-progression-barres.png ; fait, 0.4.15. (idée du joueur, 30/11/2026) : après l'apprentissage d'un rang supérieur, proposer de remplacer le rang
    inférieur sur les barres d'action (proposition à accepter, hors combat seulement ; vérifier d'abord en jeu si
    Forever ne le fait pas déjà tout seul, et ce que l'addon a le droit de changer sur les barres). Essai d'abord (lecture de la fenêtre du marchand), puis maquette.
 4. Savoir-faire (métiers) : une seule page organisée par métier (liste des métiers du compte à gauche ; fiche du
@@ -46,6 +46,8 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    recherche) ; maquette docs/maquette-metiers.png. Idées de WarbandKeeper (simplifiées) ; pas de base de recettes
    d'un site sans licence. Plus tard : fabrications possibles avec le stock du compte, aide pour monter un métier.
    Essais faits (0.4.0 à 0.4.1 : /hydre metier). 4.1 : page des métiers, fait, 0.4.6 à 0.4.12 (recettes par catégorie du jeu dans « Toutes »).
+   4.2 : « Fabricables » (stock du compte), maquette docs/maquette-metiers-fabricables.png ; fait, 0.4.13.
+   4.3 : aide pour monter un métier (maquette à faire).
 5. Repaire : tri automatique des sacs et des banques.
 6. Traques : toutes les quêtes du jeu, faites ou non, par perso.
 7. Chaque jour : quêtes journalières.

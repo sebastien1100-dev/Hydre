@@ -43,8 +43,7 @@ end
 ---------------------------------------------------------------------------
 -- Fenêtre « Dressage des bêtes » ouverte ? (même fenêtre que le maître, avec les points d'entraînement)
 function Beast:IsOpen()
-	local tp = _G.ClassTrainerFrameTrainingPointsLabel
-	return tp ~= nil and tp.IsShown ~= nil and tp:IsShown()
+	return P.Trainer:IsBeastTraining()
 end
 
 -- Points d'apprentissage du familier : total, dépensés (nil si inconnus).

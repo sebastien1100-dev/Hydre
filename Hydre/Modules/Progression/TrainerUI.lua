@@ -24,7 +24,7 @@ local LIST_Y, LINE_Y, ROW0 = 166, 178, 186
 local LEVEL_W, PILL_H, PILL_GAP, PILL_LINE = 75, 19, 6, 25
 local GROUP_W = 150 -- grimoires : place du nom du démon
 local COST_W = 110
-local BOTTOM = 66 -- place gardée en bas (réglages)
+local BOTTOM = 90 -- place gardée en bas (réglages)
 
 local view, module
 local panel
@@ -245,13 +245,14 @@ function UI:Build(root, mod)
 		labels[#labels + 1] = label
 		return sw
 	end
-	view.autoSwitch = option(40, L.PROG_TRAIN_AUTO, "trainerAuto")
-	view.remindSwitch = option(16, L.PROG_TRAIN_REMIND_OPT, "trainerRemind")
+	view.autoSwitch = option(64, L.PROG_TRAIN_AUTO, "trainerAuto")
+	view.remindSwitch = option(40, L.PROG_TRAIN_REMIND_OPT, "trainerRemind")
+	view.barsSwitch = option(16, L.PROG_BARS_AUTO_OPT, "barsAuto")
 	-- interrupteurs alignés l'un sous l'autre, après le plus long texte (place pour « Activé / Désactivé »)
 	local function align()
 		local w = 0
 		for _, l in ipairs(labels) do w = math.max(w, l:GetStringWidth()) end
-		for _, sw in ipairs({ view.autoSwitch, view.remindSwitch }) do
+		for _, sw in ipairs({ view.autoSwitch, view.remindSwitch, view.barsSwitch }) do
 			sw:ClearAllPoints()
 			sw:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", math.ceil(w) + 80, sw.y - 3)
 		end
@@ -405,6 +406,7 @@ function UI:Refresh(key, c)
 	end
 	view.autoSwitch:SetChecked(module.db.trainerAuto)
 	view.remindSwitch:SetChecked(module.db.trainerRemind)
+	view.barsSwitch:SetChecked(module.db.barsAuto)
 end
 
 ---------------------------------------------------------------------------
@@ -474,6 +476,82 @@ local function buildPanel()
 	panel.autoLabel = autoLabel
 	panel.auto = Widgets:Switch(panel, function(checked) module.db.trainerAuto = checked end)
 	panel.auto:SetPoint("BOTTOMRIGHT", -14, 12)
+	-- barres d'action (3.2c) : anciens rangs encore posés
+	panel.barsLabel = Widgets:Label(panel, L.PROG_BARS)
+	panel.barsCount = Widgets:Text(panel, "text", "gold")
+	panel.barsLine = Widgets:Line(panel, "line")
+	panel.barsRows = {}
+	panel.barsBtn = Widgets:Button(panel, L.PROG_BARS_REPLACE, true, function() P.ReplaceBars() end)
+	Widgets:SetTooltip(panel.barsBtn, L.PROG_BARS_REPLACE, L.PROG_BARS_TIP)
+	local barsAutoLabel = Widgets:Text(panel, "small", "text2", L.PROG_BARS_AUTO)
+	barsAutoLabel:SetPoint("BOTTOMLEFT", 14, 40)
+	panel.barsAutoLabel = barsAutoLabel
+	panel.barsAuto = Widgets:Switch(panel, function(checked)
+		module.db.barsAuto = checked
+		if checked then P.ReplaceBars() end
+	end)
+	panel.barsAuto:SetPoint("BOTTOMRIGHT", -14, 36)
+end
+
+-- Partie « Barres d'action » du panneau, à partir de y ; rend la hauteur prise (0 si rien à remplacer).
+local function barsSection(y)
+	local list = Trainer:OldRanks()
+	for _, r in ipairs(panel.barsRows) do r:Hide() end
+	local shown = #list > 0
+	panel.barsLabel:SetShown(shown)
+	panel.barsCount:SetShown(shown)
+	panel.barsLine:SetShown(shown)
+	panel.barsBtn:SetShown(shown)
+	if not shown then return 0 end
+	panel.barsLabel:ClearAllPoints()
+	panel.barsLabel:SetPoint("TOPLEFT", 14, -(y + 2))
+	panel.barsCount:ClearAllPoints()
+	panel.barsCount:SetPoint("TOPRIGHT", -14, -y)
+	panel.barsCount:SetText(L.PROG_BARS_COUNT:format(#list))
+	panel.barsLine:ClearAllPoints()
+	panel.barsLine:SetPoint("TOPLEFT", 14, -(y + 18))
+	panel.barsLine:SetPoint("TOPRIGHT", -14, -(y + 18))
+	local yy = y + 24
+	local S = _G.C_Spell
+	for i, a in ipairs(list) do
+		local r = panel.barsRows[i]
+		if not r then
+			r = CreateFrame("Frame", nil, panel)
+			r:SetHeight(PANEL_ROW)
+			r.icon = Widgets:ClassIcon(r, 15)
+			r.icon:SetPoint("LEFT", 0, 0)
+			r.name = Widgets:Text(r, "text", "text")
+			r.name:SetPoint("LEFT", 23, 0)
+			r.ranks = Widgets:Text(r, "small", "text3")
+			r.ranks:SetPoint("LEFT", r.name, "RIGHT", 6, 0)
+			r.where = Widgets:Text(r, "small", "text3")
+			r.where:SetPoint("RIGHT", 0, 0)
+			r:EnableMouse(true)
+			r:SetScript("OnEnter", function(self)
+				Widgets:ShowGameTip(self, "spell", self.best, { "TOPLEFT", panel, "TOPRIGHT", 6, 0 })
+			end)
+			r:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
+			panel.barsRows[i] = r
+		end
+		local okI, icon = pcall(S and S.GetSpellTexture, a.best)
+		r.best = a.best
+		r.icon:SetItem(okI and icon or nil, "text2")
+		r.name:SetText(a.name)
+		r.ranks:SetText(L.PROG_BARS_RANKS:format(a.old, T:Wrap(L.PROG_BARS_RANK:format(a.new), "gold")))
+		r.where:SetText(L.PROG_BARS_WHERE:format(Trainer:SlotPlace(a.slot)))
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", 14, -yy)
+		r:SetPoint("TOPRIGHT", -14, -yy)
+		r:Show()
+		yy = yy + PANEL_ROW
+	end
+	local combat = _G.InCombatLockdown and _G.InCombatLockdown()
+	panel.barsBtn:ClearAllPoints()
+	panel.barsBtn:SetPoint("TOPLEFT", 14, -(yy + 8))
+	panel.barsBtn:SetPoint("TOPRIGHT", -14, -(yy + 8))
+	if panel.barsBtn.SetEnabled then panel.barsBtn:SetEnabled(not combat) end
+	panel.barsBtn:SetAlpha(combat and 0.4 or 1)
+	return yy + 48 - y
 end
 
 function UI:ShowPanel(mode)
@@ -610,7 +688,17 @@ function UI:RefreshPanel()
 	panel.note:ClearAllPoints()
 	panel.note:SetPoint("TOPLEFT", 14, -(y + 120))
 	panel.auto:SetChecked(module.db.trainerAuto)
-	panel:SetHeight(y + 180)
+	panel.barsAuto:SetShown(mode == "class")
+	panel.barsAutoLabel:SetShown(mode == "class")
+	panel.barsAuto:SetChecked(module.db.barsAuto)
+	local bars = 0
+	if mode == "class" then
+		bars = barsSection(y + 150)
+	else
+		for _, w in ipairs({ panel.barsLabel, panel.barsCount, panel.barsLine, panel.barsBtn }) do w:Hide() end
+		for _, r in ipairs(panel.barsRows) do r:Hide() end
+	end
+	panel:SetHeight(y + 180 + (bars > 0 and bars + 10 or 0) + (mode == "class" and 24 or 0))
 end
 
 ---------------------------------------------------------------------------
@@ -737,5 +825,9 @@ function UI:RefreshBeastPanel(key, c)
 	panel.note:SetWordWrap(true)
 	panel.auto:Hide()
 	panel.autoLabel:Hide()
+	panel.barsAuto:Hide()
+	panel.barsAutoLabel:Hide()
+	for _, w in ipairs({ panel.barsLabel, panel.barsCount, panel.barsLine, panel.barsBtn }) do w:Hide() end
+	for _, r in ipairs(panel.barsRows) do r:Hide() end
 	panel:SetHeight(y + 140 + panel.note:GetStringHeight())
 end

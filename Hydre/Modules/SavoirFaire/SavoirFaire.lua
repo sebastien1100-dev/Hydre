@@ -1,7 +1,8 @@
 -- Hydre, module Savoir-faire (étape 4) : une seule page organisée par métier. Maquette validée : docs/maquette-metiers.png.
 -- À gauche les métiers du compte (persos qui les pratiquent, meilleur niveau) ; à droite la fiche du métier choisi :
 -- qui pratique (niveau, palier, palier suivant), recettes du compte avec « qui la connaît » et sa difficulté pour
--- chaque perso, recherche, filtre « Font monter ». Les recettes se relèvent à l'ouverture de la fenêtre du métier.
+-- chaque perso, recherche, filtres « Font monter » et « Fabricables » (avec le stock du compte, maquette
+-- docs/maquette-metiers-fabricables.png). Les recettes se relèvent à l'ouverture de la fenêtre du métier.
 -- Ne dépend que du noyau (métiers des persos : Core/DataProfessions.lua).
 local Hydre = _G.Hydre
 local L = Hydre.L
@@ -19,6 +20,8 @@ local LEFT_W, LIST_Y, ROW = 230, 26, 32
 local R0 = 270
 local WHO_Y, WHO_ROW = 74, 30
 local REC_ROW = 28
+local CRAFT_ROW = 52 -- « Fabricables » : recette, puis ses composants sur une deuxième ligne
+local REAG_COLOR = { own = "text", account = "gold", missing = "text3" }
 local DIFF = { [0] = "diff0", [1] = "gold", [2] = "gain", [3] = "text3" } -- orange, jaune, vert, gris
 
 local module, page
@@ -125,19 +128,25 @@ local function recRow(i)
 	if r then return r end
 	r = CreateFrame("Frame", nil, page.list)
 	r:SetHeight(REC_ROW)
+	r.top = CreateFrame("Frame", nil, r)
+	r.top:SetPoint("TOPLEFT")
+	r.top:SetPoint("TOPRIGHT")
+	r.top:SetHeight(REC_ROW)
 	r.icon = Widgets:ClassIcon(r, 18)
-	r.icon:SetPoint("LEFT", 0, 0)
+	r.icon:SetPoint("LEFT", r.top, "LEFT", 0, 0)
 	r.name = Widgets:Text(r, "text", "text")
-	r.name:SetPoint("LEFT", 26, 0)
+	r.name:SetPoint("LEFT", r.top, "LEFT", 26, 0)
 	r.name:SetWidth(270)
 	r.name:SetJustifyH("LEFT")
 	r.name:SetWordWrap(false)
 	r.level = Widgets:Text(r, "small", "text3")
-	r.level:SetPoint("LEFT", 300, 0)
+	r.level:SetPoint("LEFT", r.top, "LEFT", 300, 0)
 	r.who = Widgets:Text(r, "small", "text")
-	r.who:SetPoint("LEFT", 370, 0)
-	r.who:SetPoint("RIGHT", 0, 0)
 	r.who:SetJustifyH("LEFT")
+	r.can = Widgets:Text(r, "small", "accent")
+	r.can:SetPoint("RIGHT", r.top, "RIGHT", 0, 0)
+	r.can:SetJustifyH("RIGHT")
+	r.reags = {}
 	r.who:SetWordWrap(false)
 	r.head = Widgets:Label(r, "")
 	r.head:SetPoint("BOTTOMLEFT", 0, 6)
@@ -151,6 +160,59 @@ local function recRow(i)
 	r:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
 	page.recs[i] = r
 	return r
+end
+
+-- Composant d'une recette (« Fabricables ») : icône, nom, « a / il faut » ; au survol, l'objet et chez qui il est.
+local function reagent(r, j)
+	local f = r.reags[j]
+	if f then return f end
+	f = CreateFrame("Frame", nil, r)
+	f:SetHeight(18)
+	f.icon = Widgets:ClassIcon(f, 14)
+	f.icon:SetPoint("LEFT", 0, 0)
+	f.name = Widgets:Text(f, "small", "text2")
+	f.name:SetPoint("LEFT", 20, 0)
+	f.cnt = Widgets:Text(f, "small", "text")
+	f.cnt:SetPoint("LEFT", f.name, "RIGHT", 6, 0)
+	f:EnableMouse(true)
+	f:SetScript("OnEnter", function(self)
+		local rg = self.rg
+		if not rg then return end
+		local extra = {}
+		if rg.state == "own" then
+			extra[1] = { L.SF_REAG_OWN:format(self.crafter), "text" }
+		elseif rg.state == "account" then
+			extra[1] = { L.SF_REAG_ACCOUNT, "gold" }
+		else
+			extra[1] = { L.SF_REAG_MISSING:format(rg.n - rg.total), "text3" }
+		end
+		local keys = {}
+		for key in pairs(rg.by) do keys[#keys + 1] = key end
+		table.sort(keys, function(a, b) return rg.by[a] > rg.by[b] end)
+		for _, key in ipairs(keys) do
+			local c = Hydre.db.chars[key]
+			if c then extra[#extra + 1] = { L.SF_REAG_LINE:format(Data:DisplayName(c), rg.by[key]), c.class or "text" } end
+		end
+		Widgets:ShowGameTip(self, "item", rg.id, { "TOPLEFT", self, "BOTTOMLEFT", 0, -4 }, extra)
+	end)
+	f:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
+	r.reags[j] = f
+	return f
+end
+
+local function itemIcon(id)
+	local C = _G.C_Item
+	local ok, icon = pcall(C and C.GetItemIconByID, id)
+	if ok and not (_G.issecretvalue and _G.issecretvalue(icon)) then return icon end
+end
+
+local function itemName(id)
+	local name = Hydre.db.itemNames and Hydre.db.itemNames[id]
+	if name then return name end
+	local C = _G.C_Item
+	local ok, n = pcall(C and C.GetItemNameByID, id)
+	if ok and type(n) == "string" and not (_G.issecretvalue and _G.issecretvalue(n)) then return n end
+	return "?"
 end
 
 local function searchBox(parent)
@@ -241,6 +303,8 @@ local function build(frame)
 	frame.search = searchBox(frame)
 	frame.fAll = filterButton(frame, "all", L.SF_ALL_RECIPES)
 	frame.fUp = filterButton(frame, "skillup", L.SF_SKILLUP)
+	frame.fCraft = filterButton(frame, "craft", L.SF_CRAFT)
+	Widgets:SetTooltip(frame.fCraft, L.SF_CRAFT, L.SF_CRAFT_TIP)
 	frame.recLine = Widgets:Line(frame, "line")
 	frame.list = CreateFrame("Frame", nil, frame)
 	frame.list:EnableMouseWheel(true)
@@ -347,11 +411,13 @@ function P.Refresh()
 	page.recLabel:SetPoint("TOPLEFT", R0, -(ry + 4))
 	page.search:ClearAllPoints()
 	page.search:SetPoint("TOPLEFT", R0 + 80, -ry)
+	page.fCraft:ClearAllPoints()
+	page.fCraft:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -(ry + 2))
 	page.fUp:ClearAllPoints()
-	page.fUp:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -(ry + 2))
+	page.fUp:SetPoint("RIGHT", page.fCraft, "LEFT", -16, 0)
 	page.fAll:ClearAllPoints()
 	page.fAll:SetPoint("RIGHT", page.fUp, "LEFT", -16, 0)
-	for _, b in ipairs({ page.fAll, page.fUp }) do
+	for _, b in ipairs({ page.fAll, page.fUp, page.fCraft }) do
 		local on = b.key == page.filter
 		b.text:SetTextColor(T:RGB(on and "white" or "text2"))
 		b.line:SetShown(on)
@@ -364,8 +430,11 @@ function P.Refresh()
 	page.list:SetPoint("BOTTOMRIGHT", 0, 4)
 
 	-- liste des recettes (virtuelle : autant de lignes que de place)
-	local rows = Recipes:Rows(db, Hydre.db.chars, current.name, page.filter, page.text, L.SF_OTHER)
-	local fit = math.max(1, math.floor((page.list:GetHeight() or 200) / REC_ROW))
+	local craft = page.filter == "craft"
+	local rowH = craft and CRAFT_ROW or REC_ROW
+	local rows = Recipes:Rows(db, Hydre.db.chars, current.name, page.filter, page.text, L.SF_OTHER,
+		function(c, id) return (Hydre.Inventory:Count(c, id)) end)
+	local fit = math.max(1, math.floor((page.list:GetHeight() or 200) / rowH))
 	page.offset = math.max(0, math.min(page.offset or 0, #rows - fit))
 	for _, r in ipairs(page.recs) do r:Hide() end
 	for i = 1, math.min(fit, #rows - page.offset) do
@@ -374,8 +443,13 @@ function P.Refresh()
 		local head = rec.header ~= nil
 		r.icon:SetShown(not head)
 		r.name:SetShown(not head)
-		r.level:SetShown(not head)
+		r.level:SetShown(not head and not craft)
 		r.who:SetShown(not head)
+		r.can:SetShown(craft)
+		r:SetHeight(rowH)
+		r.who:ClearAllPoints()
+		r.who:SetPoint("LEFT", r.top, "LEFT", craft and 300 or 370, 0)
+		r.who:SetPoint("RIGHT", r.top, "RIGHT", craft and -150 or 0, 0)
 		r.head:SetShown(head)
 		if head then r.head:SetText(T:SmallCaps(rec.header)) end
 		local q = itemColor(rec.out)
@@ -385,21 +459,48 @@ function P.Refresh()
 		r.name:SetTextColor(T:RGB(q))
 		r.level:SetText(rec.trivial and L.SF_GREY_AT:format(rec.trivial) or "")
 		local parts = {}
-		for k, w in ipairs(rec.who or {}) do -- titre de catégorie : pas de persos
+		for k, w in ipairs(craft and { rec.crafter } or rec.who or {}) do -- titre de catégorie : pas de persos
 			local dot = T:Wrap("•", DIFF[w.diff] or "text3")
 			parts[k] = dot .. " " .. T:Wrap(Data:DisplayName(w.c), w.c.class or "text")
 		end
 		r.who:SetText(table.concat(parts, "   "))
+		-- « Fabricables » : combien, puis les composants
+		for _, f in ipairs(r.reags) do f:Hide() end
+		if craft then
+			r.can:SetText(rec.can > 0 and L.SF_CAN:format(rec.can) or L.SF_MISSING:format(rec.missing))
+			r.can:SetTextColor(T:RGB(rec.can > 0 and "accent" or "text3"))
+			local x = 26
+			for j, rg in ipairs(rec.reags) do
+				local f = reagent(r, j)
+				f.rg, f.crafter = rg, Data:DisplayName(rec.crafter.c)
+				f.icon:SetItem(itemIcon(rg.id), itemColor(rg.id))
+				f.name:SetText(itemName(rg.id))
+				f.cnt:SetText(("%d / %d"):format(rg.total, rg.n))
+				f.cnt:SetTextColor(T:RGB(REAG_COLOR[rg.state]))
+				local w = 20 + math.ceil(f.name:GetStringWidth()) + 6 + math.ceil(f.cnt:GetStringWidth())
+				f:SetWidth(w)
+				f:ClearAllPoints()
+				f:SetPoint("TOPLEFT", r, "TOPLEFT", x, -(REC_ROW + 1))
+				f:Show()
+				x = x + w + 22
+			end
+		end
 		r:ClearAllPoints()
-		r:SetPoint("TOPLEFT", 0, -((i - 1) * REC_ROW))
-		r:SetPoint("TOPRIGHT", 0, -((i - 1) * REC_ROW))
+		r:SetPoint("TOPLEFT", 0, -((i - 1) * rowH))
+		r:SetPoint("TOPRIGHT", 0, -((i - 1) * rowH))
 		r:Show()
 	end
 	local scanned = false
 	for _, profs2 in pairs(db.known) do
 		if profs2[current.name] then scanned = true end
 	end
-	page.recNone:SetText(not scanned and L.SF_NOT_SEEN or L.SF_NO_RECIPE)
+	local none = L.SF_NO_RECIPE
+	if not scanned then
+		none = L.SF_NOT_SEEN
+	elseif craft then
+		none = Recipes:HasReagents(db, current.name) and L.SF_NO_CRAFT or L.SF_NO_REAG
+	end
+	page.recNone:SetText(none)
 	page.recNone:SetShown(#rows == 0)
 end
 
