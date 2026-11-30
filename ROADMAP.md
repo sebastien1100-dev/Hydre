@@ -47,8 +47,15 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    d'un site sans licence. Plus tard : fabrications possibles avec le stock du compte, aide pour monter un métier.
    Essais faits (0.4.0 à 0.4.1 : /hydre metier). 4.1 : page des métiers, fait, 0.4.6 à 0.4.12 (recettes par catégorie du jeu dans « Toutes »).
    4.2 : « Fabricables » (stock du compte), maquette docs/maquette-metiers-fabricables.png ; fait, 0.4.13.
-   4.3 : aide pour monter un métier (maquette à faire).
+   4.3 : aide pour monter un métier : panneau collé à la fenêtre du métier (maquette docs/maquette-metiers-monter.png)
+   et liste d'achat collée au marchand (maquette docs/maquette-metiers-achats.png). 4.3a : panneau et onglet
+   Étapes, relevé du maître de métier, couleurs apprises en jouant : fait, 0.4.16 à 0.4.17. 4.3b : Composants, liste
+   d'achat, panneau au marchand. 4.3c : Fabrication (essai d'abord).
 5. Repaire : tri automatique des sacs et des banques.
+   Idée du joueur (30/11/2026) : dans le panneau « monter le métier », une icône à côté de « Déjà sur le compte »
+   pour récupérer ces composants (banque du perso, autres persos par courrier). Repaire fera le travail ; les deux
+   modules ne dépendent pas l'un de l'autre : passer par le noyau (une « liste à récupérer » commune), et l'icône
+   n'apparaît que si Repaire est activé.
 6. Traques : toutes les quêtes du jeu, faites ou non, par perso.
 7. Chaque jour : quêtes journalières.
 8. Client PC minimal : mises à jour de l'addon.

@@ -39,3 +39,21 @@
 5. Survol de l'onglet « Fabricables » : explication des couleurs.
 6. Déplacer un composant (sac » banque, courrier) : les nombres suivent.
 7. Recherche dans « Fabricables » ; molette ; retour à « Toutes » : lignes normales, sans composants.
+
+## 4.3a Monter le métier : étapes (0.4.16)
+
+**Redémarrer le jeu** (nouveaux fichiers), pas seulement /reload.
+
+1. Ouvrir un métier pas au maximum : panneau « Hydre · monter le métier » collé à droite de la fenêtre du métier
+   (rien d'ajouté dans la fenêtre du jeu). Fermer le métier : le panneau se ferme.
+2. En haut : perso (couleur de classe), « 96 / 150 », barre, « Prochain but : 125, palier Expert chez le maître »,
+   nombre de fabrications à droite (« env. 34 » tant que les couleurs ne sont pas connues).
+3. Étapes : tranche de niveaux, recette conseillée (point de couleur), « ×N », composants « a / il faut »
+   (blanc : sur le perso ; or : sur le compte ; gris : il manque), « tout sur le compte » quand rien ne manque,
+   « en garder N pour l'étape K » quand une étape sert à une autre. L'étape en cours est surlignée.
+4. Survol d'une étape : infobulle de l'objet fabriqué. Molette : la liste défile.
+5. Chez le maître de métier : message « Forge : N recette(s) du maître relevée(s) » ; en rouvrant le métier, des
+   étapes « Apprendre : ... » avec leur prix peuvent apparaître.
+6. Faire quelques fabrications, rouvrir le métier : les « env. » disparaissent peu à peu.
+7. Métier au maximum (300) ou métier d'un autre joueur par un lien : pas de panneau.
+8. Aucune erreur Lua.

@@ -519,6 +519,7 @@ local function scan()
 		local data = key and Recipes:Read()
 		if not data then return end
 		Recipes:Record(module.db, key, data, time(), function(id) return Recipes:Output(id) end)
+		P.LevelUI:Show(key, Data:Current(), data)
 		if not told[data.prof] then
 			told[data.prof] = true
 			local n = 0
@@ -529,6 +530,43 @@ local function scan()
 		end
 		P.Refresh()
 	end)
+end
+
+-- Maître de métier : niveau de métier requis et prix de chaque recette (pour le plan « monter le métier »).
+local function call(fn, ...)
+	if type(fn) ~= "function" then return false end
+	return pcall(fn, ...)
+end
+
+local function safe(v)
+	if _G.issecretvalue and _G.issecretvalue(v) then return nil end
+	return v
+end
+
+local trainerTold = {}
+local function readTrainer()
+	if not (module and module.running) then return end
+	local okS, skill = call(_G.IsTradeskillTrainer)
+	if not (okS and safe(skill)) then return end
+	local okN, n = call(_G.GetNumTrainerServices)
+	n = okN and safe(n) or 0
+	local db, seen, prof = module.db, 0, nil
+	db.train = db.train or {}
+	for i = 1, n do
+		local ok, name, category = call(_G.GetTrainerServiceInfo, i)
+		name, category = ok and safe(name), ok and safe(category)
+		local okK, skName, skRank = call(_G.GetTrainerServiceSkillReq, i)
+		skName, skRank = okK and safe(skName), okK and safe(skRank)
+		if type(name) == "string" and category ~= "header" and type(skRank) == "number" then
+			local okC, cost = call(_G.GetTrainerServiceCost, i)
+			db.train[name] = { learn = skRank, price = okC and safe(cost) or 0, prof = type(skName) == "string" and skName or nil }
+			seen, prof = seen + 1, prof or skName
+		end
+	end
+	if seen > 0 and not trainerTold[prof or "?"] then
+		trainerTold[prof or "?"] = true
+		Hydre:Print(L.SF_TRAINER_SEEN, prof or "?", seen)
+	end
 end
 
 local function on(self, event, fn)
@@ -547,6 +585,7 @@ module = Hydre:RegisterModule({
 		catalog = {}, -- [métier] = toutes les recettes vues (Modules/SavoirFaire/Recipes.lua)
 		known = {},   -- [clé du perso][métier] = recettes apprises, difficulté
 		cats = {},    -- [métier] = catégories du jeu (nom, ordre dans la fenêtre du métier)
+		train = {},   -- [nom de la recette] = { learn, price, prof } : relevé chez le maître de métier
 	},
 	pages = {
 		{
@@ -563,8 +602,18 @@ module = Hydre:RegisterModule({
 		for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED" }) do
 			on(self, event, scan)
 		end
+		on(self, "TRADE_SKILL_CLOSE", function() P.LevelUI:Hide() end)
+		on(self, "TRAINER_SHOW", function() Hydre:After(0.3, readTrainer) end)
+		on(self, "TRAINER_UPDATE", readTrainer)
+		P.LevelUI:SetModule(self)
 		self:On("HYDRE_WINDOW_SHOWN", function() P.Refresh() end)
-		self:On("HYDRE_DATA_CHANGED", function() P.Refresh() end)
+		self:On("HYDRE_DATA_CHANGED", function()
+			P.Refresh()
+			P.LevelUI:Refresh()
+		end)
 		on(self, "ITEM_DATA_LOAD_RESULT", function() P.Refresh() end)
+	end,
+	OnDisable = function()
+		P.LevelUI:Hide()
 	end,
 })

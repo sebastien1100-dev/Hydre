@@ -2,6 +2,21 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.4.17 · 30/11/2026
+
+- Savoir-faire, panneau « monter le métier » : le nom du perso, le prochain but, le nom des recettes et leurs
+  composants s'affichent ; l'étape en cours n'est plus surlignée en blanc.
+
+## 0.4.16 · 30/11/2026
+
+- Savoir-faire : nouveau panneau « Hydre · monter le métier », collé à droite de la fenêtre du métier tant qu'il
+  n'est pas au maximum (maquette docs/maquette-metiers-monter.png) : niveau, prochain but (palier chez le maître),
+  et les étapes au moins cher : la recette conseillée par tranche de niveaux, combien en faire, ses composants
+  (« a / il faut »), ce qu'il faut garder pour une étape suivante, et les recettes à apprendre chez le maître.
+- Chez le maître de métier, Hydre relève le niveau requis et le prix de chaque recette.
+- À chaque ouverture d'un métier, Hydre note la couleur de chaque recette : les nombres deviennent exacts au fil du
+  jeu (sinon « env. »).
+
 ## 0.4.15 · 30/11/2026
 
 - Progression : barres d'action (maquette docs/maquette-progression-barres.png). Dans le panneau Hydre collé au

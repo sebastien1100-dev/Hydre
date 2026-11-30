@@ -6,6 +6,7 @@
 -- Rangé dans module.db :
 --   catalog[métier] = { [n° de recette] = { name, icon, trivial, out, cat, reag } } -- toutes les recettes vues
 --     reag = { { id = n° de l'objet, n = quantité } } : composants (relevés depuis 0.4.13)
+--     ups = points gagnés quand elle est orange ; ob = couleurs vues (Modules/SavoirFaire/Plan.lua, depuis 0.4.16)
 --   known[clé du perso][métier] = { at, rank, max, recipes = { [n°] = difficulté } } -- apprises par ce perso
 --   cats[métier] = { [n° de catégorie] = { name, order } }  -- catégories du jeu, dans l'ordre de la fenêtre du métier
 -- Difficulté : 0 orange, 1 jaune, 2 vert, 3 gris (comme le jeu).
@@ -63,7 +64,7 @@ function Recipes:Read()
 			out.recipes[#out.recipes + 1] = {
 				id = id, name = safe(r.name), icon = safe(r.icon), learned = safe(r.learned) == true,
 				diff = safe(r.relativeDifficulty), trivial = safe(r.maxTrivialLevel),
-				cat = out.cats[cat] and cat or nil,
+				cat = out.cats[cat] and cat or nil, ups = safe(r.numSkillUps),
 			}
 		end
 	end
@@ -109,7 +110,11 @@ function Recipes:Record(db, key, data, now, output)
 			e.out, e.reag = out or e.out, reag
 		end
 		e.name, e.icon, e.trivial, e.cat = r.name, r.icon or e.icon, r.trivial or e.trivial, r.cat or e.cat
-		if r.learned then learned[r.id] = r.diff or 3 end
+		if type(r.ups) == "number" and r.ups > 0 then e.ups = r.ups end
+		if r.learned then
+			learned[r.id] = r.diff or 3
+			if P.Plan then P.Plan:Observe(e, data.rank, r.diff) end -- couleur à ce niveau (apprise en jouant)
+		end
 	end
 	db.known[key][data.prof] = { at = now, rank = data.rank, max = data.max, recipes = learned }
 end

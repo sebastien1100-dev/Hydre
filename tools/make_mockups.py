@@ -1494,8 +1494,8 @@ def mockup_professions(mode="all"):
     cv.rrect((sx0, 536, sx1, 580), 8, "line2", width=2)
     cv.text((sx0 + 20, 566), "Chercher une recette ou un objet", 19, "text3")
     px = CX1
-    for name, on in reversed([("Toutes", mode == "all"), ("Font monter", False),
-                              ("Fabricables", mode == "craft")]):
+    tabs = [("Toutes", mode == "all"), ("Font monter", False), ("Fabricables", mode == "craft")]
+    for name, on in reversed(tabs):
         w = cv.width(name, 20)
         cv.text((px - w, 566), name, 20, "white" if on else "text2")
         if on:
@@ -1526,6 +1526,233 @@ def mockup_professions(mode="all"):
             x += int(cv.width(pn, 19) + 50)
         cv.hline(R0, CX1, y + 30)
         y += 60
+    return cv.img
+
+
+def cart_icon(cv, x, y, size, color):
+    """Panier au trait fin (x, y : coin haut gauche)."""
+    k = size / 32
+    w = max(2, int(2.4 * k))
+    c = rgb(color)
+    pts = [(2, 6), (7, 6), (11, 21), (26, 21), (29, 10), (9, 10)]
+    cv.d.line([(x + px * k, y + py * k) for px, py in pts], fill=c, width=w, joint="curve")
+    for cx in (13, 24):
+        r = 2.4 * k
+        cv.d.ellipse((x + cx * k - r, y + 26 * k - r, x + cx * k + r, y + 26 * k + r), fill=c)
+
+
+def queue_icon(cv, x, y, size, color):
+    """File de fabrication : trois traits (liste) et un triangle « lancer » (x, y : coin haut gauche)."""
+    k = size / 32
+    w = max(2, int(2.4 * k))
+    c = rgb(color)
+    for yy in (8, 16, 24):
+        cv.d.line([(x + 2 * k, y + yy * k), (x + 16 * k, y + yy * k)], fill=c, width=w)
+    cv.d.polygon([(x + 21 * k, y + 8 * k), (x + 30 * k, y + 16 * k), (x + 21 * k, y + 24 * k)], fill=c)
+
+
+def mockup_profession_panel():
+    """4.3 : panneau d'Hydre collé à la fenêtre du métier (à sa droite), tant que le métier n'est pas au maximum.
+    En haut : perso, niveau, prochain but ; puis trois onglets pour limiter la hauteur : Étapes, Fabrication,
+    Composants (la maquette montre les trois, côte à côte).
+    But : dépenser le moins possible, recettes simples. Choix de chaque étape parmi les recettes orange et jaunes
+    (connues, ou à apprendre chez le maître de métier : niveau et prix relevés par Hydre) :
+      1. ce qu'elle fabrique sert à une étape suivante (on en garde une partie) ;
+      2. composants déjà sur le compte, puis vendus par un marchand (prix relevés par Hydre), puis fabricables par
+         un autre perso du compte (ex. barres fondues par un mineur) ; le moins de composants à trouver ;
+      3. à égalité, le moins de composants par fabrication.
+    Couleurs exactes (jaune, vert) apprises en jouant : à chaque ouverture du métier, Hydre note la couleur de chaque
+    recette au niveau du perso ; le vert tombe au milieu entre jaune et gris. Sinon : estimées (« env. »)."""
+    cv = Canvas()
+    PW, GAP = 760, 40
+    img_w, img_h = 20 + 300 + 20 + 3 * PW + 2 * GAP + 20, 1160
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.d.rectangle((20, 60, 320, 1100), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((170, 120), "Forge", 26, "#c8b48a", anchor="ms")
+    cv.text((170, 160), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+    dot = {"orange": "#f2a46b", "yellow": "#f3d98b"}
+
+    def reag_line(x, y, reags):
+        for rn, cnt, c in reags:
+            cv.text((x, y), rn, 16, "text2")
+            x += int(cv.width(rn, 16) + 8)
+            cv.text((x, y), cnt, 16, c)
+            x += int(cv.width(cnt, 16) + 26)
+
+    def panel(X0, tab):
+        Y0, X1, Y1 = 60, X0 + PW, 1100
+        cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+        cv.logo(X0 + 28, Y0 + 26, 40)
+        cv.label((X0 + 84, Y0 + 54), "Hydre · monter le métier", 17)
+        cv.text((X0 + 28, Y0 + 116), "Bière Bénite", 22, "PALADIN")
+        cv.text((X1 - 28, Y0 + 116), "96 / 150", 22, "text", anchor="rs")
+        bx0, bx1 = X0 + 28, X1 - 28
+        cv.rrect((bx0, Y0 + 136, bx1, Y0 + 142), 3, "line2")
+        cv.rrect((bx0, Y0 + 136, int(bx0 + (bx1 - bx0) * 96 / 150), Y0 + 142), 3, "PALADIN")
+        cv.text((X0 + 28, Y0 + 180), "Prochain but : 125, palier Expert chez le maître", 18, "text2")
+        cv.text((X1 - 28, Y0 + 180), "env. 34", 18, "text2", anchor="rs")
+        # onglets
+        x = X0 + 28
+        for name in ("Étapes", "Fabrication", "Composants"):
+            on = name == tab
+            w = cv.width(name, 21)
+            cv.text((x, Y0 + 246), name, 21, "white" if on else "text2")
+            if on:
+                cv.hline(int(x), int(x + w), Y0 + 258, "text")
+            x += w + 36
+        cv.hline(X0 + 28, X1 - 28, Y0 + 272)
+        y = Y0 + 320
+        if tab == "Étapes":
+            cv.d.rectangle((X0 + 14, y - 30, X1 - 14, y + 92), fill=rgb("hover"))
+            cv.text((X0 + 28, y + 8), "96 » 105", 18, "white")
+            cv.rrect((X0 + 150, y - 16, X0 + 182, y + 16), 7, "tile")
+            cv.rrect((X0 + 150, y - 16, X0 + 182, y + 16), 7, "Q1", width=2)
+            cv.dot(X0 + 200, y + 1, 5, dot["orange"])
+            cv.text((X0 + 216, y + 8), "Pierre de lest lourde", 20, "Q1")
+            cv.text((X1 - 28, y + 8), "×12", 20, "text", anchor="rs")
+            reag_line(X0 + 216, y + 42, [("Pierre lourde", "14 / 12", "text")])
+            cv.text((X0 + 216, y + 72), "en garder 6 pour l'étape 4", 16, "gain")
+            y += 134
+            cv.text((X0 + 28, y + 8), "105", 18, "text2")
+            cv.rrect((X0 + 150, y - 16, X0 + 182, y + 16), 7, "tile")
+            cv.rrect((X0 + 150, y - 16, X0 + 182, y + 16), 7, "line2", width=2)
+            cv.text((X0 + 216, y + 8), "Apprendre : Gantelets en bronze patiné", 19, "text")
+            money_text(cv, X1 - 28, y + 8, [("1", "silver")], size=18, color="text2")
+            cv.text((X0 + 216, y + 38), "chez le maître de forge", 16, "text3")
+            y += 84
+            cv.text((X0 + 28, y + 8), "105 » 115", 18, "text2")
+            cv.rrect((X0 + 150, y - 16, X0 + 182, y + 16), 7, "tile")
+            cv.rrect((X0 + 150, y - 16, X0 + 182, y + 16), 7, "Q2", width=2)
+            cv.dot(X0 + 200, y + 1, 5, dot["yellow"])
+            cv.text((X0 + 216, y + 8), "Gantelets en bronze patiné", 20, "Q2")
+            cv.text((X1 - 28, y + 8), "×13", 20, "text", anchor="rs")
+            reag_line(X0 + 216, y + 42, [("Barre de bronze", "8 / 26", "gold"), ("Fil grossier", "0 / 13", "gain")])
+            money_text(cv, X1 - 28, y + 42, [("13", "copper")], size=16, color="text2")
+            y += 104
+            cv.text((X0 + 28, y + 8), "115 » 125", 18, "text2")
+            cv.rrect((X0 + 150, y - 16, X0 + 182, y + 16), 7, "tile")
+            cv.rrect((X0 + 150, y - 16, X0 + 182, y + 16), 7, "Q2", width=2)
+            cv.dot(X0 + 200, y + 1, 5, dot["yellow"])
+            cv.text((X0 + 216, y + 8), "Masse en bronze lourde", 20, "Q2")
+            cv.text((X1 - 28, y + 8), "env. ×12", 20, "text", anchor="rs")
+            reag_line(X0 + 216, y + 42, [("Barre de bronze", "0 / 72", "text3"), ("Pierre de lest lourde", "6 / 6", "text")])
+            cv.text((X0 + 216, y + 72), "les pierres viennent de l'étape 1", 16, "text3")
+            y += 134
+            cv.text((X0 + 28, y - 10), "Puis : palier Expert chez le maître (125).", 17, "text3")
+        elif tab == "Fabrication":
+            # file : ce qui est faisable avec les composants dans les sacs du perso, dans l'ordre des étapes
+            cv.text((X0 + 28, y - 4), "Avec les composants dans vos sacs", 18, "text2")
+            cv.text((X1 - 28, y - 4), "il faut 2 cases · 14 libres", 18, "text2", anchor="rs")
+            y += 50
+            for k, (name, q, n, state, c) in enumerate([
+                    ("Pierre de lest lourde", "Q1", "×12", "en cours · 4 / 12", "accent"),
+                    ("Gantelets en bronze patiné", "Q2", "×4", "barres pour 4 sur 13", "text3")]):
+                cv.text((X0 + 28, y + 7), f"{k + 1}.", 18, "text2")
+                cv.rrect((X0 + 56, y - 14, X0 + 84, y + 14), 6, "tile")
+                cv.rrect((X0 + 56, y - 14, X0 + 84, y + 14), 6, q, width=2)
+                cv.text((X0 + 98, y + 7), name, 18, q)
+                cv.text((X1 - 28, y + 7), n, 18, "text", anchor="rs")
+                cv.text((X0 + 98, y + 34), state, 16, c)
+                y += 74
+            by = y + 30
+            cv.rrect((X0 + 28, by - 28, X1 - 28, by + 28), 10, "accent", width=2)
+            cv.text(((X0 + X1) / 2, by), "Fabriquer la suite", 21, "accent", anchor="mm")
+        else:
+            def item(y, name, right, color="text", right_color="text", sub=None, border="Q1"):
+                cv.rrect((X0 + 28, y - 14, X0 + 56, y + 14), 6, "tile")
+                cv.rrect((X0 + 28, y - 14, X0 + 56, y + 14), 6, border, width=2)
+                cv.text((X0 + 70, y + 7), name, 18, color)
+                cv.text((X1 - 28, y + 7), right, 18, right_color, anchor="rs")
+                if sub:
+                    cv.text((X0 + 70, y + 34), sub, 16, "text3")
+                    return y + 70
+                return y + 44
+            y -= 10
+            cv.label((X0 + 28, y), "À acheter")
+            lw = cv.width("À ACHETER", 17) + 9 * 0.32 * 17 + 22
+            cart_icon(cv, int(X0 + 28 + lw), y - 24, 30, "accent")  # clic : crée la liste d'achat
+            money_text(cv, X1 - 28, y + 2, [("1", "silver"), ("13", "copper")], size=19)
+            cv.hline(X0 + 28, X1 - 28, y + 18)
+            y += 56
+            y = item(y, "Fil grossier", "×13", "gain")
+            y = item(y, "Gantelets en bronze patiné (recette)", "maître de forge", "gain", "text3", border="line2")
+            y += 26
+            cv.label((X0 + 28, y), "Par un autre perso")
+            cv.hline(X0 + 28, X1 - 28, y + 18)
+            y += 56
+            y = item(y, "Barre de bronze", "×90", sub="Lapine peut les fondre (Minage 115) · il faut le minerai")
+            y += 26
+            cv.label((X0 + 28, y), "À trouver")
+            cv.hline(X0 + 28, X1 - 28, y + 18)
+            y += 56
+            y = item(y, "Minerai de cuivre", "×45", "text3", "text3")
+            y = item(y, "Minerai d'étain", "×45", "text3", "text3")
+            y += 26
+            cv.label((X0 + 28, y), "Déjà sur le compte")
+            cv.hline(X0 + 28, X1 - 28, y + 18)
+            y += 56
+            y = item(y, "Pierre lourde", "×12")
+            y = item(y, "Barre de bronze", "×8 · chez Lapine", "text", "gold")
+
+    x = 340
+    for tab in ("Étapes", "Fabrication", "Composants"):
+        panel(x, tab)
+        x += PW + GAP
+    return cv.img
+
+
+def mockup_shopping_panel():
+    """4.3 : liste d'achat (créée par l'icône panier du panneau « monter le métier ») ; chez un marchand qui vend
+    au moins un objet de la liste, panneau d'Hydre collé à la fenêtre du marchand ; « Tout acheter » achète ce que
+    ce marchand vend, si l'or et la place dans les sacs suffisent."""
+    cv = Canvas()
+    img_w, img_h = 1260, 1000
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.d.rectangle((20, 60, 440, 940), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((230, 120), "Marchand", 26, "#c8b48a", anchor="ms")
+    cv.text((230, 160), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+    X0, Y0, X1, Y1 = 460, 60, 1220, 940
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 28, Y0 + 26, 40)
+    cv.label((X0 + 84, Y0 + 54), "Hydre · liste d'achat", 17)
+    cv.text((X0 + 28, Y0 + 116), "Forge · Bière Bénite", 22, "text")
+    cv.text((X1 - 28, Y0 + 116), "vider la liste", 18, "text3", anchor="rs")
+    cv.hline(X0 + 28, X1 - 28, Y0 + 140)
+
+    cv.label((X0 + 28, Y0 + 196), "Chez ce marchand")
+    cv.hline(X0 + 28, X1 - 28, Y0 + 214)
+    y = Y0 + 262
+    for rn, cnt, price in [("Fil grossier", "×13", [("13", "copper")]),
+                           ("Flux élémentaire", "×12", [("2", "silver"), ("40", "copper")])]:
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "tile")
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "Q1", width=2)
+        cv.text((X0 + 76, y + 8), rn, 20, "text")
+        cv.text((X0 + 560, y + 8), cnt, 20, "text2", anchor="rs")
+        money_text(cv, X1 - 28, y + 8, price, size=20)
+        y += 52
+    cv.label((X0 + 28, y + 30), "Pas chez ce marchand")
+    cv.hline(X0 + 28, X1 - 28, y + 48)
+    y += 96
+    cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "tile")
+    cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "line2", width=2)
+    cv.text((X0 + 76, y + 8), "Sel de fonte", 20, "text3")
+    cv.text((X0 + 560, y + 8), "×4", 20, "text3", anchor="rs")
+    cv.text((X0 + 76, y + 38), "vendu par Grimand (Forgefer)", 16, "text3")
+    y += 70
+    cv.hline(X0 + 28, X1 - 28, y)
+    cv.label((X0 + 28, y + 44), "Total")
+    money_text(cv, X1 - 28, y + 46, [("2", "silver"), ("53", "copper")], size=21)
+    cv.label((X0 + 28, y + 88), "Votre or")
+    money_text(cv, X1 - 28, y + 90, [("22", "gold"), ("17", "silver")], size=21, color="text2")
+    cv.label((X0 + 28, y + 132), "Place dans les sacs")
+    cv.text((X1 - 28, y + 134), "2 cases à prendre · 14 libres", 21, "text2", anchor="rs")
+    by = y + 210
+    cv.rrect((X0 + 28, by - 30, X1 - 28, by + 30), 10, "accent", width=2)
+    cv.text(((X0 + X1) / 2, by), "Tout acheter", 22, "accent", anchor="mm")
     return cv.img
 
 
@@ -1581,7 +1808,9 @@ def main() -> int:
                      ("maquette-progression-demons.png", mockup_demons),
                      ("maquette-progression-dressage.png", mockup_beast),
                      ("maquette-metiers.png", mockup_professions),
-                     ("maquette-metiers-fabricables.png", lambda: mockup_professions("craft"))):
+                     ("maquette-metiers-fabricables.png", lambda: mockup_professions("craft")),
+                     ("maquette-metiers-monter.png", mockup_profession_panel),
+                     ("maquette-metiers-achats.png", mockup_shopping_panel)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

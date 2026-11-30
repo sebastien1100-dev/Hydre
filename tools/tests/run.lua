@@ -22,6 +22,7 @@ local FILES = {
 	"Hydre/Modules/Progression/XP.lua", -- XP du module Progression (calculs sans interface)
 	"Hydre/Modules/Progression/Beast.lua", -- dressage du familier (calculs sans interface)
 	"Hydre/Modules/SavoirFaire/Recipes.lua", -- recettes du module Savoir-faire (calculs sans interface)
+	"Hydre/Modules/SavoirFaire/Plan.lua", -- plan pour monter un métier (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -785,6 +786,49 @@ test("savoir-faire : recettes, qui les connaît, filtres, paliers", function()
 	eq(R:Tier(150), 2, "compagnon")
 	eq(R:NextTierAt(150), 125, "expert dès 125")
 	eq(R:NextTierAt(300), nil, "dernier palier")
+end)
+
+test("savoir-faire : couleurs apprises et plan pour monter", function()
+	local H = load()
+	local Pl = H.SavoirFaire.Plan
+	-- couleurs : vu orange à 64, jaune à 65 : jaune exact à 65 ; chance au milieu du jaune
+	local e = { trivial = 115 }
+	Pl:Observe(e, 64, 0)
+	Pl:Observe(e, 65, 1)
+	local y, exact = Pl:Yellow(e)
+	eq(y, 65, "jaune à 65")
+	eq(exact, true, "exact")
+	eq(Pl:Chance(e, 90, nil), 0.5, "chance (115 - 90) / (115 - 65)")
+	eq(Pl:Diff(e, 95, nil), 2, "vert à partir de 90")
+	local e2 = { trivial = 100 }
+	local y2, exact2 = Pl:Yellow(e2)
+	eq(y2, 60, "sans relevé : jaune estimé 40 sous le gris")
+	eq(exact2, false, "estimé")
+	-- plan : 96 » 110. Pierre : orange jusqu'à 105 (pierre lourde) ; masse (maître, dès 100) : orange, utilise une pierre
+	local db = { catalog = { Forge = {
+		[1] = { name = "Pierre de lest", trivial = 150, out = 900, reag = { { id = 800, n = 1 } }, ob = { o = 105, y = 106 } },
+		[2] = { name = "Masse", trivial = 160, out = 901, reag = { { id = 900, n = 1 }, { id = 802, n = 2 } }, ob = { o = 130 } },
+		[3] = { name = "Hache chère", trivial = 160, out = 902, reag = { { id = 803, n = 5 } }, ob = { o = 130 } },
+	} }, known = { bb = { Forge = { recipes = { [1] = 0, [3] = 0 } } } },
+		train = { Masse = { learn = 100, price = 100 } } }
+	local plan = Pl:Build(db, "bb", "Forge", 96, 110, { stock = { [800] = 30, [802] = 40 } })
+	eq(#plan.steps, 1, "assez de pierre lourde : la pierre tout du long")
+	eq(plan.steps[1].e.name, "Pierre de lest", "la pierre (composants sur le compte)")
+	eq(plan.exact, true, "couleurs connues : exact")
+	eq(plan.stuck, nil, "pas bloqué")
+	local plan2 = Pl:Build(db, "bb", "Forge", 96, 110, { stock = { [800] = 10, [802] = 40 } })
+	local kinds = {}
+	for _, s in ipairs(plan2.steps) do kinds[#kinds + 1] = s.kind .. ":" .. s.e.name end
+	eq(table.concat(kinds, ","), "craft:Pierre de lest,learn:Masse,craft:Masse",
+		"10 pierres lourdes : 10 pierres, puis apprendre la masse, qui les utilise")
+	eq(plan2.steps[1].crafts, 10, "10 pierres (orange)")
+	eq(plan2.steps[1].keep[1] and plan2.steps[1].keep[1].step, 3, "garder des pierres pour l'étape 3")
+	eq(plan2.steps[3].reag[1].fromStep, 1, "la masse prend les pierres de l'étape 1")
+	eq(plan2.crafts, 14, "14 fabrications")
+	local t, kind = Pl:Target(96, 150)
+	eq(t, 125, "but : palier à 125")
+	eq(kind, "tier", "palier")
+	eq(Pl:Target(300, 300), nil, "au maximum : rien")
 end)
 
 ---------------------------------------------------------------------------
