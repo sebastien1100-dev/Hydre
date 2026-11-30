@@ -3,7 +3,7 @@
 ## Notes: Account management: all your characters seen and managed from one place.
 ## Notes-frFR: Gestion de compte : tous vos personnages vus et gérés d'un seul endroit.
 ## Author: sebastien1100-dev
-## Version: 0.3.19
+## Version: 0.3.26
 ## IconTexture: Interface\AddOns\Hydre\Media\Textures\Logo64
 ## SavedVariables: HydreDB
 ## SavedVariablesPerCharacter: HydreCharDB
@@ -33,5 +33,8 @@ Modules\Personnages\Treasure.lua
 Modules\Personnages\Inventory.lua
 Modules\Personnages\Personnages.lua
 Modules\Progression\Talents.lua
+Modules\Progression\Trainer.lua
+Modules\Progression\TrainerData.lua
 Modules\Progression\TalentsUI.lua
+Modules\Progression\TrainerUI.lua
 Modules\Progression\Progression.lua

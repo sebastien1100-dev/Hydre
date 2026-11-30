@@ -2,6 +2,49 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.3.26 · 30/11/2026
+
+- Progression, maître de classe : au survol d'un sort (onglet Maître et panneau du maître), sa description, comme
+  dans le jeu. Elle est relevée chez le maître : les sorts déjà relevés l'auront à la prochaine visite.
+
+## 0.3.25 · 30/11/2026
+
+- Progression, maître de classe : le maître ne donne pas toujours le rang d'un sort (démoniste : plusieurs sorts de
+  haut niveau sans « Rang N »). Hydre le déduit maintenant des rangs d'avant, au lieu de les mélanger ; les anciens
+  relevés sont nettoyés à la prochaine visite.
+
+## 0.3.24 · 30/11/2026
+
+- Progression : plus d'erreur Lua à l'ouverture du maître de classe quand la fenêtre d'Hydre n'avait pas encore été
+  ouverte depuis la connexion.
+
+## 0.3.23 · 30/11/2026
+
+- Progression : Hydre peut être livré avec les sorts des maîtres de classe déjà relevés (prix compris). Un joueur
+  verra l'onglet Maître rempli sans avoir à passer d'abord chez son maître ; un relevé fait chez le maître reste
+  prioritaire. Outil tools/export_trainer.py pour copier les relevés dans l'addon.
+
+## 0.3.22 · 30/11/2026
+
+- Commande d'essai /hydre grimoire : le grimoire donne-t-il les sorts pas encore appris, avec leur niveau ?
+
+## 0.3.21 · 30/11/2026
+
+- Progression, onglet Maître : « Activé / Désactivé » ne passe plus par-dessus le texte des réglages.
+
+## 0.3.20 · 30/11/2026
+
+- Progression : nouvel onglet « Maître ». Hydre relève chez le maître de classe tous les sorts de la classe jusqu'au
+  niveau 60, avec leur rang, leur niveau et leur vrai prix.
+- Par niveau, les sorts à apprendre en pastilles ; un clic saute un sort (et ses rangs suivants) ou le reprend,
+  Maj-clic ce rang seul ; les choix sont gardés pour la classe. En haut : ce qu'il faut apprendre maintenant,
+  le coût jusqu'au niveau 60 et l'économie des sorts sautés.
+- Les sorts liés à un talent ne comptent que si le talent est appris ou prévu dans le plan.
+- Chez le maître, un panneau Hydre liste ce qu'on peut apprendre ici (cases à cocher) avec « Apprendre la
+  sélection » : les moins chers d'abord, sans dépasser l'or.
+- Achat automatique des sorts choisis à l'ouverture du maître (à activer) et rappel des sorts à apprendre au
+  passage de niveau.
+
 ## 0.3.19 · 30/11/2026
 
 - Progression : le bouton « Placer ce point » est sous le prochain talent, et ne cache plus son nom.

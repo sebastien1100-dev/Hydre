@@ -18,6 +18,7 @@ local FILES = {
 	"Hydre/Core/Slash.lua",
 	"Hydre/Modules/Personnages/Calc.lua", -- calculs du module Personnages (sans interface)
 	"Hydre/Modules/Progression/Talents.lua", -- talents du module Progression (calculs sans interface)
+	"Hydre/Modules/Progression/Trainer.lua", -- maître de classe du module Progression (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -493,6 +494,68 @@ test("progression : arbres, journal des talents, plan", function()
 	eq(up[1].rank, 1, "rang visé")
 	eq(up[1].level, 15, "niveau de l'étape (6e point)")
 	eq(Tal:Planned(plan)[4], 5, "points prévus par nœud")
+end)
+
+test("progression : maître de classe (relevé, sorts sautés, coûts, achats)", function()
+	local H = load()
+	local Tr = H.Progression.Trainer
+	eq(Tr:Rank("Rang 3"), 3, "rang en français")
+	eq(Tr:Rank("Rank 2"), 2, "rang en anglais (le serveur mélange)")
+	eq(Tr:Rank(""), 0, "sort sans rang")
+	local db = { trainer = {}, trainerChars = {}, skips = {} }
+	local services = {
+		{ index = 1, name = "Sceau de fureur", rank = 3, category = "available", level = 26, cost = 5490 },
+		{ index = 2, name = "Bouclier divin", rank = 1, category = "available", level = 34, cost = 9900 },
+		{ index = 3, name = "Sceau de fureur", rank = 4, category = "unavailable", level = 34, cost = 9900 },
+		{ index = 4, name = "Bouclier sacré", rank = 2, category = "unavailable", level = 40, cost = 13500 },
+		{ index = 5, name = "Sceau de fureur", rank = 5, category = "unavailable", level = 42, cost = 14400 },
+	}
+	Tr:Record(db, "PALADIN", "bb", services, 34, 1000)
+	-- sort appris avant la visite (pas listé, niveau 30) : connu du catalogue d'un autre perso
+	db.trainer.PALADIN.spells["Exorcisme#2"] = { name = "Exorcisme", rank = 2, level = 28, cost = 7200 }
+	local talents = { ["Bouclier sacré"] = false } -- talent ni appris ni prévu
+	local sum = Tr:Summary(db, "PALADIN", "bb", 34, talents)
+	eq(sum.now.n, 3, "à apprendre maintenant (niv. 34 et moins)")
+	eq(sum.now.cost, 5490 + 9900 + 9900, "coût maintenant")
+	eq(sum.total.n, 4, "choisis jusqu'au 60 (sans le sort de talent)")
+	eq(#sum.levels, 4, "niveaux 26, 34, 40, 42 (Exorcisme 28 déjà appris)")
+	eq(sum.levels[3].spells[1].state, "talent", "sort de talent pas compté")
+	-- sauter un rang : les rangs suivants aussi ; reprendre : les rangs précédents aussi
+	db.skips.PALADIN = {}
+	Tr:ToggleSkip(db.skips.PALADIN, db.trainer.PALADIN.spells, "Sceau de fureur#4")
+	eq(db.skips.PALADIN["Sceau de fureur#4"], true, "rang 4 sauté")
+	eq(db.skips.PALADIN["Sceau de fureur#5"], true, "rang 5 sauté avec")
+	eq(db.skips.PALADIN["Sceau de fureur#3"], nil, "rang 3 gardé")
+	sum = Tr:Summary(db, "PALADIN", "bb", 34, talents)
+	eq(sum.saved.n, 2, "deux sorts sautés")
+	eq(sum.saved.cost, 9900 + 14400, "économie")
+	Tr:ToggleSkip(db.skips.PALADIN, db.trainer.PALADIN.spells, "Sceau de fureur#5", true)
+	eq(db.skips.PALADIN["Sceau de fureur#5"], nil, "Maj-clic : ce rang seul repris")
+	eq(db.skips.PALADIN["Sceau de fureur#4"], true, "le rang 4 reste sauté")
+	-- achats : disponibles, choisis, du moins cher au plus cher, sans dépasser l'or
+	local list, left, spent = Tr:BuyList(services, db.skips.PALADIN, talents, 10000)
+	eq(#list, 1, "un seul sort dans l'or")
+	eq(list[1].name, "Sceau de fureur", "le moins cher d'abord")
+	eq(#left, 1, "un sort attend l'or")
+	eq(spent, 5490, "dépense")
+	-- rangs manquants (maître du démoniste) : déduits des rangs d'avant, relevé ou déjà connus
+	local fixed = Tr:FixRanks({
+		{ name = "Trait de l'ombre", rank = 6, level = 44, category = "unavailable" },
+		{ name = "Trait de l'ombre", rank = 0, level = 52, category = "unavailable" },
+		{ name = "Trait de l'ombre", rank = 0, level = 60, category = "unavailable" },
+		{ name = "Bannir", rank = 0, level = 28, category = "available" },
+	}, { ["Trait de l'ombre#5"] = { name = "Trait de l'ombre", rank = 5, level = 38 } })
+	eq(fixed[2].rank, 7, "rang déduit après le 6")
+	eq(fixed[3].rank, 8, "rang suivant")
+	eq(fixed[3].raw, 0, "rang lu gardé pour l'achat")
+	eq(fixed[4].rank, 0, "sort à un seul rang : sans rang")
+	-- sorts fournis avec l'addon : servent tant que le joueur n'a pas relevé le maître de la classe
+	H.Progression.TrainerData = { MAGE = { at = 1, spells = { { "Éclair de givre", 2, 8, 200, 0 } } } }
+	local cat = Tr:Catalog(db, "MAGE")
+	eq(cat and cat.shipped, true, "données fournies utilisées")
+	eq(cat.spells["Éclair de givre#2"].cost, 200, "prix fourni")
+	eq(Tr:Catalog(db, "PALADIN").shipped, nil, "relevé du joueur prioritaire")
+	eq(Tr:Summary(db, "MAGE", "zz", 4, {}).total.n, 1, "résumé sur les données fournies")
 end)
 
 ---------------------------------------------------------------------------

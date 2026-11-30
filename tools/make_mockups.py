@@ -749,11 +749,194 @@ def mockup_progression():
     return cv.img
 
 
+# --------------------------------------------------------------------------- Progression : maître de classe (3.2)
+# Sorts relevés chez le maître du paladin (/hydre maitre, 0.3.0) : niveau » [(nom, rang, état)], prix d'un sort.
+# état : "buy" à acheter, "skip" sauté par le joueur, "talent" sort d'un talent absent du plan (pas compté)
+TRAINER_ROWS = [
+    (34, 9900, [("Bénédiction de sagesse", "3", "buy"), ("Bouclier divin", "1", "buy"), ("Éclair lumineux", "3", "buy"),
+                ("Sceau de fureur", "4", "skip"), ("Sceau de piété", "5", "buy")]),
+    (36, 10800, [("Aura de résistance au Feu", "1", "buy"), ("Aura de vindicte", "3", "buy"), ("Exorcisme", "3", "buy"),
+                 ("Frappe sacrée", "5", "buy"), ("Rédemption", "3", "skip")]),
+    (38, 11700, [("Bénédiction de protection", "3", "buy"), ("Lumière sacrée", "6", "buy"),
+                 ("Renvoi des morts-vivants", "2", "skip"), ("Sceau de sagesse", "1", "buy")]),
+    (40, 13500, [("Armure en plaques", "", "buy"), ("Aura de dévotion", "5", "buy"), ("Aura de résistance à l'Ombre", "2", "skip"),
+                 ("Bouclier sacré", "2", "talent"), ("Consécration", "3", "buy"), ("Horion sacré", "2", "talent"),
+                 ("Marteau de la justice", "3", "buy"), ("Sceau d'autorité", "3", "buy"), ("Sceau de lumière", "2", "buy")]),
+    (42, 14400, [("Bénédiction de puissance", "5", "buy"), ("Éclair lumineux", "4", "buy"), ("Épuration", "", "buy"),
+                 ("Sceau de fureur", "5", "skip"), ("Sceau de piété", "6", "buy"), ("Sceau du Croisé", "5", "buy")]),
+]
+
+
+def money_text(cv, x_right, y, parts, size=22, color="text"):
+    """« 3 [or] 40 [argent] » aligné à droite sur x_right (pièces Coin64)."""
+    x = x_right
+    for value, kind in reversed(parts):
+        x -= 16
+        cv.coin(int(x + 8), int(y - size * 0.33), 7, kind)
+        x -= 6
+        cv.text((x, y), value, size, color, anchor="rs")
+        x -= cv.width(value, size) + 10
+
+
+def spell_pill(cv, x, y, name, rank, state):
+    label = name + (f" {rank}" if rank else "")
+    w = int(cv.width(label, 19)) + 64
+    dim = state != "buy"
+    cv.rrect((x, y - 19, x + w, y + 19), 19, "tile")
+    cv.rrect((x, y - 19, x + w, y + 19), 19, "PALADIN" if not dim else "line2", width=2)
+    cv.rrect((x + 6, y - 13, x + 32, y + 13), 7, "#3a3b40" if not dim else "bg")
+    cv.text((x + 42, y + 7), name, 19, "text" if not dim else "text3")
+    if rank:
+        cv.text((x + 42 + cv.width(name, 19) + 6, y + 7), rank, 19, "gold" if not dim else "text3")
+    if state == "skip":  # sauté : barré d'un trait fin
+        cv.d.line((x + 40, y, x + w - 14, y), fill=rgb("text3"), width=2)
+    return w
+
+
+def mockup_trainer():
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Progression", footer="9 persos",
+          ingame=("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 12 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "22", "+1 po 40 pa", "gain"),
+              (1640, "Cette semaine", "7 h 45", "de jeu, 4 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 4", "Bière dans 5 j 7 h", "accent"),
+          ],
+          spark=[0.1, 0.15, 0.15, 0.3, 0.45, 0.5, 0.6],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True)],
+                [("Modules", True), ("Réglages", True)]])
+    cv.label((150, 158), "v0.3.20", size=17, color="text2", track=0.3, upper=False)
+
+    # choix du perso et parties de Progression (Maître actif)
+    x = CX0
+    for i, cls in enumerate(["PALADIN", "ROGUE", "WARLOCK", "PRIEST", "WARRIOR", "HUNTER", "MAGE", "SHAMAN", "DRUID"]):
+        cv.rrect((x, 266, x + 40, 306), 9, "tile")
+        cv.rrect((x, 266, x + 40, 306), 9, cls, width=3 if i == 0 else 2)
+        if i == 0:
+            cv.hline(x + 4, x + 36, 318, "text")
+        x += 52
+    cv.text((x + 20, 296), "Bière Bénite", 26, "PALADIN")
+    cv.text((x + 26 + cv.width("Bière Bénite", 26), 296), "niv. 34 · 22 po 17 pa", 20, "text2")
+    px = CX1
+    for name, on in reversed([("Talents", False), ("Maître", True), ("XP", False)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 296), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 312, "text")
+        px -= w + 36
+
+    # repères : à apprendre maintenant, tout ce qui reste (choisi), économie des sorts sautés
+    def stat(x, label, parts, sub, color="text", subc="text2"):
+        cv.label((x, 380), label)
+        xx = x
+        for value, kind in parts:
+            cv.text((xx, 436), value, 44, color, "Light")
+            xx += cv.width(value, 44, "Light") + 12
+            cv.coin(int(xx + 10), int(436 - 15), 10, kind)
+            xx += 40
+        cv.text((x, 470), sub, 20, subc)
+    stat(CX0, "Maintenant · niv. 34", [("3", "gold"), ("96", "silver")], "4 sorts à apprendre chez le maître", subc="accent")
+    stat(CX0 + 560, "Jusqu'au niv. 60", [("142", "gold"), ("35", "silver")], "68 sorts choisis")
+    stat(CX0 + 1120, "Économie", [("21", "gold"), ("60", "silver")], "14 sorts sautés", color="gain")
+
+    # liste par niveau : sorts en pastilles, coût du niveau à droite
+    cv.label((CX0, 560), "Par niveau")
+    cv.label((CX1, 560), "Coût", right=True)
+    cv.hline(CX0, CX1, 578)
+    y = 622
+    for lvl, price, spells in TRAINER_ROWS:
+        now = lvl == 34
+        if now:
+            cv.d.rectangle((CX0 - 18, y - 32, CX1 + 18, y + 32), fill=rgb("hover"))
+        cv.text((CX0, y + 8), f"niv. {lvl}", 22, "white" if now else "text2")
+        if now:
+            cv.dot(int(CX0 + cv.width(f"niv. {lvl}", 22) + 14), y, 4, "accent")
+        x = CX0 + 150
+        line_y = y
+        for name, rank, state in spells:
+            label = name + (f" {rank}" if rank else "")
+            w = int(cv.width(label, 19)) + 64
+            if x + w > CX1 - 220:
+                x = CX0 + 150
+                line_y += 50
+            spell_pill(cv, x, line_y, name, rank, state)
+            x += w + 12
+        n = sum(1 for sp in spells if sp[2] == "buy")
+        total = n * price
+        money_text(cv, CX1, y + 8, [(str(total // 10000), "gold"), (str(total // 100 % 100), "silver")])
+        y = line_y + 72
+        cv.hline(CX0, CX1, y - 36)
+
+    # réglages et aide
+    cv.text((CX0, 1218), "Acheter tout seul les sorts choisis à l'ouverture du maître", 19, "text2")
+    cv.switch(CX0 + 700, 1211, False, state_text=False)
+    cv.text((CX0 + 860, 1218), "Rappel au passage de niveau : sorts à apprendre", 19, "text2")
+    cv.switch(CX1, 1211, True, state_text=False)
+    cv.text((CX0, 1272), "Clic sur un sort : le sauter (rangs suivants compris) ou le reprendre · Maj-clic : ce rang seul. "
+                         "Choix gardés pour la classe. Sorts de talent : comptés seulement s'ils sont dans le plan.",
+            18, "text3")
+    return cv.img
+
+
+def mockup_trainer_panel():
+    """Panneau d'Hydre collé à la fenêtre du maître de classe (à sa droite)."""
+    cv = Canvas()
+    img_w, img_h = 1100, 1000
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    # la fenêtre du jeu (esquisse) à gauche
+    cv.d.rectangle((20, 60, 420, 940), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((220, 120), "Maître de classe", 26, "#c8b48a", anchor="ms")
+    cv.text((220, 160), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+    # le panneau d'Hydre
+    X0, Y0, X1, Y1 = 440, 60, 1060, 940
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 28, Y0 + 26, 40)
+    cv.label((X0 + 84, Y0 + 54), "Hydre · à apprendre ici", 17)
+    cv.text((X0 + 28, Y0 + 116), "Bière Bénite · niv. 34", 22, "PALADIN")
+    cv.hline(X0 + 28, X1 - 28, Y0 + 140)
+    rows = [("Bénédiction de sagesse", "3", True, "99 pa"), ("Bouclier divin", "1", True, "99 pa"),
+            ("Éclair lumineux", "3", True, "99 pa"), ("Sceau de fureur", "4", False, "99 pa"),
+            ("Sceau de piété", "5", True, "99 pa")]
+    y = Y0 + 190
+    for name, rank, on, cost in rows:
+        # case à cocher
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "accent" if on else "tile")
+        if on:
+            cv.icon("Check32", X0 + 32, y - 12, 24, "bg")
+        else:
+            cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "label", width=2)
+        cv.rrect((X0 + 76, y - 16, X0 + 108, y + 16), 7, "#3a3b40" if on else "tile")
+        cv.text((X0 + 124, y + 8), name, 21, "text" if on else "text3")
+        cv.text((X0 + 124 + cv.width(name, 21) + 8, y + 8), rank, 21, "gold" if on else "text3")
+        cv.text((X1 - 28, y + 8), cost, 20, "text2" if on else "text3", anchor="rs")
+        y += 54
+    cv.hline(X0 + 28, X1 - 28, y - 18)
+    cv.label((X0 + 28, y + 22), "Sélection")
+    cv.text((X1 - 28, y + 24), "4 sorts · 3 po 96 pa", 21, "text", anchor="rs")
+    cv.label((X0 + 28, y + 64), "Votre or")
+    cv.text((X1 - 28, y + 66), "22 po 17 pa", 21, "text2", anchor="rs")
+    # bouton principal
+    by = y + 140
+    cv.rrect((X0 + 28, by - 30, X1 - 28, by + 30), 10, "accent", width=2)
+    cv.text(((X0 + X1) / 2, by), "Apprendre la sélection", 22, "accent", anchor="mm")
+    cv.text((X0 + 28, by + 80), "Plus tard : 64 sorts choisis jusqu'au niv. 60", 18, "text3")
+    cv.text((X0 + 28, by + 112), "Décoché = sauté (gardé pour la classe)", 18, "text3")
+    cv.text((X0 + 28, Y1 - 36), "Acheter tout seul", 19, "text2")
+    cv.switch(X1 - 28, Y1 - 44, False, state_text=False)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
                      ("maquette-inventaire.png", mockup_inventory),
-                     ("maquette-progression-talents.png", mockup_progression)):
+                     ("maquette-progression-talents.png", mockup_progression),
+                     ("maquette-progression-maitre.png", mockup_trainer),
+                     ("maquette-progression-maitre-panneau.png", mockup_trainer_panel)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

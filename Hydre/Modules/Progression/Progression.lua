@@ -1,5 +1,6 @@
 -- Hydre, module Progression (étape 3) : la montée en niveau. 3.1 : talents (journal automatique, plans par classe, rappel
--- et placement automatique des points). À venir : 3.2 maître de classe, 3.3 XP.
+-- et placement automatique des points). 3.2 : maître de classe (relevé des sorts et des prix, sorts sautés par classe,
+-- « Apprendre la sélection », achat automatique, rappel au passage de niveau). À venir : 3.3 XP.
 -- Ne dépend que du noyau (fiches des persos : Core/Data.lua).
 local Hydre = _G.Hydre
 local L = Hydre.L
@@ -10,7 +11,9 @@ local UnitLevel = _G.UnitLevel
 
 local P = Hydre.Progression
 local Talents = P.Talents
+local Trainer = P.Trainer
 local UI = P.TalentsUI
+local TrainerUI = P.TrainerUI
 
 local module
 local failed = false -- placement automatique refusé par le jeu : pas de nouvel essai avant le prochain niveau
@@ -72,6 +75,98 @@ local function scan(levelUp)
 	UI:Refresh()
 end
 
+---------------------------------------------------------------------------
+-- Maître de classe
+---------------------------------------------------------------------------
+function P.RefreshAll()
+	UI:Refresh()
+	TrainerUI:RefreshPanel()
+end
+
+local trainerOpen, buying = false, false
+
+-- Relevé de la liste du maître (sorts, rangs, niveaux, prix) pour la classe et le perso connectés.
+local function readTrainer()
+	local key, c = Data:Key(), Data:Current()
+	if not (key and c and c.class and Trainer:IsClassTrainer()) then return false end
+	local cat = Trainer:Catalog(module.db, c.class)
+	Trainer:Record(module.db, c.class, key, Trainer:Read(cat and cat.spells), UnitLevel("player") or c.level or 0, time())
+	return true
+end
+
+-- Achète les sorts choisis disponibles, du moins cher au plus cher, sans dépasser l'or ; un par un (la liste du
+-- maître change après chaque achat : chaque sort est retrouvé par son nom et son rang avant d'être acheté).
+function P.BuySelection(manual)
+	if buying or not trainerOpen then return end
+	local key, c = Data:Key(), Data:Current()
+	if not (key and c and c.class) then return end
+	local db = module.db
+	local talents = Trainer:TalentNames(db.trees[c.class], db.chars[key] and db.chars[key].ranks,
+		Talents:Planned(Talents:ActivePlan(db, c.class)))
+	local cat = Trainer:Catalog(db, c.class)
+	local spells = cat and cat.spells
+	local list, left, total = Trainer:BuyList(Trainer:Read(spells), db.skips[c.class], talents,
+		_G.GetMoney and _G.GetMoney() or 0)
+	if #list == 0 then
+		if manual and #left > 0 then Hydre:Print(L.PROG_TRAIN_NO_GOLD, #left) end
+		return
+	end
+	buying = true
+	local bought = 0
+	local function step(i)
+		if i > #list or not trainerOpen then
+			buying = false
+			Hydre:Print(L.PROG_TRAIN_BOUGHT, bought, Hydre:FormatMoneyText(total))
+			if #left > 0 then Hydre:Print(L.PROG_TRAIN_NO_GOLD, #left) end
+			readTrainer()
+			P.RefreshAll()
+			return
+		end
+		local want = list[i]
+		for _, s in ipairs(Trainer:Read(spells)) do
+			if s.name == want.name and s.rank == want.rank and s.category == "available" then
+				if Trainer:Buy(s) then bought = bought + 1 end
+				break
+			end
+		end
+		Hydre:After(0.4, function() step(i + 1) end)
+	end
+	step(1)
+end
+
+local function trainerShown()
+	trainerOpen = true
+	Hydre:After(0.2, function()
+		if not (trainerOpen and readTrainer()) then return end
+		TrainerUI:ShowPanel()
+		P.RefreshAll()
+		if module.db.trainerAuto then P.BuySelection(false) end
+	end)
+end
+
+local function trainerUpdated()
+	if not trainerOpen or buying then return end
+	if readTrainer() then P.RefreshAll() end
+end
+
+local function trainerClosed()
+	trainerOpen = false
+	TrainerUI:HidePanel()
+end
+
+-- Rappel au passage de niveau : les sorts choisis à apprendre maintenant chez le maître.
+local function trainerRemind(level)
+	local key, c = Data:Key(), Data:Current()
+	if not (module.db.trainerRemind and key and c and c.class and Trainer:Catalog(module.db, c.class)) then return end
+	local db = module.db
+	local talents = Trainer:TalentNames(db.trees[c.class], db.chars[key] and db.chars[key].ranks,
+		Talents:Planned(Talents:ActivePlan(db, c.class)))
+	local sum = Trainer:Summary(db, c.class, key, level, talents)
+	if sum.now.n > 0 then
+		Hydre:Print(L.PROG_TRAIN_REMIND, level, sum.now.n, Hydre:FormatMoneyText(sum.now.cost))
+	end
+end
+
 -- Relevé regroupé (plusieurs évènements d'affilée = un seul relevé), jamais en combat.
 local queued, pendingLevelUp = false, false
 local function request(levelUp)
@@ -107,6 +202,11 @@ module = Hydre:RegisterModule({
 		plans = {},     -- [CLASSE] = plans de talents
 		auto = false,   -- placer les points du plan tout seul
 		remind = true,  -- rappel du prochain talent au passage de niveau
+		trainer = {},       -- [CLASSE] = sorts du maître relevés (Modules/Progression/Trainer.lua)
+		trainerChars = {},  -- [clé du perso] = sorts pas encore appris à sa dernière visite
+		skips = {},         -- [CLASSE] = sorts sautés par le joueur
+		trainerAuto = false,   -- acheter tout seul les sorts choisis à l'ouverture du maître
+		trainerRemind = true,  -- rappel des sorts à apprendre au passage de niveau
 	},
 	pages = {
 		{
@@ -120,11 +220,18 @@ module = Hydre:RegisterModule({
 		},
 	},
 	OnEnable = function(self)
+		TrainerUI:SetModule(self)
 		for _, event in ipairs({ "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "PLAYER_TALENT_UPDATE",
 			"CHARACTER_POINTS_CHANGED", "PLAYER_REGEN_ENABLED" }) do
 			on(self, event, function() request(false) end)
 		end
-		on(self, "PLAYER_LEVEL_UP", function() request(true) end)
+		on(self, "PLAYER_LEVEL_UP", function(level)
+			request(true)
+			Hydre:After(1, function() trainerRemind(tonumber(level) or UnitLevel("player") or 0) end)
+		end)
+		on(self, "TRAINER_SHOW", trainerShown)
+		on(self, "TRAINER_UPDATE", trainerUpdated)
+		on(self, "TRAINER_CLOSED", trainerClosed)
 		self:On("HYDRE_WINDOW_SHOWN", function() UI:Refresh() end)
 		self:On("HYDRE_DATA_CHANGED", function() UI:Refresh() end)
 		-- à l'entrée dans le monde, les talents ne sont pas tout de suite prêts
@@ -132,5 +239,6 @@ module = Hydre:RegisterModule({
 	end,
 	OnDisable = function()
 		UI:OnDisable()
+		trainerClosed()
 	end,
 })

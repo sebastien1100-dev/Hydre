@@ -23,8 +23,17 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    prix, à acheter / à sauter par classe, coût et économie, « Apprendre la sélection ») ; 3.3 XP (par heure, temps
    avant le niveau, historique des niveaux). Idées reprises de WarbandKeeper « Montée en niveau », simplifiées.
    Essais en jeu faits (0.3.0 : /hydre talents, /hydre maitre).
-   3.1 : maquette docs/maquette-progression-talents.png ; fait, 0.3.0 à 0.3.19. 3.2 : ajouter l'achat automatique des sorts
-   choisis chez le maître (demandé par le joueur).
+   3.1 : maquette docs/maquette-progression-talents.png ; fait, 0.3.0 à 0.3.19. 3.2 : maquettes docs/maquette-progression-maitre.png et
+   docs/maquette-progression-maitre-panneau.png ; fait, 0.3.20 à 0.3.26 (achat automatique compris).
+   Sorts fournis avec l'addon (0.3.23) : visiter le maître de chaque classe (filtres « disponible », « indisponible »
+   et « déjà appris » cochés), puis python tools/export_trainer.py <sauvegarde Hydre.lua du compte>, puis commit.
+   3.2b (après la 3.2) : sorts des démons et des familiers, séparés de ceux de la classe. Démoniste : ce sont des
+   grimoires vendus par le maître des démons (fenêtre de marchand, ex. « Grimoire d'Éclair de feu (rang 2) », prix
+   par rang) ; chasseur : maître des familiers (fenêtre de maître, de mémoire du joueur : à confirmer par
+   /hydre maitre ; risque actuel : ses techniques mélangées aux sorts du chasseur).
+   3.2c (idée du joueur, 30/11/2026) : après l'apprentissage d'un rang supérieur, proposer de remplacer le rang
+   inférieur sur les barres d'action (proposition à accepter, hors combat seulement ; vérifier d'abord en jeu si
+   Forever ne le fait pas déjà tout seul, et ce que l'addon a le droit de changer sur les barres). Essai d'abord (lecture de la fenêtre du marchand), puis maquette.
 4. Savoir-faire (métiers).
 5. Repaire : tri automatique des sacs et des banques.
 6. Traques : toutes les quêtes du jeu, faites ou non, par perso.

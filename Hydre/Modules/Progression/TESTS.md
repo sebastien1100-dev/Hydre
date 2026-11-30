@@ -31,3 +31,30 @@
     phrase « Talents pas encore relevés... ».
 13. Couper le module : la rubrique disparaît ; le rallumer : plans et journal sont gardés.
 14. Aucune erreur Lua (clics, plans, changement de perso, passage de niveau, combat).
+
+## 3.2 Maître de classe (0.3.20)
+
+**Redémarrer le jeu** (nouveaux fichiers), pas seulement /reload.
+
+1. Rubrique Progression : les onglets « Talents » et « Maître » se cliquent (le choisi en blanc souligné) ; « XP »
+   reste gris (« Bientôt. »). Onglet Maître avant toute visite : la phrase « Sorts du maître pas encore relevés... ».
+2. Ouvrir le maître de classe (filtres « disponible » et « indisponible » cochés) : le panneau « Hydre · à apprendre
+   ici » s'ouvre à droite de sa fenêtre : sorts apprenables maintenant (case cochée, icône, nom, rang, prix),
+   sélection, votre or, « Apprendre la sélection », « Plus tard : N sort(s)... », interrupteur « Acheter tout seul ».
+   Fermer le maître : le panneau disparaît. Un maître de métier ou d'armes : pas de panneau.
+3. Décocher un sort dans le panneau : il passe en gris, la sélection baisse ; l'onglet Maître le montre barré.
+4. « Apprendre la sélection » : les sorts cochés sont appris un par un, message « N sort(s) appris chez le maître
+   (prix) », la liste se met à jour. Pas assez d'or : « N sort(s) attendent : pas assez d'or. »
+5. Onglet Maître : « Maintenant · niv. N » (coût, « N sort(s) à apprendre ») , « Jusqu'au niv. 60 », « Économie »
+   (vert) ; par niveau les sorts en pastilles et le coût à droite ; le niveau actuel en blanc avec un point turquoise.
+   Molette : la liste défile par niveau.
+6. Clic sur une pastille : sautée (barrée, grise) avec ses rangs suivants ; re-clic : reprise avec les rangs
+   précédents ; Maj-clic : ce rang seul. Économie et coûts suivent. Survol : prix, état, aide.
+7. Sorts de talent (Bouclier sacré, Horion sacré...) : gris, non comptés tant que le talent n'est ni appris ni dans le
+   plan ; ajouter le talent au plan : ils deviennent choisis.
+8. Achat automatique (interrupteur activé, onglet ou panneau) : à l'ouverture du maître, les sorts choisis sont
+   appris tout seuls.
+9. Rappel (activé) : au passage de niveau, « niveau N : X sort(s) à apprendre chez le maître (prix). » s'il y en a.
+10. Un autre perso de la même classe : mêmes sorts sautés ; avant sa propre visite, Hydre suppose appris les sorts
+    sous son niveau.
+11. Aucune erreur Lua (ouvrir / fermer le maître, acheter, changer d'onglet, de perso).

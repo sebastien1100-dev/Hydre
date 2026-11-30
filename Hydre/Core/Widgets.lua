@@ -727,7 +727,8 @@ end
 -- Infobulle d'objet ou de sort dessinée par Hydre : les lignes viennent du jeu (C_TooltipInfo, comme sa propre
 -- infobulle), mais le cadre est à nous. Une extension d'infobulles qui déplace celles du jeu (même les copies du
 -- modèle GameTooltip) ne peut pas la déplacer.
--- Widgets:ShowGameTip(owner, "item" | "spell", id, { point, relativeTo, relativePoint, x, y }, extra)
+-- Widgets:ShowGameTip(owner, "item" | "spell" | "lines", id, { point, relativeTo, relativePoint, x, y }, extra)
+--   "lines" : id = lignes déjà lues et gardées ({ leftText, leftColor = { r, g, b }, rightText, rightColor }).
 --   extra = { { texte, couleur } } : lignes ajoutées en dessous (après un trait). Rend le cadre, ou nil si le jeu
 --   ne donne rien. Widgets:HideGameTip(owner).
 ---------------------------------------------------------------------------
@@ -770,6 +771,7 @@ local function getGameTip()
 end
 
 local function gameLines(kind, id)
+	if kind == "lines" then return type(id) == "table" and id[1] and id or nil end -- lignes gardées (relevé)
 	local C = _G.C_TooltipInfo
 	local fn = C and (kind == "item" and C.GetItemByID or kind == "spell" and C.GetSpellByID)
 	if not fn then return nil end

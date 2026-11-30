@@ -373,3 +373,68 @@ function Dev:ProbeTrees()
 	out(lines, ("%d arbre(s) trouvé(s)"):format(found))
 	Hydre:Print(L.PROBE_SAVED)
 end
+
+-- /hydre grimoire : le grimoire donne-t-il les sorts pas encore appris (avec le niveau) ? Système récent
+-- (C_SpellBook) puis ancien (GetSpellBookItemInfo « FUTURESPELL »). Liste les sorts futurs et compte les appris.
+function Dev:ProbeSpellbook()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.spellbook = lines
+	Hydre:Print(L.PROBE_SPELLBOOK)
+	local SB, S = _G.C_SpellBook, _G.C_Spell
+	local bank = _G.Enum and _G.Enum.SpellBookSpellBank and _G.Enum.SpellBookSpellBank.Player or 0
+	local types = {}
+	for k, v in pairs(_G.Enum and _G.Enum.SpellBookItemType or {}) do types[v] = k end
+	local okL, nLines = call(SB and SB.GetNumSpellBookSkillLines)
+	out(lines, "C_SpellBook.GetNumSpellBookSkillLines : " .. show(okL and nLines))
+	if okL and type(nLines) == "number" then
+		for i = 1, nLines do
+			local okI, info = call(SB.GetSpellBookSkillLineInfo, i)
+			if okI and type(info) == "table" then
+				local offset, count = info.itemIndexOffset or 0, info.numSpellBookItems or 0
+				local known, future = 0, 0
+				out(lines, ("ligne %d : %s, %s objets"):format(i, show(info.name), show(count)))
+				for idx = offset + 1, offset + count do
+					local okB, item = call(SB.GetSpellBookItemInfo, idx, bank)
+					if okB and type(item) == "table" then
+						local kind = types[item.itemType] or show(item.itemType)
+						if kind == "FutureSpell" then
+							future = future + 1
+							local okV, lvl = call(SB.GetSpellBookItemLevelLearned, idx, bank)
+							if not (okV and lvl) and S and item.spellID then okV, lvl = call(S.GetSpellLevelLearned, item.spellID) end
+							out(lines, ("  futur : %s (sort %s) niv. %s"):format(show(item.name), show(item.spellID),
+								show(okV and lvl)))
+						else
+							known = known + 1
+						end
+					end
+				end
+				out(lines, ("  » %d connu(s), %d futur(s)"):format(known, future))
+			end
+		end
+	end
+	-- ancien système
+	local okT, tabs = call(_G.GetNumSpellTabs)
+	out(lines, "GetNumSpellTabs : " .. show(okT and tabs))
+	if okT and type(tabs) == "number" then
+		local future = 0
+		for t = 1, tabs do
+			local okA, name, _, offset, count = call(_G.GetSpellTabInfo, t)
+			if okA and type(offset) == "number" and type(count) == "number" then
+				for idx = offset + 1, offset + count do
+					local okB, kind, id = call(_G.GetSpellBookItemInfo, idx, "spell")
+					if okB and kind == "FUTURESPELL" then
+						future = future + 1
+						if future <= 5 then
+							local okN, sname = call(_G.GetSpellBookItemName, idx, "spell")
+							out(lines, ("  ancien, futur : %s (sort %s)"):format(show(okN and sname), show(id)))
+						end
+					end
+				end
+				out(lines, ("onglet %d : %s, %d objets"):format(t, show(name), count))
+			end
+		end
+		out(lines, ("ancien système : %d sort(s) futur(s)"):format(future))
+	end
+	Hydre:Print(L.PROBE_SAVED)
+end

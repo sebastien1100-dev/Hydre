@@ -235,7 +235,7 @@ local function refreshTrees(c, m, tree, plan, nextNode)
 	for i, n in ipairs(tree.nodes) do
 		local b = page.nodes[i]
 		if not b then
-			b = makeNode(page)
+			b = makeNode(page.view)
 			page.nodes[i] = b
 		end
 		local rank = ranks[n.node] or 0
@@ -271,7 +271,7 @@ local function refreshTrees(c, m, tree, plan, nextNode)
 	end
 	-- traits des prérequis (du talent requis vers celui qu'il ouvre), sous les icônes
 	for _, ln in ipairs(page.links) do ln:Hide() end
-	if page.CreateLine then
+	if page.view.CreateLine then
 		local pos = {}
 		for _, n in ipairs(tree.nodes) do
 			pos[n.node] = {
@@ -288,7 +288,7 @@ local function refreshTrees(c, m, tree, plan, nextNode)
 					k = k + 1
 					local ln = page.links[k]
 					if not ln then
-						ln = page:CreateLine(nil, "BACKGROUND")
+						ln = page.view:CreateLine(nil, "BACKGROUND")
 						ln:SetThickness(2)
 						page.links[k] = ln
 					end
@@ -307,7 +307,7 @@ local function refreshTrees(c, m, tree, plan, nextNode)
 	for i, name in ipairs(names) do
 		local t = page.titles[i]
 		if not t then
-			t = { label = Widgets:Label(page, ""), points = Widgets:Text(page, "text", "text") }
+			t = { label = Widgets:Label(page.view, ""), points = Widgets:Text(page.view, "text", "text") }
 			t.points:SetJustifyH("RIGHT")
 			page.titles[i] = t
 		end
@@ -395,7 +395,7 @@ end
 local function planRow(i)
 	local r = page.planRows[i]
 	if r then return r end
-	r = CreateFrame("Button", nil, page)
+	r = CreateFrame("Button", nil, page.view)
 	r:SetHeight(PLAN_ROW)
 	r.hover = r:CreateTexture(nil, "BACKGROUND")
 	r.hover:SetPoint("TOPLEFT", -6, 0)
@@ -501,7 +501,7 @@ end
 local function journalRow(i)
 	local r = page.jrows[i]
 	if r then return r end
-	r = CreateFrame("Frame", nil, page)
+	r = CreateFrame("Frame", nil, page.view)
 	r:SetHeight(JROW_H)
 	r.icon = Widgets:ClassIcon(r, 18)
 	r.icon:SetPoint("TOPLEFT", 0, -4)
@@ -618,29 +618,41 @@ function UI:Build(frame, mod)
 	frame.whoSub = Widgets:Text(frame, "small", "text2")
 	frame.whoSub:SetPoint("LEFT", frame.who, "RIGHT", 6, 0)
 
-	-- parties de Progression : Talents (3.1) ; Maître (3.2) et XP (3.3) à venir
+	-- parties de Progression : Talents (3.1), Maître (3.2) ; XP (3.3) à venir
 	local prev
-	for _, tab in ipairs({ { L.PROG_TAB_XP, false }, { L.PROG_TAB_TRAINER, false }, { L.PROG_TAB_TALENTS, true } }) do
-		local b = textButton(frame, nil)
-		b:SetLabel(tab[1], tab[2], "text3")
-		if not tab[2] then Widgets:SetTooltip(b, tab[1], L.PROG_SOON) end
+	frame.tabs = {}
+	for _, tab in ipairs({ { "xp", L.PROG_TAB_XP }, { "trainer", L.PROG_TAB_TRAINER }, { "talents", L.PROG_TAB_TALENTS } }) do
+		local b = textButton(frame, function(self)
+			if self.tab == "xp" then return end
+			page.tab = self.tab
+			UI:Refresh()
+		end)
+		b.tab = tab[1]
+		b:SetLabel(tab[2], false, "text2")
+		if tab[1] == "xp" then Widgets:SetTooltip(b, tab[2], L.PROG_SOON) end
 		if prev then
 			b:SetPoint("RIGHT", prev, "LEFT", -18, 0)
 		else
 			b:SetPoint("TOPRIGHT", 0, -(CHIPS_Y + 1))
 		end
+		frame.tabs[#frame.tabs + 1] = b
 		prev = b
 	end
 
-	frame.empty = Widgets:Text(frame, "text", "text3", L.PROG_NOT_SEEN)
+	-- vue « Talents » (la vue « Maître » est construite par TrainerUI.lua sur la même rubrique)
+	local v = CreateFrame("Frame", nil, frame)
+	v:SetAllPoints()
+	frame.view = v
+
+	frame.empty = Widgets:Text(v, "text", "text3", L.PROG_NOT_SEEN)
 	frame.empty:SetPoint("TOPLEFT", 0, -GRID_Y)
 	frame.empty:SetWidth(TREES_W)
 	frame.empty:SetJustifyH("LEFT")
 
 	-- plans de la classe
-	frame.plansLabel = Widgets:Label(frame, "")
+	frame.plansLabel = Widgets:Label(v, "")
 	frame.plansLabel:SetPoint("TOPLEFT", 0, -PLANS_Y)
-	frame.newPlan = textButton(frame, function(self)
+	frame.newPlan = textButton(v, function(self)
 		local plans = self.plans
 		plans.list[#plans.list + 1] = { name = L.PROG_PLAN_DEFAULT:format(#plans.list + 1), steps = {} }
 		plans.active = #plans.list
@@ -650,7 +662,7 @@ function UI:Build(frame, mod)
 	frame.newPlan:SetLabel(L.PROG_NEW, false, "text2")
 	frame.newPlan:SetPoint("RIGHT", frame, "TOPLEFT", TREES_W, -(PLANS_Y + 4))
 	-- vider le plan suivi (après confirmation) ; les vrais talents du perso ne bougent pas
-	frame.clear = Widgets:IconButton(frame, T.tex.reload, 12, "text2")
+	frame.clear = Widgets:IconButton(v, T.tex.reload, 12, "text2")
 	frame.clear:SetPoint("RIGHT", frame.newPlan, "LEFT", -12, 0)
 	Widgets:SetTooltip(frame.clear, L.PROG_CLEAR, L.PROG_CLEAR_TIP)
 	frame.clear:SetScript("OnClick", function()
@@ -660,12 +672,12 @@ function UI:Build(frame, mod)
 			_G.StaticPopup_Show(POPUP_CLEAR, plan.name, nil, { plan = plan })
 		end
 	end)
-	local line = Widgets:Line(frame, "line")
+	local line = Widgets:Line(v, "line")
 	line:SetPoint("TOPLEFT", 0, -(PLANS_Y + 13))
 	line:SetWidth(TREES_W)
-	frame.noPlan = Widgets:Text(frame, "small", "text3", L.PROG_NO_PLAN_SUB)
+	frame.noPlan = Widgets:Text(v, "small", "text3", L.PROG_NO_PLAN_SUB)
 	frame.noPlan:SetPoint("TOPLEFT", 0, -(PLANS_Y + 20))
-	local wheel = CreateFrame("Frame", nil, frame)
+	local wheel = CreateFrame("Frame", nil, v)
 	wheel:SetPoint("TOPLEFT", 0, -(PLANS_Y + 14))
 	wheel:SetSize(TREES_W, PLAN_ROWS * PLAN_ROW)
 	wheel:EnableMouseWheel(true)
@@ -673,48 +685,49 @@ function UI:Build(frame, mod)
 		page.planOffset = (page.planOffset or 0) - delta
 		UI:Refresh()
 	end)
-	wheel:SetFrameLevel(frame:GetFrameLevel())
+	wheel:SetFrameLevel(v:GetFrameLevel())
 
 	-- prochain talent
-	local nextLabel = Widgets:Label(frame, L.PROG_NEXT)
+	local nextLabel = Widgets:Label(v, L.PROG_NEXT)
 	nextLabel:SetPoint("TOPLEFT", RX, -NEXT_Y)
-	frame.nextIcon = Widgets:ClassIcon(frame, 28)
+	frame.nextIcon = Widgets:ClassIcon(v, 28)
 	frame.nextIcon:SetPoint("TOPLEFT", RX, -(NEXT_Y + 14))
-	frame.nextName = Widgets:Text(frame, "text", "text")
+	frame.nextName = Widgets:Text(v, "text", "text")
 	frame.nextName:SetPoint("TOPLEFT", RX + 37, -(NEXT_Y + 15))
-	frame.nextSub = Widgets:Text(frame, "small", "text2")
+	frame.nextSub = Widgets:Text(v, "small", "text2")
 	frame.nextSub:SetPoint("TOPLEFT", frame.nextName, "BOTTOMLEFT", 0, -3)
-	frame.place = Widgets:Button(frame, L.PROG_PLACE, true, function() P.PlaceNext(true) end)
+	frame.place = Widgets:Button(v, L.PROG_PLACE, true, function() P.PlaceNext(true) end)
 	-- sous le nom du prochain talent (à droite, il passait par-dessus un nom long)
 	frame.place:SetPoint("TOPLEFT", frame.nextSub, "BOTTOMLEFT", 0, -6)
 
 	-- journal
-	local journal = Widgets:Label(frame, L.PROG_JOURNAL)
+	local journal = Widgets:Label(v, L.PROG_JOURNAL)
 	journal:SetPoint("TOPLEFT", RX, -JOURNAL_Y)
-	frame.ahead = Widgets:Label(frame, "")
+	frame.ahead = Widgets:Label(v, "")
 	frame.ahead:SetPoint("TOPRIGHT", 0, -JOURNAL_Y)
-	local jline = Widgets:Line(frame, "line")
+	local jline = Widgets:Line(v, "line")
 	jline:SetPoint("TOPLEFT", RX, -JLINE_Y)
 	jline:SetPoint("TOPRIGHT", 0, -JLINE_Y)
-	frame.sep = Widgets:Line(frame, "line2")
-	frame.before = Widgets:Text(frame, "small", "text3")
+	frame.sep = Widgets:Line(v, "line2")
+	frame.before = Widgets:Text(v, "small", "text3")
 
 	-- réglages du module (un seul endroit : ici)
 	local function option(y, text, key)
-		local sw = Widgets:Switch(frame, function(checked) module.db[key] = checked end)
+		local sw = Widgets:Switch(v, function(checked) module.db[key] = checked end)
 		sw:SetPoint("BOTTOMRIGHT", 0, y)
 		sw:SetChecked(module.db[key])
-		local label = Widgets:Text(frame, "small", "text2", text)
+		local label = Widgets:Text(v, "small", "text2", text)
 		label:SetPoint("BOTTOMLEFT", RX, y + 4)
 		return sw
 	end
 	frame.remindSwitch = option(52, L.PROG_REMIND_OPT, "remind")
 	frame.autoSwitch = option(24, L.PROG_AUTO, "auto")
 
-	local footer = Widgets:Text(frame, "small", "text3", L.PROG_FOOTER)
+	local footer = Widgets:Text(v, "small", "text3", L.PROG_FOOTER)
 	footer:SetPoint("BOTTOMLEFT", 0, 4)
 
 	frame:SetScript("OnSizeChanged", function() UI:Refresh() end)
+	P.TrainerUI:Build(frame, mod)
 end
 
 function UI:Refresh()
@@ -726,6 +739,17 @@ function UI:Refresh()
 	local plan = Talents:ActivePlan(module.db, c.class)
 	local upcoming = Talents:Upcoming(plan, m and m.ranks)
 	refreshChips(c, m)
+	local tab = page.tab or "talents"
+	for _, b in ipairs(page.tabs) do
+		b:SetLabel(b.text:GetText(), b.tab == tab, b.tab == "xp" and "text3" or "text2")
+	end
+	page.view:SetShown(tab == "talents")
+	page.trainerView:SetShown(tab == "trainer")
+	if tab == "trainer" then
+		page.whoSub:SetText(L.PROG_WHO_SUB:format(c.level or 0) .. " · " .. Hydre:FormatMoneyText(c.money or 0))
+		P.TrainerUI:Refresh(key, c)
+		return
+	end
 	refreshTrees(c, m, tree, plan, upcoming[1] and upcoming[1].node)
 	refreshPlans(c)
 	refreshNext(c, m, tree, plan, upcoming)
