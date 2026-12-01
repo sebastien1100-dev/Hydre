@@ -71,6 +71,6 @@ Les listes détaillées par module restent dans `Hydre/Core/TESTS.md` et `Hydre/
 
 ## F. Partout
 
-- [ ] En combat : aucun bouton protégé ne bouge, aucun message « action bloquée ».
-- [ ] Aucune erreur Lua pendant toute la recette.
-- [ ] Rien n'est ajouté dans les fenêtres du jeu (tout est dans des panneaux Hydre collés à côté).
+- [x] En combat : aucun bouton protégé ne bouge, aucun message « action bloquée ».
+- [x] Aucune erreur Lua pendant toute la recette.
+- [x] Rien n'est ajouté dans les fenêtres du jeu (tout est dans des panneaux Hydre collés à côté).
