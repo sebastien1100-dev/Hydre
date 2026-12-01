@@ -212,7 +212,7 @@ local function build()
 	panel.craftInfo = Widgets:Text(panel.craft, "small", "text2", L.SF_QUEUE_INFO)
 	panel.craftInfo:SetPoint("TOPLEFT", 0, 0)
 	panel.craftSlots = Widgets:Text(panel.craft, "small", "text2")
-	panel.craftSlots:SetPoint("TOPRIGHT", 0, 0)
+	panel.craftSlots:SetPoint("TOPLEFT", 0, -16) -- sur sa propre ligne : à côté, les deux textes se chevauchaient
 	panel.queueRows = {}
 	panel.craftBtn = Widgets:Button(panel.craft, L.SF_CRAFT_NEXT, true)
 	panel.craftBtn:SetHeight(28)
@@ -273,7 +273,12 @@ local function placeSecure(macro)
 end
 
 function UI:CombatEnded()
-	if securePending then self:Refresh() end
+	-- panneau fermé en combat : le bouton protégé est enfin caché ; sinon, remis à jour
+	if panel and panel:IsShown() and state.prof then
+		if securePending then self:Refresh() end
+	else
+		placeSecure(nil)
+	end
 end
 
 function UI:CraftBegin(id)
@@ -281,12 +286,36 @@ function UI:CraftBegin(id)
 	self:Refresh()
 end
 
-function UI:CraftStopped()
+-- Fin d'un sort : la fabrication en série continue tant que le jeu répète la recette. Le dernier arrêt arrive parfois
+-- quand le jeu dit encore « répète » : on revérifie toutes les demi-secondes jusqu'à la vraie fin (sinon le bouton
+-- restait bloqué sur « en cours »).
+local function repeating()
 	local TS = _G.C_TradeSkillUI
 	local ok, rep = pcall(TS and TS.IsRecipeRepeating)
-	if ok and rep then return end
-	state.crafting = nil
-	Hydre:After(0.3, function() UI:Refresh() end)
+	return ok and rep and true or false
+end
+
+local watching = false
+function UI:CraftStopped()
+	if not state.crafting or watching then return end
+	if not repeating() then
+		state.crafting = nil
+		Hydre:After(0.3, function() UI:Refresh() end)
+		return
+	end
+	watching = true
+	local function check()
+		if not state.crafting then
+			watching = false
+		elseif repeating() then
+			Hydre:After(0.5, check)
+		else
+			watching = false
+			state.crafting = nil
+			UI:Refresh()
+		end
+	end
+	Hydre:After(0.5, check)
 end
 
 local function queueRow(i)
@@ -337,7 +366,7 @@ local function showCraft(plan)
 	local known = db.known[state.key] and db.known[state.key][state.prof] and db.known[state.key][state.prof].recipes or {}
 	local queue, nextQ = Plan:Queue(plan, known, craftable, 6)
 	for _, r in ipairs(panel.queueRows) do r:Hide() end
-	local y = 26
+	local y = 42
 	for i, q in ipairs(queue) do
 		local r = queueRow(i)
 		r.out = q.e.out
@@ -586,11 +615,15 @@ function UI:Show(key, c, data)
 		panel:SetPoint("RIGHT", _G.UIParent, "RIGHT", -60, 0)
 	end
 	panel:Show()
-	if f then Widgets:Follow(panel, gameFrame, function() UI:Hide() end) end
+	if f then
+		Widgets:Follow(panel, gameFrame, function() UI:Hide() end)
+	else
+		panel.followGet = nil -- pas de fenêtre du jeu connue : pas de surveillance (ancienne surveillance oubliée)
+	end
 	self:Refresh()
 	-- au premier affichage, le jeu n'affiche pas toujours les textes posés tout de suite (police chargée à la
 	-- volée) : on les repose un instant après
-	Hydre:After(0.3, function() UI:Refresh(true) end)
+	Hydre:After(0.3, function() if panel:IsShown() then Widgets:Redraw(panel) end end)
 end
 
 function UI:Hide()
@@ -728,5 +761,18 @@ function UI:Refresh(reset)
 		panel.after:SetText(L.SF_STUCK:format(plan.stuck))
 	elseif kind == "tier" then
 		panel.after:SetText(L.SF_THEN_TIER:format(nextTier, target))
+	end
+end
+
+-- Textes reposés à l'image suivante après chaque mise à jour (Widgets:Redraw : sur Forever, un texte tout juste posé
+-- ne s'affiche parfois pas).
+do
+	local refresh = UI.Refresh
+	---@diagnostic disable-next-line: duplicate-set-field
+	UI.Refresh = function(self, ...)
+		refresh(self, ...)
+		_G.C_Timer.After(0, function()
+			if panel and panel:IsShown() then Widgets:Redraw(panel) end
+		end)
 	end
 end

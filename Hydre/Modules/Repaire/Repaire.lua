@@ -525,7 +525,7 @@ module = Hydre:RegisterModule({
 		self:On("HYDRE_WINDOW_SHOWN", function() R.Refresh() end)
 	end,
 	OnDisable = function()
-		R.StashUI:Hide()
-		R.MailUI:Hide()
+		R.StashUI:Stop()
+		R.MailUI:Stop()
 	end,
 })

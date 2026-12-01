@@ -347,19 +347,29 @@ function UI:BuyAll()
 		end
 		local cl = calls[i]
 		local here = readMerchant()[cl.id]
+		-- la liste ne baisse que de ce qui est vraiment arrivé dans les sacs (achat refusé : rien ne change)
+		local function count()
+			local ok, n = call(_G.C_Item and _G.C_Item.GetItemCount, cl.id)
+			return ok and type(n) == "number" and n or 0
+		end
+		local before = count()
 		if here then
 			local quantity = here.stack > 1 and 1 or cl.q -- objet vendu par lot : un lot par achat
-			if call(_G.BuyMerchantItem, here.index, quantity) then
+			call(_G.BuyMerchantItem, here.index, quantity)
+		end
+		Hydre:After(0.4, function()
+			local got = count() - before
+			local shop = module.db.shop
+			if got > 0 then
 				bought = bought + 1
-				local shop = module.db.shop
 				if shop and shop.items[cl.id] then
-					shop.items[cl.id] = shop.items[cl.id] - cl.q
+					shop.items[cl.id] = shop.items[cl.id] - got
 					if shop.items[cl.id] <= 0 then shop.items[cl.id] = nil end
 					if not next(shop.items) then module.db.shop = nil end
 				end
 			end
-		end
-		Hydre:After(0.4, function() step(i + 1) end)
+			step(i + 1)
+		end)
 	end
 	step(1)
 end
@@ -385,4 +395,17 @@ end
 function UI:MerchantClosed()
 	open, buying = false, false
 	self:Hide()
+end
+
+-- Textes reposés à l'image suivante après chaque mise à jour (Widgets:Redraw : sur Forever, un texte tout juste posé
+-- ne s'affiche parfois pas).
+do
+	local refresh = UI.Refresh
+	---@diagnostic disable-next-line: duplicate-set-field
+	UI.Refresh = function(self, ...)
+		refresh(self, ...)
+		_G.C_Timer.After(0, function()
+			if panel and panel:IsShown() then Widgets:Redraw(panel) end
+		end)
+	end
 end

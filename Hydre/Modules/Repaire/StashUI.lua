@@ -436,6 +436,12 @@ function UI:BankClosed()
 	self:Hide()
 end
 
+-- Module coupé : tout s'arrête (rangement en cours compris).
+function UI:Stop()
+	open, busy = false, false
+	self:Hide()
+end
+
 function UI:BagsChanged()
 	if panel and panel:IsShown() and not busy then self:Refresh() end
 end

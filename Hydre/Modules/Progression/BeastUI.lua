@@ -263,6 +263,7 @@ function UI:Build(parent, mod)
 		local plans = Beast:Plans(module.db, view.key)
 		plans.list[#plans.list + 1] = { name = L.PROG_PLAN_DEFAULT:format(#plans.list + 1), ranks = {} }
 		plans.active = #plans.list
+		view.planOffset = #plans.list -- le nouveau plan visible (ramené dans les bornes à l'affichage)
 		P.RefreshAll()
 	end)
 	view.newPlan:SetLabel(L.PROG_NEW, false)
@@ -277,6 +278,13 @@ function UI:Build(parent, mod)
 		end
 	end)
 	view.planRows = {}
+	-- molette sur la liste des plans (plus de 3 plans : défilement, comme les plans de talents)
+	view.planWheel = CreateFrame("Frame", nil, view)
+	view.planWheel:EnableMouseWheel(true)
+	view.planWheel:SetScript("OnMouseWheel", function(_, delta)
+		view.planOffset = (view.planOffset or 0) - delta
+		P.RefreshAll()
+	end)
 	view.noPlan = Widgets:Text(view, "small", "text3", L.PROG_NO_PLAN_SUB)
 
 	-- points du plan
@@ -466,11 +474,17 @@ function UI:Refresh(key, c)
 	view.plansLine:SetPoint("TOPLEFT", 0, -(plansY + 12))
 	view.plansLine:SetWidth(RX - 30)
 	for _, r in ipairs(view.planRows) do r:Hide() end
+	view.planOffset = math.max(0, math.min(view.planOffset or 0, #plans.list - PLAN_ROWS))
+	view.planWheel:ClearAllPoints()
+	view.planWheel:SetPoint("TOPLEFT", 0, -(plansY + 14))
+	view.planWheel:SetSize(RX - 30, PLAN_ROWS * PLAN_ROW)
+	view.planWheel:SetFrameLevel(view:GetFrameLevel())
 	for k = 1, math.min(PLAN_ROWS, #plans.list) do
-		local p = plans.list[k]
+		local index = view.planOffset + k
+		local p = plans.list[index]
 		local r = planRow(k)
-		r.plan, r.plans, r.index = p, plans, k
-		local on = k == (plans.active or 1)
+		r.plan, r.plans, r.index = p, plans, index
+		local on = index == (plans.active or 1)
 		r.name:SetText(p.name)
 		r.name:SetTextColor(T:RGB(on and "white" or "text"))
 		r.dot:SetShown(on)
@@ -550,4 +564,14 @@ end
 
 function UI:Show(shown)
 	if view then view:SetShown(shown) end
+end
+
+-- Module coupé : ses fenêtres de confirmation sont rendues au jeu (comme celles des talents).
+function UI:OnDisable()
+	local dialogs = _G.StaticPopupDialogs
+	if dialogs then
+		dialogs[POPUP_CLEAR] = nil
+		dialogs[POPUP_RENAME] = nil
+		dialogs[POPUP_DELETE] = nil
+	end
 end

@@ -80,7 +80,10 @@ local function readClassic()
 	return list, partial
 end
 
-function Prof:Scan()
+-- trusted : la lecture fait suite à un changement des compétences (SKILL_LINES_CHANGED), longtemps après la connexion :
+-- une liste vide est alors vraie (dernier métier oublié) et remplace l'ancien relevé.
+local readyAt
+function Prof:Scan(trusted)
 	local c = Data:Current()
 	if not c then return end
 	local list, partial = readModern()
@@ -88,7 +91,7 @@ function Prof:Scan()
 	if not list then return end
 	local old = c.professions or {}
 	-- lecture vide alors qu'on connaît des métiers : le jeu n'a pas encore ses données, on garde l'ancien relevé
-	if next(list) == nil and next(old) ~= nil then return end
+	if next(list) == nil and next(old) ~= nil and not (trusted and readyAt and time() - readyAt > 10) then return end
 	-- lecture partielle : les métiers pas lus sont gardés (au lieu de disparaître de la fiche)
 	if partial then
 		for name, p in pairs(old) do
@@ -100,13 +103,16 @@ function Prof:Scan()
 	Hydre:Fire("HYDRE_DATA_CHANGED", Data.key, "professions")
 end
 
-local queued = false
-local function request()
+local queued, trustedNext = false, false
+local function request(trusted)
+	if trusted == true then trustedNext = true end
 	if queued then return end
 	queued = true
 	Hydre:After(0.5, function()
 		queued = false
-		Prof:Scan()
+		local t = trustedNext
+		trustedNext = false
+		Prof:Scan(t)
 	end)
 end
 
@@ -121,9 +127,10 @@ local function on(event, fn)
 end
 
 Hydre:On("HYDRE_READY", OWNER, function()
+	readyAt = time()
 	request()
 	Hydre:After(3, request) -- au tout début, la liste n'est pas toujours prête
-	on("SKILL_LINES_CHANGED", request)       -- métier appris, oublié, niveau gagné
+	on("SKILL_LINES_CHANGED", function() request(true) end) -- métier appris, oublié, niveau gagné
 	on("TRADE_SKILL_LIST_UPDATE", request)   -- fenêtre d'un métier ouverte
 end)
 

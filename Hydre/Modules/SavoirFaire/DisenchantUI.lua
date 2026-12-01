@@ -112,7 +112,8 @@ local function placeSecure(macro)
 			panel.btn.hover:SetAlpha(0)
 			Widgets:HideTooltip(secure)
 		end)
-		secure:HookScript("PostClick", function() pendingDE = panel.next end)
+		-- objet lancé, et quand : seul un butin dans les 6 secondes compte (un sort raté ne laisse rien en attente)
+		secure:HookScript("PostClick", function() pendingDE = panel.next and { it = panel.next, at = _G.GetTime() } end)
 	end
 	local b = panel.btn
 	local l, bottom, w, h = b:GetRect()
@@ -334,13 +335,7 @@ function UI:Show()
 		bar:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -6)
 		bar:Show()
 		Widgets:Follow(bar, bagFrame, function() UI:Hide() end)
-		Hydre:After(0.3, function()
-			if bar:IsShown() then
-				local t = bar.text:GetText()
-				bar.text:SetText("")
-				bar.text:SetText(t)
-			end
-		end)
+		Hydre:After(0.3, function() if bar:IsShown() then Widgets:Redraw(bar) end end)
 		return
 	end
 	if bar then bar:Hide() end
@@ -360,7 +355,7 @@ function UI:Show()
 	Widgets:Follow(panel, bagFrame, function() UI:Hide() end)
 	self:Refresh()
 	-- au premier affichage, le jeu n'affiche pas toujours les textes posés tout de suite : on les repose
-	Hydre:After(0.3, function() UI:Refresh(true) end)
+	Hydre:After(0.3, function() if panel:IsShown() then Widgets:Redraw(panel) end end)
 end
 
 function UI:Hide()
@@ -518,12 +513,26 @@ end
 
 -- Butin ouvert juste après un désenchantement : relevé de ce qu'il a donné.
 function UI:Loot(items)
-	local it = pendingDE
+	local p = pendingDE
 	pendingDE = nil
+	local it = p and (_G.GetTime() - p.at) <= 6 and p.it or nil
 	if it and next(items) then DE:Record(module.db, it.ilvl, it.quality, it.weapon, items) end
 end
 
 function UI:BagsChanged()
 	if panel and panel:IsShown() then self:Refresh() end
 	if bar and bar:IsShown() then self:Show() end
+end
+
+-- Textes reposés à l'image suivante après chaque mise à jour (Widgets:Redraw : sur Forever, un texte tout juste posé
+-- ne s'affiche parfois pas).
+do
+	local refresh = UI.Refresh
+	---@diagnostic disable-next-line: duplicate-set-field
+	UI.Refresh = function(self, ...)
+		refresh(self, ...)
+		_G.C_Timer.After(0, function()
+			if panel and panel:IsShown() then Widgets:Redraw(panel) end
+		end)
+	end
 end

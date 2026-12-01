@@ -2,6 +2,38 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.5.29 · 01/12/2026
+
+- Monter le métier, onglet Fabrication : « N case(s) à prendre · N libre(s) » passe sur sa propre ligne (il
+  chevauchait « Avec les composants dans vos sacs »).
+- Fabriquer la suite : quand la fabrication s'arrête (fin de la série, déplacement), le bouton n'est plus bloqué sur
+  « en cours ».
+
+## 0.5.28 · 01/12/2026
+
+Relecture complète avant le module suivant ; corrections :
+
+- Courrier : une lettre qui ne répond pas n'arrête plus par erreur la lettre suivante.
+- Couper Repaire pendant un rangement ou un envoi les arrête proprement.
+- Panneau « monter le métier » : le bouton Fabriquer ne reste plus visible après un combat quand le panneau est fermé.
+- Panneaux collés : plus de fermeture inattendue quand ils sont ouverts sans fenêtre du jeu.
+- Maître de classe : les cases « sauter / reprendre » marchent toujours, même après un changement de liste.
+- Métiers : un perso qui oublie son dernier métier est bien relevé sans métier.
+- Dressage (chasseur) : la liste du plan défile à la molette et revient en haut à chaque nouveau plan.
+- Savoir-faire : moins de calculs quand le jeu charge beaucoup d'objets d'un coup ; besoins recalculés quand un
+  métier change.
+- Désenchanter : un ancien désenchantement ne compte plus pour l'objet suivant.
+- Récolte : la date de la dernière récolte s'affiche dans le format du jeu.
+- Liste d'achat : seuls les objets vraiment reçus sont retirés de la liste.
+- Grimoires et maître de classe : une erreur pendant un achat ne bloque plus les achats suivants ; fermer un
+  marchand ne ferme plus le panneau d'un maître.
+
+## 0.5.27 · 01/12/2026
+
+- Panneaux du maître de classe, du métier (monter le métier), de la liste d'achat et du désenchantement : textes
+  reposés par la fonction commune du noyau, à l'ouverture et après chaque mise à jour (ils n'apparaissaient pas
+  toujours).
+
 ## 0.5.26 · 01/12/2026
 
 - Envoyer au courrier : si le jeu refuse une lettre, Hydre dit à qui elle allait, combien de piles étaient jointes et

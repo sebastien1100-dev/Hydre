@@ -64,10 +64,19 @@ local function profIcon(e)
 	end
 end
 
+-- Données d'objet demandées au jeu une seule fois par objet (sinon : demande, réponse, mise à jour, nouvelle demande...).
+local asked = {}
+local function askItem(id)
+	if asked[id] then return end
+	asked[id] = true
+	local C = _G.C_Item
+	if C and C.RequestLoadItemDataByID then pcall(C.RequestLoadItemDataByID, id) end
+end
+
 local function itemColor(id)
 	local C = _G.C_Item
 	local q = id and C and C.GetItemQualityByID and C.GetItemQualityByID(id)
-	if q == nil and id and C and C.RequestLoadItemDataByID then pcall(C.RequestLoadItemDataByID, id) end
+	if q == nil and id then askItem(id) end
 	if _G.issecretvalue and _G.issecretvalue(q) then q = nil end
 	return "q" .. tostring(q or 1)
 end
@@ -190,7 +199,7 @@ local function itemName(id)
 	if name then return name end
 	local ok, n = pcall(_G.C_Item and _G.C_Item.GetItemNameByID, id)
 	if ok and type(n) == "string" and not (_G.issecretvalue and _G.issecretvalue(n)) then return n end
-	if _G.C_Item and _G.C_Item.RequestLoadItemDataByID then pcall(_G.C_Item.RequestLoadItemDataByID, id) end
+	askItem(id)
 	return "?"
 end
 
@@ -326,7 +335,7 @@ local function showGather(kind, y, who)
 		local g = gathered[z.map]
 		if g then
 			local c = g.who and Hydre.db.chars[g.who]
-			tips[#tips + 1] = L.SF_GATHER_TIP_BY:format(c and Data:DisplayName(c) or "?", g.at and date("%d/%m/%Y", g.at) or "?")
+			tips[#tips + 1] = L.SF_GATHER_TIP_BY:format(c and Data:DisplayName(c) or "?", g.at and _G.date(L.DATE_SHORT, g.at) or "?")
 		else
 			tips[#tips + 1] = L.SF_GATHER_TIP_TABLE
 		end
@@ -967,12 +976,23 @@ module = Hydre:RegisterModule({
 		on(self, "MERCHANT_UPDATE", function() P.ShopUI:MerchantUpdated() end)
 		on(self, "MERCHANT_CLOSED", function() P.ShopUI:MerchantClosed() end)
 		self:On("HYDRE_WINDOW_SHOWN", function() P.Refresh() end)
-		self:On("HYDRE_DATA_CHANGED", function()
+		self:On("HYDRE_DATA_CHANGED", function(_, part)
+			-- niveau d'un métier changé : le besoin des plans (pour Repaire) est recalculé
+			if part == "professions" then needs = {} end
 			P.Refresh()
 			P.LevelUI:Refresh()
 			P.ShopUI:Refresh()
 		end)
-		on(self, "ITEM_DATA_LOAD_RESULT", function() P.Refresh() end)
+		-- objets chargés par le jeu : une seule mise à jour pour une rafale de réponses
+		local itemsQueued = false
+		on(self, "ITEM_DATA_LOAD_RESULT", function()
+			if itemsQueued then return end
+			itemsQueued = true
+			Hydre:After(0.3, function()
+				itemsQueued = false
+				P.Refresh()
+			end)
+		end)
 	end,
 	OnDisable = function()
 		Hydre:SetReagentSource("savoirfaire", nil)

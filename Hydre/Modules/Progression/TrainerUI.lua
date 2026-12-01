@@ -578,14 +578,31 @@ function UI:ShowPanel(mode)
 	panel:Show()
 	if frame and frame:IsShown() then
 		Widgets:Follow(panel, function() return frame:IsShown() and frame end, function() UI:HidePanel() end)
+	else
+		panel.followGet = nil -- pas de fenêtre du jeu connue : pas de surveillance (ancienne surveillance oubliée)
 	end
 	self:RefreshPanel()
 	-- au premier affichage, le jeu n'affiche pas toujours les textes posés tout de suite : on les repose
-	Hydre:After(0.3, function() UI:RefreshPanel(true) end)
+	Hydre:After(0.3, function() if panel:IsShown() then Widgets:Redraw(panel) end end)
 end
 
 function UI:HidePanel()
 	if panel then panel:Hide() end
+end
+
+-- Mode du panneau affiché (« class », « demons », « beast »), nil s'il est fermé.
+function UI:PanelMode()
+	return panel and panel:IsShown() and panel.mode or nil
+end
+
+-- Case à cocher du maître de classe : sauter / reprendre un sort (choix gardé pour la classe).
+local function classCheckClick(self)
+	local db = module.db
+	local cl = self:GetParent().class
+	db.skips[cl] = db.skips[cl] or {}
+	local cat = Trainer:Catalog(db, cl)
+	if cat then Trainer:ToggleSkip(db.skips[cl], cat.spells, self:GetParent().key, true) end
+	P.RefreshAll()
 end
 
 -- reset : vider les textes avant de les reposer (le jeu ne redessine pas un texte inchangé)
@@ -639,14 +656,6 @@ function UI:RefreshPanel(reset)
 			r:SetHeight(PANEL_ROW)
 			r.check = makeCheck(r)
 			r.check:SetPoint("LEFT", 0, 0)
-			r.check:SetScript("OnClick", function(self)
-				local db = module.db
-				local cl = self:GetParent().class
-				db.skips[cl] = db.skips[cl] or {}
-				local cat = Trainer:Catalog(db, cl)
-				if cat then Trainer:ToggleSkip(db.skips[cl], cat.spells, self:GetParent().key, true) end
-				P.RefreshAll()
-			end)
 			r.icon = Widgets:ClassIcon(r, 15)
 			r.icon:SetPoint("LEFT", 23, 0)
 			r.name = Widgets:Text(r, "text", "text")
@@ -665,6 +674,8 @@ function UI:RefreshPanel(reset)
 			r:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
 			panel.rows[i] = r
 		end
+		-- clic : sauter / reprendre (posé à chaque mise à jour : le panneau du dressage partage ces lignes)
+		r.check:SetScript("OnClick", classCheckClick)
 		local k = Trainer:Key(s.name, s.rank)
 		local on = not skips[k]
 		r.class, r.key, r.tip, r.item = catKey, k, s.tip, s.item
@@ -861,4 +872,17 @@ function UI:RefreshBeastPanel(key, c)
 	for _, w in ipairs({ panel.barsLabel, panel.barsCount, panel.barsLine, panel.barsBtn }) do w:Hide() end
 	for _, r in ipairs(panel.barsRows) do r:Hide() end
 	panel:SetHeight(y + 140 + panel.note:GetStringHeight())
+end
+
+-- Textes reposés à l'image suivante après chaque mise à jour (Widgets:Redraw : sur Forever, un texte tout juste posé
+-- ne s'affiche parfois pas).
+do
+	local refresh = UI.RefreshPanel
+	---@diagnostic disable-next-line: duplicate-set-field
+	UI.RefreshPanel = function(self, ...)
+		refresh(self, ...)
+		_G.C_Timer.After(0, function()
+			if panel and panel:IsShown() then Widgets:Redraw(panel) end
+		end)
+	end
 end

@@ -138,7 +138,14 @@ function P.BuySelection(manual)
 				break
 			end
 		end
-		Hydre:After(0.4, function() step(i + 1) end)
+		-- une erreur dans une étape ne doit pas laisser l'achat « en cours » jusqu'au /reload
+		Hydre:After(0.4, function()
+			local ok, err = pcall(step, i + 1)
+			if not ok then
+				buying = false
+				_G.geterrorhandler()(err)
+			end
+		end)
 	end
 	step(1)
 end
@@ -181,7 +188,14 @@ function P.TeachSelection(list)
 				break
 			end
 		end
-		Hydre:After(0.4, function() step(i + 1) end)
+		-- une erreur dans une étape ne doit pas laisser l'achat « en cours » jusqu'au /reload
+		Hydre:After(0.4, function()
+			local ok, err = pcall(step, i + 1)
+			if not ok then
+				buying = false
+				_G.geterrorhandler()(err)
+			end
+		end)
 	end
 	step(1)
 end
@@ -314,7 +328,14 @@ function P.BuyGrimoires(manual)
 				break
 			end
 		end
-		Hydre:After(0.4, function() step(i + 1) end)
+		-- une erreur dans une étape ne doit pas laisser l'achat « en cours » jusqu'au /reload
+		Hydre:After(0.4, function()
+			local ok, err = pcall(step, i + 1)
+			if not ok then
+				buying = false
+				_G.geterrorhandler()(err)
+			end
+		end)
 	end
 	step(1)
 end
@@ -330,7 +351,8 @@ end
 
 local function merchantClosed()
 	merchantOpen = false
-	TrainerUI:HidePanel()
+	-- seulement le panneau des grimoires : un marchand fermé ne doit pas fermer celui d'un maître
+	if TrainerUI:PanelMode() == "demons" then TrainerUI:HidePanel() end
 end
 
 -- Sorts du familier invoqué (démon du démoniste, bête du chasseur) : notés comme appris pour ce perso. Chasseur :
@@ -565,7 +587,9 @@ module = Hydre:RegisterModule({
 	end,
 	OnDisable = function()
 		UI:OnDisable()
+		P.BeastUI:OnDisable()
 		trainerClosed()
 		merchantClosed()
+		TrainerUI:HidePanel()
 	end,
 })

@@ -122,7 +122,8 @@ function UI:Send(auto)
 		end
 		call(_G.ClearCursor)
 		if slot == 0 then return step(i + 1) end
-		current, lastError = { name = name, n = slot }, nil
+		local tok = {} -- jeton de cette lettre : le délai de 10 s ne vaut que pour elle
+		current, lastError = { name = name, n = slot, tok = tok }, nil
 		waiting = function(ok)
 			waiting = nil
 			if not ok then return finish(true) end
@@ -132,7 +133,7 @@ function UI:Send(auto)
 		call(_G.SendMail, name, L.REP_MAIL_SUBJECT, "")
 		-- sans réponse du jeu en 10 secondes : on arrête
 		Hydre:After(10, function()
-			if waiting then finish(true) end
+			if waiting and busy and current and current.tok == tok then finish(true) end
 		end)
 	end
 	step(1)
@@ -341,6 +342,12 @@ function UI:MailOpened()
 end
 
 function UI:MailClosed()
+	open, busy, waiting = false, false, nil
+	self:Hide()
+end
+
+-- Module coupé : tout s'arrête (envoi en cours compris).
+function UI:Stop()
 	open, busy, waiting = false, false, nil
 	self:Hide()
 end
