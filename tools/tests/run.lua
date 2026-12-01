@@ -1025,6 +1025,18 @@ test("repaire : où va chaque composant (receveur choisi, tissu partagé, banque
 	local res = S:ForMe("me", stacks, moves, keepers)
 	eq(#res.bank, 1, "minerai : dans sa banque")
 	eq(res.send.la and #res.send.la.items, 1, "cuir : à envoyer à Lapine")
+	-- objet réservé à une classe : au perso de cette classe le plus haut, même si un métier s'en sert
+	chars.ma.class, chars.ma.level = "MAGE", 20
+	chars.pr.class, chars.pr.level = "MAGE", 12
+	chars.me.class = "PALADIN"
+	holdings.me[999001] = 1
+	uses[999001] = { Forge = 3 }
+	moves = S:Allocate(chars, holdings, { 999001 }, { uses = opts.uses, trade = opts.trade, keep = {}, chosen = {},
+		hv = "ar", need = opts.need, tailor = "Couture", firstAid = "Secourisme",
+		classOf = function(id) return id == 999001 and { MAGE = true } or nil end, classLine = "Objets de classe" })
+	eq(moved(999001, "ma"), 1, "parchemin de mage : au mage le plus haut")
+	eq(moves[1] and moves[1].prof, "Objets de classe", "parchemin de mage : ligne « Objets de classe »")
+	eq(S:ClassRecipient(chars, { DRUID = true }), nil, "classe absente du compte : personne")
 	local R2 = H.SavoirFaire
 	if R2 then
 		local idx = R2.Recipes:ReagentIndex({ catalog = { Forge = { [1] = { reag = { { id = 2840, n = 2 } } } } } }, nil)

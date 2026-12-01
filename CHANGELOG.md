@@ -2,6 +2,26 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.5.34 · 01/12/2026
+
+- Repaire : un objet réservé à une classe (« Classes : Mage », comme les parchemins de Compréhension) part chez le
+  perso de cette classe le plus haut en niveau, s'il n'est pas lié. Nouvelle ligne « Objets de classe » dans
+  « À recevoir », avec pour chaque objet à qui il va ; lettres du courrier comprises.
+
+## 0.5.33 · 01/12/2026
+
+- Courrier : quand tout est parti (plus rien à envoyer), le panneau « envoyer » se ferme ; il revient si un objet à
+  envoyer arrive dans les sacs, boîte aux lettres ouverte.
+
+## 0.5.32 · 01/12/2026
+
+- Personnages : le bas du liseré des icônes de classe n'est plus coupé.
+
+## 0.5.31 · 01/12/2026
+
+- Repaire : les objets désenchantables qui ne sont ni armes ni armures (Effigie en cire rudimentaire...) partent aussi
+  chez le perso qui reçoit l'Enchantement (« À recevoir », courrier), s'ils ne sont pas liés.
+
 ## 0.5.30 · 01/12/2026
 
 - Désenchanter (maquette docs/maquette-desenchanter-compact.png) : panneau plus petit et discret, montré seulement

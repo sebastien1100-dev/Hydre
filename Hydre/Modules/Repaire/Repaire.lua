@@ -240,6 +240,7 @@ local function received(moves)
 		out[line][m.id] = e
 		e.n = e.n + m.n
 		e.from[m.from] = (e.from[m.from] or 0) + m.n
+		e.to = m.to
 	end
 	return out
 end
@@ -267,6 +268,7 @@ local function refreshRecv()
 	local profs = Stash:Professions(chars, all)
 	local lines = {}
 	for _, prof in ipairs(profs) do lines[#lines + 1] = prof end
+	lines[#lines + 1] = "class"
 	lines[#lines + 1] = "hv"
 	if not page.recvSel then page.recvSel = lines[1] end
 	for _, r in ipairs(v.rows) do r:Hide() end
@@ -281,7 +283,12 @@ local function refreshRecv()
 		r.sel = line
 		local on = page.recvSel == line
 		r.hover:SetShown(on)
-		if line == "hv" then
+		r.dd:SetShown(line ~= "class")
+		if line == "class" then
+			-- objets réservés à une classe : chacun va au perso de sa classe (pas de choix)
+			r.name:SetText(L.REP_RECV_CLASS)
+			r.sub:SetText(L.REP_RECV_CLASS_SUB)
+		elseif line == "hv" then
 			r.name:SetText(L.REP_RECV_NOBODY)
 			r.sub:SetText("")
 			local hv = db.bankChar and chars[db.bankChar]
@@ -334,7 +341,7 @@ local function refreshRecv()
 		r.dot:ClearAllPoints()
 		r.dot:SetPoint("LEFT", r.name, "LEFT", math.ceil(r.name:GetStringWidth()) + 6, 0)
 		r.dot:SetShown(on)
-		local txt, none = countText(got[line])
+		local txt, none = countText(got[line == "class" and L.REP_RECV_CLASS or line])
 		r.n:SetText(txt)
 		r.n:SetTextColor(T:RGB(none and "text3" or "text"))
 		r:ClearAllPoints()
@@ -345,16 +352,23 @@ local function refreshRecv()
 	-- détail de la ligne choisie
 	local sel = page.recvSel
 	local who
-	if sel == "hv" then
+	if sel == "class" then
+		who = nil
+	elseif sel == "hv" then
 		who = db.bankChar and chars[db.bankChar]
 	else
 		local k = Stash:Recipient(chars, sel, db.recipients[sel])
 		who = k and chars[k]
 	end
-	v.dTitle:SetText(T:SmallCaps(((sel == "hv") and L.REP_RECV_NOBODY or sel) .. "  »  " .. (who and Data:DisplayName(who) or "-")))
+	if sel == "class" then
+		v.dTitle:SetText(T:SmallCaps(L.REP_RECV_CLASS))
+	else
+		v.dTitle:SetText(T:SmallCaps(((sel == "hv") and L.REP_RECV_NOBODY or sel) .. "  »  "
+			.. (who and Data:DisplayName(who) or "-")))
+	end
 	for _, d in ipairs(v.details) do d:Hide() end
 	local items = {}
-	for id, e in pairs(got[sel] or {}) do items[#items + 1] = { id = id, e = e } end
+	for id, e in pairs(got[sel == "class" and L.REP_RECV_CLASS or sel] or {}) do items[#items + 1] = { id = id, e = e } end
 	table.sort(items, function(a, b) return itemName(a.id) < itemName(b.id) end)
 	v.dNone:SetText(#items == 0 and L.REP_RECV_DETAIL_NONE or "")
 	local dy = 34
@@ -379,6 +393,9 @@ local function refreshRecv()
 			parts[#parts + 1] = L.REP_RECV_FROM:format(who, table.concat(where, ", "), n)
 		end
 		table.sort(parts)
+		-- objet de classe : à qui il va
+		local to = sel == "class" and it.e.to and chars[it.e.to]
+		if to then table.insert(parts, 1, "» " .. T:Wrap(Data:DisplayName(to), to.class or "text")) end
 		d.where:SetText(table.concat(parts, " · "))
 		d:ClearAllPoints()
 		d:SetPoint("TOPLEFT", v, "TOPLEFT", LEFT_W + 40, -dy)

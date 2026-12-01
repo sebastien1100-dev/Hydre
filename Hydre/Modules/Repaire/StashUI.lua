@@ -98,8 +98,9 @@ function R.Allocation()
 					ids[#ids + 1] = id
 					local okT, _, _, _, _, _, classID = call(CI and CI.GetItemInfoInstant, id)
 					trade[id] = okT and classID == 7
-					-- arme ou armure verte, bleue, violette, pas liée quand ramassée : à désenchanter (0.5.24)
-					if okT and (classID == 2 or classID == 4) then
+					-- arme ou armure verte, bleue, violette, pas liée quand ramassée : à désenchanter (0.5.24) ; aussi les
+					-- autres objets désenchantables (Effigie en cire rudimentaire..., 0.5.31)
+					if okT and (classID == 2 or classID == 4 or Hydre:OtherDisenchantable(id)) then
 						local okQ, q = call(CI.GetItemQualityByID, id)
 						local okB, _, _, _, _, _, _, _, _, _, _, _, _, _, bind = call(CI.GetItemInfo, id)
 						q, bind = okQ and safe(q), okB and safe(bind)
@@ -116,6 +117,8 @@ function R.Allocation()
 			return Hydre:ReagentProfessions(id)
 		end,
 		trade = trade, keep = db.keep, chosen = db.recipients, hv = db.bankChar,
+		-- objet réservé à une classe : au perso de cette classe (0.5.34)
+		classOf = function(id) return Hydre:ItemClasses(id) or nil end, classLine = L.REP_RECV_CLASS,
 		need = function(key, prof, id) return Hydre:ReagentNeed(key, prof, id) end,
 		tailor = L.REP_TAILORING, firstAid = L.REP_FIRSTAID,
 	})

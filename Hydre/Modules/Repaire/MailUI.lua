@@ -237,6 +237,11 @@ function UI:Refresh(reset)
 	panel.who:SetText(Data:DisplayName(c))
 	panel.who:SetTextColor(T:RGB(c.class or "text"))
 	local list = letters()
+	-- plus rien à envoyer (tout est parti) : le panneau s'en va (demande du joueur)
+	if #list == 0 and not busy then
+		panel:Hide()
+		return
+	end
 	panel.count:SetText(L.REP_MAIL_LETTERS:format(#list))
 	-- lignes : un titre par destinataire (lettres, frais), puis ses objets
 	local entries, fees = {}, 0
@@ -361,6 +366,7 @@ function UI:SendResult(ok)
 	if waiting then waiting(ok) end
 end
 
+-- Sacs changés, boîte ouverte : le panneau se met à jour, s'en va (plus rien) ou revient (un objet à envoyer arrive).
 function UI:BagsChanged()
-	if panel and panel:IsShown() and not busy then self:Refresh() end
+	if open and not busy then self:Show() end
 end

@@ -421,6 +421,76 @@ function Hydre:HasReagentSource()
 	return reagentSource ~= nil
 end
 
+-- Objet désenchantable qui n'est ni arme ni armure (comme l'« Effigie en cire rudimentaire » de Forever) : son
+-- infobulle parle du désenchantement. Lu par Savoir-faire (panneau désenchanter) et Repaire (envoi à l'enchanteur).
+-- Réponse gardée pour la séance, seulement une fois l'infobulle chargée. Connus d'avance (reconnus avant que
+-- l'infobulle soit chargée) : 247883 Effigie en cire rudimentaire (niv. 10).
+local otherDE = { [247883] = true }
+function Hydre:OtherDisenchantable(id)
+	if otherDE[id] ~= nil then return otherDE[id] end
+	local TI = _G.C_TooltipInfo
+	local ok, data = pcall(TI and TI.GetItemByID, id)
+	local lines = ok and type(data) == "table" and data.lines
+	if type(lines) ~= "table" or #lines < 2 then
+		if _G.C_Item and _G.C_Item.RequestLoadItemDataByID then pcall(_G.C_Item.RequestLoadItemDataByID, id) end
+		return false
+	end
+	local word = L.DE_TIP_WORD
+	for _, l in ipairs(lines) do
+		local txt = l.leftText
+		local secret = _G.issecretvalue and _G.issecretvalue(txt)
+		if not secret and type(txt) == "string" and txt:lower():find(word, 1, true) then
+			otherDE[id] = true
+			return true
+		end
+	end
+	otherDE[id] = false
+	return false
+end
+
+-- Classes qui peuvent se servir d'un objet (ligne « Classes : Mage » de son infobulle, comme les parchemins de
+-- Compréhension de Forever) : { [CLASSE] = true }, ou false si l'objet n'est pas réservé. Lu par Repaire (envoi au
+-- perso de cette classe). Réponse gardée pour la séance, seulement une fois l'infobulle chargée.
+local itemClasses = {}
+local classPattern
+function Hydre:ItemClasses(id)
+	if itemClasses[id] ~= nil then return itemClasses[id] end
+	local allowed = _G.ITEM_CLASSES_ALLOWED
+	if type(allowed) ~= "string" then return false end
+	if not classPattern then
+		classPattern = "^" .. allowed:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$"
+	end
+	local TI = _G.C_TooltipInfo
+	local ok, data = pcall(TI and TI.GetItemByID, id)
+	local lines = ok and type(data) == "table" and data.lines
+	if type(lines) ~= "table" or #lines < 2 then
+		if _G.C_Item and _G.C_Item.RequestLoadItemDataByID then pcall(_G.C_Item.RequestLoadItemDataByID, id) end
+		return false
+	end
+	-- nom de classe affiché » CLASSE (noms masculins et féminins du jeu)
+	local byName = {}
+	for _, t in ipairs({ _G.LOCALIZED_CLASS_NAMES_MALE or {}, _G.LOCALIZED_CLASS_NAMES_FEMALE or {} }) do
+		for file, name in pairs(t) do byName[name] = file end
+	end
+	local found = false ---@type table|false
+	for _, l in ipairs(lines) do
+		local txt = l.leftText
+		local secret = _G.issecretvalue and _G.issecretvalue(txt)
+		local list = not secret and type(txt) == "string" and txt:match(classPattern)
+		if list then
+			for name in list:gmatch("[^,]+") do
+				local file = byName[name:match("^%s*(.-)%s*$")]
+				if file then
+					found = found or {}
+					found[file] = true
+				end
+			end
+		end
+	end
+	itemClasses[id] = found
+	return found
+end
+
 -- Besoin d'un perso : combien d'un composant son plan de montée demande encore pour un métier (Savoir-faire).
 -- Hydre:SetReagentNeed(propriétaire, function(clé, métier, n° d'objet) » quantité ou nil) ; nil pour l'enlever.
 local needSource

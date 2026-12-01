@@ -8,6 +8,8 @@
 --      surplus au secouriste ;
 --   4. composant dont personne ne se sert : au perso « banque / HV » ;
 --   4b. arme ou armure verte, bleue, violette, pas liée quand ramassée : au perso qui reçoit l'Enchantement (0.5.24) ;
+--   4c. objet réservé à une classe (« Classes : Mage », parchemins de Compréhension...) : au perso de cette classe le
+--       plus haut en niveau (0.5.34), avant toute autre règle ;
 --   5. objet « gardé sur moi » : ne bouge jamais.
 -- « Qui se sert de quoi » et « combien il en faut encore » : demandés au noyau (remplis par Savoir-faire).
 local Hydre = _G.Hydre
@@ -53,11 +55,25 @@ function Stash:Professions(chars, all)
 	return list
 end
 
+-- Perso d'une des classes données, le plus haut en niveau (à égalité : par clé), sinon nil.
+function Stash:ClassRecipient(chars, classes)
+	local best, bestLvl
+	for key, ch in pairs(chars) do
+		if ch.class and classes[ch.class] then
+			local lvl = ch.level or 0
+			if not best or lvl > bestLvl or (lvl == bestLvl and key < best) then best, bestLvl = key, lvl end
+		end
+	end
+	return best
+end
+
 -- Répartition de tout le compte.
 -- holdings[clé][objet] = quantité (sacs, banque, courrier) ; ids : objets à considérer ; opts :
 --   uses(id) » { [métier] = true } ; trade[id] : composant d'artisanat ; keep[id] : gardé sur soi ;
 --   chosen[métier] = clé choisie ; hv = clé du perso banque / HV ; need(clé, métier, id) » quantité encore demandée
---   par le plan de montée (ou nil) ; tailor, firstAid : noms des métiers Couture et Secourisme.
+--   par le plan de montée (ou nil) ; tailor, firstAid : noms des métiers Couture et Secourisme ;
+--   classOf(id) » { [CLASSE] = true } ou nil (objet réservé à ces classes) ; classLine : nom de la ligne de ces
+--   objets (« Objets de classe »), mis dans move.prof.
 -- Rend moves = { { id, from, to, n, prof } } (prof nil : banque / HV) et keepers[id] = { [clé] = true } : qui garde
 -- l'objet chez lui (le receveur ; pour le tissu partagé, le couturier et le secouriste).
 function Stash:Allocate(chars, holdings, ids, opts)
@@ -72,10 +88,14 @@ function Stash:Allocate(chars, holdings, ids, opts)
 	table.sort(holders)
 	for _, id in ipairs(ids) do
 		if not opts.keep[id] then
-			local set = opts.uses(id)
+			local classes = opts.classOf and opts.classOf(id)
+			local set = not classes and opts.uses(id) or nil
 			local dest, prof
 			local shared = set and set[opts.tailor] and set[opts.firstAid]
-			if set then
+			if classes then
+				dest = self:ClassRecipient(chars, classes)
+				prof = opts.classLine
+			elseif set then
 				-- le métier qui s'en sert le plus (nombre de recettes), parmi ceux qui ont un receveur ; à égalité, par nom
 				local profs = {}
 				for p in pairs(set) do profs[#profs + 1] = p end

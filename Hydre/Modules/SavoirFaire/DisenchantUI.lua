@@ -66,31 +66,6 @@ local function bagFrame()
 	end
 end
 
--- Autres objets désenchantables (ni arme ni armure, comme l'« Effigie en cire rudimentaire » de Forever) : leur
--- infobulle parle du désenchantement. Réponse gardée pour la séance, seulement une fois l'infobulle chargée.
--- Connus d'avance (reconnus même avant que l'infobulle soit chargée) : 247883 Effigie en cire rudimentaire (niv. 10).
-local otherDE = { [247883] = true }
-local function otherDisenchantable(id)
-	if otherDE[id] ~= nil then return otherDE[id] end
-	local TI = _G.C_TooltipInfo
-	local ok, data = call(TI and TI.GetItemByID, id)
-	local lines = ok and type(data) == "table" and data.lines
-	if type(lines) ~= "table" or #lines < 2 then
-		call(_G.C_Item and _G.C_Item.RequestLoadItemDataByID, id)
-		return false
-	end
-	local word = L.SF_DE_TIP_WORD
-	for _, l in ipairs(lines) do
-		local txt = safe(l.leftText)
-		if type(txt) == "string" and txt:lower():find(word, 1, true) then
-			otherDE[id] = true
-			return true
-		end
-	end
-	otherDE[id] = false
-	return false
-end
-
 -- Objets des sacs : armes et armures vertes, bleues, violettes, et les autres objets désenchantables.
 local function readBags()
 	local C, CI = _G.C_Container, _G.C_Item
@@ -104,7 +79,7 @@ local function readBags()
 			local q = id and safe(info.quality)
 			if id and q and q >= 2 and q <= 4 then
 				local okT, _, _, _, _, _, classID = call(CI and CI.GetItemInfoInstant, id)
-				if okT and (classID == 2 or classID == 4 or otherDisenchantable(id)) then
+				if okT and (classID == 2 or classID == 4 or Hydre:OtherDisenchantable(id)) then
 					local link = safe(info.hyperlink)
 					local okL, ilvl = call(CI and CI.GetDetailedItemLevelInfo, link or id)
 					local okP, _, _, _, _, _, _, _, _, _, _, sell = call(CI and CI.GetItemInfo, id)

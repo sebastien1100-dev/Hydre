@@ -145,7 +145,9 @@ local function makeRow(parent)
 	r.hover:SetAlpha(0)
 
 	r.icon = Widgets:ClassIcon(r, 30)
-	r.icon:SetPoint("LEFT", 0, 0)
+	-- calée sur un pixel entier : centrée dans une ligne de 53, elle tombait sur un demi-pixel et le bas du liseré
+	-- disparaissait
+	r.icon:SetPoint("TOPLEFT", 0, -math.floor((ROW_H - 30) / 2))
 	r.name = Widgets:Text(r, "name", "text")
 	r.name:SetPoint("TOPLEFT", COL_NAME, -10)
 	r.tag = Widgets:Label(r, L.CHARS_INGAME)
