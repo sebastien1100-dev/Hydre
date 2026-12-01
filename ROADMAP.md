@@ -54,6 +54,12 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    l'auteur) et 0.4.21 : fait. Plus tard : prix de l'hôtel des ventes (tools/export_guide.py --prices). 4.3c : Fabrication (essais 0.4.22 à 0.4.24 :
    CraftRecipe bloqué pour un addon, permis par un bouton protégé avec macro) : fait, 0.4.25 à 0.4.27
    (pièces d'Hydre partout pour les montants).
+   4.4 : objets des marchands livrés avec l'addon (tools/export_vendor.py » VendorData.lua) : fait, 0.4.28.
+   Visiter les marchands de fournitures de chaque métier, puis relancer l'export et faire un commit.
+   4.5 (idée du joueur, 30/11/2026) : métiers de récolte (Minage, Herboristerie, Dépeçage, Pêche, absents du guide
+   de wowtbc.gg) : les zones adaptées pour monter, selon le niveau du métier (minerais, herbes, bêtes, poissons de
+   la zone). Source à trouver : site avec licence ou accord, ou relevé d'Hydre (ce qu'on récolte, où, à quel
+   niveau). Maquette d'abord.
 5. Repaire : tri automatique des sacs et des banques.
    Idée du joueur (30/11/2026) : dans le panneau « monter le métier », une icône à côté de « Déjà sur le compte »
    pour récupérer ces composants (banque du perso, autres persos par courrier). Repaire fera le travail ; les deux

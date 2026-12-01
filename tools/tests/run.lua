@@ -871,6 +871,12 @@ test("savoir-faire : couleurs apprises et plan pour monter", function()
 	eq(q[1].n, 4, "4 possibles sur 10")
 	eq(nq and nq.id, 2660, "la première à lancer")
 	H.SavoirFaire.GuideData = nil
+	-- marchands : relevé du joueur d'abord, sinon les objets fournis avec l'addon
+	H.SavoirFaire.VendorData = { [2880] = { 90, "Thurgrum", "Forgefer" } }
+	eq(Pl:Vendor({ vendor = {} }, 2880).price, 90, "objet fourni avec l'addon")
+	eq(Pl:Vendor({ vendor = { [2880] = { price = 100 } } }, 2880).price, 100, "relevé du joueur d'abord")
+	eq(Pl:Vendor({ vendor = {} }, 1), nil, "inconnu")
+	H.SavoirFaire.VendorData = nil
 	local t, kind = Pl:Target(96, 150)
 	eq(t, 125, "but : palier à 125")
 	eq(kind, "tier", "palier")

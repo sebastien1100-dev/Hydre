@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.4.28 · 30/11/2026
+
+- Savoir-faire : Hydre est livré avec les objets vendus par les marchands déjà relevés (prix, marchand, lieu) : une
+  nouvelle installation sait déjà qu'un composant se trouve chez un marchand (« À acheter », liste d'achat), avant
+  même d'avoir ouvert ce marchand. Un relevé fait en jeu reste prioritaire. Outil : tools/export_vendor.py.
+
 ## 0.4.27 · 30/11/2026
 
 - Partout dans Hydre (panneaux du maître, du métier, du marchand, infobulles des persos, messages dans la discussion) :

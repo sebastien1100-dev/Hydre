@@ -98,3 +98,12 @@
 5. Changer d'onglet, fermer le métier : le bouton n'est plus cliquable ailleurs à l'écran.
 6. En combat : rien ne bouge ; après le combat, le bouton revient.
 7. Aucune erreur Lua.
+
+## 4.4 Marchands livrés avec l'addon (0.4.28)
+
+**Redémarrer le jeu** (nouveau fichier VendorData.lua).
+
+1. Les objets déjà relevés (catalyseurs, charbon...) sont « À acheter » avec leur prix, même avec un perso qui n'a
+   jamais ouvert ce marchand.
+2. Liste d'achat : un objet fourni mais pas vendu par le marchand ouvert : « vendu par Thurgrum Deepforge (Forgefer) ».
+3. Ouvrir un marchand dont un prix a changé : le prix relevé remplace celui fourni.

@@ -448,7 +448,7 @@ local function makerOf(id)
 end
 
 local function vendorPrice(id)
-	local v = module.db.vendor and module.db.vendor[id]
+	local v = Plan:Vendor(module.db, id)
 	return v and v.price or nil
 end
 

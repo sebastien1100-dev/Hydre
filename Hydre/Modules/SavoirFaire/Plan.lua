@@ -371,6 +371,15 @@ function Plan:FromGuide(path, db, key, prof, rank, target, opts)
 	return { steps = steps, crafts = total, exact = true, stuck = reached < target and reached or nil, guide = true }
 end
 
+-- Objet vendu par un marchand : relevé du joueur (db.vendor), sinon celui fourni avec l'addon (VendorData.lua,
+-- tools/export_vendor.py). Rend { price, who, zone } ou nil.
+function Plan:Vendor(db, id)
+	local v = db.vendor and db.vendor[id]
+	if v then return v end
+	local d = P.VendorData and P.VendorData[id]
+	if d then return { price = d[1], who = d[2], zone = d[3], shipped = true } end
+end
+
 -- But : le palier suivant à acheter chez le maître (50, 125, 200), sinon le maximum du palier actuel.
 -- Rend target, "tier" (palier à acheter à ce niveau) ou "max" ; nil si plus rien à monter.
 function Plan:Target(rank, max)

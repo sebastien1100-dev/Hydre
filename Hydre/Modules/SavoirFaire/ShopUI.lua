@@ -246,7 +246,7 @@ function UI:Refresh()
 		for i, it in ipairs(list) do
 			if i > 10 then break end
 			local r = row(rows, i, panel)
-			local v = module.db.vendor and module.db.vendor[it.id]
+			local v = P.Plan:Vendor(module.db, it.id)
 			r.id = it.id
 			r.icon:SetItem(itemIcon(it.id), here and "text2" or "line2")
 			r.name:SetText(itemName(it.id))
