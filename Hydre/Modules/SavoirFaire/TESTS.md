@@ -107,3 +107,18 @@
    jamais ouvert ce marchand.
 2. Liste d'achat : un objet fourni mais pas vendu par le marchand ouvert : « vendu par Thurgrum Deepforge (Forgefer) ».
 3. Ouvrir un marchand dont un prix a changé : le prix relevé remplace celui fourni.
+
+## 4.5 Métiers de récolte (0.4.29)
+
+**Redémarrer le jeu** (nouveaux fichiers GatherData.lua et Gather.lua).
+
+1. Savoir-faire, Minage : sous le titre « Métier de récolte · N perso(s) » ; à la place des recettes, « Où monter ».
+2. Qui pratique : clic sur un perso : sa ligne surlignée avec un point turquoise ; « pour Lapine Desbois · Minage 115 »,
+   « prochain : Minerai de fer dès 125 ».
+3. Zones : nom (français), « zone 20-30 », pastilles des ressources avec leur point (orange, jaune, vert, gris), « à
+   confirmer » ; survol : détail (niveau requis de chaque ressource). Molette : défilement.
+4. Herboristerie, Dépeçage (« bêtes 20-25 »), Pêche (« pêche dès N ») : même chose.
+5. Miner un filon (ou cueillir, dépecer, pêcher), puis rouvrir la page : la zone passe « confirmé » ; survol : qui y a
+   récolté et quand.
+6. Un métier de fabrication (Forge...) : les recettes comme avant.
+7. Aucune erreur Lua.

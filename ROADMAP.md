@@ -59,7 +59,8 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    4.5 (idée du joueur, 30/11/2026) : métiers de récolte (Minage, Herboristerie, Dépeçage, Pêche, absents du guide
    de wowtbc.gg) : les zones adaptées pour monter, selon le niveau du métier (minerais, herbes, bêtes, poissons de
    la zone). Source à trouver : site avec licence ou accord, ou relevé d'Hydre (ce qu'on récolte, où, à quel
-   niveau). Maquette d'abord.
+   niveau). Maquette docs/maquette-metiers-recolte.png ; table de départ écrite pour Hydre (GatherData.lua) et relevé
+   des récoltes : fait, 0.4.29 à 0.4.31.
 5. Repaire : tri automatique des sacs et des banques.
    Idée du joueur (30/11/2026) : dans le panneau « monter le métier », une icône à côté de « Déjà sur le compte »
    pour récupérer ces composants (banque du perso, autres persos par courrier). Repaire fera le travail ; les deux

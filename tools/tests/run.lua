@@ -23,6 +23,8 @@ local FILES = {
 	"Hydre/Modules/Progression/Beast.lua", -- dressage du familier (calculs sans interface)
 	"Hydre/Modules/SavoirFaire/Recipes.lua", -- recettes du module Savoir-faire (calculs sans interface)
 	"Hydre/Modules/SavoirFaire/Plan.lua", -- plan pour monter un métier (calculs sans interface)
+	"Hydre/Modules/SavoirFaire/GatherData.lua", -- table de départ des métiers de récolte
+	"Hydre/Modules/SavoirFaire/Gather.lua", -- métiers de récolte (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -881,6 +883,35 @@ test("savoir-faire : couleurs apprises et plan pour monter", function()
 	eq(t, 125, "but : palier à 125")
 	eq(kind, "tier", "palier")
 	eq(Pl:Target(300, 300), nil, "au maximum : rien")
+end)
+
+test("savoir-faire : métiers de récolte, où monter", function()
+	local H = load()
+	local G = H.SavoirFaire.Gather
+	eq(G:Kind("Minage", "Minage,Herboristerie,Dépeçage,Pêche"), "mining", "minage")
+	eq(G:Kind("Forge", "Minage,Herboristerie,Dépeçage,Pêche"), nil, "forge : pas de récolte")
+	eq(G:Diff(65, 70), 0, "étain à 70 : orange")
+	eq(G:Diff(1, 115), 3, "cuivre à 115 : gris")
+	eq(G:Diff(125, 115), nil, "fer à 115 : pas encore")
+	eq(G:SkinReq(15), 50, "bête niveau 15 : 50")
+	eq(G:SkinReq(30), 150, "bête niveau 30 : 150")
+	local data = { zones = { [1] = { 20, 30 }, [2] = { 1, 10 } },
+		mining = { { 2770, 1, { 1, 2 } }, { 2771, 65, { 1 } }, { 2775, 75, { 1 } }, { 2772, 125, { 1 } } } }
+	local zones, nextRes = G:Zones("mining", 115, data, {})
+	eq(#zones, 1, "zone de départ : seulement du cuivre gris, écartée")
+	eq(zones[1].map, 1, "Les Paluns")
+	eq(nextRes and nextRes.id, 2772, "prochain : fer")
+	eq(nextRes and nextRes.req, 125, "dès 125")
+	eq(zones[1].confirmed, false, "à confirmer")
+	local db = {}
+	G:Record(db, "mining", 1, { [2771] = 2 }, 115, "la", 1000)
+	eq(db.gathered.mining[1].items[2771], 2, "relevé : étain")
+	zones = G:Zones("mining", 115, data, db.gathered.mining)
+	eq(zones[1].confirmed, true, "confirmé par le relevé")
+	eq(G:KindOfLoot({ [2771] = 1 }, data, false), "mining", "butin : minerai")
+	eq(G:KindOfLoot({ [999] = 1 }, data, true), "fish", "butin de pêche")
+	local skin = G:Zones("skin", 100, data, {})
+	eq(skin[1] and skin[1].beasts[2], 20, "dépeçage 100 : bêtes jusqu'au niveau 20")
 end)
 
 ---------------------------------------------------------------------------

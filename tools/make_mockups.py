@@ -1551,6 +1551,203 @@ def queue_icon(cv, x, y, size, color):
     cv.d.polygon([(x + 21 * k, y + 8 * k), (x + 30 * k, y + 16 * k), (x + 21 * k, y + 24 * k)], fill=c)
 
 
+def gear_icon(cv, cx, cy, r, color):
+    """Roue dentée au trait : anneau, 8 dents, trou au centre."""
+    import math as _m
+    c = rgb(color)
+    w = max(2, int(r * 0.16))
+    for k in range(8):
+        a = k * _m.pi / 4
+        x0, y0 = cx + _m.cos(a) * r * 0.72, cy + _m.sin(a) * r * 0.72
+        x1, y1 = cx + _m.cos(a) * r * 1.0, cy + _m.sin(a) * r * 1.0
+        cv.d.line((x0, y0, x1, y1), fill=c, width=int(w * 1.6))
+    cv.d.ellipse((cx - r * 0.74, cy - r * 0.74, cx + r * 0.74, cy + r * 0.74), outline=c, width=w)
+    cv.d.ellipse((cx - r * 0.28, cy - r * 0.28, cx + r * 0.28, cy + r * 0.28), outline=c, width=w)
+
+
+def puzzle_icon(cv, cx, cy, r, color):
+    """Pièce de puzzle au trait : carré, tenon rond en haut et à droite."""
+    c = rgb(color)
+    bg = rgb("bg")
+    w = max(2, int(r * 0.16))
+    x0, y0, x1, y1 = cx - r * 0.8, cy - r * 0.5, cx + r * 0.5, cy + r * 0.8
+    cv.d.rounded_rectangle((x0, y0, x1, y1), radius=r * 0.12, outline=c, width=w)
+    k = r * 0.3
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    for (ex, ey) in ((mx, y0 - k * 0.55), (x1 + k * 0.55, my)):
+        cv.d.ellipse((ex - k, ey - k, ex + k, ey + k), outline=c, width=w)
+        cv.d.ellipse((ex - k + w, ey - k + w, ex + k - w, ey + k - w), fill=bg)
+
+
+def grid_icon(cv, cx, cy, r, color):
+    """Quatre petits carrés en grille."""
+    c = rgb(color)
+    w = max(2, int(r * 0.14))
+    s = r * 0.62
+    g = r * 0.2
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            x0 = cx + (g / 2 if dx > 0 else -g / 2 - s)
+            y0 = cy + (g / 2 if dy > 0 else -g / 2 - s)
+            cv.d.rounded_rectangle((x0, y0, x0 + s, y0 + s), radius=s * 0.2, outline=c, width=w)
+
+
+def toggles_icon(cv, cx, cy, r, color):
+    """Deux interrupteurs empilés."""
+    c = rgb(color)
+    w = max(2, int(r * 0.14))
+    for k, on in ((-1, True), (1, False)):
+        yy = cy + k * r * 0.45
+        cv.d.rounded_rectangle((cx - r * 0.85, yy - r * 0.3, cx + r * 0.85, yy + r * 0.3), radius=r * 0.3,
+                               outline=c, width=w)
+        bx = cx + r * 0.5 if on else cx - r * 0.5
+        cv.d.ellipse((bx - r * 0.2, yy - r * 0.2, bx + r * 0.2, yy + r * 0.2), fill=c)
+
+
+def mockup_menu_icons():
+    """Menu de gauche : Modules et Réglages deviennent deux icônes en bas, à côté du nombre de persos.
+    Turquoise : rubrique ouverte ; gris : sinon (blanches au survol) ; l'infobulle donne le mot clair.
+    À droite : les trois idées pour l'icône Modules, à comparer (la pièce de puzzle est proposée)."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Réglages", footer="8 persos",
+          ingame=("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 12 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "21", "sans changement", "text2"),
+              (1640, "Cette semaine", "13 h 35", "de jeu, 8 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 8", "Lapine dans 3 j 2 h", "accent"),
+          ],
+          spark=[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True), ("Savoir-faire", True)]])
+    cv.label((150, 158), "v0.4.32", size=17, color="text2", track=0.3, upper=False)
+    # bas du menu : « 8 persos » à gauche, Modules puis Réglages à droite (Réglages ouvert : turquoise)
+    puzzle_icon(cv, 262, 1264, 16, "text2")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    cv.dot(318, 1294, 3, "accent")
+
+    # à droite : comparaison des idées
+    X = CX0
+    cv.label((X, 286), "Icônes du bas du menu")
+    cv.hline(X, CX1, 304)
+    rows = [
+        ("Réglages", "roue dentée", gear_icon, True),
+        ("Modules · idée 1 (proposée)", "pièce de puzzle : extensions, morceaux qu'on ajoute ou retire", puzzle_icon, True),
+        ("Modules · idée 2", "quatre carrés : des blocs qu'on assemble (sobre, moins parlant)", grid_icon, False),
+        ("Modules · idée 3", "deux interrupteurs : activer, couper (se confond avec les réglages)", toggles_icon, False),
+    ]
+    y = 380
+    for title, desc, fn, pick in rows:
+        # trois états : repos (gris), survol (blanc), ouvert (turquoise)
+        for k, col in enumerate(("text2", "white", "accent")):
+            fn(cv, X + 40 + k * 90, y, 22, col)
+        cv.text((X + 320, y - 4), title, 24, "text" if pick else "text2")
+        cv.text((X + 320, y + 28), desc, 19, "text3")
+        cv.hline(X, CX1, y + 56)
+        y += 120
+    cv.text((X, y + 10), "repos · survol · ouvert", 18, "text3")
+    return cv.img
+
+
+def mockup_gather():
+    """4.5 : métier de récolte (Minage, Herboristerie, Dépeçage, Pêche) dans la page Savoir-faire : à la place des
+    recettes, « Où monter » pour le perso choisi dans « Qui pratique » (clic sur sa ligne) : zones conseillées pour
+    son niveau, ressources de la zone avec leur couleur pour lui (orange, jaune, vert : font monter ; gris : plus),
+    « confirmé » quand un perso du compte y a déjà récolté (relevé d'Hydre), sinon d'après la table d'Hydre."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Savoir-faire", footer="8 persos",
+          ingame=("HUNTER", "Lapine Desbois", "niv. 31 · Les Paluns · depuis 40 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "21", "sans changement", "text2"),
+              (1640, "Cette semaine", "13 h 35", "de jeu, 8 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 8", "Lapine dans 3 j 2 h", "accent"),
+          ],
+          spark=[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True), ("Savoir-faire", True)],
+                [("Modules", True), ("Réglages", True)]])
+    cv.label((150, 158), "v0.4.29", size=17, color="text2", track=0.3, upper=False)
+    L0, L1 = CX0, CX0 + 400
+    cv.label((L0, 286), "Métiers du compte")
+    cv.hline(L0, L1, 304)
+    profs = [("Forge", "1 perso · 96", False), ("Minage", "3 persos · 115", True), ("Dépeçage", "3 persos · 163", False),
+             ("Travail du cuir", "1 perso · 54", False), ("Couture", "1 perso · 75", False),
+             ("Enchantement", "1 perso · 1", False), ("Cuisine", "aucun", False), ("Secourisme", "aucun", False),
+             ("Pêche", "aucun", False), ("Alchimie", "aucun", False), ("Herboristerie", "aucun", False),
+             ("Ingénierie", "aucun", False)]
+    y = 346
+    for name, sub, on in profs:
+        none = sub == "aucun"
+        if on:
+            cv.d.rectangle((L0 - 14, y - 30, L1 + 8, y + 26), fill=rgb("hover"))
+        cv.rrect((L0, y - 20, L0 + 40, y + 20), 9, "tile")
+        cv.rrect((L0, y - 20, L0 + 40, y + 20), 9, "line2" if none else "text2", width=2)
+        cv.text((L0 + 56, y + 2), name, 22, "white" if on else ("text3" if none else "text"))
+        if on:
+            cv.dot(int(L0 + 56 + cv.width(name, 22) + 14), y - 6, 4, "accent")
+        cv.text((L1, y + 2), sub, 18, "text3" if none else "text2", anchor="rs")
+        y += 64
+
+    R0 = CX0 + 480
+    cv.rrect((R0, 270, R0 + 64, 334), 14, "tile")
+    cv.rrect((R0, 270, R0 + 64, 334), 14, "text2", width=2)
+    cv.text((R0 + 84, 304), "Minage", 32, "text")
+    cv.text((R0 + 84, 330), "Métier de récolte · 3 persos", 19, "text2")
+
+    cv.label((R0, 392), "Qui pratique")
+    cv.hline(R0, CX1, 410)
+    who = [("HUNTER", "Lapine Desbois", 115, 150, "Compagnon", "palier suivant : Expert dès 125, chez le maître", True),
+           ("PALADIN", "Bière Bénite", 62, 75, "Apprenti", "palier suivant : Compagnon dès 50, chez le maître", False),
+           ("WARRIOR", "Chouf Maurice", 31, 75, "Apprenti", "palier suivant : Compagnon dès 50, chez le maître", False)]
+    y = 450
+    for cls, name, r, mx, tier, sub, on in who:
+        if on:
+            cv.d.rectangle((R0 - 14, y - 28, CX1 + 14, y + 40), fill=rgb("hover"))
+        cv.rrect((R0, y - 20, R0 + 40, y + 20), 9, "tile")
+        cv.rrect((R0, y - 20, R0 + 40, y + 20), 9, cls, width=2)
+        cv.text((R0 + 56, y + 2), name, 22, cls)
+        if on:
+            cv.dot(int(R0 + 56 + cv.width(name, 22) + 14), y - 6, 4, "accent")
+        cv.text((R0 + 56, y + 28), sub, 17, "text2")
+        bx0, bx1 = R0 + 560, R0 + 980
+        cv.rrect((bx0, y - 3, bx1, y + 3), 3, "line2")
+        cv.rrect((bx0, y - 3, int(bx0 + (bx1 - bx0) * r / mx), y + 3), 3, cls)
+        cv.text((bx1 + 20, y + 8), f"{r} / {mx}", 20, "text")
+        cv.text((CX1, y + 8), tier, 19, "text2", anchor="rs")
+        y += 70
+
+    # où monter, pour le perso choisi
+    y += 20
+    cv.label((R0, y), "Où monter")
+    cv.text((R0 + 180, y + 2), "pour Lapine Desbois · Minage 115", 19, "text2")
+    cv.text((CX1, y + 2), "prochain : Fer dès 125", 19, "text2", anchor="rs")
+    cv.hline(R0, CX1, y + 18)
+    dot = {"orange": "#f2a46b", "yellow": "#f3d98b", "green": "#a8e0b4", "grey": "#7a7c83"}
+    zones = [
+        ("Les Paluns", "20-30", [("Étain", "yellow"), ("Argent", "orange"), ("Cuivre", "grey")], True),
+        ("Contreforts d'Hautebrande", "20-30", [("Étain", "yellow"), ("Argent", "orange"), ("Fer", "grey")], False),
+        ("Bois de la Pénombre", "18-30", [("Étain", "yellow"), ("Argent", "orange"), ("Cuivre", "grey")], False),
+        ("Les Carmines", "15-25", [("Étain", "yellow"), ("Cuivre", "grey")], True),
+    ]
+    y += 64
+    for zname, lvl, res, ok in zones:
+        cv.text((R0, y + 8), zname, 21, "text")
+        cv.text((R0 + 380, y + 8), "zone " + lvl, 18, "text3")
+        x = R0 + 520
+        for rn, diff in res:
+            w = int(cv.width(rn, 18)) + 44
+            cv.rrect((x, y - 12, x + w, y + 20), 16, "tile")
+            cv.rrect((x, y - 12, x + w, y + 20), 16, "line2", width=2)
+            cv.dot(x + 16, y + 4, 5, dot[diff])
+            cv.text((x + 28, y + 10), rn, 18, "text2" if diff == "grey" else "text")
+            x += w + 10
+        cv.text((CX1, y + 8), "confirmé" if ok else "à confirmer", 17, "gain" if ok else "text3", anchor="rs")
+        cv.hline(R0, CX1, y + 36)
+        y += 64
+    return cv.img
+
+
 def mockup_profession_panel():
     """4.3 : panneau d'Hydre collé à la fenêtre du métier (à sa droite), tant que le métier n'est pas au maximum.
     En haut : perso, niveau, prochain but ; puis trois onglets pour limiter la hauteur : Étapes, Fabrication,
@@ -1810,7 +2007,9 @@ def main() -> int:
                      ("maquette-metiers.png", mockup_professions),
                      ("maquette-metiers-fabricables.png", lambda: mockup_professions("craft")),
                      ("maquette-metiers-monter.png", mockup_profession_panel),
-                     ("maquette-metiers-achats.png", mockup_shopping_panel)):
+                     ("maquette-metiers-achats.png", mockup_shopping_panel),
+                     ("maquette-metiers-recolte.png", mockup_gather),
+                     ("maquette-menu-icones.png", mockup_menu_icons)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

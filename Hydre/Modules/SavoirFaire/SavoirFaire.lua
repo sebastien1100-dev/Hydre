@@ -15,6 +15,7 @@ local time = _G.time
 
 local P = Hydre.SavoirFaire
 local Recipes = P.Recipes
+local Gather = P.Gather
 
 local LEFT_W, LIST_Y, ROW = 230, 26, 32
 local R0 = 270
@@ -116,8 +117,227 @@ local function whoRow(i)
 	r.bar = Widgets:Bar(page, 210, 3)
 	r.level = Widgets:Text(page, "text", "text")
 	r.tier = Widgets:Text(page, "small", "text2")
+	r.hover = page:CreateTexture(nil, "BACKGROUND")
+	r.hover:SetColorTexture(T:RGB("tile"))
+	r.sel = page:CreateTexture(nil, "ARTWORK")
+	r.sel:SetTexture(T.tex.dot)
+	r.sel:SetSize(4, 4)
+	r.sel:SetVertexColor(T:RGB("accent"))
+	r.hit = CreateFrame("Button", nil, page)
+	r.hit:SetScript("OnClick", function(self)
+		page.pick[self.prof] = self.key
+		page.gOffset = 0
+		P.Refresh()
+	end)
 	page.who[i] = r
 	return r
+end
+
+---------------------------------------------------------------------------
+-- Métiers de récolte : « Où monter » (4.5, maquette docs/maquette-metiers-recolte.png)
+---------------------------------------------------------------------------
+local GATHER_ROW, PILL_H = 34, 20
+
+-- Pastille : capsule sombre à fin liseré (bouts arrondis, milieu étiré), point de couleur et texte.
+local function capsule(f, layer, inset, color)
+	local h = PILL_H - inset * 2
+	local parts = {}
+	for i, tc in ipairs({ { 0, 0.25 }, { 0.25, 0.75 }, { 0.75, 1 } }) do
+		local t = f:CreateTexture(nil, layer)
+		t:SetTexture(T.tex.pill)
+		t:SetTexCoord(tc[1], tc[2], 0, 1)
+		t:SetVertexColor(T:RGB(color))
+		t:SetHeight(h)
+		parts[i] = t
+	end
+	parts[1]:SetWidth(h / 2)
+	parts[1]:SetPoint("LEFT", inset, 0)
+	parts[3]:SetWidth(h / 2)
+	parts[3]:SetPoint("RIGHT", -inset, 0)
+	parts[2]:SetPoint("LEFT", parts[1], "RIGHT")
+	parts[2]:SetPoint("RIGHT", parts[3], "LEFT")
+end
+
+local function pill(parent)
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetHeight(PILL_H)
+	capsule(f, "BORDER", 0, "line2")
+	capsule(f, "ARTWORK", 1, "tile")
+	f.dot = f:CreateTexture(nil, "OVERLAY")
+	f.dot:SetTexture(T.tex.dot)
+	f.dot:SetSize(6, 6)
+	f.dot:SetPoint("LEFT", 9, 0)
+	f.text = Widgets:Text(f, "small", "text")
+	f.text:SetPoint("LEFT", 19, 0)
+	function f:Set(text, diff)
+		self.text:SetText(text)
+		self.text:SetTextColor(T:RGB(diff == 3 and "text3" or "text"))
+		self.dot:SetVertexColor(T:RGB(DIFF[diff] or "text3"))
+		self:SetWidth(math.ceil(self.text:GetStringWidth()) + 30)
+	end
+	return f
+end
+
+local function zoneName(map)
+	local ok, info = pcall(_G.C_Map and _G.C_Map.GetMapInfo, map)
+	local n = ok and type(info) == "table" and info.name
+	if type(n) == "string" and not (_G.issecretvalue and _G.issecretvalue(n)) then return n end
+	return "?"
+end
+
+local function itemName(id)
+	local name = Hydre.db.itemNames and Hydre.db.itemNames[id]
+	if name then return name end
+	local ok, n = pcall(_G.C_Item and _G.C_Item.GetItemNameByID, id)
+	if ok and type(n) == "string" and not (_G.issecretvalue and _G.issecretvalue(n)) then return n end
+	if _G.C_Item and _G.C_Item.RequestLoadItemDataByID then pcall(_G.C_Item.RequestLoadItemDataByID, id) end
+	return "?"
+end
+
+-- Nom court d'un minerai pour les pastilles : « Minerai d'argent » » « Argent » (mots retirés : L.SF_ORE_STRIP,
+-- séparés par « | » ; en anglais, « Silver Ore » » « Silver »). Le nom complet reste dans l'infobulle.
+local function shortName(name)
+	for w in (L.SF_ORE_STRIP or ""):gmatch("[^|]+") do
+		local a, b = name:find(w, 1, true)
+		if a then
+			name = name:sub(1, a - 1) .. name:sub(b + 1)
+			break
+		end
+	end
+	name = name:gsub("^%s+", ""):gsub("%s+$", "")
+	if name:sub(1, 2) == "\195\169" then return "\195\137" .. name:sub(3) end -- é » É
+	return (name:gsub("^%l", string.upper))
+end
+
+local function gatherRow(i)
+	local r = page.gRows[i]
+	if r then return r end
+	r = CreateFrame("Frame", nil, page.gList)
+	r:SetHeight(GATHER_ROW)
+	r.name = Widgets:Text(r, "text", "text")
+	r.name:SetPoint("LEFT", 0, 0)
+	r.name:SetWidth(200)
+	r.lvl = Widgets:Text(r, "small", "text3")
+	r.lvl:SetPoint("LEFT", 205, 0)
+	r.state = Widgets:Text(r, "small", "text3")
+	r.state:SetPoint("RIGHT", 0, 0)
+	r.pills = {}
+	local line = Widgets:Line(r, "line")
+	line:SetPoint("BOTTOMLEFT")
+	line:SetPoint("BOTTOMRIGHT")
+	r:EnableMouse(true)
+	r:SetScript("OnEnter", function(self) Widgets:ShowTooltip(self, self.tipTitle, self.tipText) end)
+	r:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+	page.gRows[i] = r
+	return r
+end
+
+-- Partie « Où monter » sous « Qui pratique » (à partir de y), pour le perso choisi.
+local function showGather(kind, y, who)
+	local db = module.db
+	page.gLabel:ClearAllPoints()
+	page.gLabel:SetPoint("TOPLEFT", R0, -(y + 4))
+	page.gFor:ClearAllPoints()
+	page.gFor:SetPoint("LEFT", page.gLabel, "RIGHT", 14, 0)
+	page.gNext:ClearAllPoints()
+	page.gNext:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -(y + 2))
+	page.gLine:ClearAllPoints()
+	page.gLine:SetPoint("TOPLEFT", R0, -(y + 20))
+	page.gLine:SetPoint("TOPRIGHT", 0, -(y + 20))
+	page.gList:ClearAllPoints()
+	page.gList:SetPoint("TOPLEFT", R0, -(y + 24))
+	page.gList:SetPoint("BOTTOMRIGHT", 0, 4)
+	for _, r in ipairs(page.gRows) do r:Hide() end
+	page.gNone:Hide()
+	if not who then
+		page.gFor:SetText("")
+		page.gNext:SetText("")
+		page.gNone:SetText(L.SF_WHO_NONE)
+		page.gNone:Show()
+		return
+	end
+	local skill = who.p.rank or 0
+	page.gFor:SetText(L.SF_GATHER_FOR:format(Data:DisplayName(who.c), page.prof or "", skill))
+	local gathered = db.gathered and db.gathered[kind] or {}
+	local zones, nextRes = Gather:Zones(kind, skill, P.GatherData or { zones = {} }, gathered)
+	if not nextRes then
+		page.gNext:SetText("")
+	elseif nextRes.id then
+		page.gNext:SetText(L.SF_GATHER_NEXT:format(itemName(nextRes.id), nextRes.req))
+	elseif kind == "fish" then
+		page.gNext:SetText(L.SF_GATHER_NEXT:format(zoneName(nextRes.map), nextRes.req))
+	else
+		page.gNext:SetText(L.SF_GATHER_NEXT_SKIN:format(nextRes.req))
+	end
+	if #zones == 0 then
+		page.gNone:SetText(L.SF_GATHER_NONE)
+		page.gNone:Show()
+		return
+	end
+	local fit = math.max(1, math.floor((page.gList:GetHeight() or 200) / GATHER_ROW))
+	page.gOffset = math.max(0, math.min(page.gOffset or 0, #zones - fit))
+	for i = 1, math.min(fit, #zones - page.gOffset) do
+		local z = zones[page.gOffset + i]
+		local r = gatherRow(i)
+		r.name:SetText(zoneName(z.map))
+		r.lvl:SetText(L.SF_GATHER_ZONE:format(z.lvl[1], z.lvl[2]))
+		for _, pl in ipairs(r.pills) do pl:Hide() end
+		local tips = {}
+		local x = 280
+		-- place des pastilles : jusqu'à « confirmé / à confirmer » (le reste est dans l'infobulle)
+		r.state:SetText(z.confirmed and L.SF_GATHER_OK or L.SF_GATHER_TODO)
+		local limit = (page.gList:GetWidth() or 600) - math.ceil(r.state:GetStringWidth()) - 12
+		local full = false
+		local function add(text, diff)
+			if full then return end
+			local k = 0
+			for _, pl in ipairs(r.pills) do
+				if pl:IsShown() then k = k + 1 end
+			end
+			if k >= 4 then return end
+			local pl = r.pills[k + 1] or pill(r)
+			r.pills[k + 1] = pl
+			pl:Set(text, diff)
+			if x + pl:GetWidth() > limit then
+				pl:Hide()
+				full = true -- plus de place : les suivantes ne sont pas montrées (elles sont dans l'infobulle)
+				return
+			end
+			pl:ClearAllPoints()
+			pl:SetPoint("LEFT", x, 0)
+			pl:Show()
+			x = x + pl:GetWidth() + 6
+		end
+		if kind == "skin" then
+			add(L.SF_GATHER_BEASTS:format(z.beasts[1], z.beasts[2]), z.res[1].diff)
+			tips[#tips + 1] = L.SF_GATHER_TIP_SKIN:format(z.beasts[2], z.res[1].req)
+		elseif kind == "fish" then
+			add(L.SF_GATHER_FISH:format(z.fish), 0)
+			tips[#tips + 1] = L.SF_GATHER_TIP_FISH:format(z.fish)
+		else
+			for _, res in ipairs(z.res) do
+				if res.diff then
+					add(kind == "mining" and shortName(itemName(res.id)) or itemName(res.id), res.diff)
+					tips[#tips + 1] = L.SF_GATHER_TIP_RES:format(itemName(res.id), res.req)
+						.. (res.seen and (" · " .. L.SF_GATHER_TIP_SEEN) or "")
+				end
+			end
+		end
+		local g = gathered[z.map]
+		if g then
+			local c = g.who and Hydre.db.chars[g.who]
+			tips[#tips + 1] = L.SF_GATHER_TIP_BY:format(c and Data:DisplayName(c) or "?", g.at and date("%d/%m/%Y", g.at) or "?")
+		else
+			tips[#tips + 1] = L.SF_GATHER_TIP_TABLE
+		end
+		r.tipTitle, r.tipText = zoneName(z.map), table.concat(tips, "\n")
+		r.state:SetText(z.confirmed and L.SF_GATHER_OK or L.SF_GATHER_TODO)
+		r.state:SetTextColor(T:RGB(z.confirmed and "gain" or "text3"))
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", 0, -((i - 1) * GATHER_ROW))
+		r:SetPoint("TOPRIGHT", 0, -((i - 1) * GATHER_ROW))
+		r:Show()
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -316,6 +536,20 @@ local function build(frame)
 	frame.recNone:SetPoint("TOPLEFT", 0, -6)
 	frame.recNone:SetPoint("TOPRIGHT", 0, -6)
 	frame.recNone:SetJustifyH("LEFT")
+	frame.pick = {} -- [métier de récolte] = clé du perso choisi
+	frame.gLabel = Widgets:Label(frame, L.SF_GATHER_TITLE)
+	frame.gFor = Widgets:Text(frame, "small", "text2")
+	frame.gNext = Widgets:Text(frame, "small", "text2")
+	frame.gLine = Widgets:Line(frame, "line")
+	frame.gList = CreateFrame("Frame", nil, frame)
+	frame.gList:EnableMouseWheel(true)
+	frame.gList:SetScript("OnMouseWheel", function(_, delta)
+		page.gOffset = math.max(0, (page.gOffset or 0) - delta * 2)
+		P.Refresh()
+	end)
+	frame.gRows = {}
+	frame.gNone = Widgets:Text(frame.gList, "small", "text3")
+	frame.gNone:SetPoint("TOPLEFT", 0, -8)
 	frame:HookScript("OnHide", function() frame.search.box:ClearFocus() end)
 	frame:SetScript("OnSizeChanged", function() P.Refresh() end)
 end
@@ -350,13 +584,26 @@ function P.Refresh()
 	-- en-tête
 	page.icon:SetItem(profIcon(current), "text2")
 	page.title:SetText(current.name)
-	page.titleSub:SetText(L.SF_TITLE_SUB:format(Recipes:AccountCount(db, current.name)))
+	local kind = Gather:Kind(current.name, L.SF_GATHER)
+	if kind then
+		page.titleSub:SetText(L.SF_GATHER_SUB:format(current.n))
+	else
+		page.titleSub:SetText(L.SF_TITLE_SUB:format(Recipes:AccountCount(db, current.name)))
+	end
 
 	-- qui pratique
 	for _, r in ipairs(page.who) do
 		for _, w in pairs(r) do w:Hide() end
 	end
 	table.sort(current.chars, function(a, b) return (a.p.rank or 0) > (b.p.rank or 0) end)
+	-- métier de récolte : perso choisi (clic sur sa ligne), le plus haut par défaut
+	local picked
+	if kind then
+		for _, it in ipairs(current.chars) do
+			if it.key == page.pick[current.name] then picked = it end
+		end
+		picked = picked or current.chars[1]
+	end
 	local y = WHO_Y + 14
 	for i, it in ipairs(current.chars) do
 		local r = whoRow(i)
@@ -398,12 +645,32 @@ function P.Refresh()
 		r.tier:SetWidth(84)
 		r.tier:SetJustifyH("RIGHT")
 		for _, w in pairs(r) do w:Show() end
+		local on = picked ~= nil and picked.key == it.key
+		r.hover:ClearAllPoints()
+		r.hover:SetPoint("TOPLEFT", page, "TOPLEFT", R0 - 7, -(y - 6))
+		r.hover:SetPoint("BOTTOMRIGHT", page, "TOPRIGHT", 7, -(y + WHO_ROW + 2))
+		r.hover:SetShown(on)
+		r.sel:ClearAllPoints()
+		r.sel:SetPoint("LEFT", r.name, "RIGHT", 6, 0)
+		r.sel:SetShown(on)
+		r.hit:ClearAllPoints()
+		r.hit:SetPoint("TOPLEFT", page, "TOPLEFT", R0 - 7, -(y - 6))
+		r.hit:SetPoint("BOTTOMRIGHT", page, "TOPRIGHT", 7, -(y + WHO_ROW + 2))
+		r.hit.key, r.hit.prof = it.key, current.name
+		r.hit:SetShown(kind ~= nil)
 		y = y + WHO_ROW + 6
 	end
 	page.whoNone:SetShown(#current.chars == 0)
 	page.whoNone:ClearAllPoints()
 	page.whoNone:SetPoint("TOPLEFT", R0, -(WHO_Y + 16))
 	if #current.chars == 0 then y = y + 24 end
+
+	-- métier de récolte : « Où monter » à la place des recettes
+	local recipeParts = { page.recLabel, page.search, page.fAll, page.fUp, page.fCraft, page.recLine, page.list }
+	local gatherParts = { page.gLabel, page.gFor, page.gNext, page.gLine, page.gList }
+	for _, w in ipairs(recipeParts) do w:SetShown(not kind) end
+	for _, w in ipairs(gatherParts) do w:SetShown(kind ~= nil) end
+	if kind then return showGather(kind, y + 16, picked) end
 
 	-- recettes : titre, recherche, filtres
 	local ry = y + 16
@@ -571,6 +838,39 @@ local function readTrainer()
 	end
 end
 
+-- Récolte : à l'ouverture d'un butin, minerai, herbe, cuir ou poisson (pêche) : sorte, zone, niveau du métier.
+local function readLoot()
+	if not (module and module.running) then return end
+	local okN, n = call(_G.GetNumLootItems)
+	n = okN and safe(n) or 0
+	local items = {}
+	for i = 1, n do
+		local okL, link = call(_G.GetLootSlotLink, i)
+		link = okL and safe(link)
+		local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
+		if id then
+			local okI, _, _, qty = call(_G.GetLootSlotInfo, i)
+			qty = okI and safe(qty)
+			items[id] = (items[id] or 0) + (type(qty) == "number" and qty or 1)
+		end
+	end
+	if not next(items) then return end
+	local okF, fishing = call(_G.IsFishingLoot)
+	local kind = Gather:KindOfLoot(items, P.GatherData or {}, okF and safe(fishing))
+	if not kind then return end
+	local okM, map = call(_G.C_Map and _G.C_Map.GetBestMapForUnit, "player")
+	map = okM and safe(map)
+	if type(map) ~= "number" then return end
+	local c, key = Data:Current(), Data:Key()
+	local i, profName = 0, nil
+	for w in (L.SF_GATHER or ""):gmatch("[^,]+") do
+		i = i + 1
+		if Gather.KINDS[i] == kind then profName = w end
+	end
+	local p = c and c.professions and profName and c.professions[profName]
+	Gather:Record(module.db, kind, map, items, p and p.rank, key, time())
+end
+
 local function on(self, event, fn)
 	local util = _G.C_EventUtils
 	if util and util.IsEventValid and not util.IsEventValid(event) then return end
@@ -589,6 +889,7 @@ module = Hydre:RegisterModule({
 		cats = {},    -- [métier] = catégories du jeu (nom, ordre dans la fenêtre du métier)
 		train = {},   -- [nom de la recette] = { learn, price, prof } : relevé chez le maître de métier
 		vendor = {},  -- [n° d'objet] = { price (à l'unité), who, zone } : relevé chez les marchands (ShopUI.lua)
+		gathered = {}, -- [sorte][n° de carte] = récoltes des persos du compte (Gather.lua)
 		-- shop = { key, prof, items = { [n° d'objet] = quantité } } : liste d'achat (créée à la demande)
 	},
 	pages = {
@@ -612,6 +913,7 @@ module = Hydre:RegisterModule({
 		P.LevelUI:SetModule(self)
 		P.ShopUI:SetModule(self)
 		on(self, "MERCHANT_SHOW", function() P.ShopUI:MerchantShown() end)
+		on(self, "LOOT_OPENED", readLoot)
 		-- fabrication lancée par le bouton « Fabriquer la suite » (ou le jeu) : début, fin
 		on(self, "TRADE_SKILL_CRAFT_BEGIN", function(id) P.LevelUI:CraftBegin(id) end)
 		for _, ev in ipairs({ "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }) do

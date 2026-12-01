@@ -149,3 +149,15 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 4. Fenêtre des compétences (si elle existe sur Forever) : replier la section « Métiers », `/reload`,
    `/hydre donnees` : les métiers sont toujours là.
 5. Aucune erreur Lua.
+
+## Icônes Modules et Réglages en bas du menu (0.4.32)
+
+**Redémarrer le jeu** (nouvelles images Gear32 et Puzzle32).
+
+1. Le menu de gauche n'a plus « Modules » ni « Réglages » ; en bas, à droite de « N persos » : une pièce de puzzle
+   puis une roue dentée, turquoise (comme recharger et fermer).
+2. Survol : l'icône devient blanche, l'infobulle donne « Modules » ou « Réglages » et sa phrase. Survol d'une
+   rubrique du menu : son nom en turquoise.
+3. Clic : la rubrique s'ouvre ; son icône est blanche avec un petit point turquoise dessous ; les rubriques du menu
+   ne sont plus actives.
+4. Couper puis rallumer un module : les icônes restent en bas, le menu se refait sans trou.

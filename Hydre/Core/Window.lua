@@ -32,6 +32,8 @@ W.current = nil
 ---------------------------------------------------------------------------
 -- W:AddPage({ key = "modules", label = "Modules", tooltip = "…", group = 100, order = 1,
 --             build = function(frame, page) end, onShow = function(frame, page) end })
+-- icon = texture : la rubrique n'est pas dans la liste, mais en icône en bas du menu, à droite du nombre de persos
+-- (Modules, Réglages ; maquette docs/maquette-menu-icones.png).
 function W:AddPage(def)
 	assert(def.key and def.label and def.build, "Hydre.Window:AddPage : key, label, build")
 	self.pages[def.key] = def
@@ -90,7 +92,32 @@ end
 ---------------------------------------------------------------------------
 -- Menu de gauche
 ---------------------------------------------------------------------------
-local itemPool, linePool = {}, {}
+local itemPool, linePool, iconPool = {}, {}, {}
+
+-- Icône en bas du menu, comme recharger et fermer (coin haut droit) : turquoise, blanche au survol ; rubrique ouverte :
+-- blanche avec le point turquoise dessous (comme une rubrique active du menu).
+local function menuIcon(i)
+	local b = iconPool[i]
+	if b then return b end
+	b = Widgets:IconButton(W.frame, T.tex.gear, 16, "accent")
+	b.hoverColor = "white"
+	b.dot = b:CreateTexture(nil, "OVERLAY")
+	b.dot:SetTexture(T.tex.dot)
+	b.dot:SetSize(4, 4)
+	b.dot:SetPoint("TOP", b, "BOTTOM", 0, 2)
+	b.dot:SetVertexColor(T:RGB("accent"))
+	b:SetScript("OnClick", function(self) W:Select(self.key) end)
+	b:HookScript("OnEnter", function(self)
+		local p = W.pages[self.key]
+		if p then Widgets:ShowTooltip(self, p.label, p.tooltip) end
+	end)
+	b:HookScript("OnLeave", function(self)
+		W:RefreshMenu()
+		Widgets:HideTooltip(self)
+	end)
+	iconPool[i] = b
+	return b
+end
 
 local function menuItem(i)
 	local item = itemPool[i]
@@ -106,7 +133,7 @@ local function menuItem(i)
 	item.dot:SetVertexColor(T:RGB("accent"))
 	item:SetScript("OnClick", function(self) W:Select(self.key) end)
 	item:SetScript("OnEnter", function(self)
-		if self.key ~= W.current then self.text:SetTextColor(T:RGB("text")) end
+		if self.key ~= W.current then self.text:SetTextColor(T:RGB("accent")) end -- survol : turquoise
 		local p = W.pages[self.key]
 		if p and p.tooltip then Widgets:ShowTooltip(self, p.label, p.tooltip) end
 	end)
@@ -131,8 +158,25 @@ end
 function W:BuildMenu()
 	for _, it in ipairs(itemPool) do it:Hide() end
 	for _, ln in ipairs(linePool) do ln:Hide() end
+	for _, b in ipairs(iconPool) do b:Hide() end
 	local y, n, nLines, lastGroup = MENU_TOP, 0, 0, nil
+	local icons = {}
 	for _, page in ipairs(sortedPages()) do
+		if page.icon then icons[#icons + 1] = page end
+	end
+	-- icônes en bas à droite du menu, de droite à gauche (la dernière rubrique tout à droite)
+	local x = -(8)
+	for i = #icons, 1, -1 do
+		local b = menuIcon(i)
+		b.key = icons[i].key
+		b.icon:SetTexture(icons[i].icon)
+		b:ClearAllPoints()
+		b:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", SIDE_W + x, 17)
+		b:Show()
+		x = x - (b:GetWidth() + 4)
+	end
+	for _, page in ipairs(sortedPages()) do
+		if page.icon then break end -- les rubriques en icône sont rangées en dernier (groupe 100)
 		local group = page.group or 50
 		if lastGroup and group ~= lastGroup then
 			nLines = nLines + 1
@@ -162,6 +206,13 @@ function W:RefreshMenu()
 			local active = item.key == self.current
 			item.text:SetTextColor(T:RGB(active and "white" or "text2"))
 			item.dot:SetShown(active)
+		end
+	end
+	for _, b in ipairs(iconPool) do
+		if b:IsShown() then
+			local active = b.key == self.current
+			b:SetColor(active and "white" or "accent", "white")
+			b.dot:SetShown(active)
 		end
 	end
 end

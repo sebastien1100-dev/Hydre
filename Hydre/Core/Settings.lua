@@ -105,6 +105,7 @@ Hydre.Window:AddPage({
 	tooltip = L.PAGE_SETTINGS_TIP,
 	group = 100,
 	order = 2,
+	icon = Hydre.Theme.tex.gear, -- en bas du menu, en icône (maquette docs/maquette-menu-icones.png)
 	build = build,
 	onShow = onShow,
 })

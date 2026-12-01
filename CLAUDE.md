@@ -45,7 +45,7 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
 - **Objets** : icône du jeu habillée comme les icônes de classe, liseré et nom de la couleur de qualité adoucie
   (palette `q0` à `q7` de `Core/Theme.lua`).
 - **Or** : montant suivi d'une petite pièce de couleur (or, argent, cuivre `#e6b596`) : une vraie pièce (texture `Coin64`, rebord plus foncé, cercle gravé), jamais un simple rond qu'on prendrait pour un point.
-- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png`, `docs/maquette-progression-talents.png`, `docs/maquette-progression-maitre.png`, `docs/maquette-progression-maitre-panneau.png`, `docs/maquette-progression-xp.png`, `docs/maquette-progression-xp-compte.png`, `docs/maquette-progression-demons.png`, `docs/maquette-progression-dressage.png`, `docs/maquette-metiers.png`, `docs/maquette-metiers-fabricables.png`, `docs/maquette-progression-barres.png`, `docs/maquette-metiers-monter.png`, `docs/maquette-metiers-achats.png` (dessinées par `tools/make_mockups.py`,
+- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png`, `docs/maquette-progression-talents.png`, `docs/maquette-progression-maitre.png`, `docs/maquette-progression-maitre-panneau.png`, `docs/maquette-progression-xp.png`, `docs/maquette-progression-xp-compte.png`, `docs/maquette-progression-demons.png`, `docs/maquette-progression-dressage.png`, `docs/maquette-metiers.png`, `docs/maquette-metiers-fabricables.png`, `docs/maquette-progression-barres.png`, `docs/maquette-metiers-monter.png`, `docs/maquette-metiers-achats.png`, `docs/maquette-metiers-recolte.png`, `docs/maquette-menu-icones.png` (dessinées par `tools/make_mockups.py`,
   à réutiliser pour les maquettes suivantes).
 - **Coin haut droit de la fenêtre** : icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
   turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.
@@ -57,7 +57,8 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
   compte, module Personnages), Repaire (sacs, banques, tri), Progression (leveling),
   Savoir-faire (métiers), Traques (quêtes), Chaque jour (journalières) ; l'infobulle donne toujours le mot clair.
   Un module peut déclarer plusieurs rubriques (Trésor est une rubrique du module Personnages). Un module coupé
-  disparaît du menu. Dernier groupe du menu : Modules, Réglages.
+  disparaît du menu. Modules et Réglages : deux icônes en bas du menu, à droite du nombre de persos (pièce de puzzle,
+  roue dentée ; validé le 01/12/2026, `docs/maquette-menu-icones.png`).
 - **Bandeau du haut** : fourni vide par le noyau, rempli par le module Personnages.
 - **Pas de légende ni de phrase d'aide en bas des écrans** (règle du joueur, 0.3.31) : l'aide va dans les
   infobulles.

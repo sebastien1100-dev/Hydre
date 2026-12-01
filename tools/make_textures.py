@@ -258,6 +258,48 @@ def search_icon(size):
     return white_shape(size, draw)
 
 
+def gear_icon(size):
+    """Roue dentée au trait (Réglages) : contour d'un disque à 8 dents, trou rond au centre."""
+    def draw(d, b):
+        w = b * STROKE
+        c = b / 2
+        ro, ri = b * 0.44, b * 0.32  # bout des dents, corps de la roue
+        tooth = b * 0.07
+        for k in range(8):
+            t = k * math.pi / 4
+            pts = []
+            for (r, s) in ((ri - w, -1.3), (ro, -1), (ro, 1), (ri - w, 1.3)):
+                pts.append((c + math.cos(t) * r - math.sin(t) * tooth * s, c + math.sin(t) * r + math.cos(t) * tooth * s))
+            d.polygon(pts, fill=255)
+        d.ellipse((c - ri, c - ri, c + ri, c + ri), fill=255)
+        d.ellipse((c - ri + w, c - ri + w, c + ri - w, c + ri - w), fill=0)
+        h = b * 0.09
+        d.ellipse((c - h - w / 2, c - h - w / 2, c + h + w / 2, c + h + w / 2), fill=255)
+        d.ellipse((c - h + w / 2, c - h + w / 2, c + h - w / 2, c + h - w / 2), fill=0)
+    return white_shape(size, draw)
+
+
+def puzzle_icon(size):
+    """Pièce de puzzle au trait (Modules) : carré, tenons ronds en haut et à droite, contour d'un seul tenant."""
+    def draw(d, b):
+        w = b * STROKE
+        x0, y0, x1, y1 = b * 0.12, b * 0.32, b * 0.68, b * 0.88
+        kr = b * 0.115
+        knobs = (((x0 + x1) / 2, y0 - kr * 0.85), (x1 + kr * 0.85, (y0 + y1) / 2))
+        d.rounded_rectangle((x0, y0, x1, y1), b * 0.06, fill=255)
+        for (kx, ky) in knobs:
+            d.ellipse((kx - kr, ky - kr, kx + kr, ky + kr), fill=255)
+        d.rounded_rectangle((x0 + w, y0 + w, x1 - w, y1 - w), b * 0.03, fill=0)
+        for (kx, ky) in knobs:
+            d.ellipse((kx - kr + w, ky - kr + w, kx + kr - w, ky + kr - w), fill=0)
+        # cou : ouverture entre le carré et chaque tenon (contour d'un seul tenant)
+        n = kr * 0.42
+        (tx, ty), (rx, ry) = knobs
+        d.rectangle((tx - n, ty, tx + n, y0 + w + 1), fill=0)
+        d.rectangle((x1 - w - 1, ry - n, rx, ry + n), fill=0)
+    return white_shape(size, draw)
+
+
 def cart_icon(size):
     """Panier au trait fin (liste d'achat) : bord, corbeille, deux roues."""
     def draw(d, b):
@@ -366,6 +408,8 @@ def textures():
         # loupe du champ de recherche (Inventaire)
         "Search32": search_icon(32),
         "Cart32": cart_icon(32),
+        "Gear32": gear_icon(32),
+        "Puzzle32": puzzle_icon(32),
         # interrupteur : piste, coche (activé), trait (coupé) ; le bouton rond est Dot32
         "Pill64": pill(64, 32),
         "Check32": check_icon(32),

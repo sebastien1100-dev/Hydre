@@ -2,6 +2,36 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.4.33 · 01/12/2026
+
+- Menu de gauche : les icônes Modules et Réglages sont turquoise et blanches au survol, comme recharger et fermer ;
+  rubrique ouverte : blanche avec le point turquoise. Les rubriques du menu passent en turquoise au survol.
+
+## 0.4.32 · 01/12/2026
+
+- Menu de gauche : « Modules » et « Réglages » deviennent deux icônes en bas, à droite du nombre de persos (pièce de
+  puzzle et roue dentée ; maquette docs/maquette-menu-icones.png) : grises, blanches au survol, turquoise avec un
+  point dessous quand la rubrique est ouverte ; l'infobulle donne le nom.
+
+## 0.4.31 · 01/12/2026
+
+- Où monter, Minage : les pastilles gardent seulement le nom du minerai (« Argent », « Étain ») ; le nom complet
+  reste dans l'infobulle. Plus de minerais tiennent sur la ligne.
+
+## 0.4.30 · 01/12/2026
+
+- Où monter : les pastilles des ressources s'arrêtent avant « confirmé / à confirmer » (les noms français sont
+  longs) ; celles qui ne tiennent pas sont dans l'infobulle de la zone.
+
+## 0.4.29 · 01/12/2026
+
+- Savoir-faire, métiers de récolte (Minage, Herboristerie, Dépeçage, Pêche ; maquette docs/maquette-metiers-recolte.png) :
+  à la place des recettes, « Où monter » : les zones conseillées pour le perso choisi (clic sur sa ligne dans
+  « Qui pratique »), ses ressources avec leur couleur pour lui (orange, jaune, vert, gris), la prochaine ressource à
+  débloquer, et « confirmé » quand un perso du compte y a déjà récolté (sinon « à confirmer »).
+- Hydre note chaque récolte (minerai, herbe, cuir, poisson) : zone et niveau du métier ; ces relevés confirment et
+  complètent la table de départ d'Hydre.
+
 ## 0.4.28 · 30/11/2026
 
 - Savoir-faire : Hydre est livré avec les objets vendus par les marchands déjà relevés (prix, marchand, lieu) : une

@@ -315,6 +315,7 @@ Hydre.Window:AddPage({
 	tooltip = L.PAGE_MODULES_TIP,
 	group = 100,
 	order = 1,
+	icon = Hydre.Theme.tex.puzzle, -- en bas du menu, en icône (maquette docs/maquette-menu-icones.png)
 	build = build,
 	onShow = refresh,
 })
