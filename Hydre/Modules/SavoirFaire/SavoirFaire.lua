@@ -788,6 +788,7 @@ local function scan()
 		local data = key and Recipes:Read()
 		if not data then return end
 		Recipes:Record(module.db, key, data, time(), function(id) return Recipes:Output(id) end)
+		Hydre:Fire("HYDRE_RECIPES_SCANNED", data.prof)
 		P.LevelUI:Show(key, Data:Current(), data)
 		if not told[data.prof] then
 			told[data.prof] = true
@@ -915,6 +916,38 @@ module = Hydre:RegisterModule({
 		on(self, "TRAINER_SHOW", function() Hydre:After(0.3, readTrainer) end)
 		on(self, "TRAINER_UPDATE", readTrainer)
 		P.LevelUI:SetModule(self)
+		-- pour Repaire (par le noyau) : quels métiers se servent d'un objet ; index refait à chaque relevé de métier
+		local idx
+		Hydre:SetReagentSource("savoirfaire", function(id)
+			if not idx then
+				local names = {}
+				for pid, name in (L.SF_GUIDE_PROFS or ""):gmatch("(%d+)=([^,]+)") do names[tonumber(pid)] = name end
+				idx = Recipes:ReagentIndex(self.db, P.GuideData, names)
+			end
+			return idx[id]
+		end)
+		-- pour Repaire : ce que le plan de montée d'un perso demande encore d'un composant (jusqu'à 300)
+		local needs = {}
+		Hydre:SetReagentNeed("savoirfaire", function(key, prof, id)
+			local cacheKey = key .. "|" .. prof
+			if not needs[cacheKey] then
+				local c = Hydre.db.chars[key]
+				local p = c and c.professions and c.professions[prof]
+				local list = {}
+				if p and p.rank and p.rank < 300 and self.db.catalog[prof] then
+					local plan = P.Plan:Build(self.db, key, prof, p.rank, 300, { stock = {} })
+					for _, s in ipairs(plan.steps) do
+						for _, rg in ipairs(s.reag or {}) do list[rg.id] = (list[rg.id] or 0) + (rg.need or 0) end
+					end
+				end
+				needs[cacheKey] = list
+			end
+			return needs[cacheKey][id] or 0
+		end)
+		self:On("HYDRE_RECIPES_SCANNED", function()
+			idx = nil
+			needs = {}
+		end)
 		P.ShopUI:SetModule(self)
 		on(self, "MERCHANT_SHOW", function() P.ShopUI:MerchantShown() end)
 		on(self, "LOOT_OPENED", readLoot)
@@ -942,6 +975,8 @@ module = Hydre:RegisterModule({
 		on(self, "ITEM_DATA_LOAD_RESULT", function() P.Refresh() end)
 	end,
 	OnDisable = function()
+		Hydre:SetReagentSource("savoirfaire", nil)
+		Hydre:SetReagentNeed("savoirfaire", nil)
 		P.LevelUI:Hide()
 		P.DisenchantUI:Hide()
 		P.ShopUI:MerchantClosed()

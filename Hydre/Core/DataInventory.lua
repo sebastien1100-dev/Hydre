@@ -36,16 +36,23 @@ local BAGS = {}
 for bag = BACKPACK, BACKPACK + NUM_BAGS do BAGS[#BAGS + 1] = bag end
 if BagIndex.ReagentBag then BAGS[#BAGS + 1] = BagIndex.ReagentBag end
 
--- banque : cases de base, sacs de banque (numéros du jeu s'il les donne), onglets de banque des clients récents
-local BANK_BAGS = {}
--- BankBag_1 : absent des clients récents (onglets de banque), d'où le repli
----@diagnostic disable-next-line: undefined-field
-local firstBankBag = BagIndex.BankBag_1 or (BACKPACK + NUM_BAGS + 1)
-for i = 0, NUM_BANK_BAGS - 1 do BANK_BAGS[#BANK_BAGS + 1] = firstBankBag + i end
+-- banque : les onglets de banque des clients récents (Forever : CharacterBankTab_1 = 6, 7, 8... ; le premier est la
+-- banque de base), ou, sur un client sans onglets, les cases de base (-1) et les anciens sacs de banque. Le sac de composants (ReagentBag = 5 sur Forever) est
+-- porté : jamais compté en banque (0.5.10 ; avant, il l'était, et les onglets étaient lus deux fois).
 local BANK_TABS = {}
 for i = 1, 8 do
 	local tab = BagIndex["CharacterBankTab_" .. i]
 	if tab then BANK_TABS[#BANK_TABS + 1] = tab end
+end
+local BANK_BAGS = {}
+if #BANK_TABS == 0 then
+	-- BankBag_1 : absent des clients récents (onglets de banque), d'où le repli
+	---@diagnostic disable-next-line: undefined-field
+	local firstBankBag = BagIndex.BankBag_1 or (BACKPACK + NUM_BAGS + 1)
+	for i = 0, NUM_BANK_BAGS - 1 do
+		local bag = firstBankBag + i
+		if bag ~= BagIndex.ReagentBag then BANK_BAGS[#BANK_BAGS + 1] = bag end
+	end
 end
 
 local Inv = {}
@@ -157,7 +164,10 @@ function Inv:ScanBank()
 	if not c then return end
 	ensure(c)
 	local counts = {}
-	local free, total = readContainer(BANK, counts)
+	-- avec des onglets (Forever), la banque n'est faite que d'eux : le premier onglet est la banque de base ; le
+	-- conteneur -1 (32 cases) que le jeu annonce encore n'existe plus (vérifié par le joueur, 0.5.20)
+	local free, total = 0, 0
+	if #BANK_TABS == 0 then free, total = readContainer(BANK, counts) end
 	for _, bag in ipairs(BANK_BAGS) do
 		local f, t = readContainer(bag, counts)
 		free, total = free + f, total + t
@@ -244,6 +254,20 @@ end)
 Inv.PLACES = { "bags", "bank", "worn", "mail" } -- mail : rempli par Core/DataMail.lua
 
 -- Retient le nom d'un objet pour la recherche (lien de l'objet, sinon nom donné par le jeu).
+-- Conteneurs de la banque : cases de base, puis onglets (ou anciens sacs de banque) ; et le sac de composants porté.
+function Inv:BankContainers()
+	local list = #BANK_TABS == 0 and { BANK } or {}
+	for _, b in ipairs(BANK_TABS) do list[#list + 1] = b end
+	for _, b in ipairs(BANK_BAGS) do list[#list + 1] = b end
+	return list
+end
+
+function Inv:BagContainers()
+	local list = {}
+	for _, b in ipairs(BAGS) do list[#list + 1] = b end
+	return list
+end
+
 function Inv:RememberName(id, link)
 	rememberName(id, link)
 end

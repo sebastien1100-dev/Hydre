@@ -976,3 +976,116 @@ function Dev:ProbeSort()
 	sortBox:Show()
 	out(lines, "boutons en haut de l'écran pendant 30 secondes : « trier les sacs », et « trier la banque » banque ouverte")
 end
+
+-- /hydre ranger : banque ouverte, le dépôt d'un objet en banque marche-t-il quand Hydre le lance ? Liste les sacs de
+-- la banque et les objets à ranger (composants d'artisanat, recettes, gemmes, réactifs), puis deux boutons d'essai :
+-- 1. C_Container.UseContainerItem (le « clic droit » du jeu, banque ouverte) ; 2. prendre l'objet et le poser dans
+-- une case vide de la banque. Chaque bouton dépose UN objet (rien n'est perdu : il passe du sac à la banque).
+local stashBox
+function Dev:ProbeStash()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.stash = lines
+	Hydre:Print(L.PROBE_STASH)
+	local C, CI = _G.C_Container, _G.C_Item
+	local BI = (_G.Enum and _G.Enum.BagIndex or {}) --[[@as table]]
+	out(lines, ("Enum.BagIndex : Bank %s · BankBag_1 %s · CharacterBankTab_1 %s · ReagentBag %s"):format(show(BI.Bank),
+		show(BI.BankBag_1), show(BI.CharacterBankTab_1), show(BI.ReagentBag)))
+	for _, f in ipairs({ "UseContainerItem", "PickupContainerItem", "GetContainerNumFreeSlots" }) do
+		out(lines, ("C_Container.%s : %s"):format(f, show(C and type(C[f]) == "function")))
+	end
+	for _, name in ipairs({ "BankFrame", "EUI_BankFrame" }) do
+		local f = _G[name]
+		if f and f.IsShown then out(lines, ("cadre %s : affiché %s"):format(name, show(f:IsShown()))) end
+	end
+	-- sacs de la banque : -1 (cases de base), puis les numéros suivant les sacs portés
+	local bankBags = { BI.Bank or -1 }
+	for i = 0, 7 do bankBags[#bankBags + 1] = (BI.BankBag_1 or 5) + i end
+	local emptyBag, emptySlot
+	for _, bag in ipairs(bankBags) do
+		local okS, slots = call(C and C.GetContainerNumSlots, bag)
+		local okF, free = call(C and C.GetContainerNumFreeSlots, bag)
+		if okS and slots and slots > 0 then
+			out(lines, ("banque, sac %d : %s cases, %s libres"):format(bag, show(slots), show(okF and free)))
+			if not emptyBag then
+				for slot = 1, slots do
+					local okI, info = call(C.GetContainerItemInfo, bag, slot)
+					if okI and info == nil then
+						emptyBag, emptySlot = bag, slot
+						break
+					end
+				end
+			end
+		end
+	end
+	local pick, n = nil, 0
+	for bag = 0, 4 do
+		local okS, slots = call(C and C.GetContainerNumSlots, bag)
+		for slot = 1, (okS and slots or 0) do
+			local okI, info = call(C.GetContainerItemInfo, bag, slot)
+			if okI and type(info) == "table" and info.itemID then
+				local okT, _, _, _, _, _, classID = call(CI and CI.GetItemInfoInstant, info.itemID)
+				if okT and (classID == 7 or classID == 9 or classID == 3 or classID == 5) then
+					n = n + 1
+					if n <= 5 then
+						out(lines, ("à ranger : %s ×%s · classe %s · sac %d case %d"):format(show(info.hyperlink),
+							show(info.stackCount), show(classID), bag, slot))
+					end
+					pick = pick or { bag = bag, slot = slot, link = info.hyperlink }
+				end
+			end
+		end
+	end
+	out(lines, ("%d objet(s) à ranger dans les sacs ; case vide en banque : %s"):format(n,
+		emptyBag and (emptyBag .. " / " .. emptySlot) or "aucune"))
+	if not pick then return end
+	if not stashBox then
+		stashBox = CreateFrame("Frame", "HydreProbeStash", UIParent)
+		stashBox:SetSize(460, 56)
+		stashBox:SetPoint("TOP", UIParent, "TOP", 0, -160)
+		stashBox:SetFrameStrata("DIALOG")
+		local bg = stashBox:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints()
+		bg:SetColorTexture(T:RGB("bg"))
+		Hydre.Widgets:Border(stashBox, "edge")
+	end
+	if stashBox.use then stashBox.use:Hide() end
+	if stashBox.move then stashBox.move:Hide() end
+	stashBox.use = Hydre.Widgets:Button(stashBox, L.PROBE_STASH_USE, true, function()
+		out(lines, ("clic 1 : UseContainerItem(%d, %d)"):format(pick.bag, pick.slot))
+		local ok, err = call(C.UseContainerItem, pick.bag, pick.slot)
+		out(lines, ("UseContainerItem : %s %s"):format(show(ok), show(err)))
+	end)
+	stashBox.use:SetPoint("LEFT", 12, 0)
+	stashBox.move = Hydre.Widgets:Button(stashBox, L.PROBE_STASH_MOVE, true, function()
+		if not emptyBag then
+			out(lines, "clic 2 : pas de case vide en banque")
+			return
+		end
+		out(lines, ("clic 2 : prendre %d/%d, poser en banque %d/%d"):format(pick.bag, pick.slot, emptyBag, emptySlot))
+		call(_G.ClearCursor)
+		local ok1, e1 = call(C.PickupContainerItem, pick.bag, pick.slot)
+		local ok2, e2 = call(C.PickupContainerItem, emptyBag, emptySlot)
+		call(_G.ClearCursor)
+		out(lines, ("prendre : %s %s · poser : %s %s"):format(show(ok1), show(e1), show(ok2), show(e2)))
+	end)
+	stashBox.move:SetPoint("RIGHT", -12, 0)
+	local util = _G.C_EventUtils
+	for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "PLAYERBANKSLOTS_CHANGED", "ADDON_ACTION_BLOCKED",
+		"ADDON_ACTION_FORBIDDEN", "UI_ERROR_MESSAGE" }) do
+		if not (util and util.IsEventValid) or util.IsEventValid(ev) then
+			pcall(Hydre.On, Hydre, ev, "Hydre.Dev.Stash", function(...)
+				local a = { ... }
+				for k = 1, #a do a[k] = show(a[k]) end
+				out(lines, ev .. " : " .. table.concat(a, ", "))
+			end)
+		end
+	end
+	_G.C_Timer.After(30, function()
+		Hydre:OffAll("Hydre.Dev.Stash")
+		stashBox:Hide()
+		Hydre:Print(L.PROBE_SAVED)
+	end)
+	stashBox:Show()
+	out(lines, "deux boutons en haut de l'écran pendant 30 secondes : chacun dépose UN objet en banque")
+end

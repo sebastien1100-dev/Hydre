@@ -2,7 +2,8 @@
 -- modifiée). Maquette validée : docs/maquette-desenchanter.png. Enchanteur : bouton « Désenchanter » par un bouton
 -- protégé du jeu (macro « /cast Désenchanter » puis « /use sac case », essai 0.4.34 réussi), un clic par objet,
 -- jamais créé, déplacé, montré ou caché en combat. Pas enchanteur : la même liste, sans bouton, et à quel perso du
--- compte envoyer les objets. Clic droit sur un objet : « à garder » (plus jamais proposé ; clic droit à nouveau :
+-- compte envoyer les objets, sous la forme d'une seule ligne discrète sous les sacs (« 5 objets à envoyer à ... »),
+-- qu'on déplie d'un clic (choix du joueur, 01/12/2026). Clic droit sur un objet : « à garder » (plus jamais proposé ; clic droit à nouveau :
 -- rendu). Bleu et violet : un premier clic pour confirmer.
 local Hydre = _G.Hydre
 local L = Hydre.L
@@ -19,7 +20,8 @@ local UI = {}
 P.DisenchantUI = UI
 
 local W, ROW = 380, 44
-local module, panel, secure, securePending
+local module, panel, secure, securePending, bar
+local expanded = false -- pas enchanteur : panneau déplié (sinon la ligne discrète)
 local confirmed = {} -- [« sac:case:objet »] = true : bleu ou violet confirmé
 local pendingDE     -- objet en cours de désenchantement (pour le relevé du butin)
 
@@ -196,6 +198,17 @@ local function build()
 	panel.who:SetPoint("TOPLEFT", 14, -46)
 	panel.skill = Widgets:Text(panel, "small", "text2")
 	panel.skill:SetPoint("TOPRIGHT", -14, -47)
+	panel.fold = CreateFrame("Button", nil, panel)
+	panel.fold.text = Widgets:Text(panel.fold, "small", "accent", L.SF_DE_FOLD)
+	panel.fold.text:SetPoint("RIGHT")
+	panel.fold:SetSize(math.ceil(panel.fold.text:GetStringWidth()) + 4, 16)
+	panel.fold:SetPoint("TOPRIGHT", -14, -14)
+	panel.fold:SetScript("OnClick", function()
+		expanded = false
+		UI:Show()
+	end)
+	panel.fold:SetScript("OnEnter", function(self) self.text:SetTextColor(T:RGB("white")) end)
+	panel.fold:SetScript("OnLeave", function(self) self.text:SetTextColor(T:RGB("accent")) end)
 	local l1 = Widgets:Line(panel, "line")
 	l1:SetPoint("TOPLEFT", 14, -66)
 	l1:SetPoint("TOPRIGHT", -14, -66)
@@ -260,10 +273,76 @@ local function build()
 	panel.rare:SetPoint("BOTTOMRIGHT", -14, 12)
 end
 
+-- Pas enchanteur : une ligne sous les sacs ; clic : le panneau complet (« replier » le referme).
+local function buildBar()
+	bar = CreateFrame("Button", "HydreDisenchantBar", _G.UIParent)
+	bar:SetHeight(26)
+	bar:SetFrameStrata("HIGH")
+	bar:SetClampedToScreen(true)
+	local bg = bar:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("bg"))
+	Widgets:Border(bar, "edge")
+	local logo = bar:CreateTexture(nil, "ARTWORK")
+	logo:SetTexture(T.tex.logo32)
+	logo:SetSize(14, 14)
+	logo:SetPoint("LEFT", 8, 0)
+	bar.text = Widgets:Text(bar, "small", "text2")
+	bar.text:SetPoint("LEFT", 28, 0)
+	bar.more = Widgets:Text(bar, "small", "accent", L.SF_DE_OPEN)
+	bar.more:SetPoint("RIGHT", -10, 0)
+	bar:SetScript("OnClick", function()
+		expanded = true
+		UI:Show()
+	end)
+	bar:SetScript("OnEnter", function(self) self.more:SetTextColor(T:RGB("white")) end)
+	bar:SetScript("OnLeave", function(self) self.more:SetTextColor(T:RGB("accent")) end)
+end
+
+-- Nombre d'objets à désenchanter et meilleur enchanteur du compte (pour la ligne discrète).
+local function summary()
+	local c, key = Data:Current(), Data:Key()
+	local list = DE:List(readBags(), nil, module.db.deKeep, module.db.deRare)
+	local n = 0
+	for _, it in ipairs(list) do
+		if not it.kept then n = n + 1 end
+	end
+	return n, DE:BestEnchanter(Hydre.db.chars, L.SF_ENCHANTING, key), c
+end
+
+local function isEnchanter()
+	local c = Data:Current()
+	return c and c.professions and c.professions[L.SF_ENCHANTING] ~= nil
+end
+
 function UI:Show()
 	if not module then return end
 	local f = bagFrame()
 	if not f then return self:Hide() end
+	if not isEnchanter() and not expanded then
+		if panel then panel:Hide() end
+		placeSecure(nil)
+		local n, best = summary()
+		if n == 0 then
+			if bar then bar:Hide() end
+			return
+		end
+		if not bar then buildBar() end
+		bar.text:SetText(best and L.SF_DE_BAR:format(n, Data:DisplayName(best.c)) or L.SF_DE_BAR_NONE:format(n))
+		bar:ClearAllPoints()
+		bar:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -6)
+		bar:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -6)
+		bar:Show()
+		Hydre:After(0.3, function()
+			if bar:IsShown() then
+				local t = bar.text:GetText()
+				bar.text:SetText("")
+				bar.text:SetText(t)
+			end
+		end)
+		return
+	end
+	if bar then bar:Hide() end
 	if not panel then build() end
 	panel:ClearAllPoints()
 	-- 0.4.39 : le panneau se colle aux sacs d'EllesmereUI ; une place choisie avant (sacs pas reconnus) est oubliée
@@ -284,6 +363,8 @@ end
 
 function UI:Hide()
 	if panel then panel:Hide() end
+	if bar then bar:Hide() end
+	expanded = false
 	placeSecure(nil)
 end
 
@@ -307,6 +388,7 @@ function UI:Refresh(reset)
 	panel.who:SetText(Data:DisplayName(c))
 	panel.who:SetTextColor(T:RGB(c.class or "text"))
 	panel.skill:SetText(skill and L.SF_DE_SKILL:format(profName, skill) or L.SF_DE_NOT_ENCHANTER)
+	panel.fold:SetShown(skill == nil)
 	local list, total = DE:List(readBags(), skill, db.deKeep, db.deRare)
 	local count = 0
 	for _, it in ipairs(list) do
@@ -441,4 +523,5 @@ end
 
 function UI:BagsChanged()
 	if panel and panel:IsShown() then self:Refresh() end
+	if bar and bar:IsShown() then self:Show() end
 end

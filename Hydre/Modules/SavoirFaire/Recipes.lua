@@ -246,6 +246,45 @@ function Recipes:HasReagents(db, prof)
 	return false
 end
 
+-- Index des composants : [n° d'objet] = { [métier] = nombre de recettes qui s'en servent }, d'après toutes les recettes
+-- relevées de chaque métier et, pour les métiers du guide de wowtbc.gg (G : P.GuideData), ses recettes (métier reconnu
+-- par une recette commune ; une recette n'est comptée qu'une fois).
+-- names[n° de métier du guide] = nom du métier dans le jeu (L.SF_GUIDE_PROFS) : pour un métier jamais ouvert.
+function Recipes:ReagentIndex(db, G, names)
+	local idx, seen = {}, {}
+	local function add(id, prof, rid)
+		local k = id .. "|" .. prof .. "|" .. tostring(rid)
+		if seen[k] then return end
+		seen[k] = true
+		idx[id] = idx[id] or {}
+		idx[id][prof] = (idx[id][prof] or 0) + 1
+	end
+	for prof, cat in pairs(db.catalog or {}) do
+		for rid, e in pairs(cat) do
+			for _, rg in ipairs(e.reag or {}) do add(rg.id, prof, rid) end
+		end
+	end
+	for pid, gp in pairs(G and G.profs or {}) do
+		local name = names and names[pid]
+		for prof, cat in pairs(db.catalog or {}) do
+			if name then break end
+			for rid in pairs(gp.recipes) do
+				if cat[rid] then
+					name = prof
+					break
+				end
+			end
+		end
+		if name then
+			for rid, t in pairs(gp.recipes) do
+				local r = t[8] or {}
+				for i = 1, #r, 2 do add(r[i], name, rid) end
+			end
+		end
+	end
+	return idx
+end
+
 -- Recettes du métier connues sur le compte (au moins un perso).
 function Recipes:AccountCount(db, prof)
 	local seen, n = {}, 0

@@ -70,7 +70,11 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    compliqué) : 5.1 Trier (fonctions de tri du jeu, rubrique Repaire : état des sacs et banques) ; 5.2 Ranger en
    banque (un bouton, catégories cochées) ; 5.3 Récupérer (liste à récupérer du noyau, depuis la banque ; courrier
    plus tard). Essai fait (0.5.0 : /hydre tri, tri des sacs réussi). 5.1 : maquette docs/maquette-repaire.png ;
-   fait, 0.5.1 à 0.5.7.
+   fait, 0.5.1 à 0.5.7. 5.2 : maquette docs/maquette-repaire-ranger.png (règles du joueur : composants de mes
+   métiers en banque ; ceux d'un autre perso à lui envoyer ; ceux dont personne ne se sert au perso banque / HV) ;
+   fait, 0.5.11. 5.2b : onglet « À recevoir » (receveur par métier, tissu Couture puis Secourisme), maquette
+   docs/maquette-repaire-recevoir.png ; fait, 0.5.12 à 0.5.20. 5.3 : à la boîte aux lettres, panneau « à envoyer » par perso, bouton « Envoyer », interrupteur
+   « envoyer tout seul, puis trier les sacs » (essai d'abord : l'envoi de courrier par un addon).
    Idée du joueur (30/11/2026) : dans le panneau « monter le métier », une icône à côté de « Déjà sur le compte »
    pour récupérer ces composants (banque du perso, autres persos par courrier). Repaire fera le travail ; les deux
    modules ne dépendent pas l'un de l'autre : passer par le noyau (une « liste à récupérer » commune), et l'icône

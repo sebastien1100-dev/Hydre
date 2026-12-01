@@ -2,7 +2,9 @@
 -- compte, perso le plus plein, banques à revoir ; sacs et banque de chaque perso) et deux boutons « Trier mes sacs »,
 -- « Trier la banque » (fonctions de tri du jeu, C_Container.SortBags / SortBankBags ; essai 0.5.0).
 -- Maquette validée : docs/maquette-repaire.png. Version simple d'abord (joueur, 01/12/2026) ; on améliorera ensuite.
--- Ne dépend que du noyau (relevés des sacs et de la banque : Core/DataInventory.lua).
+-- 5.2 « Ranger en banque » : panneau collé à la banque (StashUI.lua) ; ici le choix du perso « banque / HV ».
+-- Ne dépend que du noyau (relevés des sacs et de la banque : Core/DataInventory.lua ; métiers qui se servent d'un
+-- objet : Hydre:ReagentProfessions, rempli par Savoir-faire).
 local Hydre = _G.Hydre
 local L = Hydre.L
 local T = Hydre.Theme
@@ -35,7 +37,7 @@ end
 local function row(i)
 	local r = page.rows[i]
 	if r then return r end
-	r = CreateFrame("Frame", nil, page)
+	r = CreateFrame("Frame", nil, page.place)
 	r:SetHeight(ROW)
 	r.icon = Widgets:ClassIcon(r, 20)
 	r.icon:SetPoint("LEFT", 0, 0)
@@ -61,9 +63,36 @@ local function row(i)
 	return r
 end
 
-local function build(frame)
-	page = frame
-	frame.rows, frame.offset = {}, 0
+local buildRecv
+
+local function build(root)
+	page = root
+	root.rows, root.offset = {}, 0
+	-- onglets « Place » et « À recevoir » (en haut à droite)
+	root.tabs = {}
+	local x = 0
+	for i, t in ipairs({ { "recv", L.REP_TAB_RECV }, { "place", L.REP_TAB_PLACE } }) do
+		local tb = CreateFrame("Button", nil, root)
+		tb.text = Widgets:Text(tb, "text", "text2", t[2])
+		tb.text:SetPoint("RIGHT")
+		tb.line = Widgets:Line(tb, "text", "ARTWORK")
+		tb.line:SetPoint("BOTTOMLEFT", 0, -3)
+		tb.line:SetPoint("BOTTOMRIGHT", 0, -3)
+		tb:SetSize(math.ceil(tb.text:GetStringWidth()) + 2, 18)
+		tb:SetPoint("TOPRIGHT", root, "TOPRIGHT", -x, 0)
+		tb.key = t[1]
+		tb:SetScript("OnClick", function(self)
+			root.tab = self.key
+			R.Refresh()
+		end)
+		root.tabs[i] = tb
+		x = x + tb:GetWidth() + 24
+	end
+	root.tab = "place"
+	local frame = CreateFrame("Frame", nil, root)
+	frame:SetPoint("TOPLEFT", 0, -30)
+	frame:SetPoint("BOTTOMRIGHT")
+	root.place = frame
 	frame.sBags = stat(frame, 0, L.REP_BAGS_ALL)
 	frame.sFull = stat(frame, 260, L.REP_FULLEST)
 	frame.sStale = stat(frame, 520, L.REP_STALE)
@@ -76,6 +105,8 @@ local function build(frame)
 	local line = Widgets:Line(frame, "line")
 	line:SetPoint("TOPLEFT", 0, -(ROW_Y - 8))
 	line:SetPoint("TOPRIGHT", 0, -(ROW_Y - 8))
+	frame.sBags, frame.sFull, frame.sStale = frame.sBags, frame.sFull, frame.sStale
+	root.sBags, root.sFull, root.sStale = frame.sBags, frame.sFull, frame.sStale
 	frame:EnableMouseWheel(true)
 	frame:SetScript("OnMouseWheel", function(_, delta)
 		page.offset = math.max(0, (page.offset or 0) - delta)
@@ -94,6 +125,267 @@ local function build(frame)
 		end)
 		b:HookScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
 	end
+	root.sortBags, root.sortBank = frame.sortBags, frame.sortBank
+	buildRecv(root)
+end
+
+---------------------------------------------------------------------------
+-- Onglet « À recevoir » (maquette docs/maquette-repaire-recevoir.png) : chaque métier du compte et le perso qui en
+-- reçoit les composants (choisi, sinon le plus haut), ce qu'il doit recevoir ; « Personne ne s'en sert » et le perso
+-- banque / HV ; à droite, le détail de la ligne choisie (objet par objet, et chez qui il se trouve).
+---------------------------------------------------------------------------
+local RECV_ROW, LEFT_W = 40, 470
+
+local function itemName(id)
+	local name = Hydre.db.itemNames and Hydre.db.itemNames[id]
+	if name then return name end
+	local ok, n = pcall(_G.C_Item and _G.C_Item.GetItemNameByID, id)
+	if ok and type(n) == "string" and not (_G.issecretvalue and _G.issecretvalue(n)) then return n end
+	return "?"
+end
+
+local function recvRow(i)
+	local v = page.recv
+	local r = v.rows[i]
+	if r then return r end
+	r = CreateFrame("Button", nil, v)
+	r:SetSize(LEFT_W, RECV_ROW)
+	r.hover = r:CreateTexture(nil, "BACKGROUND")
+	r.hover:SetPoint("TOPLEFT", -7, 2)
+	r.hover:SetPoint("BOTTOMRIGHT", 7, -2)
+	r.hover:SetColorTexture(T:RGB("tile"))
+	r.name = Widgets:Text(r, "text", "text")
+	r.name:SetPoint("TOPLEFT", 0, -8)
+	r.name:SetWidth(150)
+	r.dot = r:CreateTexture(nil, "OVERLAY")
+	r.dot:SetTexture(T.tex.dot)
+	r.dot:SetSize(4, 4)
+	r.dot:SetVertexColor(T:RGB("accent"))
+	r.sub = Widgets:Text(r, "small", "text3")
+	r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
+	r.sub:SetWidth(170)
+	r.n = Widgets:Text(r, "small", "text")
+	r.n:SetPoint("TOPRIGHT", 0, -9)
+	r.dd = Widgets:Dropdown(r, 170, function() return r.choices() end, function(value) r.onPick(value) end)
+	r.dd:SetPoint("TOPLEFT", 165, -4)
+	r:SetScript("OnClick", function(self)
+		page.recvSel = self.sel
+		R.Refresh()
+	end)
+	v.rows[i] = r
+	return r
+end
+
+local function detailRow(i)
+	local v = page.recv
+	local r = v.details[i]
+	if r then return r end
+	r = CreateFrame("Frame", nil, v)
+	r:SetHeight(36)
+	r.icon = Widgets:ClassIcon(r, 15)
+	r.icon:SetPoint("TOPLEFT", 0, -2)
+	r.name = Widgets:Text(r, "text", "text")
+	r.name:SetPoint("TOPLEFT", 22, -2)
+	r.name:SetWidth(220)
+	r.n = Widgets:Text(r, "small", "text")
+	r.n:SetPoint("TOPRIGHT", 0, -3)
+	r.where = Widgets:Text(r, "small", "text3")
+	r.where:SetPoint("TOPLEFT", 22, -19)
+	r.where:SetWidth(320)
+	r:EnableMouse(true)
+	r:SetScript("OnEnter", function(self)
+		if self.id then Widgets:ShowGameTip(self, "item", self.id, { "TOPRIGHT", self, "TOPLEFT", -8, 0 }) end
+	end)
+	r:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
+	v.details[i] = r
+	return r
+end
+
+function buildRecv(root)
+	local v = CreateFrame("Frame", nil, root)
+	v:SetPoint("TOPLEFT", 0, -30)
+	v:SetPoint("BOTTOMRIGHT")
+	root.recv = v
+	v.rows, v.details = {}, {}
+	v:EnableMouseWheel(true)
+	v:SetScript("OnMouseWheel", function(_, delta)
+		page.recvOffset = math.max(0, (page.recvOffset or 0) - delta)
+		R.Refresh()
+	end)
+	local h1 = Widgets:Label(v, L.REP_RECV_PROF)
+	h1:SetPoint("TOPLEFT", 0, -8)
+	local h2 = Widgets:Label(v, L.REP_RECV_BY)
+	h2:SetPoint("TOPLEFT", 165, -8)
+	local h3 = Widgets:Label(v, L.REP_RECV_N)
+	h3:SetPoint("TOPRIGHT", v, "TOPLEFT", LEFT_W, -8)
+	local l1 = Widgets:Line(v, "line")
+	l1:SetPoint("TOPLEFT", 0, -22)
+	l1:SetWidth(LEFT_W)
+	v.dTitle = Widgets:Label(v, "")
+	v.dTitle:SetPoint("TOPLEFT", LEFT_W + 40, -8)
+	local l2 = Widgets:Line(v, "line")
+	l2:SetPoint("TOPLEFT", LEFT_W + 40, -22)
+	l2:SetPoint("TOPRIGHT", 0, -22)
+	v.dNone = Widgets:Text(v, "small", "text3")
+	v.dNone:SetPoint("TOPLEFT", LEFT_W + 40, -34)
+end
+
+-- Ce que reçoit chaque ligne : { [ligne] = { [objet] = { n, from = { [clé] = n } } } } (ligne : métier, ou « hv »).
+local function received(moves)
+	local out = {}
+	for _, m in ipairs(moves) do
+		local line = m.prof or "hv"
+		out[line] = out[line] or {}
+		local e = out[line][m.id] or { n = 0, from = {} }
+		out[line][m.id] = e
+		e.n = e.n + m.n
+		e.from[m.from] = (e.from[m.from] or 0) + m.n
+	end
+	return out
+end
+
+local function countText(list)
+	local n, objects = 0, 0
+	for _, e in pairs(list or {}) do
+		objects = objects + 1
+		n = n + e.n
+	end
+	if objects == 0 then return L.REP_RECV_NOTHING, true end
+	return L.REP_RECV_COUNT:format(objects, n), false
+end
+
+local function refreshRecv()
+	local v = page.recv
+	local chars = Hydre.db.chars
+	local db = module.db
+	db.recipients = db.recipients or {}
+	local moves, _, _, places = R.Allocation()
+	local got = received(moves)
+	local Stash = R.Stash
+	local all = {}
+	for w in (L.SF_ALL or ""):gmatch("[^,]+") do all[#all + 1] = w end
+	local profs = Stash:Professions(chars, all)
+	local lines = {}
+	for _, prof in ipairs(profs) do lines[#lines + 1] = prof end
+	lines[#lines + 1] = "hv"
+	if not page.recvSel then page.recvSel = lines[1] end
+	for _, r in ipairs(v.rows) do r:Hide() end
+	local y = 30
+	-- molette : autant de lignes que de place
+	local fit = math.max(1, math.floor(((v:GetHeight() or 400) - 40) / (RECV_ROW + 2)))
+	page.recvOffset = math.max(0, math.min(page.recvOffset or 0, #lines - fit))
+	local visible = {}
+	for k = page.recvOffset + 1, math.min(#lines, page.recvOffset + fit) do visible[#visible + 1] = lines[k] end
+	for i, line in ipairs(visible) do
+		local r = recvRow(i)
+		r.sel = line
+		local on = page.recvSel == line
+		r.hover:SetShown(on)
+		if line == "hv" then
+			r.name:SetText(L.REP_RECV_NOBODY)
+			r.sub:SetText("")
+			local hv = db.bankChar and chars[db.bankChar]
+			r.dd:SetValue(db.bankChar, hv and Data:DisplayName(hv) or L.REP_HV_NONE, hv and hv.class or "text3")
+			r.choices = function()
+				local list = { { false, L.REP_HV_NONE, "text3" } }
+				local keys = {}
+				for key in pairs(chars) do keys[#keys + 1] = key end
+				table.sort(keys, function(a, b) return Data:DisplayName(chars[a]) < Data:DisplayName(chars[b]) end)
+				for _, key in ipairs(keys) do list[#list + 1] = { key, Data:DisplayName(chars[key]), chars[key].class } end
+				return list
+			end
+			r.onPick = function(value)
+				db.bankChar = value or nil
+				R.Refresh()
+				if R.StashUI then R.StashUI:Refresh() end
+			end
+		else
+			r.name:SetText(line)
+			r.sub:SetText(line == L.REP_FIRSTAID and L.REP_RECV_FIRSTAID_SUB or "")
+			local who = Stash:Recipient(chars, line, db.recipients[line])
+			local c = who and chars[who]
+			local p = c and c.professions and c.professions[line]
+			-- à droite : le niveau, ou un petit trait gris (métier pas appris ; icône de l'interrupteur coupé)
+			local col = T:Color("text3")
+			local dash = ("|T%s:0:0:0:0:32:32:0:32:0:32:%d:%d:%d|t"):format(T.tex.dash,
+				math.floor(col.r * 255 + 0.5), math.floor(col.g * 255 + 0.5), math.floor(col.b * 255 + 0.5))
+			local function right(pp) return pp and tostring(pp.rank or 0) or dash end
+			r.dd:SetValue(who, c and Data:DisplayName(c) or L.REP_HV_NONE, c and c.class or "text3", c and right(p) or nil)
+			r.choices = function()
+				-- d'abord ceux qui pratiquent le métier (du plus haut au plus bas), puis les autres (« pas appris »)
+				local list = {}
+				for key, ch in pairs(chars) do
+					local pp = ch.professions and ch.professions[line]
+					list[#list + 1] = { key, Data:DisplayName(ch), ch.class, right(pp), pp and (pp.rank or 0) or -1 }
+				end
+				table.sort(list, function(a, b)
+					if a[5] ~= b[5] then return a[5] > b[5] end
+					return a[2] < b[2]
+				end)
+				return list
+			end
+			r.onPick = function(value)
+				db.recipients[line] = value
+				R.Refresh()
+				if R.StashUI then R.StashUI:Refresh() end
+			end
+		end
+		r.name:SetTextColor(T:RGB(on and "white" or "text"))
+		r.dot:ClearAllPoints()
+		r.dot:SetPoint("LEFT", r.name, "LEFT", math.ceil(r.name:GetStringWidth()) + 6, 0)
+		r.dot:SetShown(on)
+		local txt, none = countText(got[line])
+		r.n:SetText(txt)
+		r.n:SetTextColor(T:RGB(none and "text3" or "text"))
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", 0, -y)
+		r:Show()
+		y = y + RECV_ROW + (line == L.REP_FIRSTAID and 8 or 0)
+	end
+	-- détail de la ligne choisie
+	local sel = page.recvSel
+	local who
+	if sel == "hv" then
+		who = db.bankChar and chars[db.bankChar]
+	else
+		local k = Stash:Recipient(chars, sel, db.recipients[sel])
+		who = k and chars[k]
+	end
+	v.dTitle:SetText(T:SmallCaps(((sel == "hv") and L.REP_RECV_NOBODY or sel) .. "  »  " .. (who and Data:DisplayName(who) or "-")))
+	for _, d in ipairs(v.details) do d:Hide() end
+	local items = {}
+	for id, e in pairs(got[sel] or {}) do items[#items + 1] = { id = id, e = e } end
+	table.sort(items, function(a, b) return itemName(a.id) < itemName(b.id) end)
+	v.dNone:SetText(#items == 0 and L.REP_RECV_DETAIL_NONE or "")
+	local dy = 34
+	local maxRows = math.max(1, math.floor(((v:GetHeight() or 400) - 40) / 40))
+	for i, it in ipairs(items) do
+		if i > maxRows then break end
+		local d = detailRow(i)
+		d.id = it.id
+		local okI, icon = pcall(_G.C_Item and _G.C_Item.GetItemIconByID, it.id)
+		d.icon:SetItem(okI and icon or nil, "line2")
+		d.name:SetText(itemName(it.id))
+		d.n:SetText("×" .. it.e.n)
+		local parts = {}
+		for key, n in pairs(it.e.from) do
+			local c = chars[key]
+			local pl = places[key] and places[key][it.id] or {}
+			local where = {}
+			for _, place in ipairs({ "bags", "bank", "mail" }) do
+				if pl[place] then where[#where + 1] = L["REP_PLACE_" .. place:upper()] end
+			end
+			local who = c and T:Wrap(Data:DisplayName(c), c.class or "text") or "?"
+			parts[#parts + 1] = L.REP_RECV_FROM:format(who, table.concat(where, ", "), n)
+		end
+		table.sort(parts)
+		d.where:SetText(table.concat(parts, " · "))
+		d:ClearAllPoints()
+		d:SetPoint("TOPLEFT", v, "TOPLEFT", LEFT_W + 40, -dy)
+		d:SetPoint("TOPRIGHT", v, "TOPRIGHT", 0, -dy)
+		d:Show()
+		dy = dy + 40
+	end
 end
 
 local function setEnabled(b, why)
@@ -104,6 +396,14 @@ end
 
 function R.Refresh()
 	if not (page and page:IsVisible()) then return end
+	for _, tb in ipairs(page.tabs) do
+		local on = tb.key == page.tab
+		tb.text:SetTextColor(T:RGB(on and "white" or "text2"))
+		tb.line:SetShown(on)
+	end
+	page.place:SetShown(page.tab == "place")
+	page.recv:SetShown(page.tab == "recv")
+	if page.tab == "recv" then return refreshRecv() end
 	local now = time()
 	local sum = Stock:Summary(Hydre.db.chars, now)
 	page.sBags.big:SetText(("%d / %d"):format(sum.free, sum.total))
@@ -116,7 +416,7 @@ function R.Refresh()
 	page.sStale.sub:SetText(L.REP_STALE_SUB)
 
 	for _, r in ipairs(page.rows) do r:Hide() end
-	local fit = math.max(1, math.floor(((page:GetHeight() or 400) - ROW_Y - 50) / ROW))
+	local fit = math.max(1, math.floor(((page.place:GetHeight() or 400) - ROW_Y - 50) / ROW))
 	page.offset = math.max(0, math.min(page.offset or 0, #sum.rows - fit))
 	for i = 1, math.min(fit, #sum.rows - page.offset) do
 		local it = sum.rows[page.offset + i]
@@ -180,7 +480,11 @@ module = Hydre:RegisterModule({
 	desc = L.MOD_REP_DESC,
 	defaultOn = true,
 	order = 40,
-	defaults = {},
+	defaults = {
+		keep = {},          -- [n° d'objet] = true : gardé sur soi, jamais rangé ni envoyé (StashUI.lua)
+		autoStash = false,  -- ranger tout seul à l'ouverture de la banque, puis trier banque et sacs
+		-- bankChar = clé du perso « banque / HV » (composants dont personne ne se sert)
+	},
 	pages = {
 		{
 			key = "repaire",
@@ -193,17 +497,24 @@ module = Hydre:RegisterModule({
 		},
 	},
 	OnEnable = function(self)
+		R.StashUI:SetModule(self)
 		self:On("BANKFRAME_OPENED", function()
 			bankOpen = true
 			R.Refresh()
+			R.StashUI:BankOpened()
 		end)
 		self:On("BANKFRAME_CLOSED", function()
 			bankOpen = false
 			R.Refresh()
+			R.StashUI:BankClosed()
 		end)
+		self:On("BAG_UPDATE_DELAYED", function() R.StashUI:BagsChanged() end)
 		self:On("PLAYER_REGEN_DISABLED", function() R.Refresh() end)
 		self:On("PLAYER_REGEN_ENABLED", function() R.Refresh() end)
 		self:On("HYDRE_DATA_CHANGED", function() R.Refresh() end)
 		self:On("HYDRE_WINDOW_SHOWN", function() R.Refresh() end)
+	end,
+	OnDisable = function()
+		R.StashUI:Hide()
 	end,
 })

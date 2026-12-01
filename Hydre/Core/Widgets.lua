@@ -268,6 +268,105 @@ function Widgets:Switch(parent, onChange)
 end
 
 ---------------------------------------------------------------------------
+-- Menu déroulant : case encadrée (fond d'icône), texte du choix et petite flèche ; clic : la liste dessous.
+-- local d = Widgets:Dropdown(parent, 180, function() return { { value, text, color, right } } end, function(value) end)
+-- d:SetValue(value, text, color, right) ; right : petit texte aligné à droite (niveau, icône...)
+---------------------------------------------------------------------------
+local openList
+function Widgets:Dropdown(parent, width, items, onSelect)
+	local d = CreateFrame("Button", nil, parent)
+	d:SetSize(width, 24)
+	local bg = d:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("tile"))
+	Widgets:Border(d, "line2")
+	d.text = Widgets:Text(d, "text", "text")
+	d.text:SetPoint("LEFT", 8, 0)
+	d.text:SetWidth(width - 30)
+	d.arrow = Widgets:Text(d, "small", "text2", "v")
+	d.arrow:SetPoint("RIGHT", -8, 0)
+	d.right = Widgets:Text(d, "small", "text3")
+	d.right:SetPoint("RIGHT", d.arrow, "LEFT", -8, 0)
+	d.right:SetJustifyH("RIGHT")
+	function d:SetValue(_, text, color, right)
+		self.text:SetText(text or "")
+		self.text:SetTextColor(T:RGB(color or "text"))
+		self.right:SetText(right or "")
+	end
+	d:SetScript("OnEnter", function(self) self:SetBorderColor("accent") end)
+	d:SetScript("OnLeave", function(self) self:SetBorderColor("line2") end)
+	d:SetScript("OnClick", function(self)
+		if openList and openList:IsShown() and openList.owner == self then
+			openList:Hide()
+			return
+		end
+		if not openList then
+			openList = CreateFrame("Frame", "HydreDropdownList", UIParent)
+			openList:SetFrameStrata("TOOLTIP")
+			openList:SetClampedToScreen(true)
+			local lbg = openList:CreateTexture(nil, "BACKGROUND")
+			lbg:SetAllPoints()
+			lbg:SetColorTexture(T:RGB("tile"))
+			Widgets:Border(openList, "label")
+			openList.rows = {}
+			openList:EnableMouse(true)
+		end
+		local list = items()
+		openList.owner = self
+		openList:SetScale(self:GetEffectiveScale() / UIParent:GetEffectiveScale())
+		openList:SetWidth(self:GetWidth())
+		for _, r in ipairs(openList.rows) do r:Hide() end
+		for i, it in ipairs(list) do
+			local r = openList.rows[i]
+			if not r then
+				r = CreateFrame("Button", nil, openList)
+				r:SetHeight(22)
+				r.hover = r:CreateTexture(nil, "BACKGROUND")
+				r.hover:SetAllPoints()
+				r.hover:SetColorTexture(T:RGB("line2"))
+				r.hover:Hide()
+				r.text = Widgets:Text(r, "text", "text")
+				r.text:SetPoint("LEFT", 8, 0)
+				r.right = Widgets:Text(r, "small", "text3")
+				r.right:SetPoint("RIGHT", -8, 0)
+				r.right:SetJustifyH("RIGHT")
+				-- survol : fond discret, nom en blanc
+				r:SetScript("OnEnter", function(row)
+					row.hover:Show()
+					row.text:SetTextColor(T:RGB("white"))
+				end)
+				r:SetScript("OnLeave", function(row)
+					row.hover:Hide()
+					row.text:SetTextColor(T:RGB(row.color or "text"))
+				end)
+				openList.rows[i] = r
+			end
+			r.text:SetText(it[2])
+			r.color = it[3]
+			r.text:SetTextColor(T:RGB(it[3] or "text"))
+			r.right:SetText(it[4] or "")
+			r:SetScript("OnClick", function()
+				openList:Hide()
+				self:SetValue(it[1], it[2], it[3], it[4])
+				if onSelect then onSelect(it[1]) end
+			end)
+			r:ClearAllPoints()
+			r:SetPoint("TOPLEFT", 1, -(1 + (i - 1) * 22))
+			r:SetPoint("TOPRIGHT", -1, -(1 + (i - 1) * 22))
+			r:Show()
+		end
+		openList:SetHeight(#list * 22 + 2)
+		openList:ClearAllPoints()
+		openList:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
+		openList:Show()
+	end)
+	d:HookScript("OnHide", function(self)
+		if openList and openList.owner == self then openList:Hide() end
+	end)
+	return d
+end
+
+---------------------------------------------------------------------------
 -- Cadre de 1 px (quatre traits) autour d'un cadre.
 ---------------------------------------------------------------------------
 function Widgets:Border(frame, color)

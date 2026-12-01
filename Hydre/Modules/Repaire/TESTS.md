@@ -14,3 +14,30 @@
 6. En combat : boutons grisés.
 7. Couper le module : la rubrique disparaît.
 8. Aucune erreur Lua.
+
+## 5.2 Ranger en banque (0.5.11)
+
+**Redémarrer le jeu** (nouveaux fichiers Stash.lua et StashUI.lua).
+
+1. Rubrique Repaire : « Perso banque / HV » (menu déroulant : aucun, persos du compte) ; choisir un perso.
+2. Ouvrir la banque : panneau « Hydre · ranger en banque » collé à gauche de la banque (EllesmereUI ou jeu).
+3. « En banque · vos métiers : Forge, Minage » : seulement les composants de ces métiers ; « À envoyer » : groupes par
+   perso (son métier), et le perso banque / HV pour ce dont personne ne se sert.
+4. « Ranger N pile(s), puis trier » : dépôt en banque (pas d'action bloquée), puis banque et sacs triés ; message.
+5. Interrupteur « Ranger tout seul... » : à la prochaine ouverture de la banque, tout se fait seul.
+6. Clic droit sur un objet : gardé sur moi ; il n'est plus rangé ; clic droit à nouveau : rangé de nouveau.
+7. Banque pleine : le rangement s'arrête, message.
+8. Fermer la banque : le panneau se ferme. Aucune erreur Lua.
+
+## 5.2b À recevoir (0.5.12)
+
+1. Rubrique Repaire : onglets « Place » et « À recevoir » en haut à droite ; « Place » : l'écran d'avant (sans le
+   perso banque / HV).
+2. À recevoir : une ligne par métier du compte, « Reçu par » (menu : persos qui pratiquent ce métier, avec leur
+   niveau ; le plus haut par défaut), « N objet(s) · M » ou « rien ». Dernière ligne : « Personne ne s'en sert » et le
+   perso banque / HV.
+3. Changer le receveur d'un métier : les nombres changent ; le panneau « ranger en banque » suit (ouvrir la banque).
+4. Clic sur une ligne : à droite, ses objets, quantité, et chez qui (« Bière (sacs 20) »).
+5. Secourisme : « le tissu dont la Couture n'a plus besoin » ; le tissu va au couturier selon son plan, le surplus
+   au secouriste (vérifier avec un couturier qui a déjà ouvert sa fenêtre de métier).
+6. Aucune erreur Lua.

@@ -27,6 +27,7 @@ local FILES = {
 	"Hydre/Modules/SavoirFaire/Gather.lua", -- métiers de récolte (calculs sans interface)
 	"Hydre/Modules/SavoirFaire/Disenchant.lua", -- désenchantement (calculs sans interface)
 	"Hydre/Modules/Repaire/Stock.lua", -- sacs et banques du compte (calculs sans interface)
+	"Hydre/Modules/Repaire/Stash.lua", -- où va chaque composant (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -199,6 +200,19 @@ test("banque relue seulement ouverte", function()
 	W.Fire("BAG_UPDATE_DELAYED")
 	W.Flush()
 	eq(c.inv.bank[2589], 5, "dernier relevé gardé")
+end)
+
+test("banque à onglets : le sac de composants n'est pas compté en banque", function()
+	_G.Enum = { BagIndex = { ReagentBag = 5, CharacterBankTab_1 = 6, CharacterBankTab_2 = 7 } }
+	local H = load()
+	W.bags[5] = { size = 6, [1] = { 2589, 3, "Étoffe de lin" } }
+	W.bank = { [-1] = { size = 28 }, [6] = { size = 48, [1] = { 2589, 5, "Étoffe de lin" } }, [7] = { size = 10 } }
+	W.Fire("BANKFRAME_OPENED")
+	W.Flush()
+	local c = H.Data:Current()
+	_G.Enum = nil
+	eq(c.inv.bank[2589], 5, "banque : seulement l'onglet (pas le sac de composants)")
+	eq(c.slots.bank.total, 58, "48 + 10 cases : les onglets seulement (pas le -1), lus une fois")
 end)
 
 ---------------------------------------------------------------------------
@@ -963,6 +977,59 @@ test("repaire : place des sacs et banques du compte", function()
 	eq(sum.stale, 2, "banques à revoir : 41 jours et jamais")
 	eq(sum.rows[1].key, "a", "le plus plein d'abord")
 	eq(sum.rows[3].bank, nil, "banque jamais ouverte : rien")
+end)
+
+test("repaire : où va chaque composant (receveur choisi, tissu partagé, banque / HV)", function()
+	local H = load()
+	local S = H.Repaire.Stash
+	local chars = {
+		me = { professions = { Forge = { rank = 96 }, Minage = { rank = 115 } } },
+		la = { professions = { ["Travail du cuir"] = { rank = 54 }, Minage = { rank = 60 } } },
+		pr = { professions = { Couture = { rank = 75 } } },
+		ma = { professions = { Secourisme = { rank = 85 } } },
+		ar = { professions = {} },
+	}
+	local uses = { [2770] = { Minage = true }, [2318] = { ["Travail du cuir"] = true },
+		[2589] = { Couture = true, Secourisme = true } }
+	local holdings = { me = { [2770] = 20, [2318] = 24, [2589] = 31, [1206] = 3 }, la = { [2770] = 5 }, pr = {}, ma = {},
+		ar = {} }
+	local opts = { uses = function(id) return uses[id] end, trade = { [1206] = true }, keep = {}, chosen = {},
+		hv = "ar", need = function(key, prof, id) return (key == "pr" and id == 2589) and 20 or 0 end,
+		tailor = "Couture", firstAid = "Secourisme" }
+	local moves, keepers = S:Allocate(chars, holdings, { 1206, 2318, 2589, 2770 }, opts)
+	local function moved(id, to)
+		local n = 0
+		for _, m in ipairs(moves) do if m.id == id and m.to == to then n = n + m.n end end
+		return n
+	end
+	eq(moved(2770, "me"), 5, "minerai : Lapine envoie au plus haut (Bière 115)")
+	eq(moved(2318, "la"), 24, "cuir : à Lapine")
+	eq(moved(2589, "pr"), 20, "lin : 20 au couturier (son plan)")
+	eq(moved(2589, "ma"), 11, "lin : le surplus au secouriste")
+	eq(moved(1206, "ar"), 3, "personne ne s'en sert : au perso banque / HV")
+	-- cuir : 1 recette de couture, 12 de travail du cuir : au travail du cuir
+	uses[2319] = { Couture = 1, ["Travail du cuir"] = 12 }
+	holdings.me[2319] = 10
+	local m2 = S:Allocate(chars, holdings, { 2319 }, opts)
+	eq(m2[1] and m2[1].to, "la", "cuir moyen : au métier qui s'en sert le plus")
+	eq(keepers[2770].me, true, "Bière garde son minerai")
+	eq(S:Recipient(chars, "Alchimie", "ar"), "ar", "receveur choisi même sans le métier (pas encore appris)")
+	eq(S:Recipient(chars, "Alchimie", nil), nil, "métier que personne n'a : personne")
+	opts.chosen = { Minage = "la" }
+	moves = S:Allocate(chars, holdings, { 2770 }, opts)
+	eq(moved(2770, "la"), 20, "minage reçu par Lapine (choix du joueur)")
+	-- panneau de la banque de Bière : ce qu'elle range, ce qu'elle envoie
+	moves, keepers = S:Allocate(chars, holdings, { 1206, 2318, 2589, 2770 }, { uses = opts.uses, trade = opts.trade,
+		keep = {}, chosen = {}, hv = "ar", need = opts.need, tailor = "Couture", firstAid = "Secourisme" })
+	local stacks = { { bag = 0, slot = 1, id = 2770, count = 20 }, { bag = 0, slot = 2, id = 2318, count = 24 } }
+	local res = S:ForMe("me", stacks, moves, keepers)
+	eq(#res.bank, 1, "minerai : dans sa banque")
+	eq(res.send.la and #res.send.la.items, 1, "cuir : à envoyer à Lapine")
+	local R2 = H.SavoirFaire
+	if R2 then
+		local idx = R2.Recipes:ReagentIndex({ catalog = { Forge = { [1] = { reag = { { id = 2840, n = 2 } } } } } }, nil)
+		eq(idx[2840] and idx[2840].Forge, 1, "index des composants : barre de cuivre, forge (1 recette)")
+	end
 end)
 
 ---------------------------------------------------------------------------

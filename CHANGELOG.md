@@ -2,6 +2,84 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.5.20 · 01/12/2026
+
+- Banque : seulement les onglets de banque (le premier est la banque de base) ; un ancien emplacement de 32 cases que
+  le jeu annonce encore n'est plus compté (Chouf : 48 cases, et non 80). Juste après la prochaine ouverture de la
+  banque de chaque perso.
+
+## 0.5.19 · 01/12/2026
+
+- Menus déroulants : le niveau (ou le petit trait « pas appris ») est aligné à droite, dans la liste et dans la case.
+
+## 0.5.18 · 01/12/2026
+
+- À recevoir, menu « Reçu par » : un petit trait gris remplace « pas appris » à côté des persos qui n'ont pas le
+  métier.
+
+## 0.5.17 · 01/12/2026
+
+- Ranger en banque : vos métiers sur deux lignes (trois par ligne) au lieu d'être coupés.
+
+## 0.5.16 · 01/12/2026
+
+- Ranger en banque : titre « En banque » court, et la liste de vos métiers sur la ligne dessous (le titre sortait du
+  panneau).
+
+## 0.5.15 · 01/12/2026
+
+- À recevoir : tous les métiers du jeu sont dans le tableau, même ceux qu'aucun perso n'a appris ; le menu « Reçu
+  par » propose tous les persos (ceux qui ont le métier d'abord, avec leur niveau, puis « pas appris »).
+- Menus déroulants d'Hydre : au survol, fond discret et nom en blanc (il devenait illisible).
+- Composants d'un métier jamais ouvert : reconnus d'après le guide des métiers.
+
+## 0.5.14 · 01/12/2026
+
+- Répartition des composants : un objet qui sert à plusieurs métiers va au métier qui s'en sert le plus (le plus
+  de recettes) : le cuir au Travail du cuir, et non plus à la Couture (ordre alphabétique avant). Le tissu garde sa
+  règle (Couture puis Secourisme).
+
+## 0.5.13 · 01/12/2026
+
+- À recevoir : dans le détail, les noms des persos sont à la couleur de leur classe.
+
+## 0.5.12 · 01/12/2026
+
+- Repaire, nouvel onglet « À recevoir » (maquette docs/maquette-repaire-recevoir.png ; l'ancien écran est l'onglet
+  « Place ») : chaque métier du compte et le perso qui en reçoit les composants (menu « Reçu par » : le plus haut par
+  défaut, ou celui que vous choisissez), ce qu'il doit recevoir ; à droite le détail, objet par objet, et chez qui il
+  se trouve (sacs, banque, courrier).
+- Tissu : au couturier à hauteur de ce que son plan de montée (Savoir-faire) demande encore, le surplus au
+  secouriste. « Personne ne s'en sert » et le choix du perso banque / HV sont dans cet onglet.
+- Le panneau « ranger en banque » suit ces choix.
+
+## 0.5.11 · 01/12/2026
+
+- Repaire, ranger en banque (maquette docs/maquette-repaire-ranger.png) : banque ouverte, un panneau Hydre se colle à
+  gauche de la banque (EllesmereUI ou jeu). En banque : seulement les composants de vos métiers ; « À envoyer » : ceux
+  du métier d'un autre perso du compte (le plus haut), et ceux dont personne ne se sert au perso « banque / HV ».
+- « Ranger N pile(s), puis trier » : dépôt en banque, puis tri de la banque et des sacs ; interrupteur « Ranger tout
+  seul à l'ouverture ». Clic droit sur un objet : gardé sur moi (jamais rangé ni envoyé).
+- Rubrique Repaire : choix du « Perso banque / HV » (nouveau menu déroulant d'Hydre).
+- L'envoi au courrier viendra en 5.3.
+
+## 0.5.10 · 01/12/2026
+
+- Banque : le sac de composants (porté) n'est plus compté aussi en banque, et les onglets de banque ne sont plus lus
+  deux fois : les quantités en banque (Inventaire) et la place de banque (Repaire) sont justes après la prochaine
+  ouverture de la banque.
+
+## 0.5.9 · 01/12/2026
+
+- Désenchanter, perso pas enchanteur : plus de grand panneau à chaque ouverture des sacs, mais une seule ligne sous les
+  sacs (« 5 objet(s) à désenchanter : à envoyer à ... ») ; « voir » ouvre le panneau complet, « replier » le referme.
+  Rien quand il n'y a rien à désenchanter.
+
+## 0.5.8 · 01/12/2026
+
+- Commande d'essai /hydre ranger (banque ouverte) : le dépôt d'un objet en banque marche-t-il pour Hydre ? Deux
+  boutons d'essai, chacun dépose un objet.
+
 ## 0.5.7 · 01/12/2026
 
 - Repaire : « 120 / 140 » au lieu de « 120 libre(s) / 140 » (« libres » est dans le titre des colonnes) ; plus de

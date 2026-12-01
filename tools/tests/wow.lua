@@ -127,7 +127,7 @@ _G.LOCALIZED_CLASS_NAMES_FEMALE = { ROGUE = "Voleuse", PALADIN = "Paladin" }
 ---------------------------------------------------------------------------
 local function container(bag)
 	if bag == -1 then return W.bank and W.bank[-1] end
-	if bag >= 5 then return W.bank and W.bank[bag] end
+	if bag >= 5 then return W.bags[bag] or (W.bank and W.bank[bag]) end -- sac de composants (5) : porté
 	return W.bags[bag]
 end
 

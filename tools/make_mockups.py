@@ -1872,6 +1872,181 @@ def mockup_repaire():
     return cv.img
 
 
+def mockup_receive():
+    """5.2b : rubrique Repaire, onglet « À recevoir ». À gauche, chaque métier du compte et le perso qui en reçoit
+    les composants (menu déroulant : par défaut le plus haut dans ce métier ; le joueur peut choisir), avec ce qu'il
+    doit recevoir ; dernière ligne : « Personne ne s'en sert » et le perso banque / HV (réglage déplacé ici : un seul
+    endroit). À droite, le détail de la ligne choisie : objet par objet, et chez qui il se trouve."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Repaire", footer="8 persos",
+          ingame=("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 12 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "21", "sans changement", "text2"),
+              (1640, "Cette semaine", "13 h 35", "de jeu, 8 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 8", "Lapine dans 3 j 2 h", "accent"),
+          ],
+          spark=[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True), ("Savoir-faire", True), ("Repaire", True)]])
+    cv.label((150, 158), "v0.5.12", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    px = CX1
+    for name, on in reversed([("Place", False), ("À recevoir", True)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 270), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 286, "text")
+        px -= w + 36
+
+    # à gauche : métier » perso qui reçoit (menu déroulant) » ce qu'il doit recevoir
+    L0, L1 = CX0, CX0 + 900
+    cv.label((L0, 340), "Métier")
+    cv.label((L0 + 330, 340), "Reçu par")
+    cv.label((L1, 340), "À recevoir", right=True)
+    cv.hline(L0, L1, 358)
+    rows = [("Travail du cuir", "HUNTER", "Lapine Desbois", "54", "5 objets · 64", True),
+            ("Couture", "PRIEST", "Prêt Asoigner", "75", "2 objets · 31", False),
+            ("Enchantement", "PRIEST", "Prêt Asoigner", "50", "2 objets · 21", False),
+            ("Secourisme", "MAGE", "Marryk Nurribit", "85", "1 objet · 11", False),
+            ("Forge", "PALADIN", "Bière Bénite", "96", "2 objets · 47", False),
+            ("Minage", "HUNTER", "Lapine Desbois", "115", "1 objet · 24", False),
+            ("Cuisine", "WARRIOR", "Chouf Maurice", "69", "rien", False)]
+    y = 410
+    for prof, cls, who, rank, n, on in rows:
+        if on:
+            cv.d.rectangle((L0 - 14, y - 30, L1 + 10, y + 30), fill=rgb("hover"))
+        cv.text((L0, y + 8), prof, 22, "white" if on else "text")
+        if on:
+            cv.dot(int(L0 + cv.width(prof, 22) + 14), y - 2, 4, "accent")
+        # menu déroulant
+        dx0, dx1 = L0 + 330, L0 + 690
+        cv.rrect((dx0, y - 20, dx1, y + 20), 8, "tile")
+        cv.rrect((dx0, y - 20, dx1, y + 20), 8, "line2", width=2)
+        cv.text((dx0 + 16, y + 8), who, 20, cls)
+        cv.text((dx0 + 16 + cv.width(who, 20) + 10, y + 8), rank, 17, "text3")
+        cv.text((dx1 - 14, y + 8), "v", 18, "text2", anchor="rs")
+        cv.text((L1, y + 8), n, 19, "text3" if n == "rien" else "text", anchor="rs")
+        if prof == "Secourisme":
+            cv.text((L0, y + 34), "le tissu dont la Couture n'a plus besoin", 16, "text3")
+        y += 70
+    # personne ne s'en sert » perso banque / HV
+    cv.hline(L0, L1, y - 30)
+    y += 10
+    cv.text((L0, y + 8), "Personne ne s'en sert", 22, "text")
+    dx0, dx1 = L0 + 330, L0 + 690
+    cv.rrect((dx0, y - 20, dx1, y + 20), 8, "tile")
+    cv.rrect((dx0, y - 20, dx1, y + 20), 8, "line2", width=2)
+    cv.text((dx0 + 16, y + 8), "Arsène Lupink", 20, "ROGUE")
+    cv.text((dx0 + 16 + cv.width("Arsène Lupink", 20) + 10, y + 8), "banque / HV", 17, "text3")
+    cv.text((dx1 - 14, y + 8), "v", 18, "text2", anchor="rs")
+    cv.text((L1, y + 8), "6 objets · 23", 19, "text", anchor="rs")
+
+    # à droite : le détail de la ligne choisie
+    R0 = CX0 + 1000
+    cv.label((R0, 340), "Travail du cuir » Lapine")
+    cv.hline(R0, CX1, 358)
+    y = 410
+    items = [("Cuir léger", "Q1", "×24", "Bière (sacs 20) · Arsène (banque 4)"),
+             ("Peau légère", "Q1", "×6", "Bière (sacs)"),
+             ("Cuir moyen", "Q1", "×18", "Chouf (banque)"),
+             ("Fil grossier", "Q1", "×12", "Prêt (sacs)"),
+             ("Teinture grise", "Q1", "×4", "Marryk (courrier)")]
+    # (détail d'une autre ligne, pour exemple : Couture » Prêt)
+    cv.label((R0, 860), "Couture » Prêt · Secourisme » Marryk")
+    cv.hline(R0, CX1, 878)
+    cv.rrect((R0, 930 - 16, R0 + 32, 930 + 16), 7, "tile")
+    cv.rrect((R0, 930 - 16, R0 + 32, 930 + 16), 7, "Q1", width=2)
+    cv.text((R0 + 46, 937), "Étoffe de lin", 19, "Q1")
+    cv.text((CX1, 937), "×31", 18, "text", anchor="rs")
+    cv.text((R0 + 46, 964), "Prêt en a encore besoin de 20 (plan de couture) · 11 pour Marryk", 16, "text3")
+    for name, q, n, where in items:
+        cv.rrect((R0, y - 16, R0 + 32, y + 16), 7, "tile")
+        cv.rrect((R0, y - 16, R0 + 32, y + 16), 7, q, width=2)
+        cv.text((R0 + 46, y + 7), name, 19, q)
+        cv.text((CX1, y + 7), n, 18, "text", anchor="rs")
+        cv.text((R0 + 46, y + 34), where, 16, "text3")
+        y += 70
+    return cv.img
+
+
+def mockup_stash():
+    """5.2 : panneau d'Hydre collé à gauche de la banque (EllesmereUI ou jeu), banque ouverte. Règle du joueur
+    (01/12/2026) : la banque d'un perso ne garde que les composants de SES métiers ; les composants d'un métier
+    qu'un autre perso du compte pratique sont à lui envoyer, ceux dont personne ne se sert au perso « banque / HV »
+    choisi dans la rubrique Repaire (envoi au courrier : 5.3 ; si c'est ce perso, ils vont dans sa banque). « Ranger » : clic droit
+    du jeu, objet par objet (essai 0.5.8 réussi). Clic droit sur un objet : à garder sur soi."""
+    cv = Canvas()
+    img_w, img_h = 1400, 1240
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.d.rectangle((960, 60, 1380, 1220), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((1170, 120), "Banque", 26, "#c8b48a", anchor="ms")
+    cv.text((1170, 160), "(fenêtre du jeu ou d'EllesmereUI)", 18, "#8a7a5a", anchor="ms")
+    X0, Y0, X1, Y1 = 180, 60, 940, 1220
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 28, Y0 + 26, 40)
+    cv.label((X0 + 84, Y0 + 54), "Hydre · ranger en banque", 17)
+    cv.text((X0 + 28, Y0 + 116), "Bière Bénite", 22, "PALADIN")
+    cv.text((X1 - 28, Y0 + 116), "banque : 29 cases libres", 20, "text2", anchor="rs")
+    cv.hline(X0 + 28, X1 - 28, Y0 + 140)
+
+    def item(y, name, q, n, right_color="text", sub=None):
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "tile")
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, q, width=2)
+        cv.text((X0 + 76, y + 7), name, 19, q)
+        cv.text((X1 - 28, y + 7), n, 18, right_color, anchor="rs")
+        return y + 46
+
+    # en banque : les composants de ses métiers
+    y = Y0 + 190
+    cv.label((X0 + 28, y), "En banque · vos métiers : Forge, Minage")
+    cv.hline(X0 + 28, X1 - 28, y + 18)
+    y += 60
+    y = item(y, "Minerai de cuivre", "Q1", "×40")
+    y = item(y, "Barre de bronze", "Q1", "×18")
+    y = item(y, "Catalyseur faible", "Q1", "×12")
+    cv.text((X0 + 28, y), "+ 4 autres", 16, "text3")
+    by = y + 56
+    cv.rrect((X0 + 28, by - 28, X1 - 28, by + 28), 10, "accent", width=2)
+    cv.text(((X0 + X1) / 2, by), "Ranger 7 objets, puis trier", 21, "accent", anchor="mm")
+
+    # à envoyer : composants d'un métier d'un autre perso
+    y = by + 80
+    cv.label((X0 + 28, y), "À envoyer")
+    cv.text((X1 - 28, y + 2), "au courrier", 17, "text3", anchor="rs")
+    cv.hline(X0 + 28, X1 - 28, y + 18)
+    y += 58
+    cv.text((X0 + 28, y + 7), "Lapine Desbois", 20, "HUNTER")
+    cv.text((X0 + 28 + cv.width("Lapine Desbois", 20) + 12, y + 7), "Travail du cuir", 17, "text3")
+    y += 44
+    y = item(y, "Cuir léger", "Q1", "×24")
+    y = item(y, "Peau légère", "Q1", "×6")
+    cv.text((X0 + 28, y + 7), "Prêt Asoigner", 20, "PRIEST")
+    cv.text((X0 + 28 + cv.width("Prêt Asoigner", 20) + 12, y + 7), "Couture, Enchantement", 17, "text3")
+    y += 44
+    y = item(y, "Étoffe de lin", "Q1", "×31")
+    y = item(y, "Poussière étrange", "Q1", "×10")
+
+    # personne ne s'en sert
+    y += 20
+    cv.label((X0 + 28, y), "Personne ne s'en sert")
+    cv.text((X1 - 28, y + 2), "au courrier", 17, "text3", anchor="rs")
+    cv.hline(X0 + 28, X1 - 28, y + 18)
+    y += 58
+    cv.text((X0 + 28, y + 7), "Arsène Lupink", 20, "ROGUE")
+    cv.text((X0 + 28 + cv.width("Arsène Lupink", 20) + 12, y + 7), "perso banque / HV", 17, "text3")
+    y += 44
+    y = item(y, "Oeil de tigre", "Q2", "×3")
+
+    # rangement tout seul à l'ouverture de la banque, puis tri de la banque et des sacs
+    cv.text((X0 + 28, Y1 - 48), "Ranger tout seul à l'ouverture, puis trier banque et sacs", 18, "text2")
+    cv.switch(X1 - 28, Y1 - 56, True, state_text=False)
+    return cv.img
+
+
 def mockup_profession_panel():
     """4.3 : panneau d'Hydre collé à la fenêtre du métier (à sa droite), tant que le métier n'est pas au maximum.
     En haut : perso, niveau, prochain but ; puis trois onglets pour limiter la hauteur : Étapes, Fabrication,
@@ -2135,7 +2310,9 @@ def main() -> int:
                      ("maquette-metiers-recolte.png", mockup_gather),
                      ("maquette-menu-icones.png", mockup_menu_icons),
                      ("maquette-desenchanter.png", mockup_disenchant),
-                     ("maquette-repaire.png", mockup_repaire)):
+                     ("maquette-repaire.png", mockup_repaire),
+                     ("maquette-repaire-ranger.png", mockup_stash),
+                     ("maquette-repaire-recevoir.png", mockup_receive)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

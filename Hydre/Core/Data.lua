@@ -395,3 +395,45 @@ function Data:PrintSummary()
 		Hydre:Print(line)
 	end
 end
+
+---------------------------------------------------------------------------
+-- Composants des métiers : un module (Savoir-faire) dit quels métiers se servent d'un objet ; un autre (Repaire)
+-- le demande au noyau, sans dépendre de lui. Hydre:SetReagentSource(propriétaire, function(n° d'objet)
+-- » { [nom du métier] = true } ou nil) ; nil pour l'enlever (module coupé).
+---------------------------------------------------------------------------
+local reagentSource
+function Hydre:SetReagentSource(owner, fn)
+	if fn then
+		reagentSource = { owner = owner, fn = fn }
+	elseif reagentSource and reagentSource.owner == owner then
+		reagentSource = nil
+	end
+end
+
+-- Métiers qui se servent d'un objet : { [nom du métier] = true }, ou nil (inconnu, ou aucun module ne sait).
+function Hydre:ReagentProfessions(id)
+	if not reagentSource then return nil end
+	local ok, set = pcall(reagentSource.fn, id)
+	return ok and set or nil
+end
+
+function Hydre:HasReagentSource()
+	return reagentSource ~= nil
+end
+
+-- Besoin d'un perso : combien d'un composant son plan de montée demande encore pour un métier (Savoir-faire).
+-- Hydre:SetReagentNeed(propriétaire, function(clé, métier, n° d'objet) » quantité ou nil) ; nil pour l'enlever.
+local needSource
+function Hydre:SetReagentNeed(owner, fn)
+	if fn then
+		needSource = { owner = owner, fn = fn }
+	elseif needSource and needSource.owner == owner then
+		needSource = nil
+	end
+end
+
+function Hydre:ReagentNeed(key, prof, id)
+	if not needSource then return nil end
+	local ok, n = pcall(needSource.fn, key, prof, id)
+	return ok and n or nil
+end

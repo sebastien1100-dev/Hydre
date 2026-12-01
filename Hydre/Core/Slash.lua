@@ -63,6 +63,9 @@ local COMMANDS = {
 	tri = function()
 		Hydre.Dev:ProbeSort()
 	end,
+	ranger = function()
+		Hydre.Dev:ProbeStash()
+	end,
 	familier = function()
 		Hydre.Dev:ProbePet()
 	end,
