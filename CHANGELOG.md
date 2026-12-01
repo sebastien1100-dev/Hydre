@@ -2,6 +2,10 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.4.40 · 01/12/2026
+
+- Désenchanter : le panneau se ferme avec l'inventaire d'EllesmereUI.
+
 ## 0.4.39 · 01/12/2026
 
 - Désenchanter : le panneau se colle à gauche de l'inventaire d'EllesmereUI (et toujours des sacs du jeu sans

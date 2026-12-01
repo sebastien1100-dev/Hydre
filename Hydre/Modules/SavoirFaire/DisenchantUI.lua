@@ -48,7 +48,10 @@ end
 -- Fenêtres de sacs connues, dans l'ordre : EllesmereUI (relevé par /hydre cadre, 0.4.38), puis celles du jeu.
 local BAG_FRAMES = { "EUI_MainBagFrame", "ContainerFrameCombinedBags", "ContainerFrame1" }
 
+-- Avec EllesmereUI, la fenêtre de sacs du jeu reste « affichée » en coulisses : seule la sienne compte alors.
 local function bagFrame()
+	local eui = _G.EUI_MainBagFrame
+	if eui and eui.IsShown then return eui:IsShown() and eui or nil end
 	for _, name in ipairs(BAG_FRAMES) do
 		local f = _G[name]
 		if f and f.IsShown and f:IsShown() then return f end
