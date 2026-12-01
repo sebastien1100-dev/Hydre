@@ -137,3 +137,19 @@
 6. Total « Tout désenchanter donnerait env. » cohérent.
 7. Perso pas enchanteur : pas de bouton ; « À envoyer à Lapine, qui peut les désenchanter (Enchantement 120) ».
 8. En combat : rien ne bouge ; aucune erreur Lua.
+
+## 4.6b Désenchanter, panneau discret (0.5.30)
+
+/reload suffit. Maquette : docs/maquette-desenchanter-compact.png.
+
+1. Enchanteur, sacs ouverts sans arme ni armure verte (ou bleue / violette si l'interrupteur est activé) : aucun
+   panneau.
+2. Un objet désenchantable dans les sacs : petit panneau à gauche des sacs, « DÉSENCHANTER · N », « Ench. 75 ».
+3. Icônes avec un liseré de leur qualité, 5 par ligne ; plus de 10 : molette. Trop hautes pour vous : estompées.
+4. Survol : infobulle de l'objet, puis « Désenchanter donnera env. », le résultat, « ou ... (moins souvent) »,
+   niveau, requis, prix.
+5. Clic sur une icône : elle est surlignée ; « Désenchanter » la désenchante. Bleu / violet : « Confirmer » d'abord.
+6. Clic droit : à garder (estompée) ; à nouveau : rendue.
+7. Dernier objet désenchanté : le panneau disparaît. Il revient dès qu'un objet désenchantable arrive (sacs ouverts).
+8. Pas enchanteur : la ligne discrète sous les sacs ; « voir » : le même panneau, avec à qui envoyer, « replier ».
+9. Fermer les sacs : tout se ferme. Aucune erreur Lua.

@@ -2351,6 +2351,59 @@ def craft_rows(cv, R0):
     return cv.img
 
 
+def mockup_disenchant_compact():
+    """4.6b (disposition A validée, sans le nom des objets : l'infobulle le donne) : panneau « désenchanter » discret,
+    montré seulement quand un objet des sacs est désenchantable. Icônes agrandies en grille (5 par ligne, 2 lignes au
+    plus, molette au-delà), l'objet qui partira au prochain clic surligné ; survol : infobulle de l'objet, puis
+    composants espérés en désenchantant (résultat probable), niveau requis, prix ; clic : le choisir ; clic droit :
+    à garder. L'interrupteur « bleus et violets » reste en bas du panneau."""
+    cv = Canvas()
+    img_w, img_h = 1000, 760
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.d.rectangle((600, 60, 960, 720), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((780, 120), "Sacs", 26, "#c8b48a", anchor="ms")
+    cv.text((780, 160), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+    X0, Y0, X1 = 160, 60, 580
+    items = ["Q2", "Q2", "Q3", "Q2", "Q2", "Q4", "Q2"]
+    S, G, per = 64, 14, 5
+    nrows = (len(items) + per - 1) // per
+    Y1 = Y0 + 84 + nrows * (S + G) + 140
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 20, Y0 + 20, 28)
+    cv.label((X0 + 60, Y0 + 40), "Désenchanter · %d" % len(items), 15)
+    cv.text((X1 - 20, Y0 + 40), "Ench. 75", 16, "text3", anchor="rs")
+    cv.hline(X0 + 20, X1 - 20, Y0 + 62)
+    gx = X0 + (X1 - X0 - (per * S + (per - 1) * G)) // 2
+    for k, q in enumerate(items):
+        x = gx + (k % per) * (S + G)
+        y = Y0 + 84 + (k // per) * (S + G)
+        if k == 0:
+            cv.rrect((x - 6, y - 6, x + S + 6, y + S + 6), 12, "hover")
+        cv.rrect((x, y, x + S, y + S), 10, "tile")
+        cv.rrect((x, y, x + S, y + S), 10, q, width=3)
+    by = Y1 - 94
+    cv.rrect((X0 + 20, by - 24, X1 - 20, by + 24), 9, "accent", width=2)
+    cv.text(((X0 + X1) / 2, by), "Désenchanter", 18, "accent", anchor="mm")
+    cv.text((X0 + 20, Y1 - 28), "Proposer aussi les bleus et violets", 15, "text2")
+    cv.switch(X1 - 20, Y1 - 36, True, state_text=False)
+    # infobulle au survol de la troisième icône (bleue)
+    tx, ty = gx + 2 * (S + G) + S // 2 - 40, Y1 + 16  # sous le panneau, pour laisser voir l'interrupteur
+    tw, th = 360, 236
+    cv.d.rectangle((tx, ty, tx + tw, ty + th), fill=rgb("bg"), outline=(105, 107, 114), width=2)
+    cv.text((tx + 16, ty + 32), "Cape de l'aigle", 19, "Q3")
+    cv.text((tx + 16, ty + 58), "Lié quand équipé · Dos", 15, "text2")
+    cv.text((tx + 16, ty + 82), "Tissu · Armure : 21", 15, "text2")
+    cv.text((tx + 16, ty + 106), "(infobulle du jeu)", 14, "text3")
+    cv.hline(tx + 16, tx + tw - 16, ty + 124)
+    cv.label((tx + 16, ty + 150), "Désenchanter donnera env.", 13)
+    cv.text((tx + 16, ty + 178), "Éclat brillant ×1", 16, "Q3")
+    cv.text((tx + 16, ty + 202), "ou Poussière étrange ×2 (rare)", 15, "text2")
+    money_text(cv, tx + tw - 16, ty + 226, [("1", "silver"), ("12", "copper")], size=15, color="text3")
+    cv.text((tx + 16, ty + 226), "niv. 28 requis 50", 14, "text3")
+    return cv.img
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -2370,6 +2423,7 @@ def main() -> int:
                      ("maquette-metiers-recolte.png", mockup_gather),
                      ("maquette-menu-icones.png", mockup_menu_icons),
                      ("maquette-desenchanter.png", mockup_disenchant),
+                     ("maquette-desenchanter-compact.png", mockup_disenchant_compact),
                      ("maquette-repaire.png", mockup_repaire),
                      ("maquette-repaire-ranger.png", mockup_stash),
                      ("maquette-repaire-recevoir.png", mockup_receive),

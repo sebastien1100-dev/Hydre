@@ -1,7 +1,7 @@
 # Hydre : recette complète (avant un nouveau module)
 
 Une seule liste, dans l'ordre où on la fait en jouant. Cocher ce qui marche ; noter le reste (capture, message
-d'erreur collé). Version : 0.5.29. Redémarrer le jeu une fois avant de commencer.
+d'erreur collé). Version : 0.5.30. Redémarrer le jeu une fois avant de commencer.
 
 Les listes détaillées par module restent dans `Hydre/Core/TESTS.md` et `Hydre/Modules/<Nom>/TESTS.md`.
 
@@ -52,8 +52,9 @@ Les listes détaillées par module restent dans `Hydre/Core/TESTS.md` et `Hydre/
 - [ ] Chez le maître de métier : message « recette(s) du maître relevée(s) ».
 - [ ] Liste d'achat (panier) puis chez un marchand qui en vend : panneau collé, « Tout acheter » ; se ferme avec
       le marchand.
-- [ ] Sacs ouverts avec un enchanteur : panneau « désenchanter » collé à gauche des sacs (EllesmereUI ou jeu),
-      « Désenchanter : objet », confirmation pour bleu / violet, clic droit « à garder » ; sans enchanteur : la
+- [ ] Sacs ouverts avec un enchanteur et un objet désenchantable : petit panneau « désenchanter » collé à gauche
+      des sacs (grille d'icônes, infobulle avec les composants espérés), « Désenchanter », confirmation pour bleu /
+      violet, clic pour choisir, clic droit « à garder » ; rien à désenchanter : pas de panneau ; sans enchanteur : la
       ligne discrète « N objet(s) à désenchanter : à envoyer à ... » ; tout se ferme avec les sacs.
 
 ## E. Repaire

@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.5.30 · 01/12/2026
+
+- Désenchanter (maquette docs/maquette-desenchanter-compact.png) : panneau plus petit et discret, montré seulement
+  quand un objet des sacs peut être désenchanté. Les objets sont des icônes en grille (5 par ligne, 2 lignes,
+  molette), sans nom ; l'infobulle donne l'objet, les composants espérés (et le résultat moins fréquent), le niveau
+  requis et le prix. Clic sur une icône : c'est elle qui part au prochain clic ; clic droit : à garder.
+- L'interrupteur « Proposer aussi les bleus et violets » reste en bas du panneau.
+- Les objets désenchantables qui ne sont ni armes ni armures (Effigie en cire rudimentaire...) sont proposés aussi :
+  Hydre les reconnaît à leur infobulle, qui parle du désenchantement.
+
 ## 0.5.29 · 01/12/2026
 
 - Monter le métier, onglet Fabrication : « N case(s) à prendre · N libre(s) » passe sur sa propre ligne (il
