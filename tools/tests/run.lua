@@ -25,6 +25,7 @@ local FILES = {
 	"Hydre/Modules/SavoirFaire/Plan.lua", -- plan pour monter un métier (calculs sans interface)
 	"Hydre/Modules/SavoirFaire/GatherData.lua", -- table de départ des métiers de récolte
 	"Hydre/Modules/SavoirFaire/Gather.lua", -- métiers de récolte (calculs sans interface)
+	"Hydre/Modules/SavoirFaire/Disenchant.lua", -- désenchantement (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -912,6 +913,37 @@ test("savoir-faire : métiers de récolte, où monter", function()
 	eq(G:KindOfLoot({ [999] = 1 }, data, true), "fish", "butin de pêche")
 	local skin = G:Zones("skin", 100, data, {})
 	eq(skin[1] and skin[1].beasts[2], 20, "dépeçage 100 : bêtes jusqu'au niveau 20")
+end)
+
+test("savoir-faire : désenchantement (résultats, niveau requis, liste)", function()
+	local H = load()
+	local D = H.SavoirFaire.Disenchant
+	local r = D:Result(21, 2, false)
+	eq(r.id, 10940, "vert niv. 21, armure : poussière étrange (essai en jeu)")
+	eq(r.min .. "-" .. r.max, "4-6", "4 à 6")
+	eq(D:Result(21, 2, true).id, 10998, "arme : essence astrale inférieure")
+	eq(D:Result(28, 3, false).id, 11084, "bleu niv. 28 : grand éclat scintillant")
+	eq(D:Result(60, 4, false).id, 20725, "violet niv. 60 : cristal du Néant")
+	eq(D:Required(21), 25, "niv. 21 : 25")
+	eq(D:Required(38), 100, "niv. 38 : 100")
+	local items = {
+		{ bag = 0, slot = 1, id = 1, quality = 2, ilvl = 21, weapon = false, price = 35 },
+		{ bag = 0, slot = 2, id = 2, quality = 2, ilvl = 38, weapon = true, price = 204 },
+		{ bag = 0, slot = 3, id = 3, quality = 3, ilvl = 28, weapon = false, price = 112 },
+		{ bag = 0, slot = 4, id = 4, quality = 2, ilvl = 21, weapon = false, price = 47 },
+	}
+	local list, total = D:List(items, 54, { [4] = true }, false)
+	eq(#list, 3, "bleu écarté (interrupteur coupé), le gardé à la fin")
+	eq(list[1].id, 1, "faisable d'abord")
+	eq(list[2].ok, false, "niv. 38 : trop haut pour 54")
+	eq(list[3].kept, true, "à garder, en dernier")
+	eq(total[10940], 5, "total : poussière étrange env. 5")
+	local db = {}
+	D:Record(db, 21, 2, false, { [10940] = 4 })
+	eq(db.deSeen["3:2:a"].items[10940], 4, "relevé du butin")
+	local best = D:BestEnchanter({ a = { professions = { Enchantement = { rank = 120 } } },
+		b = { professions = {} } }, "Enchantement", "b")
+	eq(best and best.key, "a", "meilleur enchanteur du compte")
 end)
 
 ---------------------------------------------------------------------------

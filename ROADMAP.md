@@ -61,6 +61,11 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    la zone). Source à trouver : site avec licence ou accord, ou relevé d'Hydre (ce qu'on récolte, où, à quel
    niveau). Maquette docs/maquette-metiers-recolte.png ; table de départ écrite pour Hydre (GatherData.lua) et relevé
    des récoltes : fait, 0.4.29 à 0.4.31.
+   4.6 (idée du joueur, 01/12/2026) : désenchantement : panneau Hydre collé aux sacs (objets désenchantables,
+   résultat probable, prix chez le marchand, bouton « Désenchanter » par bouton protégé, liste « à garder »,
+   confirmation pour bleu et violet ; sans enchanteur : à quel perso du compte l'envoyer). Essai d'abord (0.4.34 :
+   /hydre desenchanter, réussi), maquette docs/maquette-desenchanter.png ; fait, 0.4.35 à 0.4.39 (collé aux sacs du jeu ou d'EllesmereUI). Porte ouverte :
+   prix de l'hôtel des ventes (Disenchant:Value, « mieux vaut le vendre / le désenchanter »).
 5. Repaire : tri automatique des sacs et des banques.
    Idée du joueur (30/11/2026) : dans le panneau « monter le métier », une icône à côté de « Déjà sur le compte »
    pour récupérer ces composants (banque du perso, autres persos par courrier). Repaire fera le travail ; les deux

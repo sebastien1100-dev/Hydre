@@ -1748,6 +1748,62 @@ def mockup_gather():
     return cv.img
 
 
+def mockup_disenchant():
+    """4.6 : panneau d'Hydre collé à GAUCHE des sacs (fenêtre ContainerFrameCombinedBags, en bas à droite de l'écran),
+    avec un perso enchanteur. Objets désenchantables des sacs (vert, bleu, violet ; armes, armures), niveau requis,
+    résultat probable, prix chez le marchand ; « Désenchanter » par bouton protégé (essai 0.4.34 réussi), un clic par
+    objet ; clic droit : « à garder » (plus jamais proposé) ; bleu et violet : deuxième clic pour confirmer."""
+    cv = Canvas()
+    img_w, img_h = 1400, 1120
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    # les sacs du jeu (esquisse) à droite
+    cv.d.rectangle((960, 60, 1380, 1100), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((1170, 120), "Sacs", 26, "#c8b48a", anchor="ms")
+    cv.text((1170, 160), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+    # panneau d'Hydre à gauche des sacs
+    X0, Y0, X1, Y1 = 180, 60, 940, 1100
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 28, Y0 + 26, 40)
+    cv.label((X0 + 84, Y0 + 54), "Hydre · désenchanter", 17)
+    cv.text((X0 + 28, Y0 + 116), "Bière Bénite", 22, "PALADIN")
+    cv.text((X1 - 28, Y0 + 116), "Enchantement 54", 20, "text2", anchor="rs")
+    cv.hline(X0 + 28, X1 - 28, Y0 + 140)
+    cv.label((X0 + 28, Y0 + 186), "Dans vos sacs · 25 objets")
+    cv.hline(X0 + 28, X1 - 28, Y0 + 204)
+    rows = [
+        ("Jambières grossières en bronze", "Q2", "niv. 21", "Poussière étrange ×2", [("47", "copper")], True, False),
+        ("Bottes brunies", "Q2", "niv. 21", "Poussière étrange ×2", [("35", "copper")], False, False),
+        ("Cape de l'aigle", "Q3", "niv. 28", "Éclat brillant ×1", [("1", "silver"), ("12", "copper")], False, False),
+        ("Épée runique", "Q2", "niv. 38", "requis 100", [("2", "silver"), ("4", "copper")], False, True),
+    ]
+    y = Y0 + 250
+    for name, q, lvl, res, price, sel, locked in rows:
+        if sel:
+            cv.d.rectangle((X0 + 14, y - 28, X1 - 14, y + 50), fill=rgb("hover"))
+        cv.rrect((X0 + 28, y - 18, X0 + 64, y + 18), 8, "tile")
+        cv.rrect((X0 + 28, y - 18, X0 + 64, y + 18), 8, "line2" if locked else q, width=2)
+        cv.text((X0 + 80, y + 8), name, 20, "text3" if locked else q)
+        money_text(cv, X1 - 28, y + 8, price, size=18, color="text3" if locked else "text2")
+        cv.text((X0 + 80, y + 38), lvl, 16, "text3")
+        cv.text((X0 + 180, y + 38), res, 16, "text3" if locked else "text2")
+        y += 86
+    cv.text((X0 + 28, y), "+ 21 autres (molette)", 16, "text3")
+    # résultat attendu de tout ce qui est désenchantable
+    y += 50
+    cv.label((X0 + 28, y), "Tout désenchanter donnerait env.")
+    cv.hline(X0 + 28, X1 - 28, y + 18)
+    cv.text((X0 + 28, y + 56), "Poussière étrange ×38 · Essence magique inférieure ×4 · Éclat brillant ×1", 18, "text2")
+    # bouton principal
+    by = Y1 - 110
+    cv.rrect((X0 + 28, by - 30, X1 - 28, by + 30), 10, "accent", width=2)
+    cv.text(((X0 + X1) / 2, by), "Désenchanter : Jambières grossières en bronze", 21, "accent", anchor="mm")
+    cv.text((X0 + 28, Y1 - 36), "Proposer aussi les objets bleus et violets", 18, "text2")
+    cv.switch(X1 - 28, Y1 - 44, True, state_text=False)
+    return cv.img
+
+
 def mockup_profession_panel():
     """4.3 : panneau d'Hydre collé à la fenêtre du métier (à sa droite), tant que le métier n'est pas au maximum.
     En haut : perso, niveau, prochain but ; puis trois onglets pour limiter la hauteur : Étapes, Fabrication,
@@ -2009,7 +2065,8 @@ def main() -> int:
                      ("maquette-metiers-monter.png", mockup_profession_panel),
                      ("maquette-metiers-achats.png", mockup_shopping_panel),
                      ("maquette-metiers-recolte.png", mockup_gather),
-                     ("maquette-menu-icones.png", mockup_menu_icons)):
+                     ("maquette-menu-icones.png", mockup_menu_icons),
+                     ("maquette-desenchanter.png", mockup_disenchant)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

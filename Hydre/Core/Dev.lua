@@ -757,3 +757,154 @@ function Dev:ProbeCraft()
 	craftBox:Show()
 	out(lines, "cliquez sur le bouton « Essai : fabriquer 1 » en haut de l'écran (40 secondes)")
 end
+
+-- /hydre desenchanter : le désenchantement par un bouton protégé (macro « /cast Désenchanter » puis « /use sac case »)
+-- passe-t-il sur Forever ? Liste le sort, les objets désenchantables des sacs (vert, bleu, violet ; armes, armures)
+-- et les cadres de sacs ouverts (pour y coller un panneau Hydre plus tard). Le bouton « Essai » désenchante le PREMIER
+-- objet listé (son nom est écrit sur le bouton) ; les évènements reçus pendant 40 secondes sont notés.
+local deBox
+function Dev:ProbeDisenchant()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.disenchant = lines
+	Hydre:Print(L.PROBE_DE)
+	if _G.InCombatLockdown and _G.InCombatLockdown() then
+		out(lines, "en combat : réessayez après le combat")
+		return
+	end
+	local S, C, CI = _G.C_Spell, _G.C_Container, _G.C_Item
+	local okN, spell = call(S and S.GetSpellName, 13262)
+	spell = okN and spell or nil
+	local SB = _G.C_SpellBook
+	local okK, known = call(SB and SB.IsSpellKnown, 13262)
+	out(lines, ("sort 13262 : %s · connu %s"):format(show(spell), show(okK and known)))
+	for _, name in ipairs({ "ContainerFrameCombinedBags", "ContainerFrame1", "ContainerFrame2", "BagnonInventory1",
+		"AdiBagsContainer1", "ElvUI_ContainerFrame" }) do
+		local f = _G[name]
+		if f and f.IsShown then out(lines, ("cadre %s : affiché %s"):format(name, show(f:IsShown()))) end
+	end
+	local pick, n = nil, 0
+	for bag = 0, 4 do
+		local okS, slots = call(C and C.GetContainerNumSlots, bag)
+		for slot = 1, (okS and slots or 0) do
+			local okI, info = call(C.GetContainerItemInfo, bag, slot)
+			if okI and type(info) == "table" and info.itemID and info.quality and info.quality >= 2 and info.quality <= 4 then
+				local okT, _, _, _, _, _, classID = call(CI and CI.GetItemInfoInstant, info.itemID)
+				if okT and (classID == 2 or classID == 4) then
+					local okL, ilvl = call(CI and CI.GetDetailedItemLevelInfo, info.hyperlink or info.itemID)
+					n = n + 1
+					if n <= 5 then
+						out(lines, ("désenchantable : %s · qualité %s · niv. d'objet %s · sac %d case %d · lié %s"):format(
+							show(info.hyperlink), show(info.quality), show(okL and ilvl), bag, slot, show(info.isBound)))
+					end
+					pick = pick or { bag = bag, slot = slot, link = info.hyperlink, id = info.itemID }
+				end
+			end
+		end
+	end
+	out(lines, ("%d objet(s) désenchantable(s) dans les sacs"):format(n))
+	if not (spell and pick) then
+		out(lines, not spell and "sort Désenchanter introuvable" or "aucun objet vert, bleu ou violet à désenchanter")
+		return
+	end
+	if not deBox then
+		deBox = CreateFrame("Frame", "HydreProbeDisenchant", UIParent)
+		deBox:SetSize(380, 56)
+		deBox:SetPoint("TOP", UIParent, "TOP", 0, -160)
+		deBox:SetFrameStrata("DIALOG")
+		local bg = deBox:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints()
+		bg:SetColorTexture(T:RGB("bg"))
+		Hydre.Widgets:Border(deBox, "edge")
+		deBox.label = Hydre.Widgets:Text(deBox, "text", "accent")
+		deBox.label:SetPoint("CENTER")
+		local b = CreateFrame("Button", "HydreProbeDisenchantButton", deBox, "SecureActionButtonTemplate")
+		b:SetAllPoints()
+		b:RegisterForClicks("AnyUp", "AnyDown")
+		b:SetAttribute("type", "macro")
+		deBox.secure = b
+	end
+	local okName, itemName = call(CI and CI.GetItemNameByID, pick.id)
+	deBox.label:SetText(L.PROBE_DE_BTN:format(okName and itemName or "?"))
+	deBox.secure:SetAttribute("macrotext", ("/cast %s\n/use %d %d"):format(spell, pick.bag, pick.slot))
+	deBox.secure:SetScript("PostClick", function()
+		if deBox.done then return end
+		deBox.done = true
+		out(lines, ("clic : /cast %s puis /use %d %d"):format(show(spell), pick.bag, pick.slot))
+		_G.C_Timer.After(0.1, function() if not _G.InCombatLockdown() then deBox:Hide() end end)
+	end)
+	deBox.done = false
+	local events = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED",
+		"UNIT_SPELLCAST_INTERRUPTED", "LOOT_OPENED", "LOOT_CLOSED", "BAG_UPDATE_DELAYED", "ADDON_ACTION_BLOCKED",
+		"ADDON_ACTION_FORBIDDEN", "UI_ERROR_MESSAGE" }
+	local util = _G.C_EventUtils
+	for _, ev in ipairs(events) do
+		if not (util and util.IsEventValid) or util.IsEventValid(ev) then
+			pcall(Hydre.On, Hydre, ev, "Hydre.Dev.DE", function(...)
+				local a = { ... }
+				if (ev:find("SPELLCAST") and a[1] ~= "player") then return end -- seulement le perso
+				for k = 1, #a do a[k] = show(a[k]) end
+				if ev == "LOOT_OPENED" then
+					local okC, cnt = call(_G.GetNumLootItems)
+					for i = 1, okC and cnt or 0 do
+						local okLk, link = call(_G.GetLootSlotLink, i)
+						a[#a + 1] = show(okLk and link)
+					end
+				end
+				out(lines, ev .. " : " .. table.concat(a, ", "))
+			end)
+		end
+	end
+	_G.C_Timer.After(40, function()
+		Hydre:OffAll("Hydre.Dev.DE")
+		if not _G.InCombatLockdown() then deBox:Hide() end
+		Hydre:Print(L.PROBE_SAVED)
+	end)
+	deBox:Show()
+	out(lines, "le bouton en haut de l'écran désenchante l'objet écrit dessus (40 secondes) : ne cliquez que si vous êtes d'accord")
+end
+
+-- /hydre cadre : nom du cadre sous la souris et de ses parents (pour s'accrocher à la fenêtre d'un autre addon, par
+-- exemple les sacs d'EllesmereUI). Laisse 3 secondes pour mettre la souris sur la fenêtre voulue.
+function Dev:ProbeFrame()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.frame = lines
+	Hydre:Print(L.PROBE_FRAME)
+	_G.C_Timer.After(3, function()
+		local foci = {}
+		if _G.GetMouseFoci then
+			local ok, list = call(_G.GetMouseFoci)
+			if ok and type(list) == "table" then foci = list end
+		elseif _G.GetMouseFocus then
+			local ok, f = call(_G.GetMouseFocus)
+			if ok and f then foci = { f } end
+		end
+		if #foci == 0 then out(lines, "aucun cadre sous la souris") end
+		for i, f in ipairs(foci) do
+			if i > 2 then break end
+			local chain, cur, depth = {}, f, 0
+			while cur and depth < 12 do
+				local okF, forbidden = call(cur.IsForbidden, cur)
+				if okF and forbidden then
+					chain[#chain + 1] = "<interdit>"
+					break
+				end
+				local okN, name = call(cur.GetName, cur)
+				local okW, w = call(cur.GetWidth, cur)
+				local okH, h = call(cur.GetHeight, cur)
+				chain[#chain + 1] = ("%s (%dx%d)"):format(show(okN and name or "sans nom"), math.floor(okW and w or 0),
+					math.floor(okH and h or 0))
+				local okP, parent = call(cur.GetParent, cur)
+				cur = okP and parent or nil
+				depth = depth + 1
+				if cur == UIParent then
+					chain[#chain + 1] = "UIParent"
+					break
+				end
+			end
+			out(lines, "cadre : " .. table.concat(chain, " » "))
+		end
+		Hydre:Print(L.PROBE_SAVED)
+	end)
+end

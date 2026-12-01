@@ -855,6 +855,7 @@ local function readLoot()
 		end
 	end
 	if not next(items) then return end
+	P.DisenchantUI:Loot(items) -- juste après un désenchantement : relevé de ce qu'il a donné
 	local okF, fishing = call(_G.IsFishingLoot)
 	local kind = Gather:KindOfLoot(items, P.GatherData or {}, okF and safe(fishing))
 	if not kind then return end
@@ -890,6 +891,9 @@ module = Hydre:RegisterModule({
 		train = {},   -- [nom de la recette] = { learn, price, prof } : relevé chez le maître de métier
 		vendor = {},  -- [n° d'objet] = { price (à l'unité), who, zone } : relevé chez les marchands (ShopUI.lua)
 		gathered = {}, -- [sorte][n° de carte] = récoltes des persos du compte (Gather.lua)
+		deKeep = {},   -- [n° d'objet] = true : « à garder », jamais proposé au désenchantement (DisenchantUI.lua)
+		deRare = true, -- proposer aussi les objets bleus et violets au désenchantement
+		deSeen = {},   -- [« tranche:qualité:sorte »] = ce que les désenchantements ont vraiment donné
 		-- shop = { key, prof, items = { [n° d'objet] = quantité } } : liste d'achat (créée à la demande)
 	},
 	pages = {
@@ -919,7 +923,14 @@ module = Hydre:RegisterModule({
 		for _, ev in ipairs({ "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }) do
 			on(self, ev, function(unit) if unit == "player" then P.LevelUI:CraftStopped() end end)
 		end
-		on(self, "PLAYER_REGEN_ENABLED", function() P.LevelUI:CombatEnded() end)
+		on(self, "PLAYER_REGEN_ENABLED", function()
+			P.LevelUI:CombatEnded()
+			P.DisenchantUI:CombatEnded()
+		end)
+		-- désenchantement : panneau collé aux sacs (ouverts et fermés par le jeu)
+		P.DisenchantUI:SetModule(self)
+		P.DisenchantUI:HookBags()
+		on(self, "BAG_UPDATE_DELAYED", function() P.DisenchantUI:BagsChanged() end)
 		on(self, "MERCHANT_UPDATE", function() P.ShopUI:MerchantUpdated() end)
 		on(self, "MERCHANT_CLOSED", function() P.ShopUI:MerchantClosed() end)
 		self:On("HYDRE_WINDOW_SHOWN", function() P.Refresh() end)
@@ -932,6 +943,7 @@ module = Hydre:RegisterModule({
 	end,
 	OnDisable = function()
 		P.LevelUI:Hide()
+		P.DisenchantUI:Hide()
 		P.ShopUI:MerchantClosed()
 	end,
 })

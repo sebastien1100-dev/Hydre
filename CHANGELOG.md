@@ -2,6 +2,42 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.4.39 · 01/12/2026
+
+- Désenchanter : le panneau se colle à gauche de l'inventaire d'EllesmereUI (et toujours des sacs du jeu sans
+  EllesmereUI) ; on peut encore le déplacer.
+
+## 0.4.38 · 01/12/2026
+
+- Commande d'essai /hydre cadre : nom de la fenêtre sous la souris (pour coller le panneau « désenchanter » aux
+  sacs d'EllesmereUI).
+
+## 0.4.37 · 01/12/2026
+
+- Désenchanter : les textes (noms, résultats, prix, total) s'affichent dès l'ouverture ; le panneau se déplace en le
+  faisant glisser, et garde sa place.
+
+## 0.4.36 · 01/12/2026
+
+- Désenchanter : le panneau s'ouvre avec les sacs (il ne s'affichait pas : la fenêtre des sacs du jeu n'existe
+  qu'après sa première ouverture).
+
+## 0.4.35 · 01/12/2026
+
+- Savoir-faire, désenchantement (maquette docs/maquette-desenchanter.png) : un panneau Hydre se colle à gauche des
+  sacs : armes et armures vertes, bleues, violettes, avec le résultat probable (poussière, essence, éclat), le niveau
+  requis, le prix chez le marchand, et le total probable.
+- Enchanteur : « Désenchanter : objet » (un clic par objet, pas en combat) ; bleu et violet : un clic pour confirmer
+  d'abord ; clic droit sur un objet : à garder (plus jamais proposé). Interrupteur « Proposer aussi les objets
+  bleus et violets ».
+- Pas enchanteur : la même liste, et à quel perso du compte les envoyer.
+- Hydre note ce que chaque désenchantement donne vraiment (pour corriger sa table plus tard).
+
+## 0.4.34 · 01/12/2026
+
+- Commande d'essai /hydre desenchanter (sacs ouverts, avec un enchanteur) : objets désenchantables, et un bouton
+  d'essai qui désenchante le premier objet listé par un bouton protégé du jeu.
+
 ## 0.4.33 · 01/12/2026
 
 - Menu de gauche : les icônes Modules et Réglages sont turquoise et blanches au survol, comme recharger et fermer ;

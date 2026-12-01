@@ -54,6 +54,12 @@ local COMMANDS = {
 	fabriquer = function()
 		Hydre.Dev:ProbeCraft()
 	end,
+	desenchanter = function()
+		Hydre.Dev:ProbeDisenchant()
+	end,
+	cadre = function()
+		Hydre.Dev:ProbeFrame()
+	end,
 	familier = function()
 		Hydre.Dev:ProbePet()
 	end,

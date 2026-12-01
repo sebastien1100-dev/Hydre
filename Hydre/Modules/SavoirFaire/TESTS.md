@@ -122,3 +122,18 @@
    récolté et quand.
 6. Un métier de fabrication (Forge...) : les recettes comme avant.
 7. Aucune erreur Lua.
+
+## 4.6 Désenchanter (0.4.35)
+
+**Redémarrer le jeu** (nouveaux fichiers Disenchant.lua et DisenchantUI.lua).
+
+1. Enchanteur, ouvrir les sacs : panneau « Hydre · désenchanter » collé à gauche des sacs (rien dans la fenêtre du
+   jeu) ; fermer les sacs : il se ferme.
+2. Liste : objets verts (et bleus, violets si l'interrupteur est activé), niveau d'objet, résultat probable
+   (« Poussière étrange ×4-6 »), prix chez le marchand ; trop hauts : gris, « requis 100 ». Molette.
+3. « Désenchanter : objet » : l'objet surligné est désenchanté (pas d'action bloquée), la liste passe au suivant.
+4. Objet bleu : le bouton dit « Confirmer : désenchanter ... » ; premier clic : confirmation ; deuxième : désenchanté.
+5. Clic droit sur un objet : « à garder », en fin de liste ; clic droit à nouveau : proposé de nouveau.
+6. Total « Tout désenchanter donnerait env. » cohérent.
+7. Perso pas enchanteur : pas de bouton ; « À envoyer à Lapine, qui peut les désenchanter (Enchantement 120) ».
+8. En combat : rien ne bouge ; aucune erreur Lua.
