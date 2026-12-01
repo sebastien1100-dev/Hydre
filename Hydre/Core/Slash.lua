@@ -60,6 +60,9 @@ local COMMANDS = {
 	cadre = function()
 		Hydre.Dev:ProbeFrame()
 	end,
+	tri = function()
+		Hydre.Dev:ProbeSort()
+	end,
 	familier = function()
 		Hydre.Dev:ProbePet()
 	end,

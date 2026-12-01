@@ -908,3 +908,71 @@ function Dev:ProbeFrame()
 		Hydre:Print(L.PROBE_SAVED)
 	end)
 end
+
+-- /hydre tri : les fonctions de tri du jeu existent-elles sur Forever, et un addon peut-il les appeler dans un clic
+-- du joueur ? Boutons « Essai : trier les sacs » et, banque ouverte, « Essai : trier la banque » (le tri ne fait
+-- que ranger, rien n'est perdu) ; les évènements reçus pendant 20 secondes sont notés.
+local sortBox
+function Dev:ProbeSort()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.sort = lines
+	Hydre:Print(L.PROBE_SORT)
+	local C = _G.C_Container
+	for _, f in ipairs({ "SortBags", "SortBankBags", "SortReagentBankBags", "SortAccountBankBags",
+		"GetSortBagsRightToLeft", "SetSortBagsRightToLeft", "GetBackpackAutosortDisabled" }) do
+		out(lines, ("C_Container.%s : %s"):format(f, show(C and type(C[f]) == "function")))
+	end
+	out(lines, ("SortBags (ancien) : %s · SortBankBags (ancien) : %s"):format(show(type(_G.SortBags) == "function"),
+		show(type(_G.SortBankBags) == "function")))
+	for _, name in ipairs({ "BankFrame", "EUI_BankFrame", "EUI_MainBankFrame", "EUI_MainBagFrame" }) do
+		local f = _G[name]
+		if f and f.IsShown then out(lines, ("cadre %s : affiché %s"):format(name, show(f:IsShown()))) end
+	end
+	if not sortBox then
+		sortBox = CreateFrame("Frame", "HydreProbeSort", UIParent)
+		sortBox:SetSize(420, 56)
+		sortBox:SetPoint("TOP", UIParent, "TOP", 0, -160)
+		sortBox:SetFrameStrata("DIALOG")
+		local bg = sortBox:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints()
+		bg:SetColorTexture(T:RGB("bg"))
+		Hydre.Widgets:Border(sortBox, "edge")
+		local function try(label, fn)
+			out(lines, "clic : " .. label)
+			local ok, err = call(fn)
+			out(lines, ("%s : %s %s"):format(label, show(ok), show(err)))
+		end
+		sortBox.bags = Hydre.Widgets:Button(sortBox, L.PROBE_SORT_BAGS, true, function()
+			try("C_Container.SortBags()", C and C.SortBags or _G.SortBags)
+		end)
+		sortBox.bags:SetPoint("LEFT", 12, 0)
+		sortBox.bank = Hydre.Widgets:Button(sortBox, L.PROBE_SORT_BANK, true, function()
+			try("C_Container.SortBankBags()", C and C.SortBankBags or _G.SortBankBags)
+		end)
+		sortBox.bank:SetPoint("RIGHT", -12, 0)
+	end
+	local events = { "BAG_UPDATE_DELAYED", "BAG_UPDATE", "PLAYERBANKSLOTS_CHANGED", "ITEM_LOCK_CHANGED",
+		"ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "UI_ERROR_MESSAGE" }
+	local util = _G.C_EventUtils
+	local seen = {}
+	for _, ev in ipairs(events) do
+		if not (util and util.IsEventValid) or util.IsEventValid(ev) then
+			pcall(Hydre.On, Hydre, ev, "Hydre.Dev.Sort", function(...)
+				seen[ev] = (seen[ev] or 0) + 1
+				if seen[ev] > 3 then return end -- les sacs envoient beaucoup d'évènements : les 3 premiers
+				local a = { ... }
+				for k = 1, #a do a[k] = show(a[k]) end
+				out(lines, ev .. " : " .. table.concat(a, ", "))
+			end)
+		end
+	end
+	_G.C_Timer.After(30, function()
+		Hydre:OffAll("Hydre.Dev.Sort")
+		sortBox:Hide()
+		for ev, n in pairs(seen) do out(lines, ("%s : %d fois"):format(ev, n)) end
+		Hydre:Print(L.PROBE_SAVED)
+	end)
+	sortBox:Show()
+	out(lines, "boutons en haut de l'écran pendant 30 secondes : « trier les sacs », et « trier la banque » banque ouverte")
+end

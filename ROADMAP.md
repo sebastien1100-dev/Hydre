@@ -66,7 +66,11 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    confirmation pour bleu et violet ; sans enchanteur : à quel perso du compte l'envoyer). Essai d'abord (0.4.34 :
    /hydre desenchanter, réussi), maquette docs/maquette-desenchanter.png ; fait, 0.4.35 à 0.4.39 (collé aux sacs du jeu ou d'EllesmereUI). Porte ouverte :
    prix de l'hôtel des ventes (Disenchant:Value, « mieux vaut le vendre / le désenchanter »).
-5. Repaire : tri automatique des sacs et des banques.
+5. Repaire : tri automatique des sacs et des banques. Version simple d'abord (joueur, 01/12/2026 : WarbandKeeper trop
+   compliqué) : 5.1 Trier (fonctions de tri du jeu, rubrique Repaire : état des sacs et banques) ; 5.2 Ranger en
+   banque (un bouton, catégories cochées) ; 5.3 Récupérer (liste à récupérer du noyau, depuis la banque ; courrier
+   plus tard). Essai fait (0.5.0 : /hydre tri, tri des sacs réussi). 5.1 : maquette docs/maquette-repaire.png ;
+   fait, 0.5.1 à 0.5.7.
    Idée du joueur (30/11/2026) : dans le panneau « monter le métier », une icône à côté de « Déjà sur le compte »
    pour récupérer ces composants (banque du perso, autres persos par courrier). Repaire fera le travail ; les deux
    modules ne dépendent pas l'un de l'autre : passer par le noyau (une « liste à récupérer » commune), et l'icône

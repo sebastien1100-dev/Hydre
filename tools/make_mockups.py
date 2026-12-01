@@ -1804,6 +1804,74 @@ def mockup_disenchant():
     return cv.img
 
 
+def mockup_repaire():
+    """5.1 : rubrique Repaire : sacs et banque de chaque perso (cases libres, barre), quand la banque a été vue ;
+    boutons « Trier mes sacs » (perso connecté) et « Trier la banque » (banque ouverte) : fonctions de tri du jeu
+    (C_Container.SortBags, SortBankBags ; essai 0.5.0 réussi pour les sacs)."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Repaire", footer="8 persos",
+          ingame=("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 12 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "21", "sans changement", "text2"),
+              (1640, "Cette semaine", "13 h 35", "de jeu, 8 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 8", "Lapine dans 3 j 2 h", "accent"),
+          ],
+          spark=[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True), ("Savoir-faire", True), ("Repaire", True)]])
+    cv.label((150, 158), "v0.5.1", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+
+    # repères : place libre du compte, perso le plus plein, banque à revoir
+    def stat(x, label, big, sub, subc="text2"):
+        cv.label((x, 286), label)
+        cv.text((x, 342), big, 44, "text", "Light")
+        cv.text((x, 376), sub, 20, subc)
+    stat(CX0, "Sacs · tout le compte", "146 / 412", "cases libres")
+    stat(CX0 + 520, "Le plus plein", "Bière Bénite", "4 cases libres sur 62", "gold")
+    stat(CX0 + 1040, "Banque à revoir", "3 persos", "pas ouverte depuis 30 jours ou jamais")
+
+    # boutons (perso connecté)
+    cv.rrect((CX1 - 640, 1150, CX1 - 340, 1200), 10, "accent", width=2)
+    cv.text((CX1 - 490, 1176), "Trier mes sacs", 21, "accent", anchor="mm")
+    cv.rrect((CX1 - 320, 1150, CX1, 1200), 10, "line2", width=2)
+    cv.text((CX1 - 160, 1176), "Trier la banque", 21, "text3", anchor="mm")
+
+    # par perso
+    cv.label((CX0, 460), "Par perso")
+    cv.label((CX0 + 560, 460), "Sacs")
+    cv.label((CX0 + 1120, 460), "Banque")
+    cv.hline(CX0, CX1, 478)
+    rows = [("PALADIN", "Bière Bénite", 58, 62, 18, 28, "il y a 2 h"),
+            ("HUNTER", "Lapine Desbois", 41, 70, 20, 28, "il y a 3 j"),
+            ("WARRIOR", "Chouf Maurice", 12, 46, None, None, "jamais ouverte"),
+            ("MAGE", "Marryk Nurribit", 20, 40, 5, 28, "il y a 41 j"),
+            ("ROGUE", "Arsène Lupink", 33, 56, 10, 28, "il y a 6 j")]
+    y = 530
+    for cls, name, used, tot, bused, btot, seen in rows:
+        cv.rrect((CX0, y - 20, CX0 + 40, y + 20), 9, "tile")
+        cv.rrect((CX0, y - 20, CX0 + 40, y + 20), 9, cls, width=2)
+        cv.text((CX0 + 56, y + 8), name, 22, cls)
+        # sacs
+        bx0, bx1 = CX0 + 560, CX0 + 900
+        cv.rrect((bx0, y - 3, bx1, y + 3), 3, "line2")
+        full = used / tot
+        cv.rrect((bx0, y - 3, int(bx0 + (bx1 - bx0) * full), y + 3), 3, "gold" if tot - used <= 5 else cls)
+        cv.text((bx1 + 20, y + 8), f"{tot - used} libres / {tot}", 19, "gold" if tot - used <= 5 else "text2")
+        # banque
+        if btot:
+            kx0, kx1 = CX0 + 1120, CX0 + 1400
+            cv.rrect((kx0, y - 3, kx1, y + 3), 3, "line2")
+            cv.rrect((kx0, y - 3, int(kx0 + (kx1 - kx0) * bused / btot), y + 3), 3, cls)
+            cv.text((kx1 + 20, y + 8), f"{btot - bused} libres / {btot}", 19, "text2")
+        cv.text((CX1, y + 8), seen, 18, "text3" if btot else "gold", anchor="rs")
+        cv.hline(CX0, CX1, y + 36)
+        y += 72
+    return cv.img
+
+
 def mockup_profession_panel():
     """4.3 : panneau d'Hydre collé à la fenêtre du métier (à sa droite), tant que le métier n'est pas au maximum.
     En haut : perso, niveau, prochain but ; puis trois onglets pour limiter la hauteur : Étapes, Fabrication,
@@ -2066,7 +2134,8 @@ def main() -> int:
                      ("maquette-metiers-achats.png", mockup_shopping_panel),
                      ("maquette-metiers-recolte.png", mockup_gather),
                      ("maquette-menu-icones.png", mockup_menu_icons),
-                     ("maquette-desenchanter.png", mockup_disenchant)):
+                     ("maquette-desenchanter.png", mockup_disenchant),
+                     ("maquette-repaire.png", mockup_repaire)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

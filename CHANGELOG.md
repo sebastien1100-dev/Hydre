@@ -2,6 +2,46 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.5.7 · 01/12/2026
+
+- Repaire : « 120 / 140 » au lieu de « 120 libre(s) / 140 » (« libres » est dans le titre des colonnes) ; plus de
+  chevauchement avec la dernière visite à la banque.
+
+## 0.5.6 · 01/12/2026
+
+- Panneau du maître de classe (et des démons) : le bouton dit ce qu'il achète et combien (« Apprendre 2 sort(s) · 2
+  argent ») ; au-delà de 1 pièce d'or, un premier clic affiche « Confirmer : ... », le second achète.
+
+## 0.5.5 · 01/12/2026
+
+- Repaire : colonnes resserrées ; la place de la banque ne passe plus sous « il y a … ».
+
+## 0.5.4 · 01/12/2026
+
+- Panneau du maître de classe un peu plus large : les réglages du bas et leur état ne se chevauchent plus.
+
+## 0.5.3 · 01/12/2026
+
+- Panneau du maître de classe : les textes (perso, « Votre or », bouton « Apprendre la sélection ») s'affichent dès
+  l'ouverture ; « Remplacer les anciens rangs » ne passe plus sous « Désactivé ».
+
+## 0.5.2 · 01/12/2026
+
+- Progression : à bas niveau, le maître de classe n'était pas reconnu (Forever ne montre que quelques sorts proches
+  du niveau du perso) : ses sorts sont maintenant relevés dès qu'un d'eux porte un rang.
+
+## 0.5.1 · 01/12/2026
+
+- Nouveau module « Repaire » (étape 5 ; maquette docs/maquette-repaire.png), rubrique sous Savoir-faire : place libre
+  des sacs du compte, perso le plus plein, banques à revoir (pas ouvertes depuis 30 jours ou jamais) ; pour chaque
+  perso, ses sacs et sa banque (barre, cases libres, dernière visite à la banque).
+- « Trier mes sacs » et « Trier la banque » (banque ouverte) : tri du jeu, rien n'est perdu ; pas en combat.
+
+## 0.5.0 · 01/12/2026
+
+- Étape 5, Repaire : commande d'essai /hydre tri (les fonctions de tri des sacs et de la banque du jeu marchent-elles
+  pour Hydre ?), avec deux boutons d'essai.
+
 ## 0.4.40 · 01/12/2026
 
 - Désenchanter : le panneau se ferme avec l'inventaire d'EllesmereUI.

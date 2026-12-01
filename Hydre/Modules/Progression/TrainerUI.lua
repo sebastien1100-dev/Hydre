@@ -412,7 +412,8 @@ end
 ---------------------------------------------------------------------------
 -- Panneau collé à la fenêtre du maître : ce qu'on peut apprendre ici, cases à cocher, « Apprendre la sélection »
 ---------------------------------------------------------------------------
-local PANEL_W, PANEL_ROW = 280, 26
+local CONFIRM_COST = 10000 -- 1 pièce d'or : au-delà, « Apprendre » demande une confirmation
+local PANEL_W, PANEL_ROW = 320, 26 -- 320 : place pour « Remplacer les anciens rangs » et « Désactivé »
 
 local function makeCheck(parent)
 	local b = CreateFrame("Button", nil, parent)
@@ -460,6 +461,13 @@ local function buildPanel()
 	panel.gold = Widgets:Text(panel, "text", "text2")
 	panel.sep = Widgets:Line(panel, "line")
 	panel.learn = Widgets:Button(panel, L.PROG_PANEL_LEARN, true, function()
+		-- au-delà de CONFIRM_COST : un premier clic pour confirmer (le bouton dit « Confirmer : ... »)
+		if panel.needConfirm and panel.confirmed ~= panel.selKey then
+			panel.confirmed = panel.selKey
+			UI:RefreshPanel()
+			return
+		end
+		panel.confirmed = nil
 		if panel.mode == "demons" then
 			P.BuyGrimoires(true)
 		elseif panel.mode == "beast" then
@@ -569,14 +577,27 @@ function UI:ShowPanel(mode)
 	end
 	panel:Show()
 	self:RefreshPanel()
+	-- au premier affichage, le jeu n'affiche pas toujours les textes posés tout de suite : on les repose
+	Hydre:After(0.3, function() UI:RefreshPanel(true) end)
 end
 
 function UI:HidePanel()
 	if panel then panel:Hide() end
 end
 
-function UI:RefreshPanel()
+-- reset : vider les textes avant de les reposer (le jeu ne redessine pas un texte inchangé)
+function UI:RefreshPanel(reset)
 	if not (panel and panel:IsShown()) then return end
+	if reset then
+		for _, fs in ipairs({ panel.who, panel.sel, panel.gold, panel.later, panel.note, panel.none, panel.learn.label,
+			panel.goldLabel, panel.selLabel, panel.autoLabel, panel.barsAutoLabel }) do
+			if fs then
+				local txt = fs:GetText()
+				fs:SetText("")
+				fs:SetText(txt)
+			end
+		end
+	end
 	local key, c = Data:Key(), Data:Current()
 	if not (key and c) then return end
 	panel.who:SetText(Data:DisplayName(c) .. " · " .. L.PROG_LEVEL:format(c.level or 0))
@@ -680,6 +701,12 @@ function UI:RefreshPanel()
 	panel.learn:SetPoint("TOPLEFT", 14, -(y + 64))
 	panel.learn:SetPoint("TOPRIGHT", -14, -(y + 64))
 	panel.learn:SetShown(selN > 0)
+	-- bouton : ce qu'on achète et son prix ; au-delà de CONFIRM_COST, un clic pour confirmer d'abord
+	panel.selKey = selN .. ":" .. selCost
+	panel.needConfirm = selCost >= CONFIRM_COST
+	local what = (mode == "demons" and L.PROG_PANEL_BUY_N or L.PROG_PANEL_LEARN_N):format(selN, Hydre:FormatMoney(selCost))
+	panel.learn.label:SetText(panel.needConfirm and panel.confirmed == panel.selKey and L.PROG_PANEL_CONFIRM:format(what)
+		or what)
 	local sum = self:Summary(key, c, mode)
 	panel.later:SetText((mode == "demons" and L.PROG_PANEL_LATER_DEMONS or L.PROG_PANEL_LATER)
 		:format(math.max(0, sum.total.n - sum.now.n)))
@@ -814,6 +841,7 @@ function UI:RefreshBeastPanel(key, c)
 	panel.learn:SetPoint("TOPLEFT", 14, -(y + 64))
 	panel.learn:SetPoint("TOPRIGHT", -14, -(y + 64))
 	panel.learn:SetShown(selN > 0)
+	panel.needConfirm = false -- dressage : des points, pas d'or
 	panel.later:SetText(plan and L.PROG_PANEL_BEAST_PLAN:format(plan.name) or "")
 	panel.later:ClearAllPoints()
 	panel.later:SetPoint("TOPLEFT", 14, -(y + 102))

@@ -404,13 +404,21 @@ function Trainer:IsBeastTraining()
 end
 
 -- Maître de classe ouvert ? (pas un maître de métier ; les maîtres d'armes ou de monte ont très peu de sorts)
+-- Forever ne montre que les sorts proches du niveau du perso (3 chez le maître des prêtres au niveau 4, 0.5.2) :
+-- une liste courte suffit si un de ses sorts porte un rang (« Rang 2 ») ; les maîtres d'armes et de monte n'en ont pas.
 function Trainer:IsClassTrainer()
 	if self:IsBeastTraining() then return false end
+	local okS, skill = call(_G.IsTradeskillTrainer)
+	if okS and safe(skill) then return false end
 	local okN, n = call(_G.GetNumTrainerServices)
 	n = okN and safe(n)
-	if type(n) ~= "number" or n < 10 then return false end
-	local okS, skill = call(_G.IsTradeskillTrainer)
-	return not (okS and skill)
+	if type(n) ~= "number" or n < 1 then return false end
+	if n >= 10 then return true end
+	for i = 1, n do
+		local ok, _, category, _, _, rankText = call(_G.GetTrainerServiceInfo, i)
+		if ok and safe(category) ~= "header" and self:Rank(safe(rankText)) > 0 then return true end
+	end
+	return false
 end
 
 -- Sorts listés par le maître : { { index, name, rank, category, level, cost, icon } }.

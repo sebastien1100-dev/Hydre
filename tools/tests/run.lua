@@ -26,6 +26,7 @@ local FILES = {
 	"Hydre/Modules/SavoirFaire/GatherData.lua", -- table de départ des métiers de récolte
 	"Hydre/Modules/SavoirFaire/Gather.lua", -- métiers de récolte (calculs sans interface)
 	"Hydre/Modules/SavoirFaire/Disenchant.lua", -- désenchantement (calculs sans interface)
+	"Hydre/Modules/Repaire/Stock.lua", -- sacs et banques du compte (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -944,6 +945,24 @@ test("savoir-faire : désenchantement (résultats, niveau requis, liste)", funct
 	local best = D:BestEnchanter({ a = { professions = { Enchantement = { rank = 120 } } },
 		b = { professions = {} } }, "Enchantement", "b")
 	eq(best and best.key, "a", "meilleur enchanteur du compte")
+end)
+
+test("repaire : place des sacs et banques du compte", function()
+	local H = load()
+	local S = H.Repaire.Stock
+	local now = 100 * 24 * 3600
+	local chars = {
+		a = { slots = { bags = { free = 4, total = 62 }, bank = { free = 10, total = 28 } }, bankAt = now - 7200 },
+		b = { slots = { bags = { free = 29, total = 70 }, bank = { free = 8, total = 28 } }, bankAt = now - 41 * 86400 },
+		c = { slots = { bags = { free = 34, total = 46 } } },
+	}
+	local sum = S:Summary(chars, now)
+	eq(sum.free, 67, "cases libres du compte")
+	eq(sum.total, 178, "cases du compte")
+	eq(sum.fullest.key, "a", "le plus plein")
+	eq(sum.stale, 2, "banques à revoir : 41 jours et jamais")
+	eq(sum.rows[1].key, "a", "le plus plein d'abord")
+	eq(sum.rows[3].bank, nil, "banque jamais ouverte : rien")
 end)
 
 ---------------------------------------------------------------------------
