@@ -576,6 +576,9 @@ function UI:ShowPanel(mode)
 		panel:SetPoint("RIGHT", _G.UIParent, "RIGHT", -60, 0)
 	end
 	panel:Show()
+	if frame and frame:IsShown() then
+		Widgets:Follow(panel, function() return frame:IsShown() and frame end, function() UI:HidePanel() end)
+	end
 	self:RefreshPanel()
 	-- au premier affichage, le jeu n'affiche pas toujours les textes posés tout de suite : on les repose
 	Hydre:After(0.3, function() UI:RefreshPanel(true) end)

@@ -83,7 +83,7 @@ end
 function R.Allocation()
 	local db = module.db
 	local holdings, places, ids, seen = {}, {}, {}, {}
-	local trade = {}
+	local trade, gear = {}, {}
 	local CI = _G.C_Item
 	for key, c in pairs(Hydre.db.chars) do
 		local inv = c.inv or {}
@@ -98,13 +98,23 @@ function R.Allocation()
 					ids[#ids + 1] = id
 					local okT, _, _, _, _, _, classID = call(CI and CI.GetItemInfoInstant, id)
 					trade[id] = okT and classID == 7
+					-- arme ou armure verte, bleue, violette, pas liée quand ramassée : à désenchanter (0.5.24)
+					if okT and (classID == 2 or classID == 4) then
+						local okQ, q = call(CI.GetItemQualityByID, id)
+						local okB, _, _, _, _, _, _, _, _, _, _, _, _, _, bind = call(CI.GetItemInfo, id)
+						q, bind = okQ and safe(q), okB and safe(bind)
+						gear[id] = type(q) == "number" and q >= 2 and q <= 4 and bind ~= nil and bind ~= 1
+					end
 				end
 			end
 		end
 	end
 	table.sort(ids)
 	local moves, keepers = Stash:Allocate(Hydre.db.chars, holdings, ids, {
-		uses = function(id) return Hydre:ReagentProfessions(id) end,
+		uses = function(id)
+			if gear[id] then return { [L.REP_ENCHANTING] = 1 } end -- équipement : à l'enchanteur
+			return Hydre:ReagentProfessions(id)
+		end,
 		trade = trade, keep = db.keep, chosen = db.recipients, hv = db.bankChar,
 		need = function(key, prof, id) return Hydre:ReagentNeed(key, prof, id) end,
 		tailor = L.REP_TAILORING, firstAid = L.REP_FIRSTAID,
@@ -141,6 +151,9 @@ local function classify()
 	end
 	return res
 end
+
+-- Pour le panneau du courrier (MailUI.lua) : la même répartition, et le regroupement par objet.
+function R.ForMe() return classify() end
 
 -- Regroupe les piles d'un même objet : { { id, count, stacks = { item... } } }, par nom.
 local function group(list)
@@ -386,6 +399,7 @@ function UI:Refresh(reset)
 	panel.btn:SetAlpha(why and 0.4 or 1)
 	panel.btn:SetEnabled(not why)
 	panel.auto:SetChecked(db.autoStash)
+	Hydre:After(0, function() if panel:IsShown() then Widgets:Redraw(panel.list) end end)
 end
 
 function UI:Show()
@@ -395,8 +409,9 @@ function UI:Show()
 	panel:ClearAllPoints()
 	panel:SetPoint("TOPRIGHT", f, "TOPLEFT", -8, 0)
 	panel:Show()
+	Widgets:Follow(panel, bankFrame, function() UI:Hide() end)
 	self:Refresh()
-	Hydre:After(0.3, function() UI:Refresh(true) end)
+	Hydre:After(0.3, function() Widgets:Redraw(panel) end)
 end
 
 function UI:Hide()
@@ -424,3 +439,5 @@ end
 function UI:BagsChanged()
 	if panel and panel:IsShown() and not busy then self:Refresh() end
 end
+
+R.GroupStacks = group

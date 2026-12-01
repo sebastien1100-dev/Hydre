@@ -309,6 +309,10 @@ function UI:Refresh()
 		panel:SetPoint("RIGHT", _G.UIParent, "RIGHT", -60, 0)
 	end
 	panel:Show()
+	Widgets:Follow(panel, function()
+		local m = _G.MerchantFrame
+		return m and m:IsShown() and m
+	end, function() UI:Hide() end)
 end
 
 function UI:Hide()

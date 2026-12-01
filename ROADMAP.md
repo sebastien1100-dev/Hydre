@@ -74,7 +74,9 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    métiers en banque ; ceux d'un autre perso à lui envoyer ; ceux dont personne ne se sert au perso banque / HV) ;
    fait, 0.5.11. 5.2b : onglet « À recevoir » (receveur par métier, tissu Couture puis Secourisme), maquette
    docs/maquette-repaire-recevoir.png ; fait, 0.5.12 à 0.5.20. 5.3 : à la boîte aux lettres, panneau « à envoyer » par perso, bouton « Envoyer », interrupteur
-   « envoyer tout seul, puis trier les sacs » (essai d'abord : l'envoi de courrier par un addon).
+   « envoyer tout seul, puis trier les sacs » ; essai 0.5.21 réussi ; maquette docs/maquette-repaire-courrier.png ;
+   fait, 0.5.22 à 0.5.26 (équipement à désenchanter envoyé à l'enchanteur ; panneaux fermés avec la fenêtre du
+   jeu).
    Idée du joueur (30/11/2026) : dans le panneau « monter le métier », une icône à côté de « Déjà sur le compte »
    pour récupérer ces composants (banque du perso, autres persos par courrier). Repaire fera le travail ; les deux
    modules ne dépendent pas l'un de l'autre : passer par le noyau (une « liste à récupérer » commune), et l'icône

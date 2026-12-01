@@ -41,3 +41,18 @@
 5. Secourisme : « le tissu dont la Couture n'a plus besoin » ; le tissu va au couturier selon son plan, le surplus
    au secouriste (vérifier avec un couturier qui a déjà ouvert sa fenêtre de métier).
 6. Aucune erreur Lua.
+
+## 5.3 Envoyer au courrier (0.5.22)
+
+**Redémarrer le jeu** (nouveau fichier MailUI.lua).
+
+1. Ouvrir une boîte aux lettres avec des composants à envoyer : panneau « Hydre · envoyer » collé à droite (rien
+   dans la fenêtre du jeu). Rien à envoyer : pas de panneau.
+2. Une partie par destinataire (couleur de classe, métiers ou « banque / HV », nombre de lettres), ses objets ;
+   frais de port, votre or.
+3. « Envoyer N lettre(s), puis trier » : les lettres partent (message), les sacs se trient ; les objets arrivent
+   dans la boîte des autres persos.
+4. Plus de 12 piles pour un perso : plusieurs lettres.
+5. Interrupteur « Envoyer tout seul » : à la prochaine ouverture, tout part seul.
+6. Objets gardés sur moi (clic droit dans le panneau de la banque) et objets liés : jamais envoyés.
+7. Aucune erreur Lua.

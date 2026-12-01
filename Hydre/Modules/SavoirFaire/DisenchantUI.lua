@@ -333,6 +333,7 @@ function UI:Show()
 		bar:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -6)
 		bar:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -6)
 		bar:Show()
+		Widgets:Follow(bar, bagFrame, function() UI:Hide() end)
 		Hydre:After(0.3, function()
 			if bar:IsShown() then
 				local t = bar.text:GetText()
@@ -356,6 +357,7 @@ function UI:Show()
 		panel:SetPoint("TOPRIGHT", f, "TOPLEFT", -8, 0)
 	end
 	panel:Show()
+	Widgets:Follow(panel, bagFrame, function() UI:Hide() end)
 	self:Refresh()
 	-- au premier affichage, le jeu n'affiche pas toujours les textes posés tout de suite : on les repose
 	Hydre:After(0.3, function() UI:Refresh(true) end)

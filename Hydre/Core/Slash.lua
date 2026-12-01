@@ -66,6 +66,9 @@ local COMMANDS = {
 	ranger = function()
 		Hydre.Dev:ProbeStash()
 	end,
+	courrier = function()
+		Hydre.Dev:ProbeMail()
+	end,
 	familier = function()
 		Hydre.Dev:ProbePet()
 	end,

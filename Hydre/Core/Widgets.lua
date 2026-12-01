@@ -32,6 +32,46 @@ function Widgets:Label(parent, text, color)
 	return self:Text(parent, "label", color or "text2", T:SmallCaps(text))
 end
 
+-- Panneau collé à une fenêtre du jeu : il se ferme dès qu'elle n'est plus affichée, quelle que soit la façon de la
+-- fermer (règle du joueur, 01/12/2026). getTarget() » la fenêtre si elle est affichée, sinon nil ; onLost() : fermer.
+-- Widgets:Follow(panel, function() return _G.MailFrame:IsShown() and _G.MailFrame end, function() UI:Hide() end)
+function Widgets:Follow(panel, getTarget, onLost)
+	panel.followGet, panel.followLost = getTarget, onLost
+	if panel.followHooked then return end
+	panel.followHooked = true
+	panel:HookScript("OnUpdate", function(self, elapsed)
+		self.followT = (self.followT or 0) + elapsed
+		if self.followT < 0.25 then return end
+		self.followT = 0
+		local get = self.followGet
+		local ok, target = pcall(get or function() return true end)
+		if get and not (ok and target) then
+			local lost = self.followLost
+			self.followGet = nil
+			if lost then lost() else self:Hide() end
+		end
+	end)
+end
+
+-- Repose tous les textes d'un cadre et de ses enfants (vides puis remis) : sur Forever, un texte posé sur un cadre
+-- tout juste créé ou montré ne s'affiche parfois pas (vu sur plusieurs panneaux) ; à appeler un instant après
+-- l'affichage. Widgets:Redraw(panel)
+function Widgets:Redraw(frame)
+	if not frame then return end
+	for _, region in ipairs({ frame:GetRegions() }) do
+		if region.GetObjectType and region:GetObjectType() == "FontString" and region:IsShown() then
+			local t = region:GetText()
+			if t and t ~= "" then
+				region:SetText("")
+				region:SetText(t)
+			end
+		end
+	end
+	for _, child in ipairs({ frame:GetChildren() }) do
+		if child:IsShown() then self:Redraw(child) end
+	end
+end
+
 ---------------------------------------------------------------------------
 -- Traits
 ---------------------------------------------------------------------------

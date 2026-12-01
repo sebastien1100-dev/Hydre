@@ -7,6 +7,7 @@
 --   3. tissu (Couture et Secourisme) : au couturier, à hauteur de ce que son plan de montée demande encore, le
 --      surplus au secouriste ;
 --   4. composant dont personne ne se sert : au perso « banque / HV » ;
+--   4b. arme ou armure verte, bleue, violette, pas liée quand ramassée : au perso qui reçoit l'Enchantement (0.5.24) ;
 --   5. objet « gardé sur moi » : ne bouge jamais.
 -- « Qui se sert de quoi » et « combien il en faut encore » : demandés au noyau (remplis par Savoir-faire).
 local Hydre = _G.Hydre

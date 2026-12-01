@@ -1089,3 +1089,95 @@ function Dev:ProbeStash()
 	stashBox:Show()
 	out(lines, "deux boutons en haut de l'écran pendant 30 secondes : chacun dépose UN objet en banque")
 end
+
+-- /hydre courrier : boîte aux lettres ouverte. Le jeu laisse-t-il Hydre joindre un objet et envoyer une lettre à un
+-- autre perso du compte ? Liste les fonctions et les fenêtres, puis un bouton d'essai : UN composant d'artisanat
+-- (le premier des sacs) envoyé au premier autre perso du compte (son nom complet, « Prénom Nom »). Rien n'est perdu :
+-- l'objet arrive dans la boîte de ce perso. Frais de port : ceux du jeu (quelques pièces de cuivre).
+local mailBox
+function Dev:ProbeMail()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.mail = lines
+	Hydre:Print(L.PROBE_MAIL)
+	for _, f in ipairs({ "SendMail", "ClickSendMailItemButton", "GetSendMailPrice", "SetSendMailMoney",
+		"GetSendMailItem", "ClearSendMail" }) do
+		out(lines, ("%s : %s"):format(f, show(type(_G[f]) == "function")))
+	end
+	local C_Mail = _G.C_Mail
+	out(lines, ("C_Mail : %s"):format(show(C_Mail ~= nil)))
+	for _, name in ipairs({ "MailFrame", "SendMailFrame", "InboxFrame", "EUI_MailFrame" }) do
+		local f = _G[name]
+		if f and f.IsShown then out(lines, ("cadre %s : affiché %s"):format(name, show(f:IsShown()))) end
+	end
+	local me = Hydre.Data:Key()
+	local to
+	for key, c in pairs(Hydre.db.chars) do
+		if key ~= me and not to then to = c end
+	end
+	if not to then
+		out(lines, "aucun autre perso du compte")
+		return
+	end
+	out(lines, ("destinataire : nom complet « %s » · prénom « %s »"):format(show(to.fullName), show(to.name)))
+	local C, CI = _G.C_Container, _G.C_Item
+	local pick
+	for bag = 0, 4 do
+		local okS, slots = call(C and C.GetContainerNumSlots, bag)
+		for slot = 1, (okS and slots or 0) do
+			local okI, info = call(C.GetContainerItemInfo, bag, slot)
+			if not pick and okI and type(info) == "table" and info.itemID and not info.isBound then
+				local okT, _, _, _, _, _, classID = call(CI and CI.GetItemInfoInstant, info.itemID)
+				if okT and classID == 7 then pick = { bag = bag, slot = slot, link = info.hyperlink } end
+			end
+		end
+	end
+	if not pick then
+		out(lines, "aucun composant d'artisanat (non lié) dans les sacs")
+		return
+	end
+	out(lines, ("objet d'essai : %s (sac %d case %d)"):format(show(pick.link), pick.bag, pick.slot))
+	if not mailBox then
+		mailBox = CreateFrame("Frame", "HydreProbeMail", UIParent)
+		mailBox:SetSize(460, 56)
+		mailBox:SetPoint("TOP", UIParent, "TOP", 0, -160)
+		mailBox:SetFrameStrata("DIALOG")
+		local bg = mailBox:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints()
+		bg:SetColorTexture(T:RGB("bg"))
+		Hydre.Widgets:Border(mailBox, "edge")
+	end
+	if mailBox.btn then mailBox.btn:Hide() end
+	local name = to.fullName or to.name
+	mailBox.btn = Hydre.Widgets:Button(mailBox, L.PROBE_MAIL_BTN:format(name), true, function()
+		out(lines, "clic : joindre l'objet, puis envoyer")
+		call(_G.ClearCursor)
+		local ok1, e1 = call(C.PickupContainerItem, pick.bag, pick.slot)
+		local ok2, e2 = call(_G.ClickSendMailItemButton, 1)
+		local okP, price = call(_G.GetSendMailPrice)
+		out(lines, ("prendre : %s %s · joindre : %s %s · frais : %s"):format(show(ok1), show(e1), show(ok2), show(e2),
+			show(okP and price)))
+		local ok3, e3 = call(_G.SendMail, name, "Hydre : essai", "")
+		out(lines, ("SendMail(« %s ») : %s %s"):format(name, show(ok3), show(e3)))
+		mailBox:Hide()
+	end)
+	mailBox.btn:SetPoint("CENTER")
+	local util = _G.C_EventUtils
+	for _, ev in ipairs({ "MAIL_SEND_SUCCESS", "MAIL_FAILED", "MAIL_SEND_INFO_UPDATE", "UI_ERROR_MESSAGE",
+		"ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "BAG_UPDATE_DELAYED" }) do
+		if not (util and util.IsEventValid) or util.IsEventValid(ev) then
+			pcall(Hydre.On, Hydre, ev, "Hydre.Dev.Mail", function(...)
+				local a = { ... }
+				for k = 1, #a do a[k] = show(a[k]) end
+				out(lines, ev .. " : " .. table.concat(a, ", "))
+			end)
+		end
+	end
+	_G.C_Timer.After(30, function()
+		Hydre:OffAll("Hydre.Dev.Mail")
+		mailBox:Hide()
+		Hydre:Print(L.PROBE_SAVED)
+	end)
+	mailBox:Show()
+	out(lines, "bouton en haut de l'écran pendant 30 secondes : il envoie UN objet à ce perso")
+end

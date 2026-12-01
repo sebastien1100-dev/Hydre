@@ -586,6 +586,7 @@ function UI:Show(key, c, data)
 		panel:SetPoint("RIGHT", _G.UIParent, "RIGHT", -60, 0)
 	end
 	panel:Show()
+	if f then Widgets:Follow(panel, gameFrame, function() UI:Hide() end) end
 	self:Refresh()
 	-- au premier affichage, le jeu n'affiche pas toujours les textes posés tout de suite (police chargée à la
 	-- volée) : on les repose un instant après

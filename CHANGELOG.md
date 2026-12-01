@@ -2,6 +2,40 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.5.26 · 01/12/2026
+
+- Envoyer au courrier : si le jeu refuse une lettre, Hydre dit à qui elle allait, combien de piles étaient jointes et
+  le message du jeu ; l'envoi tout seul attend un instant après l'ouverture de la boîte aux lettres.
+
+## 0.5.25 · 01/12/2026
+
+- Tous les panneaux Hydre collés à une fenêtre du jeu (courrier, banque, marchand, métier, maître de classe, sacs)
+  se ferment dès que cette fenêtre se ferme, quelle que soit la façon de la fermer.
+
+## 0.5.24 · 01/12/2026
+
+- Repaire : les armes et armures vertes, bleues et violettes pas liées quand ramassées partent chez le perso qui
+  reçoit l'Enchantement (ligne « Enchantement » de « À recevoir », lettres du courrier), pour être désenchantées.
+  Jamais : objets liés, objets gardés sur vous (clic droit), équipement porté.
+
+## 0.5.23 · 01/12/2026
+
+- Panneaux « envoyer » et « ranger en banque » : tous les textes (noms des objets et des persos, « Votre or »)
+  s'affichent ; textes d'interrupteur raccourcis (« Envoyer tout seul, puis trier »), plus de chevauchement.
+
+## 0.5.22 · 01/12/2026
+
+- Repaire, envoyer au courrier (maquette docs/maquette-repaire-courrier.png) : à la boîte aux lettres, un panneau
+  Hydre se colle à droite : ce que ce perso doit envoyer, une lettre par destinataire (12 piles au plus par lettre),
+  frais de port, votre or.
+- « Envoyer N lettre(s), puis trier » : les lettres partent une à une, puis les sacs sont triés ; interrupteur
+  « Envoyer tout seul à l'ouverture ». Objets gardés sur vous et objets liés : jamais envoyés.
+
+## 0.5.21 · 01/12/2026
+
+- Commande d'essai /hydre courrier (boîte aux lettres ouverte) : Hydre peut-il joindre un objet et envoyer une lettre
+  à un autre perso du compte ? Un bouton d'essai envoie un seul composant.
+
 ## 0.5.20 · 01/12/2026
 
 - Banque : seulement les onglets de banque (le premier est la banque de base) ; un ancien emplacement de 32 cases que

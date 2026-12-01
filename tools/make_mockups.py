@@ -1971,6 +1971,66 @@ def mockup_receive():
     return cv.img
 
 
+def mockup_mail():
+    """5.3 : panneau d'Hydre collé à droite de la boîte aux lettres (fenêtre du jeu jamais modifiée). Ce que ce perso
+    doit envoyer (règles et choix de l'onglet « À recevoir »), une lettre par perso (12 objets au plus par lettre,
+    plusieurs lettres sinon), frais de port ; « Envoyer N lettres » (essai 0.5.21 réussi : objet joint, nom complet
+    « Prénom Nom », frais lus, MAIL_SEND_SUCCESS) ; interrupteur : envoyer tout seul à l'ouverture, puis trier les sacs."""
+    cv = Canvas()
+    img_w, img_h = 1400, 1180
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.d.rectangle((20, 60, 440, 1120), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((230, 120), "Boîte aux lettres", 26, "#c8b48a", anchor="ms")
+    cv.text((230, 160), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+    X0, Y0, X1, Y1 = 460, 60, 1220, 1120
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 28, Y0 + 26, 40)
+    cv.label((X0 + 84, Y0 + 54), "Hydre · envoyer", 17)
+    cv.text((X0 + 28, Y0 + 116), "Bière Bénite", 22, "PALADIN")
+    cv.text((X1 - 28, Y0 + 116), "3 lettres", 20, "text2", anchor="rs")
+    cv.hline(X0 + 28, X1 - 28, Y0 + 140)
+
+    def item(y, name, q, n):
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "tile")
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, q, width=2)
+        cv.text((X0 + 76, y + 7), name, 19, q)
+        cv.text((X1 - 28, y + 7), n, 18, "text", anchor="rs")
+        return y + 46
+
+    def who(y, name, cls, sub, fee):
+        cv.text((X0 + 28, y + 7), name, 21, cls)
+        cv.text((X0 + 28 + cv.width(name, 21) + 12, y + 7), sub, 17, "text3")
+        money_text(cv, X1 - 28, y + 7, fee, size=17, color="text2")
+        return y + 46
+
+    y = Y0 + 196
+    y = who(y, "Lapine Desbois", "HUNTER", "Travail du cuir · 1 lettre", [("30", "copper")])
+    y = item(y, "Cuir léger", "Q1", "×24")
+    y = item(y, "Peau légère", "Q1", "×6")
+    y += 14
+    y = who(y, "Prêt Asoigner", "PRIEST", "Couture, Enchantement · 1 lettre", [("30", "copper")])
+    y = item(y, "Étoffe de lin", "Q1", "×20")
+    y = item(y, "Poussière étrange", "Q1", "×10")
+    y += 14
+    y = who(y, "Arsène Lupink", "ROGUE", "banque / HV · 1 lettre", [("30", "copper")])
+    y = item(y, "Oeil de tigre", "Q2", "×3")
+    y += 30
+    cv.hline(X0 + 28, X1 - 28, y)
+    cv.label((X0 + 28, y + 44), "Frais de port")
+    money_text(cv, X1 - 28, y + 46, [("90", "copper")], size=21)
+    cv.label((X0 + 28, y + 88), "Votre or")
+    money_text(cv, X1 - 28, y + 90, [("22", "gold"), ("17", "silver")], size=21, color="text2")
+
+    by = Y1 - 120
+    cv.rrect((X0 + 28, by - 30, X1 - 28, by + 30), 10, "accent", width=2)
+    cv.text(((X0 + X1) / 2, by), "Envoyer 3 lettres, puis trier", 21, "accent", anchor="mm")
+    cv.text((X0 + 28, Y1 - 40), "Envoyer tout seul à l'ouverture, puis trier les sacs", 18, "text2")
+    cv.switch(X1 - 28, Y1 - 48, False, state_text=False)
+    return cv.img
+
+
 def mockup_stash():
     """5.2 : panneau d'Hydre collé à gauche de la banque (EllesmereUI ou jeu), banque ouverte. Règle du joueur
     (01/12/2026) : la banque d'un perso ne garde que les composants de SES métiers ; les composants d'un métier
@@ -2312,7 +2372,8 @@ def main() -> int:
                      ("maquette-desenchanter.png", mockup_disenchant),
                      ("maquette-repaire.png", mockup_repaire),
                      ("maquette-repaire-ranger.png", mockup_stash),
-                     ("maquette-repaire-recevoir.png", mockup_receive)):
+                     ("maquette-repaire-recevoir.png", mockup_receive),
+                     ("maquette-repaire-courrier.png", mockup_mail)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0
