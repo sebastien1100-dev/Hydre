@@ -51,7 +51,7 @@ for _, id in ipairs(ids) do
 	out[#out + 1] = ("\t[%d] = { %s, %s, %s },"):format(id, tostring(price), str(v.who), str(v.zone))
 end
 out[#out + 1] = "}"
-local f = assert(io.open(dataPath, "w"))
+local f = assert(io.open(dataPath, "wb")) -- "wb" : fins de ligne LF, même sous Windows
 f:write(table.concat(out, "\n") .. "\n")
 f:close()
 print(("%s : %d objet(s) vendu(s) par des marchands (%d avant)"):format(dataPath, #ids, before))
