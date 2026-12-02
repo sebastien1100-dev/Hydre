@@ -810,7 +810,13 @@ class App:
             SERVER.close()
         except OSError:
             pass
-        subprocess.Popen(args, close_fds=True)
+        # le nouveau client démarre « à neuf » : sans les réglages internes de l'exe en cours (PyInstaller), sinon il
+        # reprend le dossier temporaire de celui-ci, qui ne peut plus l'effacer en se fermant (avertissement)
+        import os
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("_MEI", "_PYI"))}
+        env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+        flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        subprocess.Popen(args, close_fds=True, env=env, creationflags=flags)
         self.quit()
 
     def restore_menu(self):

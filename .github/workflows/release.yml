@@ -70,7 +70,7 @@ jobs:
       - name: Construction de l'exe
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pyinstaller pillow pystray==0.19.5  # pystray fixé : le client prend ses clics
+          python -m pip install "pyinstaller>=6.9" pillow pystray==0.19.5  # pystray fixé : le client prend ses clics
           CV=$(python -c "import sys; sys.path.insert(0, 'client'); import core; print(core.CLIENT_VERSION)")
           echo "CV=$CV" >> "$GITHUB_ENV"
           python -c "from PIL import Image; Image.open('Hydre/Media/Textures/Logo128.tga').save('logo.ico', sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128)])"

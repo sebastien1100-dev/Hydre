@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.5 · 02/12/2026
+
+- Client PC 0.2.2 : la mise à jour du client ne montre plus l'avertissement « Failed to remove temporary
+  directory » ni de fenêtre noire (le nouveau client démarre à neuf, détaché de l'ancien).
+
 ## 0.7.4 · 02/12/2026
 
 - Client PC 0.2.1 : après sa mise à jour, il le dit dans ses Réglages (« Client mis à jour en 0.2.1 »). Publié pour

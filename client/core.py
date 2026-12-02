@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-CLIENT_VERSION = "0.2.1"
+CLIENT_VERSION = "0.2.2"
 REPO = "sebastien1100-dev/Hydre"
 API = f"https://api.github.com/repos/{REPO}/releases?per_page=30"
 USER_AGENT = f"Hydre-Client/{CLIENT_VERSION}"
