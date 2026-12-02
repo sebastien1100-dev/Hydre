@@ -2,6 +2,17 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.2 · 02/12/2026
+
+- Nouveau client PC (Hydre-Client-0.1.0.exe, page Releases du dépôt) : installe et met à jour l'addon pour WoW
+  Forever (trouvé tout seul), copie les réglages d'Hydre avant chaque mise à jour (« Restaurer »), garde la version
+  précédente (« Remettre ») ; Quoi de neuf ; icône près de l'horloge (clic droit : ouvrir, mettre à jour, chercher,
+  réglages, fermer) ; réglages : lancer avec Windows, démarrer réduit, la croix réduit, fréquence des recherches (au démarrage
+  seulement, ou toutes les 1 à 24 h), installation automatique. Fenêtre sans barre de Windows (nos boutons
+  réduire et fermer), déplaçable en la tirant de n'importe où, elle garde sa place.
+  Menus (icône, fréquence, copies) et confirmations au style d'Hydre, comme les boutons de l'addon.
+  Sur le PC de développement (dossier relié au dépôt), il n'installe rien.
+
 ## 0.7.1 · 02/12/2026
 
 - Publication : chaque nouvelle version de l'addon est publiée sur GitHub (page Releases) avec son zip

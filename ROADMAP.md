@@ -97,8 +97,12 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    l'horloge, la croix réduit ; mises à jour ; dossier du jeu ; version du client), icône près de l'horloge et son
    menu (ouvrir, mettre à jour, chercher, réglages, fermer).
    8.1 Publication (0.7.1) : tools/build_zip.py, tools/release_notes.py, .github/workflows/release.yml.
-   8.2 Le client (Python + Tkinter, pystray pour l'icône, .exe par PyInstaller dans la publication).
+   8.2 Le client (0.7.2) : client/core.py (logique, testée), client/hydre_client.py (fenêtre, icône pystray),
+   .exe par PyInstaller joint à la dernière publication ; tests à la main : client/TESTS.md.
    8.3 Sa propre mise à jour.
+9. Page de présentation de l'addon (demande du joueur, 02/12/2026), direction artistique d'Hydre : maquettes
+   docs/maquette-site.png (A, page centrée, modules en grille : validée le 02/12/2026) ; B (un module par rangée)
+   écartée. Hébergement envisagé : GitHub Pages (gratuit, dans le dépôt). Captures : de vraies captures en jeu.
 
 ## Plus tard
 

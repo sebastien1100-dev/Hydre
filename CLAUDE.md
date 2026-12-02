@@ -45,7 +45,7 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
 - **Objets** : icône du jeu habillée comme les icônes de classe, liseré et nom de la couleur de qualité adoucie
   (palette `q0` à `q7` de `Core/Theme.lua`).
 - **Or** : montant suivi d'une petite pièce de couleur (or, argent, cuivre `#e6b596`) : une vraie pièce (texture `Coin64`, rebord plus foncé, cercle gravé), jamais un simple rond qu'on prendrait pour un point.
-- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png`, `docs/maquette-progression-talents.png`, `docs/maquette-progression-maitre.png`, `docs/maquette-progression-maitre-panneau.png`, `docs/maquette-progression-xp.png`, `docs/maquette-progression-xp-compte.png`, `docs/maquette-progression-demons.png`, `docs/maquette-progression-dressage.png`, `docs/maquette-metiers.png`, `docs/maquette-metiers-fabricables.png`, `docs/maquette-progression-barres.png`, `docs/maquette-metiers-monter.png`, `docs/maquette-metiers-achats.png`, `docs/maquette-metiers-recolte.png`, `docs/maquette-menu-icones.png`, `docs/maquette-desenchanter.png`, `docs/maquette-desenchanter-compact.png`, `docs/maquette-repaire.png`, `docs/maquette-repaire-ranger.png`, `docs/maquette-repaire-recevoir.png`, `docs/maquette-repaire-courrier.png`, `docs/maquette-quetes.png`, `docs/maquette-chaque-jour.png`, `docs/maquette-client.png` (dessinées par `tools/make_mockups.py`,
+- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png`, `docs/maquette-progression-talents.png`, `docs/maquette-progression-maitre.png`, `docs/maquette-progression-maitre-panneau.png`, `docs/maquette-progression-xp.png`, `docs/maquette-progression-xp-compte.png`, `docs/maquette-progression-demons.png`, `docs/maquette-progression-dressage.png`, `docs/maquette-metiers.png`, `docs/maquette-metiers-fabricables.png`, `docs/maquette-progression-barres.png`, `docs/maquette-metiers-monter.png`, `docs/maquette-metiers-achats.png`, `docs/maquette-metiers-recolte.png`, `docs/maquette-menu-icones.png`, `docs/maquette-desenchanter.png`, `docs/maquette-desenchanter-compact.png`, `docs/maquette-repaire.png`, `docs/maquette-repaire-ranger.png`, `docs/maquette-repaire-recevoir.png`, `docs/maquette-repaire-courrier.png`, `docs/maquette-quetes.png`, `docs/maquette-chaque-jour.png`, `docs/maquette-client.png`, `docs/maquette-site.png` (dessinées par `tools/make_mockups.py`,
   à réutiliser pour les maquettes suivantes).
 - **Coin haut droit de la fenêtre** : icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
   turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.
@@ -186,6 +186,9 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
 Au départ : mises à jour seulement (détecter WoW Forever, lire les Releases GitHub, installer le zip dans
 `Interface\AddOns` après une sauvegarde des SavedVariables, garder la version précédente, se mettre à jour lui-même).
 Sur le PC de développement (jonction vers le dépôt), l'installation automatique doit être coupée.
+Fait (0.7.2) : `client/core.py` (logique, testée par `tools/tests/test_client.py`), `client/hydre_client.py`
+(Tkinter, icône près de l'horloge par pystray, licence LGPL citée dans `client/README.md`), exe construit par la
+publication. Monter `CLIENT_VERSION` à chaque changement du client ; ses textes ont leur traduction anglaise.
 
 ## Projets précédents (références, ne pas reprendre leurs lourdeurs)
 

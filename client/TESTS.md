@@ -1,0 +1,26 @@
+# Client PC : tests à la main
+
+## Sur le PC de développement (dossier de l'addon relié au dépôt)
+
+1. `python client/hydre_client.py` : la fenêtre s'ouvre, « 0.x.y dans le jeu », « dernière publiée : … » en gris,
+   pas de bouton « Mettre à jour ». L'icône d'Hydre est près de l'horloge.
+2. Réglages (roue) : ligne « PC de développement » sous le dossier du jeu ; « Remettre » grisé dans la fenêtre.
+3. Quoi de neuf (feuille) : les versions publiées, la vôtre marquée « dans le jeu » ; le point turquoise de la
+   feuille disparaît.
+4. Clic droit sur l'icône : Ouvrir Hydre, Chercher les mises à jour, Réglages, Fermer (pas de « Mettre à jour »).
+   Clic gauche : la fenêtre revient.
+5. Croix de la fenêtre : la fenêtre se réduit à l'icône (réglage « la croix réduit ») ; « Fermer » du menu quitte.
+6. Lancer le client une deuxième fois : la première fenêtre revient, pas de deuxième icône.
+7. Fenêtre sans barre de Windows : « réduire » (trait) la réduit à l'icône, la croix suit le réglage ; tirer
+   n'importe où dans la fenêtre la déplace (un clic sur un bouton garde son effet), elle revient au même endroit au lancement suivant. Réglages : « toutes les 6 h ▾ » propose
+   au démarrage seulement, 1, 3, 6, 12, 24 h.
+8. « Lancer avec Windows » : activé, le client est dans le Gestionnaire des tâches » Démarrage ; coupé, il n'y est
+   plus.
+
+## Chez un joueur (ou un autre dossier de jeu, sans jonction)
+
+9. Addon pas installé : « — pas installé », bouton « Installer » : l'addon arrive dans `Interface\AddOns\Hydre`.
+10. Version plus ancienne installée : point turquoise sur l'icône, bulle « Hydre x.y.z est disponible », bouton
+   « Mettre à jour » : copie des réglages faite (Sauvegardes : 1 copie), version précédente gardée (« Remettre »).
+11. « Restaurer » jeu ouvert : refusé (« Fermez d'abord le jeu ») ; jeu fermé : la copie choisie est remise.
+12. « Remettre » : la version précédente revient, et l'autre devient la « version précédente ».

@@ -1,13 +1,15 @@
 # Publication : à chaque nouvelle version de l'addon arrivée sur main (« ## Version » de Hydre/Hydre.toc), crée la
 # Release vX.Y.Z avec le zip de l'addon (tools/build_zip.py) et ses notes (tools/release_notes.py : entrées de
 # CHANGELOG.md depuis la publication précédente, puis « redémarrage complet » ou « /reload suffit »).
-# Le client PC (client/) lit ces Releases pour installer et mettre à jour l'addon.
+# Puis construit le client PC (client/hydre_client.py, .exe par PyInstaller sous Windows) et le joint à la dernière
+# Release (Hydre-Client-<version du client>.exe, remplace l'ancien). Le client lit ces Releases pour installer et
+# mettre à jour l'addon.
 name: Publication
 
 on:
   push:
     branches: [main]
-    paths: ["Hydre/Hydre.toc", ".github/workflows/release.yml"]
+    paths: ["Hydre/Hydre.toc", "client/**", ".github/workflows/release.yml"]
   workflow_dispatch:
 
 permissions:
@@ -51,3 +53,39 @@ jobs:
           python tools/release_notes.py "$V" "$PREV" "$RESTART" > notes.md
           cat notes.md
           gh release create "v$V" "Hydre-$V.zip" --title "Hydre $V" --notes-file notes.md --target "$GITHUB_SHA"
+
+  client:
+    needs: addon
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Construction de l'exe
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller pillow pystray==0.19.5  # pystray fixé : le client prend ses clics
+          CV=$(python -c "import sys; sys.path.insert(0, 'client'); import core; print(core.CLIENT_VERSION)")
+          echo "CV=$CV" >> "$GITHUB_ENV"
+          python -c "from PIL import Image; Image.open('Hydre/Media/Textures/Logo128.tga').save('logo.ico', sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128)])"
+          python -m PyInstaller --onefile --noconsole --name "Hydre-Client-$CV" --icon logo.ico \
+            --add-data "Hydre/Media/Fonts;Hydre/Media/Fonts" \
+            --add-data "Hydre/Media/Textures/Logo128.tga;Hydre/Media/Textures" \
+            --hidden-import pystray._win32 client/hydre_client.py
+          ls -la dist
+
+      - name: Joindre à la dernière Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=$(gh release list --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName')
+          for old in $(gh release view "$TAG" --json assets --jq '.assets[].name' | grep '^Hydre-Client-' || true); do
+            [ "$old" = "Hydre-Client-$CV.exe" ] || gh release delete-asset "$TAG" "$old" -y
+          done
+          gh release upload "$TAG" "dist/Hydre-Client-$CV.exe" --clobber

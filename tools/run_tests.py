@@ -1,7 +1,8 @@
 """Lance les tests hors du jeu (tools/tests/run.lua) avec LuaJIT.
 
 Ils font tourner les fichiers de données d'Hydre dans une imitation du jeu (tools/tests/wow.lua) : relevé des persos,
-sacs, banque, courrier, recherche d'objets. Ils ne remplacent pas les tests en jeu (TESTS.md).
+sacs, banque, courrier, recherche d'objets. Puis les tests du client PC (tools/tests/test_client.py, Python).
+Ils ne remplacent pas les tests en jeu (TESTS.md).
 Utilisation : python tools/run_tests.py
 """
 import os
@@ -18,7 +19,10 @@ def main():
         print("LuaJIT introuvable : winget install DEVCOM.LuaJIT")
         return 2
     result = subprocess.run([luajit, os.path.join(ROOT, "tools", "tests", "run.lua"), ROOT], cwd=ROOT)
-    return result.returncode
+    client = subprocess.run([sys.executable, "-m", "unittest", "-q", os.path.join("tools", "tests", "test_client.py")],
+                            cwd=ROOT)
+    print("client PC : " + ("tests OK" if client.returncode == 0 else "ÉCHEC"))
+    return result.returncode or client.returncode
 
 
 if __name__ == "__main__":

@@ -2928,6 +2928,200 @@ def mockup_client():
     return cv.img
 
 
+# --------------------------------------------------------------------------- page du site (présentation de l'addon)
+class PageCanvas(Canvas):
+    """Toile de la taille d'une page web entière (largeur 1140 px à l'écran, dessinée à 2x)."""
+
+    def __init__(self, w, h):
+        self.img = Image.new("RGB", (w, h), rgb("bg"))
+        self.d = ImageDraw.Draw(self.img)
+
+
+SITE_MODULES = [
+    ("Personnages", "Tous vos persos d'un coup d'œil : niveau, or, repos, métiers, où ils sont et depuis quand."),
+    ("Trésor et inventaire", "L'or du compte sur 7 jours, et la recherche d'un objet dans tous les sacs, banques "
+                             "et courriers."),
+    ("Progression", "Sorts et talents à apprendre, ce qu'il manque au maître de classe, l'XP et le repos du compte."),
+    ("Savoir-faire", "Monter un métier pas à pas, ce qu'il faut acheter, ce que le compte possède déjà, "
+                     "désenchanter."),
+    ("Repaire", "Ranger les sacs et la banque, et envoyer chaque objet au bon perso par le courrier."),
+    ("Quêtes", "Toutes les quêtes du jeu sur la carte de la zone, faites ou non, pour chaque perso."),
+]
+
+
+def _shot(cv, name, box, r=14):
+    """Capture d'un écran d'Hydre (maquette validée), coins arrondis, fin liseré."""
+    x0, y0, x1, y1 = box
+    im = Image.open(DOCS / name).convert("RGB").resize((x1 - x0, y1 - y0), Image.LANCZOS)
+    mask = Image.new("L", (im.width * SS, im.height * SS), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, im.width * SS - 1, im.height * SS - 1), r * SS, fill=255)
+    cv.img.paste(im, (x0, y0), mask.resize(im.size, Image.LANCZOS))
+    cv.rrect(box, r, "edge", width=2)
+
+
+def _site_nav(cv, w, active=None):
+    cv.logo(120, 44, 52)
+    cv.label((192, 80), "Hydre", size=24, color="text", track=0.55)
+    x = w - 120
+    cv.text((x, 80), "FR · EN", 20, "text3", anchor="rs")
+    x -= 150
+    for name in ("GitHub", "Quoi de neuf", "Installer", "Modules")[::1]:
+        cv.text((x, 80), name, 22, "white" if name == active else "text2", anchor="rs")
+        x -= cv.width(name, 22) + 56
+    cv.hline(120, w - 120, 130, "line2")
+
+
+def _primary(cv, x, cy, s, filled=True):
+    size = 24
+    w, h = cv.width(s, size) + 72, 68
+    if filled:
+        cv.rrect((x, cy - h // 2, x + w, cy + h // 2), 12, "accent")
+        cv.text((x + w / 2, cy), s, size, "bg", "Medium", anchor="mm")
+    else:
+        cv.rrect((x, cy - h // 2, x + w, cy + h // 2), 12, "line2", width=2)
+        cv.text((x + w / 2, cy), s, size, "text2", anchor="mm")
+    return x + w
+
+
+def _site_install(cv, x0, x1, y):
+    cv.label((x0, y), "Installer en trois étapes", 20)
+    y += 70
+    steps = [("1", "Télécharger le client PC", "Hydre-Client.exe, sur la page des publications. Gratuit, sans "
+                                                 "compte."),
+             ("2", "Il trouve WoW Forever", "et installe l'addon. Vos réglages sont copiés avant chaque mise à "
+                                           "jour."),
+             ("3", "Lancer le jeu", "Hydre est là : /hydre ou le bouton près de la minicarte.")]
+    cw = (x1 - x0) // 3
+    for i, (n, t, s) in enumerate(steps):
+        x = x0 + i * cw
+        cv.text((x, y + 40), n, 64, "accent", "Light")
+        cv.text((x + 64, y + 4), t, 26, "text")
+        words, line, yy = s.split(" "), "", y + 46
+        for wd in words:
+            if cv.width(line + " " + wd, 20) > cw - 110:
+                cv.text((x + 64, yy), line.strip(), 20, "text2")
+                yy += 30
+                line = ""
+            line += " " + wd
+        cv.text((x + 64, yy), line.strip(), 20, "text2")
+    return y + 160
+
+
+def _site_footer(cv, w, y):
+    cv.hline(120, w - 120, y, "line2")
+    cv.logo(120, y + 40, 36)
+    cv.text((172, y + 66), "Hydre · addon pour World of Warcraft (serveur WoW Forever), fait par un joueur.", 19,
+            "text3")
+    cv.text((w - 120, y + 66), "Code ouvert sur GitHub · licence · v0.7.2", 19, "text3", anchor="rs")
+    cv.text((172, y + 100), "Hydre n'est ni fait ni soutenu par Blizzard Entertainment.", 17, "text3")
+
+
+def mockup_site_a():
+    """Site, proposition A : une page centrée. En haut le logo, la phrase d'accroche et les deux boutons
+    (télécharger, GitHub), une grande capture ; puis les six modules en grille, l'installation en trois étapes,
+    et le pied de page."""
+    w, h = 2280, 4300
+    cv = PageCanvas(w, h)
+    cv.coins = True
+    _site_nav(cv, w)
+    cx = w // 2
+    cv.glow(cx, 420, 260, "accent", 0.10)
+    cv.logo(cx - 90, 250, 180)
+    cv.text((cx, 560), "Tous vos personnages, d'un seul endroit.", 64, "text", "Light", anchor="ms")
+    cv.text((cx, 626), "Un addon pour WoW Forever : un compte, plusieurs persos, comme une hydre a plusieurs têtes",
+            26, "text2", anchor="ms")
+    cv.text((cx, 664), "sur un seul corps. Gratuit, en français et en anglais.", 26, "text2", anchor="ms")
+    bw = cv.width("Télécharger le client PC", 24) + 72 + 24 + cv.width("Voir sur GitHub", 24) + 72
+    x = _primary(cv, int(cx - bw / 2), 760, "Télécharger le client PC")
+    _primary(cv, x + 24, 760, "Voir sur GitHub", filled=False)
+    cv.text((cx, 840), "version 0.7.2 · 02/12/2026 · Windows · WoW Forever", 19, "text3", anchor="ms")
+    _shot(cv, "maquette-personnages.png", (260, 920, 2020, 920 + int(1760 * 1360 / 2280)))
+    y = 920 + int(1760 * 1360 / 2280) + 160
+    cv.label((260, y), "Six modules, à activer un par un", 20)
+    cv.text((260, y + 64), "Chaque module se coupe dans l'écran Modules ; coupé, il disparaît du menu.", 24,
+            "text2")
+    y += 140
+    colw = (2020 - 260) // 3
+    for i, (t, s) in enumerate(SITE_MODULES):
+        col, row = i % 3, i // 3
+        x, yy = 260 + col * colw, y + row * 250
+        cv.dot(x + 6, yy + 18, 5, "accent")
+        cv.text((x + 26, yy + 28), t, 30, "text")
+        words, line, ly = s.split(" "), "", yy + 74
+        for wd in words:
+            if cv.width(line + " " + wd, 21) > colw - 90:
+                cv.text((x + 26, ly), line.strip(), 21, "text2")
+                ly += 32
+                line = ""
+            line += " " + wd
+        cv.text((x + 26, ly), line.strip(), 21, "text2")
+        if row == 0:
+            cv.hline(x, x + colw - 60, yy + 200, "line")
+    y += 560
+    _shot(cv, "maquette-quetes.png", (260, y, 1120, y + int(860 * 1360 / 2280)), 10)
+    _shot(cv, "maquette-metiers.png", (1160, y, 2020, y + int(860 * 1360 / 2280)), 10)
+    y += int(860 * 1360 / 2280) + 150
+    y = _site_install(cv, 260, 2020, y)
+    y += 60
+    cv.rrect((260, y, 2020, y + 200), 16, "tile")
+    cv.text((320, y + 86), "Déjà installé ?", 30, "text")
+    cv.text((320, y + 132), "Le client prévient quand une version sort, et dit s'il faut un /reload ou redémarrer.",
+            22, "text2")
+    _primary(cv, 2020 - 60 - int(cv.width("Quoi de neuf", 24) + 72), y + 100, "Quoi de neuf", filled=False)
+    _site_footer(cv, w, h - 180)
+    return cv.img
+
+
+def mockup_site_b():
+    """Site, proposition B : accroche à gauche et capture à droite, puis une rangée par module, capture et texte
+    alternés (gauche / droite), l'installation et le pied de page."""
+    w, h = 2280, 5560
+    cv = PageCanvas(w, h)
+    cv.coins = True
+    _site_nav(cv, w, "Modules")
+    cv.text((120, 360), "Tous vos personnages,", 68, "text", "Light")
+    cv.text((120, 440), "d'un seul endroit.", 68, "accent", "Light")
+    for i, line in enumerate(("Un addon pour WoW Forever qui suit chaque perso du compte :",
+                              "or, sacs, banques, métiers, quêtes, progression.",
+                              "Gratuit, en français et en anglais.")):
+        cv.text((120, 530 + i * 38), line, 25, "text2")
+    x = _primary(cv, 120, 700, "Télécharger le client PC")
+    _primary(cv, x + 24, 700, "Voir sur GitHub", filled=False)
+    cv.text((120, 790), "version 0.7.2 · 02/12/2026 · Windows · WoW Forever", 19, "text3")
+    cv.glow(1600, 520, 420, "accent", 0.08)
+    _shot(cv, "maquette-personnages.png", (1060, 230, 2160, 230 + int(1100 * 1360 / 2280)), 12)
+    y = 1000
+    cv.hline(120, w - 120, y, "line2")
+    y += 120
+    rows = [("maquette-tresor.png", 1), ("maquette-progression-talents.png", 2),
+            ("maquette-metiers.png", 3), ("maquette-repaire.png", 4), ("maquette-quetes.png", 5)]
+    sw = 1100
+    sh = int(sw * 1360 / 2280)
+    for k, (img, mi) in enumerate(rows):
+        t, s = SITE_MODULES[mi]
+        left = k % 2 == 0
+        sx = 120 if left else w - 120 - sw
+        tx = 120 + sw + 100 if left else 120
+        tw = w - 240 - sw - 100
+        _shot(cv, img, (sx, y, sx + sw, y + sh), 12)
+        ty = y + sh // 2 - 90
+        cv.label((tx, ty), "Module", 17)
+        cv.text((tx, ty + 60), t, 44, "text", "Light")
+        words, line, ly = s.split(" "), "", ty + 116
+        for wd in words:
+            if cv.width(line + " " + wd, 24) > tw:
+                cv.text((tx, ly), line.strip(), 24, "text2")
+                ly += 36
+                line = ""
+            line += " " + wd
+        cv.text((tx, ly), line.strip(), 24, "text2")
+        y += sh + 110
+    cv.hline(120, w - 120, y, "line2")
+    y = _site_install(cv, 120, w - 120, y + 110)
+    _site_footer(cv, w, h - 180)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -2956,7 +3150,9 @@ def main() -> int:
                      ("maquette-quetes-b.png", mockup_quests_b),
                      ("maquette-chaque-jour.png", mockup_daily_a),
                      ("maquette-chaque-jour-b.png", mockup_daily_b),
-                     ("maquette-client.png", mockup_client)):
+                     ("maquette-client.png", mockup_client),
+                     ("maquette-site.png", mockup_site_a),
+                     ("maquette-site-b.png", mockup_site_b)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0
