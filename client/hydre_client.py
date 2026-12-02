@@ -79,6 +79,7 @@ TEXTS = {
         "client_busy": "Téléchargement du client {v}…", "client_failed": "Mise à jour du client impossible : {e}",
         "client_source": "depuis les sources : mise à jour par git",
         "client_toast": "Le client Hydre {v} est disponible.",
+        "client_done": "Client mis à jour en {v}.",
         "on": "Activé", "off": "Désactivé",
         "tray_open": "Ouvrir Hydre", "tray_update": "Mettre à jour ({v})", "tray_check": "Chercher les mises à jour",
         "tray_settings": "Réglages", "tray_quit": "Fermer",
@@ -126,6 +127,7 @@ TEXTS = {
         "client_busy": "Downloading client {v}…", "client_failed": "Client update failed: {e}",
         "client_source": "running from source: update with git",
         "client_toast": "Hydre client {v} is available.",
+        "client_done": "Client updated to {v}.",
         "on": "On", "off": "Off",
         "tray_open": "Open Hydre", "tray_update": "Update ({v})", "tray_check": "Check for updates",
         "tray_settings": "Settings", "tray_quit": "Quit",
@@ -260,6 +262,8 @@ class App:
         self.client_busy = ""
         self.client_status = ("", "text3")
         core.cleanup_old_exe(core.running_exe())
+        if "--updated" in sys.argv:  # relancé par la mise à jour du client : on le dit dans les Réglages
+            self.client_status = (L["client_done"].format(v=core.CLIENT_VERSION), "accent")
         self.view = "main"
         self.offline = False
         self.icon = None

@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.4 · 02/12/2026
+
+- Client PC 0.2.1 : après sa mise à jour, il le dit dans ses Réglages (« Client mis à jour en 0.2.1 »). Publié pour
+  essayer la mise à jour du client par lui-même depuis la 0.2.0.
+
 ## 0.7.3 · 02/12/2026
 
 - Client PC 0.2.0 : il se met à jour lui-même. Quand une nouvelle version du client est publiée, l'icône le dit
