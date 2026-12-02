@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.6 · 02/12/2026
+
+- Client PC 0.2.3 : au survol, l'icône près de l'horloge montre la version de l'addon dans le jeu (et la nouvelle
+  s'il y en a une). Publié pour essayer la mise à jour du client depuis la 0.2.2.
+
 ## 0.7.5 · 02/12/2026
 
 - Client PC 0.2.2 : la mise à jour du client ne montre plus l'avertissement « Failed to remove temporary

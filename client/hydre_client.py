@@ -83,6 +83,7 @@ TEXTS = {
         "on": "Activé", "off": "Désactivé",
         "tray_open": "Ouvrir Hydre", "tray_update": "Mettre à jour ({v})", "tray_check": "Chercher les mises à jour",
         "tray_settings": "Réglages", "tray_quit": "Fermer",
+        "tray_installed": "{v} dans le jeu", "tray_new": "{v} disponible",
         "toast": "Hydre {v} est disponible.", "toast_installed": "Hydre {v} est installée.",
         "already": "Hydre est déjà ouvert : regardez l'icône près de l'horloge.",
         "cancel": "Annuler", "ok": "OK",
@@ -131,6 +132,7 @@ TEXTS = {
         "on": "On", "off": "Off",
         "tray_open": "Open Hydre", "tray_update": "Update ({v})", "tray_check": "Check for updates",
         "tray_settings": "Settings", "tray_quit": "Quit",
+        "tray_installed": "{v} in the game", "tray_new": "{v} available",
         "toast": "Hydre {v} is available.", "toast_installed": "Hydre {v} is installed.",
         "already": "Hydre is already open: look for the icon next to the clock.",
         "cancel": "Cancel", "ok": "OK",
@@ -929,7 +931,8 @@ class App:
                 pystray.Menu.SEPARATOR,
                 M(L["tray_quit"], lambda: self.q.put(("quit",))),
             )
-        self.icon = (TrayIcon if own else base)("Hydre", logo_image(64, dot=bool(self.state.update)), "Hydre", menu)
+        self.icon = (TrayIcon if own else base)("Hydre", logo_image(64, dot=bool(self.state.update)), self.tray_title(),
+                                                 menu)
         self.icon.run_detached()
 
     def tray_menu(self):
@@ -1003,9 +1006,20 @@ class App:
             pass
         top.focus_force()
 
+    def tray_title(self) -> str:
+        """Bulle au survol de l'icône : version de l'addon dans le jeu, et la nouvelle s'il y en a une."""
+        st = self.state
+        s = "Hydre"
+        if st.installed:
+            s += " " + L["tray_installed"].format(v=st.installed)
+        if st.update:
+            s += " · " + L["tray_new"].format(v=st.update.version)
+        return s
+
     def refresh_tray(self):
         if self.icon:
             self.icon.icon = logo_image(64, dot=bool(self.state.update))
+            self.icon.title = self.tray_title()
 
     def notify(self, msg: str):
         if self.icon:
