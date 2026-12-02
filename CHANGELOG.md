@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.12 · 02/12/2026
+
+- Trésor : l'or perdu est aussi en rouge adouci (« Sur 30 jours », colonne par perso) ; la courbe est rouge là où l'or
+  baisse et verte là où il monte, jour par jour ; les gains restent en vert.
+
 ## 0.7.11 · 02/12/2026
 
 - Inventaire : glisser un objet (d'un sac, de la banque, du perso) dans le champ de recherche le cherche sur tout le

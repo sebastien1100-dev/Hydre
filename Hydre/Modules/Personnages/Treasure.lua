@@ -152,6 +152,8 @@ local function buildChart(frame)
 		self.cursor:SetPoint("TOP", self, "TOPLEFT", p.x, 6)
 		self.cursor:SetPoint("BOTTOM", self, "BOTTOMLEFT", p.x, 0)
 		self.dot:SetPoint("CENTER", self, "BOTTOMLEFT", p.x, p.y)
+		local down = i > 1 and p.value < self.points[i - 1].value -- point : couleur du jour (baisse ou non)
+		self.dot:SetVertexColor(T:RGB(down and "loss" or "gain"))
 		if self.hovered ~= i then
 			self.hovered = i
 			self.anchor:ClearAllPoints()
@@ -208,9 +210,10 @@ local function drawChart(ch, series, now, days)
 	for _, s in ipairs(ch.segs) do s:Hide() end
 	for _, v in ipairs(ch.veils) do v:Hide() end
 	if not ch.CreateLine then return end
-	local gr, gg, gb = T:RGB("gain")
+	-- chaque bout de courbe : rouge adouci quand l'or baisse ce jour-là, vert sinon (voile dessous de même)
 	for i = 1, n - 1 do
 		local a, b = ch.points[i], ch.points[i + 1]
+		local gr, gg, gb = T:RGB(b.value < a.value and "loss" or "gain")
 		local s = ch.segs[i]
 		if not s then
 			s = ch:CreateLine(nil, "ARTWORK")
@@ -302,7 +305,7 @@ local function fillRows(now, days, account)
 			r.delta:SetTextColor(T:RGB("gain"))
 		elseif d < 0 then
 			r.delta:SetText("-" .. Calc:MoneyShort(d))
-			r.delta:SetTextColor(T:RGB("text2"))
+			r.delta:SetTextColor(T:RGB("loss"))
 		else
 			r.delta:SetText(L.STAT_SAME)
 			r.delta:SetTextColor(T:RGB("text3"))
@@ -375,7 +378,7 @@ function Treasure:Refresh()
 	local series, delta = Calc:MoneySeries(chars, now, days)
 	page.period.label:SetText(T:SmallCaps(L.TREASURE_PERIOD:format(days)))
 	if delta ~= 0 then
-		page.period.coins:SetAmount(delta, true, delta > 0 and "gain" or "text2")
+		page.period.coins:SetAmount(delta, true, delta > 0 and "gain" or "loss")
 		page.period.sub:SetText("")
 	else
 		page.period.coins:SetAmount(0, false, "text2")
