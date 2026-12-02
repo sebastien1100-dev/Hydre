@@ -2768,6 +2768,166 @@ def mockup_daily_b():
     return cv.img
 
 
+def notes_icon(cv, cx, cy, r, color, dot=False):
+    """Feuille de notes au trait (Quoi de neuf) : page à coins arrondis, trois lignes ; dot : notes pas encore lues."""
+    c = rgb(color)
+    w = max(2, int(r * 0.16))
+    cv.d.rounded_rectangle((cx - r * 0.72, cy - r, cx + r * 0.72, cy + r), int(r * 0.25), outline=c, width=w)
+    for k in range(3):
+        yy = cy - r * 0.45 + k * r * 0.45
+        cv.d.line((cx - r * 0.38, yy, cx + (r * 0.38 if k < 2 else r * 0.1), yy), fill=c, width=w)
+    if dot:
+        cv.dot(int(cx + r * 0.75), int(cy - r * 0.95), 5, "accent")
+
+
+def _client_head(cv, x0, y0, x1, title=None, active=None):
+    """En-tête des fenêtres du client : logo, titre de la vue, version du client, Quoi de neuf, Réglages."""
+    cv.logo(x0 + 40, y0 + 36, 48)
+    cv.label((x0 + 106, y0 + 70), "Hydre", size=24, color="text", track=0.55)
+    if title:
+        cv.text((x0 + 106 + 170, y0 + 70), "·  " + title, 22, "text2")
+    notes_icon(cv, x1 - 110, y0 + 60, 15, "white" if active == "notes" else "accent", dot=active is None)
+    gear_icon(cv, x1 - 58, y0 + 60, 15, "white" if active == "settings" else "accent")
+    cv.hline(x0 + 40, x1 - 40, y0 + 112)
+
+
+def _client_main(cv, x0, y0, x1, y1):
+    """Fenêtre principale du client PC : addon, sauvegardes. La feuille ouvre Quoi de neuf, la roue les Réglages."""
+    cv.d.rectangle((x0, y0, x1, y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    _client_head(cv, x0, y0, x1)
+    X0, X1 = x0 + 40, x1 - 40
+    y = y0 + 168
+    cv.label((X0, y), "Addon")
+    y += 64
+    cv.text((X0, y), "0.6.6", 44, "text", "Light")
+    cv.text((X0 + cv.width("0.6.6", 44, "Light") + 20, y), "dans le jeu", 20, "text2")
+    cv.text((X0, y + 40), "nouvelle version : 0.7.0 · publiée le 02/12/2026", 19, "accent")
+    cv.button(X1, y - 10, "Mettre à jour")
+    y += 96
+    cv.text((X0, y), "Jeu ouvert : redémarrage complet après la mise à jour (nouveaux fichiers).", 18, "text3")
+    y += 44
+    cv.hline(X0, X1, y)
+    y += 52
+    cv.label((X0, y), "Sauvegardes")
+    y += 42
+    cv.text((X0, y), "Réglages d'Hydre (tous les persos)", 20, "text")
+    cv.text((X1, y), "Restaurer", 18, "text2", anchor="rs")
+    cv.text((X0, y + 30), "5 copies · la dernière avant la mise à jour du 30/11/2026", 17, "text3")
+    y += 74
+    cv.text((X0, y), "Version précédente de l'addon : 0.6.5", 20, "text")
+    cv.text((X1, y), "Remettre", 18, "text2", anchor="rs")
+    cv.text((X0, y + 30), "si la nouvelle version pose problème", 17, "text3")
+
+
+def _client_settings(cv, x0, y0, x1, y1):
+    """Réglages du client (roue en haut à droite, ou clic droit sur l'icône près de l'horloge)."""
+    cv.d.rectangle((x0, y0, x1, y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    _client_head(cv, x0, y0, x1, "Réglages", "settings")
+    X0, X1 = x0 + 40, x1 - 40
+
+    def opt(y, text, on, sub=None):
+        cv.text((X0, y), text, 20, "text" if on else "text2")
+        if sub:
+            cv.text((X0, y + 28), sub, 17, "text3")
+        cv.switch(X1, y - 8, on)
+
+    y = y0 + 168
+    cv.label((X0, y), "Démarrage")
+    opt(y + 58, "Lancer avec Windows", True)
+    opt(y + 128, "Démarrer réduit", True, "seulement l'icône près de l'horloge, pas de fenêtre")
+    opt(y + 210, "La croix réduit au lieu de fermer", True, "pour fermer : clic droit sur l'icône » Fermer")
+    y += 268
+    cv.hline(X0, X1, y)
+    y += 46
+    cv.label((X0, y), "Mises à jour")
+    opt(y + 58, "Chercher les mises à jour", True, "au démarrage, puis toutes les 6 h")
+    opt(y + 140, "Installer toutes seules", False, "sinon : l'icône prévient, on clique « Mettre à jour »")
+    y += 198
+    cv.hline(X0, X1, y)
+    y += 46
+    cv.label((X0, y), "Dossier du jeu")
+    cv.text((X1, y + 2), "Changer", 18, "text2", anchor="rs")
+    y += 40
+    cv.text((X0, y), r"E:\World of Warcraft\_forever_", 20, "text")
+    cv.dot(X0 + 6, y + 30, 5, "gold")
+    cv.text((X0 + 24, y + 36), "PC de développement : dossier de l'addon relié au dépôt, le client n'y installe rien", 17,
+            "text2")
+    y += 76
+    cv.hline(X0, X1, y)
+    y += 46
+    cv.label((X0, y), "Client PC")
+    cv.text((X1, y + 2), "0.1.0 · à jour", 18, "text2", anchor="rs")
+
+
+def _client_notes(cv, x0, y0, x1, y1):
+    """Quoi de neuf (feuille à côté de la roue) : notes des versions, la plus récente en premier (CHANGELOG.md)."""
+    cv.d.rectangle((x0, y0, x1, y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    _client_head(cv, x0, y0, x1, "Quoi de neuf", "notes")
+    X0, X1 = x0 + 40, x1 - 40
+    y = y0 + 168
+    for ver, date, tag, lines in (
+            ("0.7.0", "02/12/2026", "nouvelle", ["Commande d'essai /hydre journalieres : combien de journalières",
+                                                 "connaît la base QuestieDB, et le temps avant la remise à zéro.",
+                                                 "Chaque jour (étape 7) : maquette validée, module en attente."]),
+            ("0.6.6", "02/12/2026", "dans le jeu", ["Courrier : clic droit sur un objet : gardé sur vous ; une croix",
+                                                    "ferme le panneau jusqu'à la prochaine boîte aux lettres."])):
+        cv.text((X0, y), ver, 26, "text", "Medium")
+        cv.text((X0 + cv.width(ver, 26, "Medium") + 18, y), date, 18, "text3")
+        cv.text((X1, y), tag, 17, "accent" if tag == "nouvelle" else "text2", anchor="rs")
+        y += 40
+        for line in lines:
+            cv.text((X0, y), line, 19, "text" if tag == "nouvelle" else "text2")
+            y += 31
+        y += 34
+    cv.text((X0, y), "Versions plus anciennes : faire défiler", 17, "text3")
+
+
+def _client_tray(cv, x0, x1, ybar):
+    """Barre des tâches de Windows (bas de l'écran), icône d'Hydre près de l'horloge et son menu (clic droit)."""
+    d = cv.d
+    d.rectangle((x0, ybar, x1, ybar + 70), fill=(32, 33, 36))
+    # autres icônes, horloge
+    for k in range(3):
+        d.rounded_rectangle((x1 - 420 + k * 50, ybar + 22, x1 - 396 + k * 50, ybar + 46), 5, fill=(70, 72, 78))
+    hx = x1 - 270
+    cv.logo(hx - 18, ybar + 17, 36)
+    cv.dot(hx + 16, ybar + 18, 6, "accent")  # une mise à jour attend
+    cv.text((x1 - 30, ybar + 30), "14:32", 18, "text", anchor="rs")
+    cv.text((x1 - 30, ybar + 56), "02/12/2026", 15, "text2", anchor="rs")
+    # menu
+    mw, items = 430, [("Ouvrir Hydre", "text"), ("Mettre à jour (0.7.0)", "accent"),
+                      ("Chercher les mises à jour", "text"), ("Réglages", "text"), (None, None), ("Fermer", "text")]
+    mh = 34 + sum(20 if t is None else 48 for t, _ in items)
+    mx0, my1 = hx - mw + 60, ybar - 14
+    my0 = my1 - mh
+    cv.rrect((mx0, my0, mx0 + mw, my1), 10, "tip")
+    cv.rrect((mx0, my0, mx0 + mw, my1), 10, "edge", width=2)
+    y = my0 + 17
+    for k, (t, c) in enumerate(items):
+        if t is None:
+            cv.hline(mx0 + 20, mx0 + mw - 20, y + 10, "line2")
+            y += 20
+            continue
+        if k == 2:
+            d.rectangle((mx0 + 8, y, mx0 + mw - 8, y + 46), fill=rgb("hover"))
+        cv.text((mx0 + 28, y + 31), t, 20, c)
+        y += 48
+    cv.text((x0 + 30, ybar + 44), "clic gauche sur l'icône : ouvrir · clic droit : ce menu", 17, "text3")
+
+
+def mockup_client():
+    """8.1 : le client PC (mises à jour). À gauche : la fenêtre (nouvelle version à installer), puis Quoi de neuf
+    (feuille à côté de la roue, point turquoise : notes pas encore lues). À droite : les
+    Réglages (démarrage avec Windows, réduit près de l'horloge ; mises à jour ; dossier du jeu). En bas : l'icône
+    près de l'horloge et son menu du clic droit (ouvrir, mettre à jour, chercher, réglages, fermer)."""
+    cv = Canvas()
+    _client_main(cv, 60, 40, 1110, 640)
+    _client_notes(cv, 60, 680, 1110, 1240)
+    _client_settings(cv, 1170, 40, 2220, 970)
+    _client_tray(cv, 0, W, 1290)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -2795,7 +2955,8 @@ def main() -> int:
                      ("maquette-quetes.png", mockup_quests_a),
                      ("maquette-quetes-b.png", mockup_quests_b),
                      ("maquette-chaque-jour.png", mockup_daily_a),
-                     ("maquette-chaque-jour-b.png", mockup_daily_b)):
+                     ("maquette-chaque-jour-b.png", mockup_daily_b),
+                     ("maquette-client.png", mockup_client)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

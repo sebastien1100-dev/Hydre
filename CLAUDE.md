@@ -45,7 +45,7 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
 - **Objets** : icône du jeu habillée comme les icônes de classe, liseré et nom de la couleur de qualité adoucie
   (palette `q0` à `q7` de `Core/Theme.lua`).
 - **Or** : montant suivi d'une petite pièce de couleur (or, argent, cuivre `#e6b596`) : une vraie pièce (texture `Coin64`, rebord plus foncé, cercle gravé), jamais un simple rond qu'on prendrait pour un point.
-- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png`, `docs/maquette-progression-talents.png`, `docs/maquette-progression-maitre.png`, `docs/maquette-progression-maitre-panneau.png`, `docs/maquette-progression-xp.png`, `docs/maquette-progression-xp-compte.png`, `docs/maquette-progression-demons.png`, `docs/maquette-progression-dressage.png`, `docs/maquette-metiers.png`, `docs/maquette-metiers-fabricables.png`, `docs/maquette-progression-barres.png`, `docs/maquette-metiers-monter.png`, `docs/maquette-metiers-achats.png`, `docs/maquette-metiers-recolte.png`, `docs/maquette-menu-icones.png`, `docs/maquette-desenchanter.png`, `docs/maquette-desenchanter-compact.png`, `docs/maquette-repaire.png`, `docs/maquette-repaire-ranger.png`, `docs/maquette-repaire-recevoir.png`, `docs/maquette-repaire-courrier.png`, `docs/maquette-quetes.png`, `docs/maquette-chaque-jour.png` (dessinées par `tools/make_mockups.py`,
+- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png`, `docs/maquette-progression-talents.png`, `docs/maquette-progression-maitre.png`, `docs/maquette-progression-maitre-panneau.png`, `docs/maquette-progression-xp.png`, `docs/maquette-progression-xp-compte.png`, `docs/maquette-progression-demons.png`, `docs/maquette-progression-dressage.png`, `docs/maquette-metiers.png`, `docs/maquette-metiers-fabricables.png`, `docs/maquette-progression-barres.png`, `docs/maquette-metiers-monter.png`, `docs/maquette-metiers-achats.png`, `docs/maquette-metiers-recolte.png`, `docs/maquette-menu-icones.png`, `docs/maquette-desenchanter.png`, `docs/maquette-desenchanter-compact.png`, `docs/maquette-repaire.png`, `docs/maquette-repaire-ranger.png`, `docs/maquette-repaire-recevoir.png`, `docs/maquette-repaire-courrier.png`, `docs/maquette-quetes.png`, `docs/maquette-chaque-jour.png`, `docs/maquette-client.png` (dessinées par `tools/make_mockups.py`,
   à réutiliser pour les maquettes suivantes).
 - **Coin haut droit de la fenêtre** : icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
   turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.
@@ -73,7 +73,8 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
 ```
 Hydre/        l'addon (ce que le jeu charge) : Hydre.toc, Core/, Modules/<Nom>/, Media/, Locales/
 client/       client PC de mises à jour (Python + Tkinter, exe Windows)
-tools/        outils : zip de publication, génération des textures (logo), tests
+tools/        outils : zip et notes de publication, génération des textures (logo), tests
+.github/      publication automatique (Release GitHub à chaque nouvelle version du .toc)
 docs/         maquette de référence, logo
 CLAUDE.md     ce fichier
 ROADMAP.md    plan, « Plus tard »

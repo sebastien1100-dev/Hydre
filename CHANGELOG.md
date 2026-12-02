@@ -2,6 +2,13 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.1 · 02/12/2026
+
+- Publication : chaque nouvelle version de l'addon est publiée sur GitHub (page Releases) avec son zip
+  (Hydre-x.y.z.zip, un dossier Hydre à déposer dans Interface\AddOns) et ses notes, qui disent s'il faut
+  redémarrer le jeu ou si un /reload suffit. Le client PC lira ces publications.
+- Client PC (étape 8) : maquette validée (docs/maquette-client.png).
+
 ## 0.7.0 · 02/12/2026
 
 - Chaque jour (étape 7) : maquette validée (docs/maquette-chaque-jour.png, une grille journalières × persos) ;

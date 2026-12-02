@@ -92,7 +92,13 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    jamais de donneur connu), aucune hebdomadaire. À éclaircir en jeu avant de reprendre : où et combien de
    commissions par jour, liées aux métiers du perso ?, gains. La grille devra alors montrer les commissions du jour
    par perso plutôt que 150 lignes.
-8. Client PC minimal : mises à jour de l'addon.
+8. Client PC minimal : mises à jour de l'addon. Maquette validée (docs/maquette-client.png) : fenêtre (addon,
+   sauvegardes), Quoi de neuf (feuille à côté de la roue), Réglages (démarrage avec Windows, réduit près de
+   l'horloge, la croix réduit ; mises à jour ; dossier du jeu ; version du client), icône près de l'horloge et son
+   menu (ouvrir, mettre à jour, chercher, réglages, fermer).
+   8.1 Publication (0.7.1) : tools/build_zip.py, tools/release_notes.py, .github/workflows/release.yml.
+   8.2 Le client (Python + Tkinter, pystray pour l'icône, .exe par PyInstaller dans la publication).
+   8.3 Sa propre mise à jour.
 
 ## Plus tard
 

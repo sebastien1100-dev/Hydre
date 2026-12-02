@@ -1,0 +1,53 @@
+# Publication : à chaque nouvelle version de l'addon arrivée sur main (« ## Version » de Hydre/Hydre.toc), crée la
+# Release vX.Y.Z avec le zip de l'addon (tools/build_zip.py) et ses notes (tools/release_notes.py : entrées de
+# CHANGELOG.md depuis la publication précédente, puis « redémarrage complet » ou « /reload suffit »).
+# Le client PC (client/) lit ces Releases pour installer et mettre à jour l'addon.
+name: Publication
+
+on:
+  push:
+    branches: [main]
+    paths: ["Hydre/Hydre.toc", ".github/workflows/release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  addon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Release de l'addon
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(sed -n 's/^## Version: *//p' Hydre/Hydre.toc | tr -d '\r')
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "La release v$V existe déjà."
+            exit 0
+          fi
+          PREV=$(gh release list --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName // ""')
+          # nouveaux fichiers de l'addon (ou .toc changé hors version) depuis la publication précédente :
+          # redémarrage complet du jeu ; première publication : redémarrage aussi
+          RESTART=1
+          if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
+            NEW=$(git diff --name-only --diff-filter=A "$PREV" HEAD -- Hydre/ || true)
+            TOC=$(git diff "$PREV" HEAD -- Hydre/Hydre.toc | grep -E '^[-+][^-+]' | grep -v '## Version' || true)
+            [ -z "$NEW$TOC" ] && RESTART=0
+          fi
+          python tools/build_zip.py "Hydre-$V.zip" HEAD
+          python tools/release_notes.py "$V" "$PREV" "$RESTART" > notes.md
+          cat notes.md
+          gh release create "v$V" "Hydre-$V.zip" --title "Hydre $V" --notes-file notes.md --target "$GITHUB_SHA"
