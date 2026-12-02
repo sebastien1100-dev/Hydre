@@ -85,7 +85,13 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    toutes les quêtes du jeu, faites ou non, par perso. Base : l'addon QuestieDB installé à côté, lu en jeu (rien
    copié ; essai 0.6.0 réussi). Maquette docs/maquette-quetes.png (carte de la zone à gauche, onglets Zones /
    Quêtes à droite, niveau des quêtes coloré) ; essai de la carte : /hydre carte (0.6.1).
-7. Chaque jour : quêtes journalières.
+7. Chaque jour : quêtes journalières. **En attente** (02/12/2026, décision du joueur : pas encore clair).
+   Maquette A validée (docs/maquette-chaque-jour.png : grille journalières × persos, 9 persos). Essai
+   /hydre journalieres (0.7.0) : la remise à zéro est lue (C_DateAndTime.GetSecondsUntilDailyReset) ; les seules
+   journalières de la base QuestieDB sont 150 « Commissions d'artisan » (catégorie Artisanat, niv. 60, presque
+   jamais de donneur connu), aucune hebdomadaire. À éclaircir en jeu avant de reprendre : où et combien de
+   commissions par jour, liées aux métiers du perso ?, gains. La grille devra alors montrer les commissions du jour
+   par perso plutôt que 150 lignes.
 8. Client PC minimal : mises à jour de l'addon.
 
 ## Plus tard

@@ -1393,3 +1393,82 @@ function Dev:ProbeMail()
 	mailBox:Show()
 	out(lines, "bouton en haut de l'écran pendant 30 secondes : il envoie UN objet à ce perso")
 end
+
+-- /hydre journalieres : essai pour Chaque jour (étape 7, maquette docs/maquette-chaque-jour.png). Combien de
+-- journalières (et d'hebdomadaires) la base QuestieDB connaît-elle sur Forever, lesquelles, et le jeu donne-t-il le
+-- temps avant la remise à zéro ? Le détail (une ligne par journalière) va seulement dans la sauvegarde, le chat ne
+-- montre que le résumé.
+local DAILY_FLAG, WEEKLY_FLAG = 4096, 32768
+function Dev:ProbeDaily()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.daily = lines
+	Hydre:Print(L.PROBE_DAILY)
+	local band = _G.bit and _G.bit.band
+	local QDB, NDB = _G.QuestDB, _G.NpcDB
+	local D, QL, M = _G.C_DateAndTime, _G.C_QuestLog, _G.C_Map
+	local okR, reset = call(D and D.GetSecondsUntilDailyReset)
+	local okW, wreset = call(D and D.GetSecondsUntilWeeklyReset)
+	local okG, greset = call(_G.GetQuestResetTime)
+	out(lines, ("remise à zéro dans : journalière %s s · hebdomadaire %s s · GetQuestResetTime %s s"):format(
+		show(okR and reset), show(okW and wreset), show(okG and greset)))
+	-- quêtes faites par ce perso (les journalières du jour y sont-elles ?)
+	local okC, done = call(QL and QL.GetAllCompletedQuestIDs)
+	local doneSet = {}
+	for _, id in ipairs(okC and type(done) == "table" and done or {}) do doneSet[id] = true end
+	-- journal : le jeu dit-il qu'une quête est journalière (frequency) ?
+	local okN, nlog = call(QL and QL.GetNumQuestLogEntries)
+	for i = 1, okN and nlog or 0 do
+		local okI, info = call(QL.GetInfo, i)
+		if okI and type(info) == "table" and not info.isHeader then
+			out(lines, ("journal : %s · %s · frequency %s · repeatable %s"):format(show(info.questID), show(info.title),
+				show(info.frequency), show(info.isRepeatable)))
+		end
+	end
+	if type(QDB) ~= "table" or not band then
+		out(lines, ("QuestDB %s · bit %s : rien d'autre à lire (QuestieDB installé et activé ?)"):format(type(QDB),
+			type(band)))
+		Hydre:Print(L.PROBE_SAVED)
+		return
+	end
+	local okA, all = call(QDB.GetAllIds)
+	local ids = {}
+	for _, id in pairs(okA and type(all) == "table" and all or {}) do ids[#ids + 1] = id end
+	table.sort(ids)
+	local nd, nw, nr, ndone = 0, 0, 0, 0
+	for _, id in ipairs(ids) do
+		local okF, flags = call(QDB.questFlags, id)
+		local okS, special = call(QDB.specialFlags, id)
+		flags = okF and type(flags) == "number" and flags or 0
+		special = okS and type(special) == "number" and special or 0
+		local daily, weekly = band(flags, DAILY_FLAG) ~= 0, band(flags, WEEKLY_FLAG) ~= 0
+		if band(special, 1) ~= 0 then nr = nr + 1 end
+		if daily or weekly then
+			if daily then nd = nd + 1 else nw = nw + 1 end
+			if doneSet[id] then ndone = ndone + 1 end
+			local _, name = call(QDB.name, id)
+			local _, lvl = call(QDB.questLevel, id)
+			local _, req = call(QDB.requiredLevel, id)
+			local _, zone = call(QDB.zoneOrSort, id)
+			local zname = ""
+			if type(zone) == "number" and zone > 0 then
+				local okZ, zn = call(M and M.GetAreaInfo, zone)
+				zname = okZ and show(zn) or ""
+			end
+			local giver = ""
+			local okB, by = call(QDB.startedBy, id)
+			local npc = okB and type(by) == "table" and type(by[1]) == "table" and by[1][1]
+			if npc and type(NDB) == "table" then
+				local _, nn = call(NDB.name, npc)
+				local _, side = call(NDB.friendlyToFaction, npc)
+				giver = ("%s (%s)"):format(show(nn), show(side))
+			end
+			lines[#lines + 1] = ("%s %d · %s · niv. %s · requis %s · zone %s %s · donneur %s · faite %s"):format(
+				daily and "J" or "H", id, show(name), show(lvl), show(req), show(zone), zname, giver,
+				show(doneSet[id] or false))
+		end
+	end
+	out(lines, ("QuestieDB : %d quête(s) · %d journalière(s) · %d hebdomadaire(s) · %d répétable(s) · %d faite(s) par ce perso (journalières et hebdomadaires)")
+		:format(#ids, nd, nw, nr, ndone))
+	Hydre:Print(L.PROBE_SAVED)
+end

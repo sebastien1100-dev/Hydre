@@ -75,6 +75,9 @@ local COMMANDS = {
 	carte = function()
 		Hydre.Dev:ProbeMap()
 	end,
+	journalieres = function()
+		Hydre.Dev:ProbeDaily()
+	end,
 	familier = function()
 		Hydre.Dev:ProbePet()
 	end,

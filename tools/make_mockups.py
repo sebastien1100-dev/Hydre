@@ -2600,6 +2600,174 @@ def mockup_quests_b():
     return cv.img
 
 
+DAILY_CHARS = [  # classe, nom, niveau
+    ("PALADIN", "Bière Bénite", 60), ("ROGUE", "Arsène Lupink", 58), ("PRIEST", "Prêt Asoigner", 47),
+    ("MAGE", "Chouf Lambic", 44), ("WARRIOR", "Brute Épaisse", 38), ("WARLOCK", "Satan Lespieds", 31),
+    ("HUNTER", "Lapine Agile", 24), ("SHAMAN", "Orage Grondant", 19), ("DRUID", "Cerf Pillière", 12),
+]
+# journalière, lieu, niveau requis, gain (or), état par perso : d faite, t à faire, n pas encore (niveau)
+DAILY_QUESTS = [
+    ("La pêche du jour", "Hurlevent", 10, "4 pa", list("ddtdtdtdt")),
+    ("Ravitailler le camp", "Hinterlands", 45, "6 po", list("dttnnnnnn")),
+    ("Les cristaux corrompus", "Gangrebois", 50, "7 po", list("ddnnnnnnn")),
+    ("Chasse aux élites", "Maleterres de l'Est", 55, "9 po", list("tdnnnnnnn")),
+    ("Cuisine du chef", "Forgefer", 20, "2 po", list("dtttdtdnn")),
+    ("Herbes de la vallée", "Les Tarides", 15, "1 po", list("ddtdtddtn")),
+]
+
+
+def _daily_totals():
+    sts = [st for q in DAILY_QUESTS for st in q[4]]
+    return sts.count("d"), sum(1 for st in sts if st != "n")
+
+
+def _daily_frame(cv):
+    dn, pn = _daily_totals()
+    frame(cv, "Chaque jour", footer="9 persos",
+          ingame=("PALADIN", "Bière Bénite", "Paladin · niveau 60 · Gangrebois · depuis 40 min"),
+          stats=[
+              (1218, "Trésor · 7 j", "184", "+12", "gain"),
+              (1533, "Cette semaine", "18 h 40", "de jeu, 9 persos", "text2"),
+              (1787, "Chaque jour", "%d / %d" % (dn, pn), "remise dans 7 h 12", "text2"),
+              (2020, "Repos plein", "2 / 9", "Cerf dans 4 h", "accent"),
+          ],
+          spark=[0.2, 0.3, 0.3, 0.5, 0.55, 0.7, 0.8],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True), ("Savoir-faire", True), ("Repaire", True)],
+                [("Quêtes", True), ("Chaque jour", True)]])
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+
+
+def _daily_cell(cv, cx, cy, st, r=13):
+    """Case d'une journalière : faite (rond plein violet pâle, coche), à faire (cercle), pas encore (petit trait)."""
+    if st == "d":
+        cv.dot(cx, cy, r, "daily")
+        cv.icon("Check32", cx - r + 4, cy - r + 4, 2 * r - 8, "bg")
+    elif st == "t":
+        cv.d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=rgb("text2"), width=2)
+    else:
+        cv.d.line((cx - 7, cy, cx + 7, cy), fill=rgb("line2"), width=3)
+
+
+def mockup_daily_a():
+    """7.1, proposition A : une grille. Une ligne par journalière (nom, lieu, niveau, gain), une colonne par perso ;
+    case faite / à faire / pas encore. En haut : le temps avant la remise à zéro et le total du jour."""
+    cv = Canvas()
+    cv.coins = True
+    _daily_frame(cv)
+    y = 286
+    cv.label((CX0, y), "Aujourd'hui · %d faites sur %d possibles" % _daily_totals())
+    cv.text((CX1, y + 2), "Remise à zéro dans 7 h 12", 19, "text2", anchor="rs")
+    # en-têtes : un perso par colonne (icône + prénom, couleur de classe)
+    C0 = 1100
+    CW = (CX1 + 10 - C0) // len(DAILY_CHARS)
+    hy = 372
+    for k, (cls, name, lvl) in enumerate(DAILY_CHARS):
+        cx = C0 + k * CW + CW // 2
+        cv.rrect((cx - 22, hy - 50, cx + 22, hy - 6), 9, "tile")
+        cv.rrect((cx - 22, hy - 50, cx + 22, hy - 6), 9, cls, width=2)
+        first = name.split(" ")[0]
+        cv.text((cx, hy + 22), first, 17, cls, anchor="ms")
+        cv.text((cx, hy + 44), "niv. %d" % lvl, 15, "text3", anchor="ms")
+    cv.label((CX0, hy + 40), "Journalière")
+    cv.label((1010, hy + 40), "Gain", right=True)
+    cv.hline(CX0, CX1, hy + 62)
+    y = hy + 116
+    for i, (name, where, req, gain, states) in enumerate(DAILY_QUESTS):
+        if i == 1:
+            cv.d.rectangle((CX0 - 18, y - 36, CX1 + 18, y + 40), fill=rgb("hover"))
+        cv.text((CX0, y), name, 22, "text")
+        cv.text((CX0, y + 28), "%s · requis niv. %d" % (where, req), 17, "text3")
+        amt, kind = gain.split(" ")
+        coin(cv, 1010, y + 14, amt, "gold" if kind == "po" else "silver")
+        for k, st in enumerate(states):
+            _daily_cell(cv, C0 + k * CW + CW // 2, y + 6, st)
+        cv.hline(CX0, CX1, y + 48, "line")
+        y += 90
+    # bilan par perso
+    cv.label((CX0, y + 14), "Faites / possibles")
+    for k in range(len(DAILY_CHARS)):
+        sts = [q[4][k] for q in DAILY_QUESTS]
+        d_, p_ = sts.count("d"), sum(1 for s in sts if s != "n")
+        cv.text((C0 + k * CW + CW // 2, y + 16), "%d / %d" % (d_, p_), 19,
+                "accent" if d_ == p_ else "text", anchor="ms")
+    # infobulle de la ligne survolée
+    tx0, ty0, tx1 = 1120, 1072, 1760
+    cv.rrect((tx0, ty0, tx1, ty0 + 230), 10, "tip")
+    cv.rrect((tx0, ty0, tx1, ty0 + 230), 10, "edge", width=2)
+    cv.text((tx0 + 24, ty0 + 44), "Ravitailler le camp", 22, "daily")
+    cv.text((tx0 + 24, ty0 + 76), "Donnée par Fermier Dalson · Hinterlands", 17, "text2")
+    cv.text((tx0 + 24, ty0 + 120), "Faite : Bière", 18, "text")
+    cv.text((tx0 + 24, ty0 + 150), "À faire : Arsène, Prêt", 18, "text")
+    cv.text((tx0 + 24, ty0 + 180), "Pas encore (niv. 45) : Chouf, Brute, Satan, Lapine, Orage, Cerf", 18, "text3")
+    cv.text((tx0 + 24, ty0 + 212), "Gain : 6 po · réputation Aube d'argent +250", 16, "text3")
+    return cv.img
+
+
+def mockup_daily_b():
+    """7.1, proposition B : les persos à gauche (faites / possibles, petite barre) ; à droite, les journalières du
+    perso choisi, avec leur lieu, leur gain et les autres persos qui l'ont faite aujourd'hui."""
+    cv = Canvas()
+    cv.coins = True
+    _daily_frame(cv)
+    y = 286
+    cv.label((CX0, y), "Aujourd'hui · %d faites sur %d possibles" % _daily_totals())
+    cv.text((CX1, y + 2), "Remise à zéro dans 7 h 12", 19, "text2", anchor="rs")
+    cv.hline(CX0, CX1, y + 22)
+    L1 = CX0 + 560
+    SEL = 2  # perso choisi
+    yy = 372
+    for k, (cls, name, lvl) in enumerate(DAILY_CHARS):
+        sts = [q[4][k] for q in DAILY_QUESTS]
+        d_, p_ = sts.count("d"), sum(1 for s in sts if s != "n")
+        if k == SEL:
+            cv.d.rectangle((CX0 - 18, yy - 44, L1 - 10, yy + 44), fill=rgb("hover"))
+        cv.rrect((CX0, yy - 26, CX0 + 52, yy + 26), 10, "tile")
+        cv.rrect((CX0, yy - 26, CX0 + 52, yy + 26), 10, cls, width=2)
+        cv.text((CX0 + 74, yy - 2), name, 22, cls)
+        if k == SEL:
+            cv.dot(int(CX0 + 74 + cv.width(name, 22) + 14), yy - 10, 4, "accent")
+        cv.text((CX0 + 74, yy + 24), "niv. %d" % lvl, 16, "text3")
+        cv.text((L1 - 40, yy + 6), "%d / %d" % (d_, p_), 20, "accent" if d_ == p_ else "text", anchor="rs")
+        cv.d.rectangle((CX0 + 74, yy + 36, L1 - 40, yy + 38), fill=rgb("line2"))
+        if p_:
+            cv.d.rectangle((CX0 + 74, yy + 36, CX0 + 74 + (L1 - 40 - CX0 - 74) * d_ / p_, yy + 38), fill=rgb("daily"))
+        yy += 98
+    cv.d.line((L1 + 20, 330, L1 + 20, 1290), fill=rgb("line2"), width=2)
+    R0 = L1 + 70
+    cv.label((R0, 352), "Journalières de Prêt Asoigner")
+    cv.label((CX1, 352), "Gain", right=True)
+    cv.hline(R0, CX1, 372)
+    y = 428
+    k = SEL
+    for i, (name, where, req, gain, states) in enumerate(DAILY_QUESTS):
+        st = states[k]
+        if st == "n":
+            continue
+        _daily_cell(cv, R0 + 14, y - 2, st)
+        cv.text((R0 + 46, y + 4), name, 22, "text3" if st == "d" else "text")
+        others = [DAILY_CHARS[j][1].split(" ")[0] for j, s in enumerate(states) if s == "d" and j != k]
+        sub = where + (" · faite aussi par " + ", ".join(others) if others else "")
+        cv.text((R0 + 46, y + 32), sub, 16, "text3")
+        amt, kind = gain.split(" ")
+        coin(cv, CX1, y + 10, amt, "gold" if kind == "po" else "silver")
+        y += 84
+    cv.hline(R0, CX1, y - 30)
+    cv.label((R0, y + 10), "Plus tard (niveau)")
+    y += 58
+    for name, where, req, gain, states in DAILY_QUESTS:
+        if states[k] == "n":
+            _daily_cell(cv, R0 + 14, y - 2, "n")
+            cv.text((R0 + 46, y + 4), name, 20, "text3")
+            cv.text((CX1, y + 4), "requis niv. %d" % req, 17, "text3", anchor="rs")
+            y += 60
+    y += 20
+    cv.text((R0, y + 10), "Pas faites seulement", 17, "text2")
+    cv.switch(CX1, y + 2, False, state_text=False)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -2625,7 +2793,9 @@ def main() -> int:
                      ("maquette-repaire-recevoir.png", mockup_receive),
                      ("maquette-repaire-courrier.png", mockup_mail),
                      ("maquette-quetes.png", mockup_quests_a),
-                     ("maquette-quetes-b.png", mockup_quests_b)):
+                     ("maquette-quetes-b.png", mockup_quests_b),
+                     ("maquette-chaque-jour.png", mockup_daily_a),
+                     ("maquette-chaque-jour-b.png", mockup_daily_b)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

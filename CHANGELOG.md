@@ -2,6 +2,13 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.0 · 02/12/2026
+
+- Chaque jour (étape 7) : maquette validée (docs/maquette-chaque-jour.png, une grille journalières × persos) ;
+  module mis en attente (les seules journalières connues sont les commissions d'artisan, à mieux comprendre).
+- Commande d'essai /hydre journalieres : combien de journalières et d'hebdomadaires la base QuestieDB connaît, et le
+  temps avant la remise à zéro (détail dans la sauvegarde).
+
 ## 0.6.6 · 02/12/2026
 
 - Courrier (panneau « envoyer ») : clic droit sur un objet : gardé sur vous, plus envoyé (clic droit dans le
