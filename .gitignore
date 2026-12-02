@@ -10,3 +10,6 @@ client/dist/
 # Système
 Thumbs.db
 desktop.ini
+
+# Exe du client rangé dans le dépôt par le joueur (et ses .old/.new) : jamais enregistré
+*.exe

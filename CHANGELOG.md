@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.7 · 02/12/2026
+
+- Page de présentation d'Hydre (maquette docs/maquette-site.png), en français et en anglais : accroche, bouton de
+  téléchargement du client (dernière version, lue sur GitHub), les six modules, l'installation en trois étapes.
+  Les captures montrent des persos inventés. Publiée par GitHub Pages (dossier site/).
+- Sur les grands écrans (1920 px et plus), la page occupe environ la moitié de la largeur, sur deux colonnes : le
+  texte à gauche, les captures à droite. Un clic sur une capture l'affiche en grand.
+- En haut de la page, les captures (Personnages, Trésor, Quêtes, Savoir-faire) défilent en fondu toutes les 5 s,
+  avec une pause au survol ; les petits points dessous choisissent une capture.
+
 ## 0.7.6 · 02/12/2026
 
 - Client PC 0.2.3 : au survol, l'icône près de l'horloge montre la version de l'addon dans le jeu (et la nouvelle

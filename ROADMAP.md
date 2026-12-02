@@ -103,11 +103,17 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    vérifié (programme Windows, taille), mis à la place de l'ancien (renommé .old.exe, effacé au lancement suivant).
 9. Page de présentation de l'addon (demande du joueur, 02/12/2026), direction artistique d'Hydre : maquettes
    docs/maquette-site.png (A, page centrée, modules en grille : validée le 02/12/2026) ; B (un module par rangée)
-   écartée. Hébergement envisagé : GitHub Pages (gratuit, dans le dépôt). Captures : de vraies captures en jeu.
+   écartée. Fait (0.7.7) : site/ (index.html, style.css, site.js, FR/EN), images et polices par tools/make_site.py
+   (écrans des maquettes, persos inventés : demande du joueur), publié par .github/workflows/pages.yml (GitHub Pages).
+   Grand écran (1920 px et plus) : proposition B (deux colonnes) choisie ; captures en montage fondu en haut, zoom au
+   clic. Plus tard : remplacer les maquettes par de vraies captures du jeu (même noms de fichiers dans site/img).
 
 ## Plus tard
 
 Idées notées pendant le travail, pas encore commencées.
+
+- Mode « captures » (par exemple /hydre demo) : Hydre montre des persos inventés à la place de ceux du compte, pour
+  faire les vraies captures du site sans les noms du joueur (02/12/2026).
 
 - Fenêtre redimensionnable à la souris (pour l'instant : taille fixe et échelle réglable).
 - Infobulles d'objet (Inventaire) et de talent (Progression) : fonctionnelles mais « pas super jolies » (joueur,

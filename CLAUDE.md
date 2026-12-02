@@ -76,6 +76,7 @@ client/       client PC de mises à jour (Python + Tkinter, exe Windows)
 tools/        outils : zip et notes de publication, génération des textures (logo), tests
 .github/      publication automatique (Release GitHub à chaque nouvelle version du .toc)
 docs/         maquette de référence, logo
+site/         page de présentation (GitHub Pages) ; images par tools/make_site.py, persos INVENTÉS (jamais ceux du joueur)
 CLAUDE.md     ce fichier
 ROADMAP.md    plan, « Plus tard »
 CHANGELOG.md  notes de version

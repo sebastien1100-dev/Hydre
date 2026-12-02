@@ -1,0 +1,129 @@
+/* Hydre : page de présentation (maquette validée : docs/maquette-site.png). Direction artistique de l'addon :
+   fond presque noir, traits fins, police Inter, turquoise #8fdcd2 réservé au logo et au bouton principal. */
+@font-face { font-family: "Inter"; font-weight: 300; src: url("fonts/Inter-Light.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Inter"; font-weight: 400; src: url("fonts/Inter-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Inter"; font-weight: 500; src: url("fonts/Inter-Medium.ttf") format("truetype"); font-display: swap; }
+
+:root {
+  --bg: #1a1b1d; --edge: #292a2e; --line: #242427; --tile: #252629;
+  --text: #d9dbe0; --text2: #8e9097; --text3: #7a7c83; --accent: #8fdcd2;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.6 "Inter", "Segoe UI", sans-serif;
+       -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; height: auto; }
+
+.nav { max-width: 1140px; margin: 0 auto; padding: 22px 0 18px; display: flex; align-items: center;
+       justify-content: space-between; border-bottom: 1px solid var(--edge); }
+.brand { display: flex; align-items: center; gap: 12px; letter-spacing: .55em; font-size: 13px; }
+.nav nav { display: flex; align-items: center; gap: 28px; font-size: 14px; color: var(--text2); }
+.nav nav a:hover { color: var(--text); }
+.lang { margin-left: 28px; color: var(--text3); font-size: 12px; }
+.lang button { background: none; border: 0; padding: 0; color: var(--text3); font: inherit; cursor: pointer; }
+.lang button.on, .lang button:hover { color: var(--text); }
+
+main { max-width: 1140px; margin: 0 auto; }
+.hero { position: relative; text-align: center; padding: 60px 0 0; }
+.glow { position: absolute; left: 50%; top: 20px; width: 360px; height: 260px; transform: translateX(-50%);
+        background: radial-gradient(closest-side, rgba(143, 220, 210, .10), transparent); pointer-events: none; }
+.logo { position: relative; display: block; margin: 0 auto 26px; }
+h1 { font-weight: 300; font-size: 32px; letter-spacing: -.01em; margin: 0 0 14px; }
+.lead { color: var(--text2); font-size: 15px; max-width: 560px; margin: 0 auto; }
+.buttons { margin: 30px 0 14px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-block; padding: 9px 22px; border: 1px solid var(--edge); border-radius: 6px; color: var(--text2);
+       font-size: 13px; transition: background .15s, color .15s, border-color .15s; }
+.btn:hover { color: var(--accent); border-color: var(--accent); background: rgba(143, 220, 210, .08); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 500; }
+.btn.primary:hover { background: #a3e4db; color: var(--bg); }
+.meta { color: var(--text3); font-size: 11px; margin: 0 0 40px; }
+.meta .js-version:not(:empty)::after { content: " · "; }
+.shot { border: 1px solid var(--edge); border-radius: 8px; display: block; }
+.slides { width: 880px; margin: 0 auto; display: grid; }
+.slides .shot { grid-area: 1 / 1; width: 100%; opacity: 0; pointer-events: none;
+                transition: opacity .9s, border-color .15s, transform .2s; }
+.slides .shot.on { opacity: 1; pointer-events: auto; z-index: 1; }
+.dots { grid-area: 2 / 1; display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+.dots button { width: 6px; height: 6px; border-radius: 50%; border: 0; padding: 0; background: var(--edge); cursor: pointer; }
+.dots button.on, .dots button:hover { background: var(--text2); }
+
+h2.caps { font-weight: 400; font-size: 11px; letter-spacing: .32em; text-transform: uppercase; color: var(--text2);
+          margin: 0 0 18px; }
+.modules { padding: 90px 130px 0; }
+.sub { color: var(--text2); font-size: 14px; margin: 0 0 40px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 32px; }
+.mod { padding: 0 0 26px; margin-bottom: 30px; border-bottom: 1px solid var(--line); }
+.mod:nth-child(n+4) { border-bottom: 0; }
+.mod h3 { font-weight: 400; font-size: 17px; margin: 0 0 8px; position: relative; padding-left: 14px; }
+.mod h3::before { content: ""; position: absolute; left: 0; top: .62em; width: 5px; height: 5px; border-radius: 50%;
+                  background: var(--accent); }
+.mod p { color: var(--text2); font-size: 13px; margin: 0; padding-left: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 30px; }
+
+.install { padding: 90px 130px 0; }
+.install ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.install li { display: flex; gap: 16px; }
+.n { color: var(--accent); font-weight: 300; font-size: 38px; line-height: 1; }
+.install h3 { font-weight: 400; font-size: 15px; margin: 2px 0 6px; }
+.install p { color: var(--text2); font-size: 13px; margin: 0; }
+.note { color: var(--text3) !important; font-size: 12px !important; margin: 26px 0 0 !important; }
+.card { margin-top: 44px; background: var(--tile); border-radius: 10px; padding: 26px 30px; display: flex;
+        align-items: center; justify-content: space-between; gap: 24px; }
+.card h3 { font-weight: 400; font-size: 17px; margin: 0 0 6px; }
+.card p { color: var(--text2); font-size: 13px; margin: 0; }
+
+footer { max-width: 1140px; margin: 90px auto 0; padding: 22px 0 40px; border-top: 1px solid var(--edge); display: flex;
+         gap: 14px; align-items: flex-start; color: var(--text3); font-size: 12px; }
+footer p { margin: 0 0 4px; }
+footer .small { font-size: 11px; }
+footer .right { margin-left: auto; white-space: nowrap; }
+footer a:hover { color: var(--text); }
+.js-version-foot:not(:empty)::before { content: " · "; }
+
+/* captures : survol = liseré d'accent et loupe, clic = capture en grand (site.js) */
+.shot { cursor: zoom-in; transition: border-color .15s, transform .2s; }
+.shot:hover { border-color: var(--accent); transform: scale(1.015); }
+.zoom { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+        background: rgba(6, 6, 7, .88); cursor: zoom-out; padding: 3vh 3vw; }
+.zoom.on { display: flex; }
+.zoom img { max-width: 100%; max-height: 100%; border: 1px solid var(--edge); border-radius: 8px; }
+
+/* grand écran (1920 px et plus) : le contenu prend environ la moitié de l'écran (1140 à 1800 px), sur deux colonnes :
+   le texte à gauche, les captures à droite */
+@media (min-width: 1920px) {
+  .nav, main, footer { max-width: clamp(1140px, 50vw, 1800px); }
+  .hero { display: grid; grid-template-columns: 1fr 1.35fr; grid-template-rows: 1fr repeat(5, auto) 1fr;
+          column-gap: 80px; text-align: left; padding-top: 70px; }
+  .glow { left: 14%; top: 30%; }
+  .logo { grid-column: 1; grid-row: 2; margin: 0 0 26px; }
+  .hero h1 { grid-column: 1; grid-row: 3; font-size: clamp(32px, 1.3vw, 44px); }
+  .lead { grid-column: 1; grid-row: 4; margin: 0; font-size: 16px; }
+  .buttons { grid-column: 1; grid-row: 5; justify-content: flex-start; }
+  .meta { grid-column: 1; grid-row: 6; margin: 0; }
+  .slides { grid-column: 2; grid-row: 1 / -1; width: 100%; }
+  .modules { padding: 130px 0 0; display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: auto auto 1fr;
+             column-gap: 80px; }
+  .modules h2, .modules .sub, .grid { grid-column: 1; }
+  .grid { grid-template-columns: repeat(2, 1fr); column-gap: 40px; align-self: start; }
+  .mod:nth-child(n+4) { border-bottom: 1px solid var(--line); }
+  .mod:nth-child(n+5) { border-bottom: 0; }
+  .pair { grid-column: 2; grid-row: 1 / -1; grid-template-columns: 1fr; gap: 24px; margin-top: 0; align-self: start; }
+  .install { padding: 130px 0 0; display: grid; grid-template-columns: 1fr minmax(320px, 0.4fr); column-gap: 80px; }
+  .install h2 { grid-column: 1 / -1; }
+  .install ol, .install .note { grid-column: 1; }
+  .card { grid-column: 2; grid-row: 2 / span 2; margin-top: 0; flex-direction: column; align-items: flex-start; }
+}
+
+@media (max-width: 1180px) {
+  .nav, main, footer { margin-left: 24px; margin-right: 24px; }
+  .modules, .install { padding-left: 0; padding-right: 0; }
+  .slides { width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav nav a:not(.js-notes) { display: none; }
+  .grid, .install ol, .pair { grid-template-columns: 1fr; }
+  .mod:nth-child(n+4) { border-bottom: 1px solid var(--line); }
+  .card, footer { flex-direction: column; align-items: flex-start; }
+  footer .right { margin-left: 0; }
+}
