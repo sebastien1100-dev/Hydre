@@ -85,3 +85,10 @@ Maquette : `docs/maquette-personnages.png`.
 12. /hydre captures, souris hors de la fenêtre : chaque rubrique s'ouvre à son tour, une capture par rubrique (dans
     _forever_\Screenshots), puis retour à la rubrique de départ et à vos persos. /reload, puis
     python tools/export_shots.py "<...>\SavedVariables\Hydre.lua" : la fenêtre seule dans captures/.
+13. Inventaire : glisser un objet d'un sac dans le champ de recherche : il retourne dans le sac, une pastille
+    (icône, nom à la couleur de qualité, petite croix) apparaît et la liste ne montre que lui. En glisser deux
+    autres : trois pastilles, trois objets. Glisser le même deux fois : une seule pastille.
+14. Croix d'une pastille (infobulle « Retirer de la recherche ») : la pastille part, la liste suit. Taper du texte
+    après les pastilles : les objets qui le contiennent s'ajoutent. Retour arrière sur un champ vide : la dernière
+    pastille part. Grande croix à droite : tout est effacé.
+15. Beaucoup d'objets glissés : « +N » à la fin, son infobulle nomme les autres ; il reste de la place pour taper.

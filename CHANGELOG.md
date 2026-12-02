@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.11 · 02/12/2026
+
+- Inventaire : glisser un objet (d'un sac, de la banque, du perso) dans le champ de recherche le cherche sur tout le
+  compte ; l'objet reste à sa place. Chaque objet glissé devient une pastille (icône, nom, petite croix pour le
+  retirer) et la liste se met à jour tout de suite ; « +N » quand la place manque ; on peut encore taper du texte
+  après (maquette docs/maquette-inventaire-pastilles.png). Retour arrière sur un champ vide retire la dernière.
+
+## 0.7.10 · 02/12/2026
+
+- Bandeau du haut, Trésor sur 7 jours : quand l'or du compte baisse, le montant et la petite courbe sont en rouge
+  adouci ; quand il monte, en vert.
+
 ## 0.7.9 · 02/12/2026
 
 - Client PC 0.3.0 : nouvelle section « QuestieDB · pour le module Quêtes ». Le client installe QuestieDB et la tient

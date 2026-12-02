@@ -19,7 +19,7 @@ SS = 2  # suréchantillonnage des formes (bords lisses)
 C = {
     "outer": "#060607", "bg": "#1a1b1d", "edge": "#292a2e", "line": "#242427", "line2": "#292a2e",
     "tile": "#252629", "white": "#ffffff", "text": "#d9dbe0", "text2": "#8e9097", "text3": "#7a7c83",
-    "label": "#696b72", "accent": "#8fdcd2", "gold": "#f3d98b", "silver": "#d5d9df", "gain": "#a8e0b4",
+    "label": "#696b72", "accent": "#8fdcd2", "gold": "#f3d98b", "silver": "#d5d9df", "gain": "#a8e0b4", "loss": "#f19a9a",
     "daily": "#c6b8f5", "copper": "#e6b596", "hover": "#202124", "tip": "#141517",
     "WARRIOR": "#e8cfae", "PALADIN": "#f6b8d1", "HUNTER": "#c7e3a3", "ROGUE": "#f4eca0", "PRIEST": "#ece9e2",
     "SHAMAN": "#9cc8f5", "MAGE": "#a6e3e9", "WARLOCK": "#c6b8f5", "DRUID": "#ffa95e",
@@ -519,6 +519,108 @@ def mockup_treasure():
 
 
 # --------------------------------------------------------------------------- écran Inventaire (2.3)
+def mockup_inventory_pills():
+    """2.3b : objets glissés dans le champ de recherche de l'Inventaire. Chaque objet devient une pastille (icône
+    habillée à la couleur de qualité, nom, petite croix) ; la croix retire l'objet et la liste se met à jour tout
+    de suite ; on peut encore taper après les pastilles (texte cherché en plus). Trop d'objets pour la largeur :
+    pastille « +2 » (la liste des autres dans son infobulle). Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Inventaire", footer="9 persos",
+          ingame=("DRUID", "Ronce Sauvage", "niv. 10 · Île de Zéphras · depuis 30 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "15", "-6 po 16 pa", "loss"),
+              (1640, "Cette semaine", "1 j 9 h", "de jeu, 9 perso(s)", "text2"),
+              (1940, "Repos plein", "0 / 9", "Aube dans 2 j 0 h", "accent"),
+          ],
+          spark=[0.9, 0.9, 0.9, 0.9, 0.85, 0.3, 0.2],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True), ("Savoir-faire", True), ("Repaire", True)], [("Quêtes", True)]])
+
+    # champ de recherche : pastilles des objets glissés, puis le texte tapé
+    x0, x1, cy = CX0, CX0 + 1060, 290
+    cv.rrect((x0, cy - 30, x1, cy + 30), 10, "tile")
+    cv.rrect((x0, cy - 30, x1, cy + 30), 10, "accent", width=2)
+    cv.d.ellipse((x0 + 22, cy - 14, x0 + 44, cy + 8), outline=rgb("text2"), width=3)
+    cv.d.line((x0 + 41, cy + 5, x0 + 50, cy + 14), fill=rgb("text2"), width=3)
+    px, hover_x = x0 + 66, x0
+    pills = [("Cuir léger", "Q1", False), ("Étoffe de lin", "Q1", True), ("Anneau de zircon de la chasse", "Q2", False)]
+    for name, q, hover in pills:
+        tw = cv.width(name, 20)
+        w = int(26 + 10 + tw + 14 + 18 + 14)
+        cv.rrect((px, cy - 20, px + w, cy + 20), 20, "hover" if hover else "bg")
+        cv.rrect((px, cy - 20, px + w, cy + 20), 20, "line2", width=2)
+        cv.rrect((px + 8, cy - 13, px + 34, cy + 13), 6, "tile")
+        cv.rrect((px + 8, cy - 13, px + 34, cy + 13), 6, q, width=2)
+        cv.text((px + 44, cy + 8), name, 20, q)
+        cx = px + 44 + tw + 18
+        cv.icon("Close32", int(cx - 2), cy - 8, 16, "white" if hover else "text3")
+        if hover:
+            hover_x = int(cx)
+        px += w + 10
+    cv.rrect((px, cy - 20, px + 58, cy + 20), 20, "bg")
+    cv.rrect((px, cy - 20, px + 58, cy + 20), 20, "line2", width=2)
+    cv.text((px + 29, cy + 1), "+2", 19, "text2", anchor="mm")
+    px += 72
+    cv.d.line((px, cy - 14, px, cy + 14), fill=rgb("text"), width=2)  # curseur : on peut encore taper
+    cv.icon("Close32", x1 - 44, cy - 11, 22, "text2")  # tout effacer
+    # infobulle de la croix survolée
+    tx, ty = hover_x - 30, cy + 34
+    cv.rrect((tx, ty, tx + 290, ty + 40), 8, "tip")
+    cv.rrect((tx, ty, tx + 290, ty + 40), 8, "label", width=2)
+    cv.text((tx + 16, ty + 27), "Retirer de la recherche", 18, "text")
+
+    # où chercher
+    pxr = CX1
+    for name, on in reversed([("Tout", True), ("Sacs", False), ("Banque", False), ("Porté", False),
+                              ("Courrier", False)]):
+        w = cv.width(name, 22)
+        cv.text((pxr - w, cy + 8), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(pxr - w), int(pxr), cy + 22, "text")
+        pxr -= w + 36
+
+    COL_WHO = CX0 + 480
+    COL_WHERE = 1440
+    cv.label((CX0, 392), "5 objets · 5 recherchés")
+    cv.label((COL_WHO, 392), "Chez qui")
+    cv.label((COL_WHERE, 392), "Où")
+    cv.label((CX1, 392), "Compte", right=True)
+    cv.hline(CX0, CX1, 413)
+    items = [
+        ("Anneau de zircon de la chasse", "Q2", "1", [("HUNTER", "Sauge Vivace", "1")], ["porté"]),
+        ("Cuir léger", "Q1", "86", [("ROGUE", "Félix Ombrelame", "46"), ("PALADIN", "Aube Lumière", "40")],
+         ["sacs", "banque", "courrier"]),
+        ("Étoffe de lin", "Q1", "52", [("PRIEST", "Clémence Douce", "40"), ("MAGE", "Basile Givre", "12")],
+         ["sacs", "banque"]),
+        ("Fil grossier", "Q1", "18", [("PRIEST", "Clémence Douce", "18")], ["banque"]),
+        ("Pierre de foyer", "Q1", "9", [("DRUID", "Ronce Sauvage", "1"), ("PALADIN", "Aube Lumière", "1")],
+         ["sacs"]),
+    ]
+    y = 462
+    for name, q, total, owners, where in items:
+        cv.rrect((CX0, y - 24, CX0 + 48, y + 24), 8, "tile")
+        cv.rrect((CX0, y - 24, CX0 + 48, y + 24), 8, q, width=2.5)
+        cv.text((CX0 + 72, y + 9), name, 24, q)
+        x = COL_WHO
+        for cls, who, n in owners:
+            cv.text((x, y + 9), who, 22, cls)
+            x += cv.width(who, 22) + 10
+            cv.text((x, y + 9), n, 22, "text2")
+            x += cv.width(n, 22) + 30
+        px = COL_WHERE
+        for lab in where:
+            w = int(cv.width(lab, 19)) + 36
+            cv.rrect((px, y - 17, px + w, y + 17), 17, "tile")
+            cv.rrect((px, y - 17, px + w, y + 17), 17, "line2", width=2)
+            cv.text((px + w / 2, y + 1), lab, 19, "text2", anchor="mm")
+            px += w + 12
+        cv.text((CX1, y + 10), total, 28, "text", anchor="rs")
+        cv.hline(CX0, CX1, y + 46)
+        y += 92
+    return cv.img
+
+
 def mockup_inventory():
     cv = Canvas()
     cv.coins = True
@@ -3200,6 +3302,7 @@ def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
                      ("maquette-inventaire.png", mockup_inventory),
+                     ("maquette-inventaire-pastilles.png", mockup_inventory_pills),
                      ("maquette-progression-talents.png", mockup_progression),
                      ("maquette-progression-maitre.png", mockup_trainer),
                      ("maquette-progression-maitre-panneau.png", mockup_trainer_panel),

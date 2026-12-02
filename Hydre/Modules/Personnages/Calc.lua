@@ -236,16 +236,32 @@ function Calc:WeekPlayed(chars, now)
 end
 
 ---------------------------------------------------------------------------
--- Inventaire du compte (2.3) : objets dont le nom contient le texte (majuscules et accents ignorés), dans un
+-- Inventaire du compte (2.3) : objets dont le nom contient le texte (majuscules et accents ignorés ; plusieurs
+-- objets séparés par « ; » : ceux qui contiennent l'un des textes ; ids : objets glissés dans le champ, cherchés par
+-- leur numéro, en plus du texte), dans un
 -- endroit (place = "bags", "bank", "worn", "mail") ou partout (place = nil ou "all").
 -- Rend { { id, name, total, owners = { { key, c, total, by = { bags = n, ... } } } } }, par nom ;
 -- les persos du plus pourvu au moins pourvu. Sans texte : tous les objets du compte.
 ---------------------------------------------------------------------------
 local PLACES = { "bags", "bank", "worn", "mail" }
 
-function Calc:Inventory(chars, names, text, place)
+function Calc:Inventory(chars, names, text, place, ids)
 	local plain = Hydre.Inventory.Plain
-	text = plain(text or "")
+	local terms = {}
+	for part in (text or ""):gmatch("[^;]+") do
+		local t = plain(part:match("^%s*(.-)%s*$"))
+		if t ~= "" then terms[#terms + 1] = t end
+	end
+	ids = ids or {}
+	local anyId = next(ids) ~= nil
+	local function match(name, id)
+		if ids[id] then return true end
+		if #terms == 0 then return not anyId end
+		for _, t in ipairs(terms) do
+			if name:find(t, 1, true) then return true end
+		end
+		return false
+	end
 	local items, plains = {}, {}
 	local keys = {}
 	for key in pairs(chars) do keys[#keys + 1] = key end
@@ -261,7 +277,7 @@ function Calc:Inventory(chars, names, text, place)
 						if item == nil then
 							local name = names[id] or ("#" .. id)
 							plains[id] = plain(name)
-							item = (text == "" or plains[id]:find(text, 1, true))
+							item = match(plains[id], id)
 								and { id = id, name = name, total = 0, owners = {}, byKey = {} } or false
 							items[id] = item
 						end

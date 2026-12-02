@@ -29,6 +29,7 @@ local PALETTE = {
 	silver  = "d5d9df",
 	copper  = "e6b596",
 	gain    = "a8e0b4",
+	loss    = "f19a9a", -- or perdu (rouge adouci, comme les quêtes rouges)
 	daily   = "c6b8f5",
 	-- qualités des objets, adoucies (q0 médiocre, q1 commun, q2 inhabituel, q3 rare, q4 épique, q5 légendaire,
 	-- q6 artefact, q7 héritage)

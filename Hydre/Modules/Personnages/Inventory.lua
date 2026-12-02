@@ -22,7 +22,7 @@ local PLACE_LABEL = { all = "INV_ALL", bags = "INV_BAGS", bank = "INV_BANK", wor
 local PLACE_IN = { bags = "INV_IN_BAGS", bank = "INV_IN_BANK", worn = "INV_IN_WORN", mail = "INV_IN_MAIL" }
 local ORDER = { "bags", "bank", "worn", "mail" }
 -- mise en page (maquette / 2, depuis le haut à gauche de la rubrique)
-local SEARCH_W, SEARCH_H, SEARCH_Y = 410, 30, 14
+local SEARCH_W, SEARCH_H, SEARCH_Y = 530, 30, 14
 local LIST_LABEL, LIST_TOP, ROW_H = 84, 97, 46
 local COL_NAME, COL_WHO, COL_WHERE, ICON = 36, 240, 501, 24
 local PILL_H, PILL_GAP = 17, 6
@@ -103,8 +103,8 @@ end
 ---------------------------------------------------------------------------
 -- Pastille : capsule sombre à fin liseré, nom de l'endroit en gris (la quantité est dans l'infobulle).
 -- Dessinée en trois morceaux (bouts arrondis, milieu étiré) pour garder des bouts bien ronds à toute largeur.
-local function capsule(f, layer, inset, color)
-	local h = PILL_H - inset * 2
+local function capsule(f, layer, inset, color, height)
+	local h = (height or PILL_H) - inset * 2
 	local parts = {}
 	for i, tc in ipairs({ { 0, 0.25 }, { 0.25, 0.75 }, { 0.75, 1 } }) do
 		local t = f:CreateTexture(nil, layer)
@@ -120,6 +120,7 @@ local function capsule(f, layer, inset, color)
 	parts[3]:SetPoint("RIGHT", -inset, 0)
 	parts[2]:SetPoint("LEFT", parts[1], "RIGHT")
 	parts[2]:SetPoint("RIGHT", parts[3], "LEFT")
+	return parts
 end
 
 local function makePill(parent)
@@ -256,6 +257,59 @@ end
 ---------------------------------------------------------------------------
 -- Champ de recherche et choix de l'endroit
 ---------------------------------------------------------------------------
+-- Objet tenu par la souris (glissé depuis un sac, la banque, le perso) : son numéro et son nom, ou nil.
+local function cursorItem()
+	local ok, kind, id, link = pcall(_G.GetCursorInfo)
+	if not ok or kind ~= "item" or type(id) ~= "number" then return nil end
+	if _G.issecretvalue and (_G.issecretvalue(id) or _G.issecretvalue(link)) then return nil end
+	local C_Item = _G.C_Item
+	local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
+	if _G.issecretvalue and _G.issecretvalue(name) then name = nil end
+	if type(name) ~= "string" or name == "" then
+		name = type(link) == "string" and link:match("%[(.-)%]") or (Hydre.db.itemNames or {})[id]
+	end
+	return id, name or ("#" .. id)
+end
+
+-- Objets glissés dans le champ (docs/maquette-inventaire-pastilles.png) : une pastille par objet (icône habillée,
+-- nom à la couleur de qualité, petite croix pour le retirer), « +N » quand la place manque, puis le texte tapé.
+local PICK_H, PICK_ICON, PICK_GAP, EDIT_MIN = 21, 13, 5, 60
+
+local function pickPill(parent)
+	local p = CreateFrame("Button", nil, parent)
+	p:SetHeight(PICK_H)
+	capsule(p, "BORDER", 0, "line2", PICK_H)
+	p.fill = capsule(p, "ARTWORK", 1, "bg", PICK_H)
+	p.icon = Widgets:ClassIcon(p, PICK_ICON)
+	p.icon:SetPoint("LEFT", 5, 0)
+	p.text = Widgets:Text(p, "small", "text")
+	p.text:SetPoint("LEFT", p.icon, "RIGHT", 5, 0)
+	p.text:SetWordWrap(false)
+	p.close = Widgets:IconButton(p, T.tex.close, 8, "text3")
+	p.close.hoverColor = "white"
+	p.close:SetPoint("RIGHT", -2, 0)
+	local function light(on)
+		for _, t in ipairs(p.fill) do t:SetVertexColor(T:RGB(on and "tile" or "bg")) end
+	end
+	p.close:HookScript("OnEnter", function(self)
+		light(true)
+		Widgets:ShowTooltip(self, L.INV_PICK_REMOVE)
+	end)
+	p.close:HookScript("OnLeave", function(self)
+		light(p:IsMouseOver())
+		Widgets:HideTooltip(self)
+	end)
+	p:SetScript("OnEnter", function(self)
+		light(true)
+		if self.more then Widgets:ShowTooltip(self, L.INV_PICK_MORE, self.more) end
+	end)
+	p:SetScript("OnLeave", function(self)
+		light(false)
+		Widgets:HideTooltip(self)
+	end)
+	return p
+end
+
 local function searchBox(parent)
 	local f = CreateFrame("Frame", nil, parent)
 	f:SetPoint("TOPLEFT", 0, -SEARCH_Y)
@@ -272,7 +326,7 @@ local function searchBox(parent)
 	glass:SetVertexColor(T:RGB("text2"))
 
 	local box = CreateFrame("EditBox", nil, f)
-	box:SetPoint("TOPLEFT", 32, 0)
+	box:SetPoint("TOP", 0, 0)
 	box:SetPoint("BOTTOMRIGHT", -28, 0)
 	box:SetAutoFocus(false)
 	box:SetMaxLetters(60)
@@ -283,16 +337,98 @@ local function searchBox(parent)
 
 	local clear = Widgets:IconButton(f, T.tex.close, 14, "text2")
 	clear:SetPoint("RIGHT", -8, 0)
-	clear:SetScript("OnClick", function()
-		box:SetText("")
-		box:ClearFocus()
-	end)
 
+	f.pills = {}
 	local function look()
 		local text = box:GetText() or ""
-		hint:SetShown(text == "" and not box:HasFocus())
-		clear:SetShown(text ~= "")
+		hint:SetShown(text == "" and #page.picked == 0 and not box:HasFocus())
+		clear:SetShown(text ~= "" or #page.picked > 0)
 	end
+
+	-- pastilles : autant qu'il en tient (le champ garde EDIT_MIN pour taper), « +N » pour les autres
+	function f:Layout()
+		local room = SEARCH_W - 32 - 28 - EDIT_MIN
+		local picked, x, n = page.picked, 32, 0
+		local function pill(i)
+			local p = self.pills[i]
+			if not p then
+				p = pickPill(self)
+				self.pills[i] = p
+			end
+			p:ClearAllPoints()
+			p:SetPoint("LEFT", x, 0)
+			return p
+		end
+		for i, id in ipairs(picked) do
+			local p = pill(n + 1)
+			local icon, color = itemLook(id)
+			p.icon:SetItem(icon, color)
+			p.icon:Show()
+			p.text:SetText(Hydre.db.itemNames and Hydre.db.itemNames[id] or page.pickNames[id] or ("#" .. id))
+			p.text:SetTextColor(T:RGB(color))
+			p.close:Show()
+			p.close:SetScript("OnClick", function() Inventory:Unpick(id) end)
+			p.more = nil
+			p.text:SetWidth(0)
+			local tw = math.min(math.ceil(p.text:GetStringWidth()), 170) -- nom très long : coupé
+			p.text:SetWidth(tw)
+			local w = 5 + PICK_ICON + 5 + tw + 4 + 16 + 2
+			local rest = #picked - i
+			local need = w + (rest > 0 and (PICK_GAP + 34) or 0)
+			if x - 32 + need > room and n > 0 then break end
+			p:SetWidth(w)
+			p:Show()
+			n, x = n + 1, x + w + PICK_GAP
+		end
+		if n < #picked then -- « +N » : les autres objets dans l'infobulle
+			local p = pill(n + 1)
+			local names = {}
+			for i = n + 1, #picked do
+				local id = picked[i]
+				names[#names + 1] = (Hydre.db.itemNames and Hydre.db.itemNames[id]) or page.pickNames[id] or ("#" .. id)
+			end
+			p.more = table.concat(names, "\n")
+			p.icon:Hide()
+			p.close:Hide()
+			p.text:SetText("+" .. (#picked - n))
+			p.text:SetTextColor(T:RGB("text2"))
+			p.text:ClearAllPoints()
+			p.text:SetPoint("CENTER")
+			p.text:SetWidth(0)
+			p:SetWidth(math.ceil(p.text:GetStringWidth()) + 16)
+			p:Show()
+			x = x + p:GetWidth() + PICK_GAP
+			n = n + 1
+		end
+		for i = 1, #self.pills do
+			local p = self.pills[i]
+			if i > n then p:Hide() end
+			if not p.more then -- remettre le texte après l'icône (une pastille « +N » a pu le centrer)
+				p.text:ClearAllPoints()
+				p.text:SetPoint("LEFT", p.icon, "RIGHT", 5, 0)
+			end
+		end
+		box:SetPoint("LEFT", x + (n > 0 and 3 or 0), 0)
+		look()
+	end
+
+	-- lâché ou cliqué sur le champ avec un objet en main : il devient une pastille, l'objet retourne à sa place
+	local function drop()
+		local id, name = cursorItem()
+		if not id then return false end
+		_G.ClearCursor()
+		Inventory:Pick(id, name)
+		box:ClearFocus()
+		return true
+	end
+
+	clear:SetScript("OnClick", function()
+		for i = #page.picked, 1, -1 do page.picked[i] = nil end
+		box:SetText("")
+		box:ClearFocus()
+		f:Layout()
+		Inventory:Refresh()
+	end)
 	box:SetScript("OnTextChanged", function(self)
 		look()
 		page.text = self:GetText() or ""
@@ -309,12 +445,52 @@ local function searchBox(parent)
 	end)
 	box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 	box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+	-- en tapant sur un champ vide, la touche Retour arrière retire la dernière pastille
+	box:SetScript("OnKeyDown", function(self, key)
+		if key == "BACKSPACE" and (self:GetText() or "") == "" and #page.picked > 0 then
+			Inventory:Unpick(page.picked[#page.picked])
+		end
+	end)
 	-- un clic dans le cadre (loupe comprise) place le curseur dans le champ
 	f:EnableMouse(true)
-	f:SetScript("OnMouseDown", function() box:SetFocus() end)
+	f:SetScript("OnMouseDown", function()
+		if not drop() then box:SetFocus() end
+	end)
+	f:SetScript("OnReceiveDrag", drop)
+	box:SetScript("OnReceiveDrag", drop)
+	box:HookScript("OnMouseDown", drop)
+	local function tip() Widgets:ShowTooltip(f, L.INV_SEARCH_HINT, L.INV_SEARCH_TIP) end
+	local function untip() Widgets:HideTooltip(f) end
+	f:SetScript("OnEnter", tip)
+	f:SetScript("OnLeave", untip)
+	box:SetScript("OnEnter", tip)
+	box:SetScript("OnLeave", untip)
 	f.box = box
-	look()
 	return f
+end
+
+-- Ajoute un objet glissé à la recherche (une fois), retire une pastille ; la liste suit tout de suite.
+function Inventory:Pick(id, name)
+	for _, v in ipairs(page.picked) do
+		if v == id then return end
+	end
+	page.picked[#page.picked + 1] = id
+	page.pickNames[id] = name
+	page.offset = 0
+	page.search:Layout()
+	self:Refresh()
+end
+
+function Inventory:Unpick(id)
+	for i, v in ipairs(page.picked) do
+		if v == id then
+			table.remove(page.picked, i)
+			break
+		end
+	end
+	page.offset = 0
+	page.search:Layout()
+	self:Refresh()
 end
 
 local function placePicker(parent)
@@ -368,7 +544,9 @@ end
 function Inventory:Build(frame, mod)
 	page, module = frame, mod
 	frame.text, frame.offset, frame.rows = "", 0, {}
+	frame.picked, frame.pickNames = {}, {} -- objets glissés dans le champ (numéros), le temps de la séance
 	frame.search = searchBox(frame)
+	frame.search:Layout()
 	frame.picker = placePicker(frame)
 
 	frame.count = Widgets:Label(frame, "")
@@ -403,15 +581,19 @@ end
 function Inventory:Refresh()
 	if not (page and page:IsVisible()) then return end
 	local text = (page.text or ""):match("^%s*(.-)%s*$")
-	local items = Calc:Inventory(Hydre.db.chars, Hydre.db.itemNames, text, module.db.place or "all")
+	local ids = {}
+	for _, id in ipairs(page.picked) do ids[id] = true end
+	local items = Calc:Inventory(Hydre.db.chars, Hydre.db.itemNames, text, module.db.place or "all", ids)
 	page.items = items
 	self:RefreshPicker()
 
 	local count = #items == 1 and L.INV_COUNT_ONE or L.INV_COUNT:format(Hydre:FormatNumber(#items))
 	if text ~= "" then count = L.INV_FOUND:format(count, text) end
+	if #page.picked > 0 then count = L.INV_PICKED:format(count, #page.picked) end
 	page.count:SetText(T:SmallCaps(count))
 	if #items == 0 then
-		page.empty:SetText(text ~= "" and L.INV_NONE:format(text) or L.INV_EMPTY)
+		page.empty:SetText(text ~= "" and L.INV_NONE:format(text) or (#page.picked > 0 and L.INV_NONE_PICKED)
+			or L.INV_EMPTY)
 		page.empty:Show()
 	else
 		page.empty:Hide()

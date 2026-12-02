@@ -130,12 +130,12 @@ function Header:Refresh()
 		box.gold.sub:SetTextColor(T:RGB("gain"))
 	elseif delta < 0 then
 		box.gold.sub:SetText("-" .. Calc:MoneyShort(delta))
-		box.gold.sub:SetTextColor(T:RGB("text2"))
+		box.gold.sub:SetTextColor(T:RGB("loss"))
 	else
 		box.gold.sub:SetText(L.STAT_SAME)
 		box.gold.sub:SetTextColor(T:RGB("text3"))
 	end
-	box.gold.spark:SetValues(series, delta < 0 and "text3" or "gain")
+	box.gold.spark:SetValues(series, delta < 0 and "loss" or "gain")
 
 	-- temps de jeu de la semaine
 	local played, n = Calc:WeekPlayed(chars, now)
