@@ -87,6 +87,18 @@ TEXTS = {
         "toast": "Hydre {v} est disponible.", "toast_installed": "Hydre {v} est installée.",
         "already": "Hydre est déjà ouvert : regardez l'icône près de l'horloge.",
         "cancel": "Annuler", "ok": "OK",
+        "qdb": "QuestieDB · pour le module Quêtes",
+        "qdb_missing_sub": "base des quêtes, gratuite : sans elle, la rubrique Quêtes reste vide",
+        "qdb_source": "Prise chez ses auteurs : github.com/Questie/QuestieDB (version Forever).",
+        "qdb_hint": "Jeu ouvert : un /reload ne suffit pas, redémarrage complet après la mise à jour.",
+        "qdb_busy": "Téléchargement de QuestieDB {v}…",
+        "qdb_done_running": "QuestieDB {v} installée : redémarrez complètement le jeu.",
+        "qdb_done_closed": "QuestieDB {v} installée : elle sera là au prochain lancement du jeu.",
+        "qdb_failed": "Échec de l'installation de QuestieDB : {e}",
+        "qdb_toast": "QuestieDB {v} est disponible (module Quêtes).",
+        "qdb_tray": "Mettre à jour QuestieDB ({v})", "qdb_tray_install": "Installer QuestieDB ({v})",
+        "manage_qdb": "S'occuper de QuestieDB",
+        "manage_qdb_sub": "l'installer et la tenir à jour avec Hydre (module Quêtes)",
     },
     "en": {
         "addon": "Addon", "in_game": "in the game", "not_installed": "not installed",
@@ -136,6 +148,18 @@ TEXTS = {
         "toast": "Hydre {v} is available.", "toast_installed": "Hydre {v} is installed.",
         "already": "Hydre is already open: look for the icon next to the clock.",
         "cancel": "Cancel", "ok": "OK",
+        "qdb": "QuestieDB · for the Quests module",
+        "qdb_missing_sub": "free quest database: without it, the Quests section stays empty",
+        "qdb_source": "Taken from its authors: github.com/Questie/QuestieDB (Forever version).",
+        "qdb_hint": "Game open: a /reload is not enough, full restart after the update.",
+        "qdb_busy": "Downloading QuestieDB {v}…",
+        "qdb_done_running": "QuestieDB {v} installed: fully restart the game.",
+        "qdb_done_closed": "QuestieDB {v} installed: it will be there next time you start the game.",
+        "qdb_failed": "QuestieDB install failed: {e}",
+        "qdb_toast": "QuestieDB {v} is available (Quests module).",
+        "qdb_tray": "Update QuestieDB ({v})", "qdb_tray_install": "Install QuestieDB ({v})",
+        "manage_qdb": "Take care of QuestieDB",
+        "manage_qdb_sub": "install it and keep it up to date with Hydre (Quests module)",
     },
 }
 
@@ -199,6 +223,14 @@ def icon_image(kind: str, size: int, color: str, dot: bool = False) -> Image.Ima
     elif kind == "close":
         d.line((cx - r * 0.62, cy - r * 0.62, cx + r * 0.62, cy + r * 0.62), fill=c, width=w)
         d.line((cx - r * 0.62, cy + r * 0.62, cx + r * 0.62, cy - r * 0.62), fill=c, width=w)
+    elif kind == "refresh":  # flèche en cercle (comme le rechargement de l'addon) : chercher les mises à jour
+        rr = r * 0.78
+        d.arc((cx - rr, cy - rr, cx + rr, cy + rr), 300, 240, fill=c, width=w)
+        a = math.radians(300)
+        tx, ty = cx + math.cos(a) * rr, cy + math.sin(a) * rr
+        h = r * 0.42
+        d.polygon([(tx - h * 0.9, ty - h * 0.55), (tx + h * 0.55, ty - h * 0.85), (tx + h * 0.1, ty + h * 0.75)],
+                  fill=c)
     elif kind == "notes":
         d.rounded_rectangle((cx - r * 0.72, cy - r, cx + r * 0.72, cy + r), int(r * 0.25), outline=c, width=w)
         for i in range(3):
@@ -263,6 +295,9 @@ class App:
         self.status = ("", "text3")
         self.client_busy = ""
         self.client_status = ("", "text3")
+        self.qdb_busy = ""
+        self.qdb_status = ("", "text3")
+        self.checking = False
         core.cleanup_old_exe(core.running_exe())
         if "--updated" in sys.argv:  # relancé par la mise à jour du client : on le dit dans les Réglages
             self.client_status = (L["client_done"].format(v=core.CLIENT_VERSION), "accent")
@@ -502,6 +537,7 @@ class App:
         icon("gear", lambda: self.set_view("settings"), white=self.view == "settings", gap=14)
         icon("notes", lambda: self.set_view("notes"), white=self.view == "notes",
              dot=self.notes_unread() and self.view != "notes")
+        icon("refresh", self.check, white=self.checking)  # blanche pendant la recherche
         tk.Frame(self.head, bg=C["line2"], height=1).pack(fill="x", padx=(0, self.px(10)), pady=(self.px(14), 0))
 
     # ---- vue principale
@@ -552,6 +588,8 @@ class App:
         if msg:
             self.text(b, msg, 9.5, col, wraplength=self.px(450)).pack(fill="x", pady=(self.px(12), 0))
         self.line(b, 22, 0)
+        if self.cfg.get("manage_qdb", True):
+            self.render_qdb(b)
         # sauvegardes
         self.label(b, L["backups"]).pack(fill="x", pady=(self.px(22), self.px(8)))
         backups = core.list_backups()
@@ -569,6 +607,43 @@ class App:
         self.button(row, L["put_back"], self.put_back, primary=False, enabled=bool(prev) and not st.dev and not self.busy).pack(
             side="right")
         self.text(b, L["previous_sub"], 9, "text3").pack(fill="x")
+
+    def render_qdb(self, b):
+        """QuestieDB (base du module Quêtes) : version dans le jeu, Installer ou Mettre à jour."""
+        st = self.state
+        self.label(b, L["qdb"]).pack(fill="x", pady=(self.px(22), self.px(6)))
+        top = tk.Frame(b, bg=C["bg"])
+        top.pack(fill="x")
+        left = tk.Frame(top, bg=C["bg"])
+        left.pack(side="left", fill="x", expand=True)
+        upd = st.qdb_update
+        if st.qdb_installed:
+            vrow = tk.Frame(left, bg=C["bg"])
+            vrow.pack(fill="x")
+            self.text(vrow, st.qdb_installed, 20, "text", "light").pack(side="left")
+            self.text(vrow, L["in_game"], 10.5, "text2").pack(side="left", padx=(self.px(10), 0),
+                                                               pady=(self.px(8), 0))
+            r = st.qdb_latest
+            if upd:
+                self.text(left, L["new_version"].format(v=upd.version, d=upd.date), 10, "accent").pack(fill="x")
+            elif r:
+                self.text(left, L["up_to_date"].format(d=r.date), 10, "text3").pack(fill="x")
+        else:
+            self.text(left, L["not_installed"], 15, "text2", "light").pack(fill="x")
+            self.text(left, L["qdb_missing_sub"], 9.5, "text3", wraplength=self.px(330)).pack(fill="x")
+        if upd and not self.qdb_busy:
+            self.button(top, L["update"] if st.qdb_installed else L["install"], self.install_qdb).pack(
+                side="right", anchor="n")
+        msg, col = self.qdb_busy, "text2"
+        if not msg and self.qdb_status[0]:
+            msg, col = self.qdb_status
+        elif not msg and upd and st.qdb_installed:
+            msg, col = L["qdb_hint"], "text3"
+        elif not msg and not st.qdb_installed:
+            msg, col = L["qdb_source"], "text3"
+        if msg:
+            self.text(b, msg, 9.5, col, wraplength=self.px(450)).pack(fill="x", pady=(self.px(12), 0))
+        self.line(b, 22, 0)
 
     # ---- Quoi de neuf
     def render_notes(self):
@@ -648,6 +723,7 @@ class App:
         self.option(b, "check_updates", L["check"], L["check_sub"].format(f=self.freq_text()),
                     apply=self.check_changed, sub_cmd=self.freq_menu)
         self.option(b, "auto_install", L["auto"], L["auto_sub"])
+        self.option(b, "manage_qdb", L["manage_qdb"], L["manage_qdb_sub"], apply=self.qdb_changed)
         self.line(b, 18, 0)
         row = tk.Frame(b, bg=C["bg"])
         row.pack(fill="x", pady=(self.px(20), self.px(6)))
@@ -693,19 +769,35 @@ class App:
         self.cfg["game_dir"] = str(game)
         core.save_config(self.cfg)
         self.found_auto = False
-        self.state = core.read_state(game, self.state.releases)
+        self.state = core.read_state(game, self.state.releases, self.state.qdb_latest)
         self.state.checked = bool(self.state.releases)
         self.render()
         self.refresh_tray()
 
+    def fetch(self):
+        releases = core.fetch_releases()
+        qdb = self.state.qdb_latest
+        if self.cfg.get("manage_qdb", True):
+            try:
+                qdb = core.fetch_qdb()
+            except Exception:  # noqa: BLE001 : QuestieDB injoignable, on garde ce qu'on savait
+                pass
+        return releases, qdb
+
     def check(self):
-        def done(releases, err):
+        if self.checking:
+            return
+
+        def done(result, err):
+            self.checking = False
+            qdb = self.state.qdb_latest
             if err:
                 self.offline = True
                 releases = self.state.releases
             else:
                 self.offline = False
-            self.state = core.read_state(self.state.game_dir, releases)
+                releases, qdb = result
+            self.state = core.read_state(self.state.game_dir, releases, qdb)
             self.state.checked = not err
             upd = self.state.update
             if upd and self.cfg["notified"] != upd.version:
@@ -719,9 +811,52 @@ class App:
                 self.cfg["client_notified"] = crel.client_version
                 core.save_config(self.cfg)
                 self.notify(L["client_toast"].format(v=crel.client_version))
+            qupd = self.qdb_update()
+            if qupd and self.state.qdb_installed and self.cfg.get("qdb_notified") != qupd.version:
+                self.cfg["qdb_notified"] = qupd.version
+                core.save_config(self.cfg)
+                self.notify(L["qdb_toast"].format(v=qupd.version))
+            if qupd and self.state.qdb_installed and self.cfg["auto_install"] and not self.state.dev \
+                    and not self.qdb_busy:
+                self.install_qdb()
             self.render()
             self.refresh_tray()
-        self.run_bg(core.fetch_releases, done)
+        self.checking = True
+        if self.view != "notes":  # pas de saut dans la liste des notes en cours de lecture
+            self.render()
+        self.run_bg(self.fetch, done)
+
+    def qdb_update(self):
+        """Nouvelle QuestieDB à installer, si le client s'en occupe (ou None)."""
+        return self.state.qdb_update if self.cfg.get("manage_qdb", True) else None
+
+    def qdb_changed(self, on: bool):
+        if on:
+            self.check()
+        else:
+            self.render()
+            self.refresh_tray()
+
+    def install_qdb(self):
+        upd = self.qdb_update()
+        if not upd or self.qdb_busy or not self.state.game_dir:
+            return
+        self.qdb_busy = L["qdb_busy"].format(v=upd.version)
+        self.qdb_status = ("", "text3")
+        self.render()
+
+        def done(version, err):
+            self.qdb_busy = ""
+            if err:
+                self.qdb_status = (L["qdb_failed"].format(e=err), "red")
+            else:
+                key = "qdb_done_running" if core.game_running() else "qdb_done_closed"
+                self.qdb_status = (L[key].format(v=version), "accent")
+            self.state = core.read_state(self.state.game_dir, self.state.releases, self.state.qdb_latest)
+            self.state.checked = True
+            self.render()
+            self.refresh_tray()
+        self.run_bg(lambda: core.download_qdb(self.state.game_dir, upd), done)
 
     def freq_text(self, h=None) -> str:
         h = self.cfg.get("check_hours", 6) if h is None else h
@@ -775,7 +910,7 @@ class App:
                 self.status = (L[key].format(v=version), "accent")
                 if not self.root.winfo_viewable():
                     self.notify(L["toast_installed"].format(v=version))
-            self.state = core.read_state(self.state.game_dir, self.state.releases)
+            self.state = core.read_state(self.state.game_dir, self.state.releases, self.state.qdb_latest)
             self.state.checked = True
             self.render()
             self.refresh_tray()
@@ -851,7 +986,7 @@ class App:
             self.status = (L["put_back_done"].format(v=v), "accent")
         except (OSError, core.InstallError) as e:
             self.status = (L["failed"].format(e=e), "red")
-        self.state = core.read_state(self.state.game_dir, self.state.releases)
+        self.state = core.read_state(self.state.game_dir, self.state.releases, self.state.qdb_latest)
         self.state.checked = True
         self.render()
         self.refresh_tray()
@@ -944,6 +1079,10 @@ class App:
         crel = self.client_update()
         if crel and core.running_exe() and not self.client_busy:
             items.append((L["client_tray"].format(v=crel.client_version), self.update_client, "accent", False))
+        qupd = self.qdb_update()
+        if qupd and not self.qdb_busy:
+            key = "qdb_tray" if self.state.qdb_installed else "qdb_tray_install"
+            items.append((L[key].format(v=qupd.version), self.install_qdb, "accent", False))
         items += [(L["tray_check"], self.check, "text", False),
                   (L["tray_settings"], lambda: self.show("settings"), "text", False),
                   None,
@@ -1018,7 +1157,7 @@ class App:
 
     def refresh_tray(self):
         if self.icon:
-            self.icon.icon = logo_image(64, dot=bool(self.state.update))
+            self.icon.icon = logo_image(64, dot=bool(self.state.update or self.qdb_update()))
             self.icon.title = self.tray_title()
 
     def notify(self, msg: str):

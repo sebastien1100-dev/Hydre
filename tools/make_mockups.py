@@ -2928,6 +2928,80 @@ def mockup_client():
     return cv.img
 
 
+def _client_main_questie(cv, x0, y0, x1, y1, state):
+    """Fenêtre principale du client avec la section QuestieDB (sous l'addon). state : « absent » (pas installé,
+    bouton Installer) ou « update » (installé, nouvelle version chez ses auteurs)."""
+    cv.d.rectangle((x0, y0, x1, y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    _client_head(cv, x0, y0, x1)
+    X0, X1 = x0 + 40, x1 - 40
+    y = y0 + 168
+    cv.label((X0, y), "Addon")
+    y += 64
+    cv.text((X0, y), "0.7.9", 44, "text", "Light")
+    cv.text((X0 + cv.width("0.7.9", 44, "Light") + 20, y), "dans le jeu · à jour", 20, "text2")
+    y += 60
+    cv.hline(X0, X1, y)
+    y += 52
+    cv.label((X0, y), "QuestieDB · pour le module Quêtes")
+    y += 64
+    if state == "absent":
+        cv.text((X0, y), "pas installé", 30, "text2", "Light")
+        cv.text((X0, y + 40), "base des quêtes, gratuite : sans elle, la rubrique Quêtes reste vide", 18, "text3")
+        cv.button(X1, y - 10, "Installer", primary=True)
+        y += 84
+        cv.text((X0, y), "Prise chez ses auteurs : github.com/Questie/QuestieDB (version Forever).", 17, "text3")
+    else:
+        cv.text((X0, y), "1.1.8", 44, "text", "Light")
+        cv.text((X0 + cv.width("1.1.8", 44, "Light") + 20, y), "dans le jeu", 20, "text2")
+        cv.text((X0, y + 40), "nouvelle version : 1.1.9 · publiée le 02/12/2026", 19, "accent")
+        cv.button(X1, y - 10, "Mettre à jour")
+        y += 84
+        cv.text((X0, y), "Jeu ouvert : un /reload ne suffit pas, redémarrage complet après la mise à jour.", 17,
+                "text3")
+    y += 44
+    cv.hline(X0, X1, y)
+    y += 52
+    cv.label((X0, y), "Sauvegardes")
+    y += 42
+    cv.text((X0, y), "Réglages d'Hydre (tous les persos)", 20, "text")
+    cv.text((X1, y), "Restaurer", 18, "text2", anchor="rs")
+
+
+def _client_settings_questie(cv, x0, y0, x1, y1):
+    """Réglages du client, partie Mises à jour, avec l'option QuestieDB."""
+    cv.d.rectangle((x0, y0, x1, y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    _client_head(cv, x0, y0, x1, "Réglages", "settings")
+    X0, X1 = x0 + 40, x1 - 40
+
+    def opt(y, text, on, sub=None):
+        cv.text((X0, y), text, 20, "text" if on else "text2")
+        if sub:
+            cv.text((X0, y + 28), sub, 17, "text3")
+        cv.switch(X1, y - 8, on)
+
+    y = y0 + 168
+    cv.label((X0, y), "Mises à jour")
+    opt(y + 58, "Chercher les mises à jour", True, "au démarrage, puis toutes les 6 h")
+    opt(y + 140, "Installer toutes seules", False, "sinon : l'icône prévient, on clique « Mettre à jour »")
+    opt(y + 222, "S'occuper de QuestieDB", True, "l'installer et la tenir à jour avec Hydre (module Quêtes)")
+    y += 280
+    cv.hline(X0, X1, y)
+    y += 46
+    cv.text((X0, y), "Coupé : la section QuestieDB disparaît, le client n'y touche plus", 17, "text3")
+    cv.text((X0, y + 30), "(pour ceux qui l'installent autrement, par exemple avec CurseForge).", 17, "text3")
+
+
+def mockup_client_questie():
+    """8.4 : QuestieDB dans le client PC. À gauche : pas installée (bouton Installer, turquoise : action principale) ;
+    au milieu : installée, nouvelle version chez ses auteurs ; à droite : l'option dans les Réglages. Rien n'est
+    redistribué : le client la télécharge directement dans les publications officielles de Questie/QuestieDB."""
+    cv = Canvas()
+    _client_main_questie(cv, 40, 40, 760, 860, "absent")
+    _client_main_questie(cv, 800, 40, 1520, 860, "update")
+    _client_settings_questie(cv, 1560, 40, 2240, 700)
+    return cv.img.crop((0, 0, cv.img.width, 900))
+
+
 # --------------------------------------------------------------------------- page du site (présentation de l'addon)
 class PageCanvas(Canvas):
     """Toile de la taille d'une page web entière (largeur 1140 px à l'écran, dessinée à 2x)."""
@@ -3151,6 +3225,7 @@ def main() -> int:
                      ("maquette-chaque-jour.png", mockup_daily_a),
                      ("maquette-chaque-jour-b.png", mockup_daily_b),
                      ("maquette-client.png", mockup_client),
+                     ("maquette-client-questiedb.png", mockup_client_questie),
                      ("maquette-site.png", mockup_site_a),
                      ("maquette-site-b.png", mockup_site_b)):
         fn().save(DOCS / name)

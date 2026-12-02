@@ -15,6 +15,11 @@ Maquette validée : `docs/maquette-client.png`.
 - **Mise à jour du client** : quand une nouvelle version est publiée, bulle de l'icône ; « Mettre à jour » (Réglages,
   ligne Client PC, ou clic droit sur l'icône) la télécharge, la met à la place de l'ancienne et la relance (exe
   seulement ; depuis les sources : git).
+- **QuestieDB** (base du module Quêtes, maquette `docs/maquette-client-questiedb.png`) : sa version dans le jeu,
+  « Installer » ou « Mettre à jour ». Le client la prend **directement chez ses auteurs** (publications officielles
+  de github.com/Questie/QuestieDB, zip « Forever » seulement, vérifié avant l'installation) : Hydre ne la
+  redistribue jamais (sa licence réserve une partie des droits). L'ancienne version est gardée. Réglage « S'occuper
+  de QuestieDB » : coupé, le client n'y touche plus. Sur le PC de développement, jamais installée toute seule.
 - **PC de développement** : si le dossier `Interface\AddOns\Hydre` est relié au dépôt (jonction), le client montre
   les versions mais n'installe ni ne remet rien.
 

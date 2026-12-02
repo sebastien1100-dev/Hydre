@@ -32,3 +32,12 @@
    « Mettre à jour » : copie des réglages faite (Sauvegardes : 1 copie), version précédente gardée (« Remettre »).
 11. « Restaurer » jeu ouvert : refusé (« Fermez d'abord le jeu ») ; jeu fermé : la copie choisie est remise.
 12. « Remettre » : la version précédente revient, et l'autre devient la « version précédente ».
+
+## QuestieDB (client 0.3.0)
+
+15. Section « QuestieDB · pour le module Quêtes » : « 1.1.9 dans le jeu », « à jour · publiée le … » en gris.
+16. Réglages » « S'occuper de QuestieDB » coupé : la section disparaît de la fenêtre ; rallumé : elle revient.
+17. Sur un autre dossier de jeu sans QuestieDB : « pas installé », bouton « Installer » : QuestieDB arrive dans
+    `Interface\AddOns\QuestieDB` ; message « redémarrez complètement le jeu » s'il est ouvert.
+18. Version plus ancienne de QuestieDB installée : bulle « QuestieDB x.y.z est disponible », point sur l'icône,
+    « Mettre à jour QuestieDB (x.y.z) » dans le clic droit ; après la mise à jour, l'ancienne est gardée.

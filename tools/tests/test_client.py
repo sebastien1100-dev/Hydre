@@ -21,6 +21,16 @@ def make_zip(version: str, extra: dict | None = None) -> bytes:
     return buf.getvalue()
 
 
+def make_qdb_zip(version: str, extra: dict | None = None) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("QuestieDB/QuestieDB_Forever.toc", f"## Interface: 16001\n## Version: {version}\n")
+        z.writestr("QuestieDB/src/db.lua", f"-- {version}\n")
+        for k, v in (extra or {}).items():
+            z.writestr(k, v)
+    return buf.getvalue()
+
+
 def make_game(root: Path) -> Path:
     game = root / "World of Warcraft" / "_forever_"
     (game / "Interface" / "AddOns").mkdir(parents=True)
@@ -63,6 +73,23 @@ class Releases(unittest.TestCase):
         self.assertEqual(rel[1].zip_url, "https://x/z071")
         self.assertEqual(core.latest_client(rel), ("0.1.0", "https://x/c010"))
         self.assertEqual(core.latest_client_release(rel).client_size, 42)
+
+    def test_qdb_releases(self):
+        p = core.QDB_URL_PREFIX
+        data = [
+            {"tag_name": "preview", "prerelease": True, "published_at": "2026-12-02T16:00:00Z",
+             "assets": [{"name": "QuestieDB-1.2.0-dev.b8-Forever.zip", "browser_download_url": p + "preview/f.zip"}]},
+            {"tag_name": "v1.1.9", "published_at": "2026-12-02T08:00:00Z",
+             "assets": [{"name": "QuestieDB-1.1.9-all.zip", "browser_download_url": p + "v1.1.9/all.zip"},
+                        {"name": "QuestieDB-1.1.9-Forever.zip", "browser_download_url": p + "v1.1.9/f.zip",
+                         "size": 8}]},
+            {"tag_name": "v1.1.8", "published_at": "2026-12-01T21:00:00Z",
+             "assets": [{"name": "QuestieDB-1.1.8-Forever.zip", "browser_download_url": p + "v1.1.8/f.zip"}]},
+        ]
+        r = core.parse_qdb_releases(data)
+        self.assertEqual((r.version, r.url, r.size), ("1.1.9", p + "v1.1.9/f.zip", 8))
+        self.assertIsNone(core.parse_qdb_releases([{"tag_name": "v1.1.9", "assets": [
+            {"name": "QuestieDB-1.1.9-Forever.zip", "browser_download_url": "https://evil.example/f.zip"}]}]))
 
     def test_notes(self):
         rel = core.parse_releases(self.DATA)
@@ -161,9 +188,33 @@ class Install(unittest.TestCase):
         with self.assertRaises(core.InstallError):
             core.download_client(rel)  # seulement depuis les publications du dépôt
 
+    def test_qdb_install(self):
+        st = core.read_state(self.game, [], core.QdbRelease("1.1.9", "02/12/2026", core.QDB_URL_PREFIX + "x"))
+        self.assertEqual(st.qdb_installed, "")
+        self.assertEqual(st.qdb_update.version, "1.1.9")  # pas installée : à installer
+        self.assertEqual(core.install_qdb_zip(self.game, make_qdb_zip("1.1.8"), self.data), "1.1.8")
+        self.assertEqual(core.install_qdb_zip(self.game, make_qdb_zip("1.1.9"), self.data), "1.1.9")
+        self.assertEqual(core.qdb_previous_version(self.data), "1.1.8")
+        st = core.read_state(self.game, [], st.qdb_latest)
+        self.assertEqual(st.qdb_installed, "1.1.9")
+        self.assertIsNone(st.qdb_update)  # à jour
+        self.assertEqual(core.list_backups(self.data), [])  # les réglages d'Hydre ne sont pas touchés
+
+    def test_qdb_refused(self):
+        with self.assertRaises(core.InstallError):
+            core.install_qdb_zip(self.game, make_qdb_zip("1.1.9", {"QuestieDB/../evil.lua": "x"}), self.data)
+        with self.assertRaises(core.InstallError):
+            core.install_qdb_zip(self.game, make_qdb_zip("1.1.9", {"Hydre/x.lua": "x"}), self.data)
+        with self.assertRaises(core.InstallError):
+            core.install_qdb_zip(self.game, make_zip("0.7.0"), self.data)  # pas QuestieDB
+        self.assertFalse(core.qdb_dir(self.game).exists())
+        with self.assertRaises(core.InstallError):  # seulement depuis les publications de ses auteurs
+            core.download_qdb(self.game, core.QdbRelease("1.1.9", "", "https://evil.example/QuestieDB-1.1.9-Forever.zip"))
+
     def test_config(self):
         cfg = core.load_config(self.data)
         self.assertTrue(cfg["check_updates"])
+        self.assertTrue(cfg["manage_qdb"])
         cfg["game_dir"] = "E:\\x"
         core.save_config(cfg, self.data)
         self.assertEqual(core.load_config(self.data)["game_dir"], "E:\\x")

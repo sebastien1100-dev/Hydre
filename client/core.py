@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-CLIENT_VERSION = "0.2.3"
+CLIENT_VERSION = "0.3.0"
 REPO = "sebastien1100-dev/Hydre"
 API = f"https://api.github.com/repos/{REPO}/releases?per_page=30"
 USER_AGENT = f"Hydre-Client/{CLIENT_VERSION}"
@@ -53,6 +53,8 @@ DEFAULTS = {
     "check_hours": 6,  # heures entre deux recherches des mises à jour (0 : au démarrage seulement)
     "notes_seen": "",  # dernière version dont les notes ont été lues (point sur la feuille)
     "notified": "",  # dernière version annoncée par l'icône (une seule bulle par version)
+    "manage_qdb": True,  # s'occuper de QuestieDB (module Quêtes) : l'installer et la tenir à jour
+    "qdb_notified": "",  # dernière version de QuestieDB annoncée par l'icône
 }
 
 
@@ -408,6 +410,113 @@ def restore_previous(game_dir: Path, root: Path | None = None) -> str:
     return toc_version(target)
 
 
+# --------------------------------------------------------------------------- QuestieDB (base du module Quêtes)
+# Addon d'autres auteurs, jamais redistribué par Hydre : le client le prend directement dans leurs publications
+# officielles (version Forever), comme le ferait un gestionnaire d'addons.
+QDB = "QuestieDB"
+QDB_REPO = "Questie/QuestieDB"
+QDB_API = f"https://api.github.com/repos/{QDB_REPO}/releases?per_page=10"
+QDB_URL_PREFIX = f"https://github.com/{QDB_REPO}/releases/download/"
+QDB_TOC = f"{QDB}_Forever.toc"
+QDB_ASSET = re.compile(r"^QuestieDB-(\d+(?:\.\d+)*)-Forever\.zip$")
+
+
+@dataclass
+class QdbRelease:
+    version: str
+    date: str  # JJ/MM/AAAA
+    url: str
+    size: int = 0
+
+
+def parse_qdb_releases(data: list) -> QdbRelease | None:
+    """Réponse de l'API GitHub de QuestieDB » sa dernière publication stable qui a un zip Forever."""
+    best = None
+    for r in data or []:
+        if r.get("draft") or r.get("prerelease") or not re.match(r"^v\d", str(r.get("tag_name", ""))):
+            continue
+        for a in r.get("assets") or []:
+            m = QDB_ASSET.match(a.get("name", ""))
+            url = a.get("browser_download_url", "")
+            if m and url.startswith(QDB_URL_PREFIX) and (best is None or newer(m.group(1), best.version)):
+                best = QdbRelease(m.group(1), _date(r.get("published_at") or ""), url, int(a.get("size") or 0))
+    return best
+
+
+def fetch_qdb() -> QdbRelease | None:
+    return parse_qdb_releases(json.loads(_get(QDB_API).decode("utf-8")))
+
+
+def qdb_dir(game_dir: Path) -> Path:
+    return game_dir / "Interface" / "AddOns" / QDB
+
+
+def qdb_version(folder: Path) -> str:
+    """Version de QuestieDB installé (## Version de son .toc Forever), « » s'il n'est pas installé."""
+    try:
+        for line in (folder / QDB_TOC).read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("## Version:"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
+def check_qdb_zip(data: bytes) -> zipfile.ZipFile:
+    """Le zip ne contient-il que le dossier QuestieDB/ de la version Forever (pas de chemin qui en sort) ?"""
+    try:
+        z = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as e:
+        raise InstallError("zip illisible") from e
+    names = z.namelist()
+    if not names or f"{QDB}/{QDB_TOC}" not in names:
+        raise InstallError("le zip ne contient pas QuestieDB pour Forever")
+    for n in names:
+        parts = n.replace("\\", "/").split("/")
+        if parts[0] != QDB or ".." in parts or n.startswith("/") or ":" in n:
+            raise InstallError(f"chemin refusé dans le zip : {n}")
+    return z
+
+
+def qdb_previous_version(root: Path | None = None) -> str:
+    return qdb_version(previous_dir(root) / QDB)
+
+
+def install_qdb_zip(game_dir: Path, data: bytes, root: Path | None = None) -> str:
+    """Installe le zip de QuestieDB : l'ancienne version gardée, la nouvelle décompressée à sa place."""
+    target = qdb_dir(game_dir)
+    if is_dev_link(target):
+        raise InstallError("dossier de QuestieDB relié ailleurs (lien)")
+    z = check_qdb_zip(data)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".hydre-") as tmp:
+        z.extractall(tmp)
+        new = Path(tmp) / QDB
+        version = qdb_version(new)
+        prev = previous_dir(root) / QDB
+        if target.exists():
+            shutil.rmtree(prev, ignore_errors=True)
+            prev.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(target), str(prev))
+        try:
+            shutil.move(str(new), str(target))
+        except OSError:
+            if prev.exists() and not target.exists():  # on remet l'ancienne
+                shutil.move(str(prev), str(target))
+            raise
+    return version
+
+
+def download_qdb(game_dir: Path, release: QdbRelease, root: Path | None = None) -> str:
+    """Télécharge QuestieDB chez ses auteurs (seulement leurs publications officielles) et l'installe."""
+    if not release.url.startswith(QDB_URL_PREFIX):
+        raise InstallError("adresse refusée : pas une publication officielle de QuestieDB")
+    data = _get(release.url, timeout=180)
+    if release.size and len(data) != release.size:
+        raise InstallError("téléchargement incomplet")
+    return install_qdb_zip(game_dir, data, root)
+
+
 # --------------------------------------------------------------------------- démarrage avec Windows
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_NAME = "Hydre Client"
@@ -445,6 +554,16 @@ class State:
     releases: list[Release] = field(default_factory=list)
     checked: bool = False
     error: str = ""
+    qdb_installed: str = ""
+    qdb_latest: QdbRelease | None = None
+
+    @property
+    def qdb_update(self) -> QdbRelease | None:
+        """QuestieDB plus récente chez ses auteurs que celle installée (ou pas installée)."""
+        r = self.qdb_latest
+        if r and self.game_dir and newer(r.version, self.qdb_installed):
+            return r
+        return None
 
     @property
     def latest(self) -> Release | None:
@@ -463,12 +582,13 @@ class State:
         return any(r.restart for r in self.releases if newer(r.version, self.installed))
 
 
-def read_state(game_dir: Path | None, releases: list[Release] | None = None) -> State:
-    st = State(game_dir=game_dir, releases=releases or [])
+def read_state(game_dir: Path | None, releases: list[Release] | None = None, qdb: QdbRelease | None = None) -> State:
+    st = State(game_dir=game_dir, releases=releases or [], qdb_latest=qdb)
     if game_dir:
         target = addon_dir(game_dir)
         st.installed = toc_version(target)
         st.dev = is_dev_link(target)
+        st.qdb_installed = qdb_version(qdb_dir(game_dir))
     return st
 
 

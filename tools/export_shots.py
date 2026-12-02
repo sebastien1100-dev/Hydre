@@ -1,8 +1,10 @@
 """Découpe la fenêtre Hydre dans les captures d'écran prises en jeu par /hydre captures (persos inventés) et prépare
 les images du site.
 
-Usage : python tools/export_shots.py "<dossier du jeu>\\WTF\\Account\\<compte>\\SavedVariables\\Hydre.lua"
-(faire /reload en jeu après la série, pour que la sauvegarde soit écrite).
+Usage : double-clic sur tools/captures.cmd, ou python tools/export_shots.py : la sauvegarde d'Hydre est cherchée
+toute seule (dossier du jeu choisi dans le client PC, sinon WoW Forever trouvé sur le PC ; la plus récente s'il y a
+plusieurs comptes). Sinon : python tools/export_shots.py "<...>\\SavedVariables\\Hydre.lua".
+Faire /reload en jeu après la série, pour que la sauvegarde soit écrite.
 
 Les captures du jeu sont lues dans _forever_\\Screenshots (retrouvées par leur heure). Écrit :
 - captures/<rubrique>.png : chaque rubrique en pleine taille (dossier ignoré par git, pour choisir) ;
@@ -17,6 +19,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "client"))
 from check_lua import find_luajit  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
@@ -36,11 +39,29 @@ def shot_time(path: Path):
         return None
 
 
+def find_saved():
+    """Hydre.lua le plus récent des comptes de WoW Forever (client PC : dossier choisi, sinon recherche)."""
+    import core  # client/core.py
+    games = []
+    chosen = core.load_config().get("game_dir")
+    if chosen:
+        games.append(core.normalize_game_dir(Path(chosen)))
+    games += core.find_game_dirs()
+    found = []
+    for game in filter(None, games):
+        found += (game / "WTF" / "Account").glob("*/SavedVariables/Hydre.lua")
+    return max(found, key=lambda p: p.stat().st_mtime) if found else None
+
+
 def main() -> int:
-    if len(sys.argv) != 2:
+    if len(sys.argv) > 2:
         print(__doc__)
         return 1
-    saved = Path(sys.argv[1])
+    saved = Path(sys.argv[1]) if len(sys.argv) == 2 else find_saved()
+    if saved is None:
+        print("WoW Forever introuvable : donner le chemin de Hydre.lua (voir l'aide en tête de tools/export_shots.py).")
+        return 1
+    print(f"Sauvegarde : {saved}")
     if not saved.exists():
         print(f"Sauvegarde introuvable : {saved}")
         return 1

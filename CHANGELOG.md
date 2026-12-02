@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.9 · 02/12/2026
+
+- Client PC 0.3.0 : nouvelle section « QuestieDB · pour le module Quêtes ». Le client installe QuestieDB et la tient
+  à jour, en la prenant directement chez ses auteurs (github.com/Questie/QuestieDB, version Forever) ; l'ancienne
+  version est gardée. Réglage « S'occuper de QuestieDB » pour ceux qui l'installent autrement.
+- Client PC : petite icône (flèche en cercle) en haut de la fenêtre pour chercher les mises à jour tout de suite ;
+  blanche pendant la recherche.
+- Site : il dit que le module Quêtes demande QuestieDB, et que le client l'installe.
+- Captures du site : un double-clic sur tools/captures.cmd suffit (la sauvegarde du jeu est trouvée toute seule).
+
 ## 0.7.8 · 02/12/2026
 
 - Nouvelle commande /hydre demo (mode captures) : jusqu'au prochain /reload, tous les écrans d'Hydre montrent des
