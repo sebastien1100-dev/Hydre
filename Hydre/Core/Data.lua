@@ -236,9 +236,78 @@ function Data:DetectFullName()
 	end
 end
 
--- Nom à afficher : nom complet si connu, sinon celui du jeu.
+---------------------------------------------------------------------------
+-- Mode « captures » (/hydre demo, le temps de la séance) : chaque écran montre des persos inventés, même classe, à la
+-- place de ceux du compte, pour les captures du site. Seul l'affichage change : fiches, courrier et envois gardent
+-- les vrais noms.
+---------------------------------------------------------------------------
+local DEMO_NAMES = {
+	WARRIOR = { { "Gaspard Rocroi", "Gaspard" }, { "Brune Taillefer", "Brune" }, { "Anselme Durfer", "Anselme" } },
+	PALADIN = { { "Aube Lumière", "Aube" }, { "Théodore Clairval", "Théodore" }, { "Isaure Blanchet", "Isaure" } },
+	HUNTER = { { "Sauge Vivace", "Sauge" }, { "Léon Tracebois", "Léon" }, { "Mila Ventfauve", "Mila" } },
+	ROGUE = { { "Félix Ombrelame", "Félix" }, { "Nina Furtive", "Nina" }, { "Corentin Sansbruit", "Corentin" } },
+	PRIEST = { { "Clémence Douce", "Clémence" }, { "Octave Pieux", "Octave" }, { "Lise Aurore", "Lise" } },
+	SHAMAN = { { "Nuée Lointaine", "Nuée" }, { "Tobias Grondeterre", "Tobias" }, { "Elouan Pluie", "Elouan" } },
+	MAGE = { { "Basile Givre", "Basile" }, { "Romane Arcane", "Romane" }, { "Hugo Flammèche", "Hugo" } },
+	WARLOCK = { { "Morgane Cendrée", "Morgane" }, { "Silas Noirval", "Silas" }, { "Vesna Soufre", "Vesna" } },
+	DRUID = { { "Ronce Sauvage", "Ronce" }, { "Ilda Pierrefeu", "Ilda" }, { "Hector Brasier", "Hector" } },
+}
+
+-- Fiche » { nom, prénom } inventés, dans l'ordre des clés (toujours les mêmes noms d'une fois à l'autre).
+local function demoTable()
+	local keys = {}
+	for key in pairs(Hydre.db.chars) do keys[#keys + 1] = key end
+	table.sort(keys)
+	local map, used, n = {}, {}, 0
+	for _, key in ipairs(keys) do
+		local c = Hydre.db.chars[key]
+		local pool = DEMO_NAMES[c.class or ""] or {}
+		used[c.class or ""] = (used[c.class or ""] or 0) + 1
+		local pick = pool[used[c.class or ""]]
+		if not pick then
+			n = n + 1
+			pick = { L.DEMO_CHAR:format(n), L.DEMO_CHAR:format(n) }
+		end
+		map[c] = pick
+	end
+	return map
+end
+
+function Data:Demo()
+	return self.demo == true
+end
+
+function Data:SetDemo(on)
+	self.demo = on and true or false
+	self.demoMap = nil
+	Hydre:Fire("HYDRE_DATA_CHANGED", self.key, "basics")
+end
+
+local function demoPick(c)
+	local map = Data.demoMap
+	if not (map and map[c]) then
+		map = demoTable()
+		Data.demoMap = map
+	end
+	return map[c]
+end
+
+-- Nom à afficher : nom complet si connu, sinon celui du jeu (inventé en mode « captures »).
 function Data:DisplayName(c)
+	if self.demo and c then
+		local pick = demoPick(c)
+		if pick then return pick[1] end
+	end
 	return c and (c.fullName or c.name) or "?"
+end
+
+-- Prénom à afficher (« Aube dans 2 j 3 h »), inventé en mode « captures ».
+function Data:ShortName(c)
+	if self.demo and c then
+		local pick = demoPick(c)
+		if pick then return pick[2] end
+	end
+	return c and c.name or self:DisplayName(c)
 end
 
 -- Nom de classe dans la langue du jeu, au féminin pour un perso féminin (« Voleuse »).

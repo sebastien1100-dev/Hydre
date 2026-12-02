@@ -24,10 +24,12 @@
     card_title: "Already installed?", card_text: "The client tells you when a version is out, and whether a /reload or a restart is needed.",
     foot1: "Hydre · addon for World of Warcraft (WoW Forever server), made by a player. The characters in the screenshots are made up.",
     foot2: "Hydre is not made or endorsed by Blizzard Entertainment.", foot3: "Open source on GitHub",
-    alt_chars: "Hydre, Characters screen", alt_quests: "Hydre, Quests screen", alt_profs: "Hydre, Know-how screen", alt_treasure: "Hydre, Treasure screen"
+    alt_chars: "Hydre, Characters screen", alt_quests: "Hydre, Quests screen", alt_profs: "Hydre, Know-how screen", alt_treasure: "Hydre, Treasure screen",
+    alt_inv: "Hydre, Inventory screen", alt_prog: "Hydre, Progression screen", alt_lair: "Hydre, Lair screen"
   };
   var ALT_FR = { alt_chars: "Hydre, écran Personnages", alt_quests: "Hydre, écran Quêtes", alt_profs: "Hydre, écran Savoir-faire",
-                 alt_treasure: "Hydre, écran Trésor" };
+                 alt_treasure: "Hydre, écran Trésor",
+                 alt_inv: "Hydre, écran Inventaire", alt_prog: "Hydre, écran Progression", alt_lair: "Hydre, écran Repaire" };
   var FR = {};
   document.querySelectorAll("[data-i18n]").forEach(function (el) { FR[el.dataset.i18n] = el.textContent; });
   var version = "";

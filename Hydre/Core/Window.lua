@@ -65,6 +65,11 @@ local function sortedPages()
 	return list
 end
 
+-- Rubriques dans l'ordre du menu (/hydre captures).
+function W:PageList()
+	return sortedPages()
+end
+
 function W:FirstPage()
 	local list = sortedPages()
 	return list[1] and list[1].key

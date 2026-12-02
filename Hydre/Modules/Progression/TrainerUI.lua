@@ -772,7 +772,7 @@ function UI:RefreshBeastPanel(key, c)
 	local total, spent = Beast:Points()
 	local free = total and (total - (spent or 0)) or nil
 	local pet = Beast:PetInfo()
-	local petName = pet.name or L.PROG_BEAST_NO_PET
+	local petName = (not Hydre.Data:Demo() and pet.name) or pet.family or L.PROG_BEAST_NO_PET
 	panel.who:SetText(petName .. ((pet.family and pet.family ~= petName) and (" · " .. pet.family) or ""))
 	panel.who:SetTextColor(T:RGB(c.class or "text"))
 

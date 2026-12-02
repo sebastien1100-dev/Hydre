@@ -165,6 +165,68 @@ test("deux persos : or du compte et pas de doublon", function()
 	has(out, "Arsène Lupink", "résumé")
 end)
 
+test("mode captures : persos inventés à l'écran, vraies fiches intactes", function()
+	load()
+	W.state.name, W.state.fullName, W.state.guid = "Bière", "Bière Bénite", "Player-1-0002"
+	W.state.class, W.state.money, W.state.level = "PALADIN", 187037, 34
+	local H = load(true)
+	local rogue, pala = H.db.chars["Arsène Lupink-"], H.db.chars["Bière Bénite-"]
+	slash("demo")
+	eq(H.Data:Demo(), true, "activé")
+	eq(H.Data:DisplayName(rogue), "Félix Ombrelame", "voleur")
+	eq(H.Data:DisplayName(pala), "Aube Lumière", "paladin")
+	eq(H.Data:ShortName(pala), "Aube", "prénom")
+	eq(pala.fullName, "Bière Bénite", "fiche intacte")
+	local out = slash("donnees")
+	has(out, "Aube Lumière", "résumé")
+	if out:find("Bière", 1, true) then error("vrai nom encore affiché") end
+	slash("demo")
+	eq(H.Data:DisplayName(pala), "Bière Bénite", "coupé")
+	eq(H.Data:ShortName(pala), "Bière", "prénom revenu")
+end)
+
+test("/hydre captures : chaque rubrique, cadre en pixels, réglages rendus", function()
+	local H = load()
+	-- écran 3440 x 1440, interface à l'échelle 0.8 (hauteur 960 unités), fenêtre à l'échelle 1 de l'interface
+	_G.UIParent = { GetEffectiveScale = function() return 0.8 end }
+	_G.GetPhysicalScreenSize = function() return 3440, 1440 end
+	_G.GetScreenHeight = function() return 960 end
+	local cvars, taken = { screenshotFormat = "jpeg" }, 0
+	_G.C_CVar = { GetCVar = function(n) return cvars[n] end, SetCVar = function(n, v) cvars[n] = v end }
+	_G.Screenshot = function()
+		taken = taken + 1
+		eq(cvars.screenshotFormat, "tga", "format pendant la série")
+		eq(H.Data:Demo(), true, "persos inventés pendant la série")
+	end
+	local shown, selected = true, {}
+	local frame = {
+		IsShown = function() return shown end, GetEffectiveScale = function() return 0.8 end,
+		GetLeft = function() return 100 end, GetRight = function() return 1100 end,
+		GetTop = function() return 900 end, GetBottom = function() return 300 end,
+	}
+	H.Window = {
+		frame = frame, current = "tresor", pages = { personnages = {}, tresor = {} },
+		Create = function() end, Toggle = function() end,
+		PageList = function() return { { key = "personnages", label = "P" }, { key = "tresor", label = "T" } } end,
+		Select = function(self, key) selected[#selected + 1] = key; self.current = key end,
+	}
+	assert(loadfile(ROOT .. "/Hydre/Core/Dev.lua"))("Hydre", {})
+	slash("captures")
+	W.Flush()
+	eq(taken, 2, "captures prises")
+	local s = H.db.shots
+	eq(#s, 2, "captures notées")
+	eq(s[1].key, "personnages", "première rubrique")
+	-- 1 unité à l'échelle 0.8 = 0.8 * 1440 / 768 = 1.5 px
+	eq(s[1].rect.left, 150, "gauche")
+	eq(s[1].rect.right, 1650, "droite")
+	eq(s[1].rect.top, 1440 - 1350, "haut")
+	eq(s[1].rect.bottom, 1440 - 450, "bas")
+	eq(cvars.screenshotFormat, "jpeg", "format rendu")
+	eq(H.Data:Demo(), false, "mode captures coupé à la fin")
+	eq(selected[#selected], "tresor", "rubrique de départ rouverte")
+end)
+
 ---------------------------------------------------------------------------
 -- 1.2 Sacs, banque, porté
 ---------------------------------------------------------------------------

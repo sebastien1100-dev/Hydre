@@ -493,7 +493,7 @@ local function fillQuest(r, e, lvl, key)
 		local list = {}
 		for _, k in ipairs(others) do
 			local c = Data:Get(k)
-			if c then list[#list + 1] = c.name or Data:DisplayName(c) end
+			if c then list[#list + 1] = Data:ShortName(c) end
 		end
 		sub = #list > 0 and L.QST_DONE_BY:format(table.concat(list, ", ")) or ""
 	end

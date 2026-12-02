@@ -106,13 +106,13 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    écartée. Fait (0.7.7) : site/ (index.html, style.css, site.js, FR/EN), images et polices par tools/make_site.py
    (écrans des maquettes, persos inventés : demande du joueur), publié par .github/workflows/pages.yml (GitHub Pages).
    Grand écran (1920 px et plus) : proposition B (deux colonnes) choisie ; captures en montage fondu en haut, zoom au
-   clic. Plus tard : remplacer les maquettes par de vraies captures du jeu (même noms de fichiers dans site/img).
+   clic. Fait (0.7.8) : vraies captures du jeu (/hydre captures, persos inventés, puis tools/export_shots.py).
 
 ## Plus tard
 
 Idées notées pendant le travail, pas encore commencées.
 
-- Mode « captures » (par exemple /hydre demo) : Hydre montre des persos inventés à la place de ceux du compte, pour
+- (fait en 0.7.8) Mode « captures » (/hydre demo) : Hydre montre des persos inventés à la place de ceux du compte, pour
   faire les vraies captures du site sans les noms du joueur (02/12/2026).
 
 - Fenêtre redimensionnable à la souris (pour l'instant : taille fixe et échelle réglable).

@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.8 · 02/12/2026
+
+- Nouvelle commande /hydre demo (mode captures) : jusqu'au prochain /reload, tous les écrans d'Hydre montrent des
+  persos inventés (même classe) à la place des vôtres, et le familier sans son nom, pour faire les captures du site.
+  Seul l'affichage change ; /hydre demo encore une fois pour revenir.
+- Nouvelle commande /hydre captures : Hydre ouvre chaque rubrique à son tour et en prend une capture d'écran, avec
+  des persos inventés (environ 5 s par rubrique, arrêt en cas de combat). Après un /reload,
+  tools/export_shots.py découpe la fenêtre dans chaque capture et prépare les images du site.
+- Le site montre maintenant de vraies captures du jeu (persos inventés) : sept rubriques défilent en haut de la page.
+
 ## 0.7.7 · 02/12/2026
 
 - Page de présentation d'Hydre (maquette docs/maquette-site.png), en français et en anglais : accroche, bouton de

@@ -80,3 +80,8 @@ Maquette : `docs/maquette-personnages.png`.
 8. Ramasser, vendre ou détruire un objet, rubrique ouverte : la ligne suit.
 9. Couper le module Personnages : les trois rubriques disparaissent ; le rallumer : elles reviennent.
 10. Aucune erreur Lua (taper vite, effacer, changer d'endroit, faire défiler, survoler).
+11. /hydre demo, fenêtre ouverte : bandeau, liste, Trésor, Inventaire montrent des persos inventés (même classe,
+    toujours les mêmes noms) ; les autres rubriques aussi ; /hydre demo encore : vos persos reviennent.
+12. /hydre captures, souris hors de la fenêtre : chaque rubrique s'ouvre à son tour, une capture par rubrique (dans
+    _forever_\Screenshots), puis retour à la rubrique de départ et à vos persos. /reload, puis
+    python tools/export_shots.py "<...>\SavedVariables\Hydre.lua" : la fenêtre seule dans captures/.

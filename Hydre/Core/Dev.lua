@@ -1472,3 +1472,73 @@ function Dev:ProbeDaily()
 		:format(#ids, nd, nw, nr, ndone))
 	Hydre:Print(L.PROBE_SAVED)
 end
+
+---------------------------------------------------------------------------
+-- /hydre captures : mode « captures » (persos inventés), puis chaque rubrique du menu ouverte à son tour et prise en
+-- capture d'écran (Screenshot, fichier du jeu dans _forever_\Screenshots, format TGA le temps de la série, rendu
+-- ensuite). Le cadre de la fenêtre, en pixels de l'écran, est gardé dans HydreDB.shots : après un /reload,
+-- tools/export_shots.py découpe la fenêtre Hydre dans chaque capture (site/img). Jamais en combat.
+---------------------------------------------------------------------------
+local SHOT_WAIT, SHOT_GAP = 1.5, 3.5 -- avant la capture (rubrique dessinée) ; après (message du jeu effacé)
+
+local function getCVar(name)
+	local C = _G.C_CVar
+	local ok, v = pcall(C and C.GetCVar or _G.GetCVar, name)
+	return ok and v or nil
+end
+
+local function setCVar(name, value)
+	local C = _G.C_CVar
+	pcall(C and C.SetCVar or _G.SetCVar, name, value)
+end
+
+-- Cadre de la fenêtre en pixels de l'écran (origine en haut à gauche).
+local function windowRect(f)
+	local _, ph = _G.GetPhysicalScreenSize()
+	local units = _G.GetScreenHeight() * UIParent:GetEffectiveScale() -- hauteur de l'écran à l'échelle 1
+	local k = f:GetEffectiveScale() * ph / units
+	return {
+		left = math.floor(f:GetLeft() * k + 0.5), right = math.floor(f:GetRight() * k + 0.5),
+		top = math.floor(ph - f:GetTop() * k + 0.5), bottom = math.floor(ph - f:GetBottom() * k + 0.5), height = ph,
+	}
+end
+
+function Dev:Captures()
+	if self.shooting then return end
+	if _G.InCombatLockdown() then
+		Hydre:Print(L.SHOTS_COMBAT)
+		return
+	end
+	local W, Data = Hydre.Window, Hydre.Data
+	W:Create()
+	if not W.frame:IsShown() then W:Toggle() end
+	local pages, back = W:PageList(), W.current
+	local wasDemo, format = Data:Demo(), getCVar("screenshotFormat")
+	if not wasDemo then Data:SetDemo(true) end
+	if format then setCVar("screenshotFormat", "tga") end
+	self.shooting = true
+	local shots = {}
+	Hydre.db.shots = shots
+	Hydre:Print(L.SHOTS_START, #pages)
+
+	local function finish(stopped)
+		self.shooting = nil
+		if format then setCVar("screenshotFormat", format) end
+		if not wasDemo then Data:SetDemo(false) end
+		if back and W.pages[back] then W:Select(back) end
+		Hydre:Print(stopped and L.SHOTS_STOPPED or L.SHOTS_DONE, #shots)
+	end
+	local function step(i)
+		if i > #pages then return finish(false) end
+		if _G.InCombatLockdown() or not W.frame:IsShown() then return finish(true) end
+		W:Select(pages[i].key)
+		Hydre:After(SHOT_WAIT, function()
+			if _G.InCombatLockdown() or not W.frame:IsShown() then return finish(true) end
+			if _G.GameTooltip then _G.GameTooltip:Hide() end
+			shots[#shots + 1] = { key = pages[i].key, label = pages[i].label, at = _G.time(), rect = windowRect(W.frame) }
+			_G.Screenshot()
+			Hydre:After(SHOT_GAP, function() step(i + 1) end)
+		end)
+	end
+	step(1)
+end

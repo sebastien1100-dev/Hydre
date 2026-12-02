@@ -150,7 +150,7 @@ function Header:Refresh()
 	box.rest.sub:ClearAllPoints()
 	box.rest.sub:SetPoint("TOPLEFT", box.rest.label, "BOTTOMLEFT", 0, -(8 + box.rest.big:GetStringHeight()))
 	if nextC then
-		box.rest.sub:SetText(L.STAT_REST_NEXT:format(nextC.name or Data:DisplayName(nextC), Hydre:FormatDuration(nextT)))
+		box.rest.sub:SetText(L.STAT_REST_NEXT:format(Data:ShortName(nextC), Hydre:FormatDuration(nextT)))
 	elseif full == total then
 		box.rest.sub:SetText(L.STAT_REST_ALL)
 	else

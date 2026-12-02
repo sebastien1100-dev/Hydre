@@ -4,7 +4,9 @@ Les captures sont les écrans validés de tools/make_mockups.py, redessinés ave
 persos du joueur sur le site) et sans les anciennes phrases d'aide du bas d'écran. Les polices Inter viennent de
 l'addon (licence SIL OFL, copiée avec elles).
 
-Usage : python tools/make_site.py
+Usage : python tools/make_site.py              logo, icône et polices
+       python tools/make_site.py --maquettes  en plus, les captures redessinées depuis les maquettes
+(les vraies captures du site viennent du jeu : /hydre captures puis tools/export_shots.py)
 """
 import re
 import shutil
@@ -70,7 +72,7 @@ SHOTS = {
 def main() -> int:
     patch()
     (SITE / "img").mkdir(parents=True, exist_ok=True)
-    for name, fn in SHOTS.items():
+    for name, fn in (SHOTS.items() if "--maquettes" in sys.argv else ()):
         img = fn().convert("RGB")
         img = img.resize((WIDTH, round(img.height * WIDTH / img.width)), mm.Image.LANCZOS)
         out = SITE / "img" / f"{name}.png"

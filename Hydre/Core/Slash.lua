@@ -13,6 +13,8 @@ local function printHelp()
 	Hydre:Print(L.SLASH_HELP_ITEM)
 	Hydre:Print(L.SLASH_HELP_PROBE)
 	Hydre:Print(L.SLASH_HELP_DEV)
+	Hydre:Print(L.SLASH_HELP_DEMO)
+	Hydre:Print(L.SLASH_HELP_SHOTS)
 	if Hydre.db.dev then Hydre:Print(L.SLASH_HELP_PREVIEW) end
 	Hydre:Print(L.SLASH_HELP_HELP)
 end
@@ -28,6 +30,15 @@ local COMMANDS = {
 		Hydre.db.dev = not Hydre.db.dev
 		Hydre:Print(Hydre.db.dev and L.DEV_ON or L.DEV_OFF)
 		Hydre:Fire("HYDRE_DEV_CHANGED", Hydre.db.dev)
+	end,
+	demo = function()
+		Hydre.Data:SetDemo(not Hydre.Data:Demo())
+		Hydre:Print(Hydre.Data:Demo() and L.DEMO_ON or L.DEMO_OFF)
+		local W = Hydre.Window -- rubrique ouverte : redessinée tout de suite
+		if W and W.frame and W.frame:IsShown() and W.current then W:Select(W.current) end
+	end,
+	captures = function()
+		Hydre.Dev:Captures()
 	end,
 	donnees = function()
 		Hydre.Data:PrintSummary()
