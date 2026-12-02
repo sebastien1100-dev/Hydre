@@ -22,7 +22,7 @@ C = {
     "label": "#696b72", "accent": "#8fdcd2", "gold": "#f3d98b", "silver": "#d5d9df", "gain": "#a8e0b4",
     "daily": "#c6b8f5", "copper": "#e6b596", "hover": "#202124", "tip": "#141517",
     "WARRIOR": "#e8cfae", "PALADIN": "#f6b8d1", "HUNTER": "#c7e3a3", "ROGUE": "#f4eca0", "PRIEST": "#ece9e2",
-    "SHAMAN": "#9cc8f5", "MAGE": "#a6e3e9", "WARLOCK": "#c6b8f5", "DRUID": "#ffc89a",
+    "SHAMAN": "#9cc8f5", "MAGE": "#a6e3e9", "WARLOCK": "#c6b8f5", "DRUID": "#ffa95e",
     # qualités des objets, adoucies : médiocre, commun, inhabituel, rare, épique
     "Q0": "#8e9097", "Q1": "#d9dbe0", "Q2": "#b9e4a0", "Q3": "#9cc8f5", "Q4": "#c6b8f5",
 }
@@ -191,7 +191,8 @@ class Canvas:
 # --------------------------------------------------------------------------- cadre commun
 MENU = [
     [("Personnages", True), ("Trésor", True), ("Repaire", False)],
-    [("Progression", True), ("Savoir-faire", True), ("Traques", True), ("Chaque jour", False)],
+    [("Progression", True), ("Savoir-faire", True), ("Chaque jour", False)],
+    [("Quêtes", True)],
     [("Modules", True), ("Réglages", True)],
 ]
 LEFT, TOP, RIGHT, BOTTOM = 40, 40, 2240, 1320
@@ -278,7 +279,7 @@ def mockup_modules():
         ("Progression", "Montée de niveau : progression, repos, prochain palier.", True, False),
         ("Savoir-faire", "Métiers de tous les persos, recettes connues et manquantes.", True, False),
         ("Repaire", "Tri automatique des sacs et des banques.", False, True),
-        ("Traques", "Toutes les quêtes du jeu, faites ou non, par perso.", True, False),
+        ("Quêtes", "Toutes les quêtes du jeu, faites ou non, par perso.", True, False),
         ("Chaque jour", "Quêtes journalières du compte.", False, False),
     ]
     y = 360
@@ -2404,6 +2405,201 @@ def mockup_disenchant_compact():
     cv.text((tx + 16, ty + 226), "niv. 28 requis 50", 14, "text3")
     return cv.img
 
+QUEST_ZONES = [("Forêt d'Elwynn", "1-10", 38, 42), ("Marche de l'Ouest", "10-20", 12, 56),
+               ("Bois de la Pénombre", "18-30", 0, 47), ("Les Carmines", "15-25", 3, 41),
+               ("Loch Modan", "10-20", 0, 34), ("Dun Morogh", "1-10", 0, 38), ("Classe : Prêtre", "", 4, 9)]
+QUEST_LIST = [
+    ("todo", "Les plans de Princesse", "9", "Marchand Lindsay · faite par Bière, Chouf"),
+    ("prog", "Le collier perdu", "6", "Billy Maclure · en cours, 1 / 1"),
+    ("todo", "Bijoux de famille", "12", "Billy Maclure · suite de « Le collier perdu »"),
+    ("todo", "La vengeance de Gramma", "15", "Grand-mère Stonefield · faite par Chouf"),
+    ("high", "Le Défias de la mine", "18", "Maréchal Dughan · requis niv. 15"),
+    ("done", "Menace intérieure", "1", "Député Willem · faite"),
+]
+# couleur du niveau d'une quête pour un perso niv. 12, comme le jeu (adoucie) : gris (trop facile), vert, jaune
+# (son niveau, à 2 près), orange (+3, +4), rouge (+5 et plus)
+QUEST_DIFF = {"grey": "#7a7c83", "green": "#a8e0b4", "yellow": "#f3d98b", "orange": "#f2a46b", "red": "#f19a9a"}
+
+
+def quest_color(lvl, me=12):
+    d = int(lvl) - me
+    if d >= 5:
+        return QUEST_DIFF["red"]
+    if d >= 3:
+        return QUEST_DIFF["orange"]
+    if d >= -2:
+        return QUEST_DIFF["yellow"]
+    if d >= -7:
+        return QUEST_DIFF["green"]
+    return QUEST_DIFF["grey"]
+
+
+def _quests_frame(cv):
+    frame(cv, "Quêtes", footer="9 persos",
+          ingame=("PRIEST", "Prêt Asoigner", "niv. 12 · Forêt d'Elwynn · depuis 25 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "21", "sans changement", "text2"),
+              (1640, "Cette semaine", "13 h 35", "de jeu, 9 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 9", "Lapine dans 3 j 2 h", "accent"),
+          ],
+          spark=[0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Progression", True), ("Savoir-faire", True), ("Repaire", True)],
+                [("Quêtes", True)]])
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    # ligne du haut : perso regardé, résumé, recherche
+    y = 270
+    dx0, dx1 = CX0, CX0 + 380
+    cv.rrect((dx0, y - 22, dx1, y + 22), 8, "tile")
+    cv.rrect((dx0, y - 22, dx1, y + 22), 8, "line2", width=2)
+    cv.text((dx0 + 16, y + 8), "Prêt Asoigner", 21, "PRIEST")
+    cv.text((dx0 + 16 + cv.width("Prêt Asoigner", 21) + 10, y + 8), "niv. 12", 17, "text3")
+    cv.text((dx1 - 14, y + 8), "v", 18, "text2", anchor="rs")
+    cv.text((dx1 + 30, y + 8), "174 faites · 2 en cours · 1 412 pour ce perso", 19, "text2")
+    sx0 = CX1 - 300
+    cv.rrect((sx0, y - 22, CX1, y + 22), 8, "tile")
+    cv.rrect((sx0, y - 22, CX1, y + 22), 8, "line2", width=2)
+    cv.icon("Search32", sx0 + 12, y - 11, 22, "text3")
+    cv.text((sx0 + 46, y + 8), "Chercher une quête", 18, "text3")
+
+
+def _quest_map(cv, x0, y0, x1, y1, markers=True, hl=None):
+    """Carte de la zone (dessin : en jeu, les tuiles de la carte du monde lues dans le client), et les donneurs
+    des quêtes : « ! » or à faire, « ? » or en cours, rond vert fait, estompé trop haut."""
+    d = cv.d
+    d.rectangle((x0, y0, x1, y1), fill=(44, 42, 36))
+    # relief et routes esquissés
+    d.polygon([(x0 + 60, y0 + 90), (x0 + 360, y0 + 40), (x0 + 560, y0 + 160), (x0 + 480, y0 + 380),
+               (x0 + 200, y0 + 420), (x0 + 40, y0 + 260)], fill=(56, 60, 46))
+    d.polygon([(x0 + 520, y0 + 420), (x1 - 60, y0 + 380), (x1 - 40, y1 - 120), (x0 + 600, y1 - 60)],
+              fill=(52, 56, 44))
+    d.ellipse((x0 + 380, y1 - 260, x0 + 560, y1 - 140), fill=(48, 64, 72))
+    d.line([(x0 + 40, y0 + 520), (x0 + 300, y0 + 470), (x0 + 520, y0 + 300), (x1 - 80, y0 + 200)],
+           fill=(92, 84, 66), width=5)
+    d.line([(x0 + 300, y0 + 470), (x0 + 360, y1 - 40)], fill=(92, 84, 66), width=5)
+    d.rectangle((x0, y0, x1, y1), outline=rgb("line2"), width=2)
+    cv.text((x0 + 18, y1 - 18), "carte de la zone (lue dans le jeu)", 16, "text3")
+    if not markers:
+        return
+    pts = [(x0 + 520, y0 + 300, "todo"), (x0 + 610, y0 + 520, "prog"), (x0 + 630, y0 + 548, "todo"),
+           (x0 + 300, y0 + 470, "high"), (x0 + 180, y0 + 330, "done")]
+    for k, (mx, my, st) in enumerate(pts):
+        if hl is not None and k == hl:
+            d.ellipse((mx - 26, my - 26, mx + 26, my + 26), outline=rgb("white"), width=2)
+        if st == "done":
+            d.ellipse((mx - 11, my - 11, mx + 11, my + 11), fill=rgb("gain"))
+        else:
+            col = "line2" if st == "high" else "gold"
+            d.ellipse((mx - 16, my - 16, mx + 16, my + 16), fill=rgb("bg"), outline=rgb(col), width=3)
+            cv.text((mx, my + 1), "!" if st != "prog" else "?", 22, col, "Medium", anchor="mm")
+
+
+def _quest_state(cv, cx, cy, state, r=12):
+    d = cv.d
+    if state == "done":
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=rgb("gain"))
+        cv.icon("Check32", cx - r + 3, cy - r + 3, 2 * r - 6, "bg")
+    elif state == "prog":
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=rgb("gold"), width=2)
+        cv.dot(cx, cy, 5, "gold")
+    else:
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=rgb("line2" if state == "high" else "text2"), width=2)
+
+
+def _zone_row(cv, x0, x1, y, z, on, bar=True):
+    name, lvl, done, tot = z
+    if on:
+        cv.d.rectangle((x0 - 14, y - 28, x1 + 10, y + 30), fill=rgb("hover"))
+    cv.text((x0, y + 6), name, 20, "white" if on else "text")
+    if on:
+        cv.dot(int(x0 + cv.width(name, 20) + 14), y - 2, 4, "accent")
+    cv.text((x0 + 330, y + 6), lvl, 17, "text3")
+    cv.text((x1, y + 6), "%d / %d" % (done, tot), 17, "accent" if done == tot else "text", anchor="rs")
+    if bar:
+        cv.d.rectangle((x0, y + 20, x1, y + 22), fill=rgb("line2"))
+        cv.d.rectangle((x0, y + 20, x0 + (x1 - x0) * done / tot, y + 22), fill=rgb("PRIEST"))
+
+
+def mockup_quests_a():
+    """6.1, proposition A : carte de la zone à gauche (donneurs de quêtes dessus) ; à droite, deux onglets :
+    « Zones » (liste des zones, faites / total) et « Quêtes » (celles de la zone choisie). Clic sur une zone :
+    la carte s'affiche et l'onglet Quêtes s'ouvre ; survol d'une quête : son donneur entouré sur la carte."""
+    cv = Canvas()
+    cv.coins = True
+    _quests_frame(cv)
+    M0, M1, MY0, MY1 = CX0, CX0 + 1080, 330, 1250
+    cv.label((M0, 350 - 20), "Forêt d'Elwynn · 38 faites sur 42")
+    _quest_map(cv, M0, MY0 + 20, M1, MY1, hl=1)
+    R0, R1 = M1 + 50, CX1
+    # onglets
+    px = R0
+    for name, on in (("Zones", False), ("Quêtes · Forêt d'Elwynn", True)):
+        cv.text((px, 344), name, 20, "white" if on else "text2")
+        if on:
+            cv.hline(int(px), int(px + cv.width(name, 20)), 358, "text")
+        px += cv.width(name, 20) + 34
+    cv.hline(R0, R1, 372)
+    y = 420
+    for k, (st, name, lvl, sub) in enumerate(QUEST_LIST):
+        if k == 1:
+            cv.d.rectangle((R0 - 12, y - 28, R1 + 8, y + 44), fill=rgb("hover"))
+        _quest_state(cv, R0 + 12, y - 2, st)
+        # niveau puis nom, de la couleur de difficulté pour ce perso (faite : estompée)
+        col = "text3" if st == "done" else quest_color(lvl)
+        tag = "[%s]" % lvl
+        cv.text((R0 + 40, y + 6), tag, 18, col, "Medium")
+        cv.text((R0 + 40 + cv.width(tag, 18, "Medium") + 10, y + 6), name, 20, col)
+        cv.text((R0 + 40, y + 32), sub, 15, "text3")
+        y += 76
+    y += 4
+    cv.text((R0, y), "Pas faites seulement", 17, "text2")
+    cv.switch(R1, y - 8, False, state_text=False)
+    # vignette de l'autre onglet
+    cv.label((R0, 1010), "onglet Zones :")
+    yy = 1060
+    for k, z in enumerate(QUEST_ZONES[:3]):
+        _zone_row(cv, R0, R1, yy, z, k == 0)
+        yy += 64
+    return cv.img
+
+
+def mockup_quests_b():
+    """6.1, proposition B : carte de la zone à gauche ; à droite la liste des zones, et la zone choisie se déplie
+    sur place pour montrer ses quêtes (les autres zones restent repliées dessous). Clic sur une autre zone : elle
+    se déplie, la carte change. Survol d'une quête : son donneur entouré sur la carte."""
+    cv = Canvas()
+    cv.coins = True
+    _quests_frame(cv)
+    M0, M1, MY0, MY1 = CX0, CX0 + 1080, 330, 1250
+    cv.label((M0, 350 - 20), "Forêt d'Elwynn · 38 faites sur 42")
+    _quest_map(cv, M0, MY0 + 20, M1, MY1, hl=1)
+    R0, R1 = M1 + 50, CX1
+    cv.label((R0, 330), "Zone")
+    cv.label((R0 + 330, 330), "Niv.")
+    cv.label((R1, 330), "Faites", right=True)
+    cv.hline(R0, R1, 348)
+    y = 396
+    _zone_row(cv, R0, R1, y, QUEST_ZONES[0], True, bar=False)
+    y += 52
+    # quêtes de la zone dépliée
+    for k, (st, name, lvl, sub) in enumerate(QUEST_LIST):
+        if k == 1:
+            cv.d.rectangle((R0 + 8, y - 24, R1 + 8, y + 40), fill=rgb("hover"))
+        _quest_state(cv, R0 + 32, y - 2, st, r=10)
+        cv.text((R0 + 56, y + 5), name, 18, "text3" if st in ("high", "done") else "text")
+        cv.text((R1, y + 5), lvl, 16, "text3" if st == "high" else "text2", anchor="rs")
+        cv.text((R0 + 56, y + 29), sub, 14, "text3")
+        y += 66
+    cv.text((R0 + 56, y - 8), "+ 37 faites (masquées)", 15, "text3")
+    cv.hline(R0, R1, y + 14)
+    y += 60
+    for z in QUEST_ZONES[1:]:
+        _zone_row(cv, R0, R1, y, z, False)
+        y += 64
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -2427,7 +2623,9 @@ def main() -> int:
                      ("maquette-repaire.png", mockup_repaire),
                      ("maquette-repaire-ranger.png", mockup_stash),
                      ("maquette-repaire-recevoir.png", mockup_receive),
-                     ("maquette-repaire-courrier.png", mockup_mail)):
+                     ("maquette-repaire-courrier.png", mockup_mail),
+                     ("maquette-quetes.png", mockup_quests_a),
+                     ("maquette-quetes-b.png", mockup_quests_b)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

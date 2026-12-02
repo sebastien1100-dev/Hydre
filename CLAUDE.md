@@ -30,7 +30,7 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
   `#252629`, texte `#d9dbe0`, texte secondaire `#8e9097` / `#7a7c83`, gris `#696b72` (liseré des infobulles, piste de l'interrupteur coupé et du curseur) (éclaircis en 0.2.6 à la demande du joueur : on les distinguait mal) ; or `#f3d98b`, argent `#d5d9df`, gains `#a8e0b4`,
   journalières `#c6b8f5`.
 - **Couleurs de classe adoucies** : guerrier `#e8cfae`, paladin `#f6b8d1`, chasseur `#c7e3a3`, voleur `#f4eca0`,
-  prêtre `#ece9e2`, chaman `#9cc8f5`, mage `#a6e3e9`, démoniste `#c6b8f5`, druide `#ffc89a`.
+  prêtre `#ece9e2`, chaman `#9cc8f5`, mage `#a6e3e9`, démoniste `#c6b8f5`, druide `#ffa95e` (plus orange depuis 0.6.4, demande du joueur).
 - **Écriture** : fine et petite (police type Inter, fournie dans l'addon si sa licence le permet, avec les accents
   français) ; étiquettes en petites capitales espacées (« TRÉSOR · 7 J »), **toujours en gris clair `#8e9097`** (comme le texte secondaire : plus sombres, le joueur les lit mal ; couleur par défaut de `Widgets:Label`) ; grands chiffres en trait fin, sauf ceux du bandeau du haut, en gras (Inter Medium, demande du joueur en 0.3.18). Un réglage de
   taille du texte, avec un minimum, pour rester lisible quand l'interface du jeu est réduite.
@@ -45,7 +45,7 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
 - **Objets** : icône du jeu habillée comme les icônes de classe, liseré et nom de la couleur de qualité adoucie
   (palette `q0` à `q7` de `Core/Theme.lua`).
 - **Or** : montant suivi d'une petite pièce de couleur (or, argent, cuivre `#e6b596`) : une vraie pièce (texture `Coin64`, rebord plus foncé, cercle gravé), jamais un simple rond qu'on prendrait pour un point.
-- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png`, `docs/maquette-progression-talents.png`, `docs/maquette-progression-maitre.png`, `docs/maquette-progression-maitre-panneau.png`, `docs/maquette-progression-xp.png`, `docs/maquette-progression-xp-compte.png`, `docs/maquette-progression-demons.png`, `docs/maquette-progression-dressage.png`, `docs/maquette-metiers.png`, `docs/maquette-metiers-fabricables.png`, `docs/maquette-progression-barres.png`, `docs/maquette-metiers-monter.png`, `docs/maquette-metiers-achats.png`, `docs/maquette-metiers-recolte.png`, `docs/maquette-menu-icones.png`, `docs/maquette-desenchanter.png`, `docs/maquette-desenchanter-compact.png`, `docs/maquette-repaire.png`, `docs/maquette-repaire-ranger.png`, `docs/maquette-repaire-recevoir.png`, `docs/maquette-repaire-courrier.png` (dessinées par `tools/make_mockups.py`,
+- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png`, `docs/maquette-progression-talents.png`, `docs/maquette-progression-maitre.png`, `docs/maquette-progression-maitre-panneau.png`, `docs/maquette-progression-xp.png`, `docs/maquette-progression-xp-compte.png`, `docs/maquette-progression-demons.png`, `docs/maquette-progression-dressage.png`, `docs/maquette-metiers.png`, `docs/maquette-metiers-fabricables.png`, `docs/maquette-progression-barres.png`, `docs/maquette-metiers-monter.png`, `docs/maquette-metiers-achats.png`, `docs/maquette-metiers-recolte.png`, `docs/maquette-menu-icones.png`, `docs/maquette-desenchanter.png`, `docs/maquette-desenchanter-compact.png`, `docs/maquette-repaire.png`, `docs/maquette-repaire-ranger.png`, `docs/maquette-repaire-recevoir.png`, `docs/maquette-repaire-courrier.png`, `docs/maquette-quetes.png` (dessinées par `tools/make_mockups.py`,
   à réutiliser pour les maquettes suivantes).
 - **Coin haut droit de la fenêtre** : icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
   turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.
@@ -55,7 +55,7 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
   où l'on peut aussi taper la valeur (remise dans les bornes).
 - Vocabulaire du menu (à confirmer à chaque module) : Personnages, Trésor, Inventaire (recherche d'objets sur le
   compte, module Personnages), Repaire (sacs, banques, tri), Progression (leveling),
-  Savoir-faire (métiers), Traques (quêtes), Chaque jour (journalières) ; l'infobulle donne toujours le mot clair.
+  Savoir-faire (métiers), Quêtes (toutes les quêtes, dans sa propre section du menu, demande du joueur 02/12/2026), Chaque jour (journalières) ; l'infobulle donne toujours le mot clair.
   Un module peut déclarer plusieurs rubriques (Trésor est une rubrique du module Personnages). Un module coupé
   disparaît du menu. Modules et Réglages : deux icônes en bas du menu, à droite du nombre de persos (pièce de puzzle,
   roue dentée ; validé le 01/12/2026, `docs/maquette-menu-icones.png`).
@@ -113,7 +113,7 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
 3. **Progression** (leveling).
 4. **Savoir-faire** (métiers).
 5. **Repaire** : tri automatique des sacs et des banques.
-6. **Traques** : toutes les quêtes du jeu, faites ou non, par perso.
+6. **Quêtes** : toutes les quêtes du jeu, faites ou non, par perso (nouvelle section du menu).
 7. **Chaque jour** : quêtes journalières.
 
 ## Règles de travail
@@ -175,6 +175,9 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
   Accord obtenu (par le joueur, noté le 30/11/2026) : guide des métiers de wowtbc.gg (Warcraft Forever), repris une
   fois par `tools/export_guide.py` dans `Hydre/Modules/SavoirFaire/GuideData.lua`, source citée dans l'infobulle de
   l'onglet Étapes. Prix de l'hôtel des ventes du site : pas repris pour l'instant (`--prices` prêt).
+- Relevés faits en jeu par Hydre et livrés avec l'addon (lancés avant une publication) : marchands
+  (`tools/export_vendor.py`), parties de carte découvertes (`tools/export_explored.py`, module Quêtes). Base des
+  quêtes : l'addon QuestieDB installé à côté, lu en jeu, jamais copié (ses auteurs la réservent).
 - Ne jamais exécuter du code téléchargé. Aucun secret (jeton, clé) dans le dépôt ni dans le client.
 
 ## Client PC (client/)

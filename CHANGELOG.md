@@ -2,6 +2,57 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.6.6 · 02/12/2026
+
+- Courrier (panneau « envoyer ») : clic droit sur un objet : gardé sur vous, plus envoyé (clic droit dans le
+  panneau de la banque pour le rendre) ; une croix en haut à droite ferme le panneau jusqu'à la prochaine ouverture
+  de la boîte aux lettres.
+
+## 0.6.5 · 02/12/2026
+
+- Carte des quêtes : les parties de carte découvertes peuvent être livrées avec l'addon (outil
+  tools/export_explored.py, lancé avant une publication) : une nouvelle installation montre déjà les cartes
+  découvertes par le compte du mainteneur.
+
+## 0.6.4 · 02/12/2026
+
+- Nouveau module Quêtes (maquette docs/maquette-quetes.png), dans sa propre section du menu : toutes les quêtes du
+  jeu, faites ou non, pour le perso choisi (menu en haut), d'après l'addon QuestieDB installé à côté.
+- À gauche, la carte de la zone et ses donneurs de quêtes (« ! » à faire, « ? » en cours, vert fait) ; au survol
+  d'une quête, son donneur est entouré.
+- À droite, onglet Zones (niveaux, faites sur total, barre) et onglet Quêtes de la zone : niveau et nom colorés
+  selon la difficulté pour ce perso, état, qui l'a faite sur le compte ; infobulle : donneur, à qui la rendre,
+  suite. Recherche de quête par nom, interrupteur « Pas faites seulement ».
+- Les quêtes faites et en cours sont relevées à chaque connexion de chaque perso.
+- « Pas faites seulement » remonté un peu (il touchait le bas de la fenêtre).
+- Couleur du druide plus orange (on aurait dit du marron), partout dans Hydre.
+- Carte des quêtes : repères plus petits.
+- Carte des quêtes : plus de zones trouvent leur carte (villes, donjons, îles, champs de bataille ; noms comparés
+  sans accents).
+- Carte des quêtes : les parties de la zone découvertes par tout le compte s'affichent, comme sur la carte du
+  monde (chaque perso note ce qu'il a découvert, à chaque connexion et à chaque changement de zone).
+- Quêtes en double (version Alliance et version Horde, champs de bataille...) : seule celle du camp du perso est
+  montrée, d'après le camp du PNJ qui la donne.
+
+## 0.6.3 · 02/12/2026
+
+- Essai /hydre carte : les zones dont le nom porte aussi le nom anglais (« Sombrivage (Darkshore) ») sont reconnues.
+
+## 0.6.2 · 02/12/2026
+
+- Essai /hydre carte : relève aussi la correspondance entre les zones des quêtes et les cartes du jeu.
+
+## 0.6.1 · 02/12/2026
+
+- Le futur module s'appellera « Quêtes » (et non plus « Traques »), dans une nouvelle section du menu.
+- Essai pour Traques : /hydre carte dessine la carte de la zone où vous êtes et place les donneurs de ses quêtes
+  (or : à faire, vert : faite, bleu : en cours), d'après QuestieDB. Maquette retenue : docs/maquette-quetes.png.
+
+## 0.6.0 · 01/12/2026
+
+- Essai pour Traques (étape 6) : /hydre quetes relève la base de quêtes de l'addon QuestieDB installé à côté
+  (Hydre n'en copie rien), le nom des quêtes dans la langue du jeu et les quêtes faites par ce perso.
+
 ## 0.5.34 · 01/12/2026
 
 - Repaire : un objet réservé à une classe (« Classes : Mage », comme les parchemins de Compréhension) part chez le

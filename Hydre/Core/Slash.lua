@@ -69,6 +69,12 @@ local COMMANDS = {
 	courrier = function()
 		Hydre.Dev:ProbeMail()
 	end,
+	quetes = function()
+		Hydre.Dev:ProbeQuests()
+	end,
+	carte = function()
+		Hydre.Dev:ProbeMap()
+	end,
 	familier = function()
 		Hydre.Dev:ProbePet()
 	end,

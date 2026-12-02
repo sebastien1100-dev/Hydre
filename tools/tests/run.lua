@@ -28,6 +28,7 @@ local FILES = {
 	"Hydre/Modules/SavoirFaire/Disenchant.lua", -- désenchantement (calculs sans interface)
 	"Hydre/Modules/Repaire/Stock.lua", -- sacs et banques du compte (calculs sans interface)
 	"Hydre/Modules/Repaire/Stash.lua", -- où va chaque composant (calculs sans interface)
+	"Hydre/Modules/Quetes/Quests.lua", -- quêtes du compte (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -1042,6 +1043,56 @@ test("repaire : où va chaque composant (receveur choisi, tissu partagé, banque
 		local idx = R2.Recipes:ReagentIndex({ catalog = { Forge = { [1] = { reag = { { id = 2840, n = 2 } } } } } }, nil)
 		eq(idx[2840] and idx[2840].Forge, 1, "index des composants : barre de cuivre, forge (1 recette)")
 	end
+end)
+
+test("quêtes : race et classe, couleur, zones, état", function()
+	local H = load()
+	local Q = H.Quetes.Quests
+	local index = {
+		[7] = { lvl = 2, req = 1, zone = 12, races = 77, classes = 0 },     -- Alliance
+		[8] = { lvl = 5, req = 1, zone = 12, races = 178, classes = 0 },    -- Horde
+		[9] = { lvl = 9, req = 5, zone = 12, races = 0, classes = 0 },
+		[10] = { lvl = 18, req = 15, zone = 12, races = 0, classes = 0 },
+		[11] = { lvl = 30, req = 20, zone = 331, races = 0, classes = 0 },
+		[12] = { lvl = 10, req = 10, zone = -262, races = 0, classes = 16 }, -- prêtre
+		[13] = { lvl = 10, req = 10, zone = -161, races = 0, classes = 128 }, -- mage
+		[14] = { lvl = 20, req = 15, zone = -24, races = 0, classes = 0 },    -- herboristerie
+	}
+	local c = { race = "Human", class = "PRIEST", level = 12 }
+	eq(Q:Allowed(index[7], c), true, "humain : quête de l'Alliance")
+	eq(Q:Allowed(index[8], c), false, "humain : pas de quête de la Horde")
+	eq(Q:Allowed(index[13], c), false, "prêtre : pas de quête de mage")
+	eq(Q:Allowed(index[8], { race = "Inconnue", class = "PRIEST" }), true, "race inconnue : oui")
+	eq(Q:Difficulty(9, 12), "gain", "niv. 9 pour un 12 : vert")
+	eq(Q:Difficulty(5, 12), "text3", "niv. 5 pour un 12 : gris")
+	eq(Q:Difficulty(13, 12), "gold", "niv. 13 pour un 12 : jaune")
+	eq(Q:Difficulty(15, 12), "diff0", "niv. 15 pour un 12 : orange")
+	eq(Q:Difficulty(18, 12), "diff4", "niv. 18 pour un 12 : rouge")
+	eq(Q:GrayLevel(60), 51, "gris sous 52 au niveau 60")
+	local done, log = { [7] = true }, { [9] = true }
+	eq(Q:State(7, index[7], c, done, log), "done", "faite")
+	eq(Q:State(9, index[9], c, done, log), "prog", "en cours")
+	eq(Q:State(10, index[10], c, done, log), "high", "niveau requis pas atteint")
+	eq(Q:State(11, index[11], { level = 25 }, done, log), "todo", "à faire")
+	local zones = Q:Zones(index, c, done)
+	eq(#zones, 4, "zones : Elwynn, Orneval, classe, autres")
+	eq(zones[1].key, 12, "zones : la plus basse d'abord")
+	eq(zones[1].total, 3, "Elwynn : 3 quêtes pour un humain")
+	eq(zones[1].done, 1, "Elwynn : 1 faite")
+	eq(zones[3].key, "class", "catégorie de classe après les zones")
+	eq(zones[4].key, "other", "autres quêtes en dernier")
+	local list = Q:ZoneQuests(index, 12, c, done, log, true)
+	eq(#list, 2, "Elwynn sans les faites : 2")
+	eq(list[1].id, 9, "triées par niveau")
+	local d, p, n = Q:Summary(index, c, done, log)
+	eq(d .. "/" .. p .. "/" .. n, "1/1/6", "résumé : faites, en cours, possibles")
+	local by = Q:DoneBy(7, { a = { [7] = true }, b = {}, me = { [7] = true } }, "me")
+	eq(#by, 1, "faite par les autres persos seulement")
+	eq(Q:Set({ 3, 5 })[5], true, "liste » ensemble")
+	eq(Q:SideRaces(0, "H"), 178, "donneur de la Horde : races de la Horde")
+	eq(Q:SideRaces(0, "AH"), 0, "donneur des deux camps : toutes les races")
+	eq(Q:SideRaces(77, "H"), 77, "races déjà données : gardées")
+	eq(Q:Allowed({ races = Q:SideRaces(0, "H") }, c), false, "humain : pas la version Horde")
 end)
 
 ---------------------------------------------------------------------------

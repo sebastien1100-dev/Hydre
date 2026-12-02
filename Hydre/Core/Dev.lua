@@ -1090,6 +1090,218 @@ function Dev:ProbeStash()
 	out(lines, "deux boutons en haut de l'écran pendant 30 secondes : chacun dépose UN objet en banque")
 end
 
+-- /hydre quetes : essai de la base de quêtes QuestieDB (étape 6, Quêtes). Hydre ne copie rien : il lit la base de
+-- l'addon QuestieDB installé à côté, par l'interface prévue pour les autres addons (docs/api.md de QuestieDB).
+-- Relève : l'addon (installé, chargé), ses tables (QuestDB, LibQuestieDB), le nom d'une quête dans la langue du jeu,
+-- le nombre de quêtes connues, et les quêtes faites par ce perso (jeu : C_QuestLog).
+function Dev:ProbeQuests()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.quests = lines
+	Hydre:Print(L.PROBE_QUESTS)
+	local A = _G.C_AddOns
+	for _, name in ipairs({ "QuestieDB", "Questie", "Polestar_QuestDB" }) do
+		local okI, _, title, _, loadable, reason = call(A and A.GetAddOnInfo, name)
+		local okL, loaded = call(A and A.IsAddOnLoaded, name)
+		local okD, lod = call(A and A.IsAddOnLoadOnDemand, name)
+		out(lines, ("%s : %s · chargeable %s (%s) · chargé %s · à la demande %s"):format(name,
+			show(okI and title), show(okI and loadable), show(okI and reason), show(okL and loaded), show(okD and lod)))
+	end
+	-- pas encore chargé : on le charge (addon installé par le joueur, chargé par le jeu)
+	local okL, loaded = call(A and A.IsAddOnLoaded, "QuestieDB")
+	if okL and not loaded then
+		local okLoad, ok2, why = call(A and A.LoadAddOn, "QuestieDB")
+		out(lines, ("LoadAddOn(QuestieDB) : %s %s %s"):format(show(okLoad), show(ok2), show(why)))
+	end
+	local QDB, Lib = _G.QuestDB, _G.LibQuestieDB
+	out(lines, ("QuestDB : %s · LibQuestieDB : %s · NpcDB : %s · langue du jeu : %s"):format(type(QDB), type(Lib),
+		type(_G.NpcDB), show(_G.GetLocale and _G.GetLocale())))
+	if type(Lib) == "table" then
+		local keys = {}
+		for k in pairs(Lib) do keys[#keys + 1] = tostring(k) end
+		table.sort(keys)
+		out(lines, "LibQuestieDB : " .. table.concat(keys, ", "))
+	end
+	if type(QDB) == "table" then
+		local keys = {}
+		for k in pairs(QDB) do keys[#keys + 1] = tostring(k) end
+		table.sort(keys)
+		out(lines, "QuestDB : " .. table.concat(keys, ", "))
+		for _, id in ipairs({ 2, 7, 783 }) do
+			local okN, n = call(QDB.name, id)
+			local okR, req = call(QDB.Get, id, "requiredLevel")
+			local okQ, lvl = call(QDB.Get, id, "questLevel")
+			local okZ, zone = call(QDB.Get, id, "zoneOrSort")
+			out(lines, ("quête %d : %s · niveau %s · requis %s · zone %s"):format(id, show(okN and n), show(okQ and lvl),
+				show(okR and req), show(okZ and zone)))
+		end
+		local okA, all = call(QDB.GetAllIds)
+		local n = 0
+		if okA and type(all) == "table" then
+			for _ in pairs(all) do n = n + 1 end
+		end
+		out(lines, ("GetAllIds : %s · %d quête(s)"):format(show(okA), n))
+	end
+	local QL = _G.C_QuestLog
+	local okC, done = call(QL and QL.GetAllCompletedQuestIDs)
+	local nd = okC and type(done) == "table" and #done or 0
+	out(lines, ("C_QuestLog.GetAllCompletedQuestIDs : %s · %d quête(s) faite(s) par ce perso"):format(show(okC), nd))
+	if nd > 0 and type(QDB) == "table" then
+		local id = done and done[nd]
+		local okN, n = call(QDB.name, id)
+		out(lines, ("dernière faite : %s · %s"):format(show(id), show(okN and n)))
+	end
+	Hydre:Print(L.PROBE_SAVED)
+end
+
+-- /hydre carte : essai de la carte de Quêtes (6.1, maquette docs/maquette-quetes.png). Le jeu laisse-t-il Hydre
+-- dessiner la carte de la zone où l'on est (tuiles de la carte du monde, C_Map), et QuestieDB donne-t-il où sont les
+-- donneurs des quêtes ? Relève les tables utiles de QuestieDB, puis ouvre une petite fenêtre d'essai : la carte de la
+-- zone et un rond par donneur (or : à faire, vert : faite, bleu : en cours). Clic dans la fenêtre : la fermer.
+local function dump(v, depth)
+	depth = depth or 0
+	if _G.issecretvalue and _G.issecretvalue(v) then return "<secret>" end
+	if type(v) ~= "table" then return tostring(v) end
+	if depth >= 3 then return "{...}" end
+	local parts, n = {}, 0
+	for k, x in pairs(v) do
+		n = n + 1
+		if n > 8 then
+			parts[#parts + 1] = "..."
+			break
+		end
+		parts[#parts + 1] = tostring(k) .. "=" .. dump(x, depth + 1)
+	end
+	return "{" .. table.concat(parts, ", ") .. "}"
+end
+
+local function keys(t)
+	local list = {}
+	if type(t) ~= "table" then return tostring(t) end
+	for k in pairs(t) do list[#list + 1] = tostring(k) end
+	table.sort(list)
+	return table.concat(list, ", ")
+end
+
+local mapBox
+function Dev:ProbeMap()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.map = lines
+	Hydre:Print(L.PROBE_MAP)
+	local QDB, NDB, Lib, M = _G.QuestDB, _G.NpcDB, _G.LibQuestieDB, _G.C_Map
+	out(lines, ("QuestDB %s · NpcDB %s · ZoneDB %s"):format(type(QDB), type(NDB), type(_G.ZoneDB)))
+	if type(Lib) == "table" then
+		out(lines, "Lib.Support : " .. keys(Lib.Support))
+		out(lines, "Lib.shared : " .. keys(Lib.shared))
+		out(lines, "Lib.EraToForeverByUiMapId : " .. type(Lib.EraToForeverByUiMapId))
+	end
+	if type(NDB) == "table" then out(lines, "NpcDB : " .. keys(NDB)) end
+	if type(QDB) == "table" then
+		for _, id in ipairs({ 7, 783 }) do
+			local okS, s = call(QDB.startedBy, id)
+			local okF, f = call(QDB.finishedBy, id)
+			out(lines, ("quête %d · startedBy %s · finishedBy %s"):format(id, dump(okS and s), dump(okF and f)))
+		end
+	end
+	if type(NDB) == "table" then
+		local okS, s = call(NDB.spawns, 197)
+		local okN, n = call(NDB.name, 197)
+		out(lines, ("PNJ 197 %s · spawns %s"):format(show(okN and n), dump(okS and s)))
+	end
+	-- carte de la zone où l'on est
+	for _, f in ipairs({ "GetBestMapForUnit", "GetMapInfo", "GetMapArtLayers", "GetMapArtLayerTextures", "GetAreaInfo" }) do
+		out(lines, ("C_Map.%s : %s"):format(f, show(M and type(M[f]) == "function")))
+	end
+	local okB, mapID = call(M and M.GetBestMapForUnit, "player")
+	mapID = okB and mapID or nil
+	local okI, info = call(M and M.GetMapInfo, mapID)
+	local mapName = okI and type(info) == "table" and info.name or nil
+	out(lines, ("carte du perso : %s · %s"):format(show(mapID), show(mapName)))
+	local okL, layers = call(M and M.GetMapArtLayers, mapID)
+	local layer = okL and type(layers) == "table" and layers[1] or nil
+	out(lines, ("couches : %s"):format(dump(okL and layers)))
+	local okT, tex = call(M and M.GetMapArtLayerTextures, mapID, 1)
+	out(lines, ("tuiles : %s"):format(okT and type(tex) == "table" and #tex or show(tex)))
+	-- zone d'une quête (n° de la table des zones du jeu) et carte : correspondance à trouver (0.6.2)
+	for _, area in ipairs({ 12, 148, 331 }) do
+		local okA, an = call(M and M.GetAreaInfo, area)
+		out(lines, ("C_Map.GetAreaInfo(%d) : %s"):format(area, dump(okA and an)))
+	end
+	if type(Lib) == "table" then
+		local okE, e = call(Lib.EraToForeverByUiMapId, mapID)
+		out(lines, ("EraToForeverByUiMapId(%s) : %s"):format(show(mapID), dump(okE and e)))
+		local okM, mods = call(Lib.Support and Lib.Support.GetAll)
+		out(lines, "Support.GetAll : " .. dump(okM and mods))
+		out(lines, "Support.modules : " .. keys(Lib.Support and Lib.Support.modules))
+	end
+	if type(NDB) == "table" then
+		local okZ, z = call(NDB.zoneID, 197)
+		out(lines, ("NpcDB.zoneID(197) : %s"):format(dump(okZ and z)))
+	end
+	-- quêtes de cette zone (zone de la quête = nom de la carte) et leurs donneurs
+	local marks = {}
+	if type(QDB) == "table" and type(NDB) == "table" and mapName then
+		local okA, all = call(QDB.GetAllIds)
+		local seen = 0
+		for _, qid in pairs(okA and all or {}) do
+			local okZ, zone = call(QDB.Get, qid, "zoneOrSort")
+			if okZ and type(zone) == "number" and zone > 0 then
+				local okN, zname = call(M.GetAreaInfo, zone)
+				-- le jeu ajoute parfois le nom anglais : « Sombrivage (Darkshore) » (0.6.3)
+				zname = okN and type(zname) == "string" and zname:gsub("%s*%b()%s*$", "") or nil
+				if zname == mapName then
+					seen = seen + 1
+					local okS, s = call(QDB.startedBy, qid)
+					local npcs = okS and type(s) == "table" and s[1]
+					for _, npc in ipairs(type(npcs) == "table" and npcs or {}) do
+						local okP, sp = call(NDB.spawns, npc)
+						local pts = okP and type(sp) == "table" and sp[zone]
+						local p = type(pts) == "table" and pts[1]
+						if type(p) == "table" and p[1] then
+							local QL = _G.C_QuestLog
+							local okD, done = call(QL and QL.IsQuestFlaggedCompleted, qid)
+							local okG, idx = call(QL and QL.GetLogIndexForQuestID, qid)
+							marks[#marks + 1] = { x = p[1], y = p[2],
+								state = (okD and done) and "done" or ((okG and idx) and "prog" or "todo") }
+						end
+					end
+				end
+			end
+		end
+		out(lines, ("quêtes de %s : %d · donneurs placés : %d"):format(mapName, seen, #marks))
+	end
+	-- fenêtre d'essai : la carte et les donneurs
+	if layer and okT and type(tex) == "table" and #tex > 0 then
+		if mapBox then mapBox:Hide() end
+		local W = 600
+		local k = W / layer.layerWidth
+		mapBox = CreateFrame("Button", "HydreProbeMap", _G.UIParent)
+		mapBox:SetSize(W, layer.layerHeight * k)
+		mapBox:SetPoint("CENTER")
+		mapBox:SetFrameStrata("DIALOG")
+		mapBox:SetScript("OnClick", function(self) self:Hide() end)
+		local cols = math.ceil(layer.layerWidth / layer.tileWidth)
+		for i, fid in ipairs(tex) do
+			local t = mapBox:CreateTexture(nil, "ARTWORK")
+			t:SetTexture(fid)
+			t:SetSize(layer.tileWidth * k, layer.tileHeight * k)
+			t:SetPoint("TOPLEFT", ((i - 1) % cols) * layer.tileWidth * k, -math.floor((i - 1) / cols) * layer.tileHeight * k)
+		end
+		local col = { todo = { 0.95, 0.85, 0.55 }, done = { 0.66, 0.88, 0.71 }, prog = { 0.61, 0.78, 0.96 } }
+		for _, m in ipairs(marks) do
+			local d = mapBox:CreateTexture(nil, "OVERLAY")
+			d:SetTexture(Hydre.Theme.tex.dot)
+			d:SetSize(10, 10)
+			d:SetVertexColor(unpack(col[m.state]))
+			d:SetPoint("CENTER", mapBox, "TOPLEFT", m.x / 100 * W, -m.y / 100 * layer.layerHeight * k)
+		end
+		mapBox:Show()
+		out(lines, L.PROBE_MAP_SHOWN)
+	end
+	Hydre:Print(L.PROBE_SAVED)
+end
+
 -- /hydre courrier : boîte aux lettres ouverte. Le jeu laisse-t-il Hydre joindre un objet et envoyer une lettre à un
 -- autre perso du compte ? Liste les fonctions et les fenêtres, puis un bouton d'essai : UN composant d'artisanat
 -- (le premier des sacs) envoyé au premier autre perso du compte (son nom complet, « Prénom Nom »). Rien n'est perdu :

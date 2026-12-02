@@ -21,6 +21,7 @@ local PER_LETTER = _G.ATTACHMENTS_MAX_SEND or 12
 local FEE = 30 -- frais de port par pile jointe (relevé à l'essai : 30 pièces de cuivre pour une pile)
 local module, panel
 local open, busy = false, false
+local closed = false -- fermé à la croix : ne revient qu'à la prochaine ouverture de la boîte aux lettres
 local waiting -- envoi en cours : function(ok) appelée par MAIL_SEND_SUCCESS / MAIL_FAILED
 local lastError, current -- message d'erreur du jeu pendant l'envoi ; lettre en cours (pour le message)
 
@@ -160,7 +161,17 @@ local function line(i)
 	r.sub:SetPoint("LEFT", r.who, "RIGHT", 8, 0)
 	r:EnableMouse(true)
 	r:SetScript("OnEnter", function(self)
-		if self.id then Widgets:ShowGameTip(self, "item", self.id, { "TOPLEFT", panel, "TOPRIGHT", 6, 0 }) end
+		if self.id then
+			Widgets:ShowGameTip(self, "item", self.id, { "TOPLEFT", panel, "TOPRIGHT", 6, 0 },
+				{ { L.REP_MAIL_KEEP_TIP, "text2" } })
+		end
+	end)
+	-- clic droit : gardé sur moi, plus envoyé (même liste que le panneau de la banque, où un clic droit le rend)
+	r:SetScript("OnMouseUp", function(self, button)
+		if button ~= "RightButton" or not self.id or busy then return end
+		module.db.keep[self.id] = true
+		Widgets:HideGameTip(self)
+		UI:Show()
 	end)
 	r:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
 	panel.rows[i] = r
@@ -182,6 +193,14 @@ local function build()
 	logo:SetPoint("TOPLEFT", 14, -13)
 	local title = Widgets:Label(panel, L.REP_MAIL_TITLE)
 	title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
+	-- croix : fermer le panneau (il revient à la prochaine ouverture de la boîte aux lettres)
+	local close = Widgets:IconButton(panel, T.tex.close, 14, "accent")
+	close:SetPoint("TOPRIGHT", -12, -16)
+	close:SetScript("OnClick", function()
+		closed = true
+		UI:Hide()
+	end)
+	Widgets:SetTooltip(close, L.REP_MAIL_CLOSE, L.REP_MAIL_CLOSE_TIP)
 	panel.who = Widgets:Text(panel, "text", "text")
 	panel.who:SetPoint("TOPLEFT", 14, -46)
 	panel.count = Widgets:Text(panel, "small", "text2")
@@ -337,7 +356,7 @@ end
 -- Évènements (branchés par Repaire.lua)
 ---------------------------------------------------------------------------
 function UI:MailOpened()
-	open = true
+	open, closed = true, false
 	Hydre:After(0.3, function()
 		if not open then return end
 		UI:Show()
@@ -368,5 +387,5 @@ end
 
 -- Sacs changés, boîte ouverte : le panneau se met à jour, s'en va (plus rien) ou revient (un objet à envoyer arrive).
 function UI:BagsChanged()
-	if open and not busy then self:Show() end
+	if open and not busy and not closed then self:Show() end
 end

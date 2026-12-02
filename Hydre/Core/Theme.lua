@@ -41,6 +41,7 @@ local PALETTE = {
 	q6      = "e8cfae",
 	q7      = "a6e3e9",
 	diff0   = "f2a46b", -- recette orange (fait monter à coup sûr) ; jaune = gold, vert = gain, gris = text3
+	diff4   = "f19a9a", -- quête rouge (5 niveaux ou plus au-dessus du perso, module Quêtes)
 }
 
 -- Couleurs de classe adoucies, par nom de classe du jeu (classFile).
@@ -53,7 +54,7 @@ local CLASS = {
 	SHAMAN  = "9cc8f5",
 	MAGE    = "a6e3e9",
 	WARLOCK = "c6b8f5",
-	DRUID   = "ffc89a",
+	DRUID   = "ffa95e", -- 0.6.4 : plus orange (avant ffc89a, on aurait dit du marron, demande du joueur)
 }
 
 local function toColor(hex)

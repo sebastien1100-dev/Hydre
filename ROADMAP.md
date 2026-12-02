@@ -81,7 +81,10 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    pour récupérer ces composants (banque du perso, autres persos par courrier). Repaire fera le travail ; les deux
    modules ne dépendent pas l'un de l'autre : passer par le noyau (une « liste à récupérer » commune), et l'icône
    n'apparaît que si Repaire est activé.
-6. Traques : toutes les quêtes du jeu, faites ou non, par perso.
+6. Quêtes (nom « Traques » abandonné le 02/12/2026, demande du joueur ; rubrique dans une nouvelle section du menu) :
+   toutes les quêtes du jeu, faites ou non, par perso. Base : l'addon QuestieDB installé à côté, lu en jeu (rien
+   copié ; essai 0.6.0 réussi). Maquette docs/maquette-quetes.png (carte de la zone à gauche, onglets Zones /
+   Quêtes à droite, niveau des quêtes coloré) ; essai de la carte : /hydre carte (0.6.1).
 7. Chaque jour : quêtes journalières.
 8. Client PC minimal : mises à jour de l'addon.
 
