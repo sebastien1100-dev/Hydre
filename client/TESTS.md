@@ -17,6 +17,14 @@
 8. « Lancer avec Windows » : activé, le client est dans le Gestionnaire des tâches » Démarrage ; coupé, il n'y est
    plus.
 
+## Mise à jour du client (exe installé, une version plus récente publiée)
+
+13. Bulle « Le client Hydre x.y.z est disponible » ; Réglages, ligne Client PC : « 0.2.0 · x.y.z disponible » et
+    bouton « Mettre à jour » ; clic droit sur l'icône : « Mettre à jour le client (x.y.z) ».
+14. « Mettre à jour » : le client se ferme et se relance tout seul en x.y.z (Réglages : « x.y.z · à jour »), au même
+    endroit ; le fichier .old.exe à côté de l'exe disparaît au lancement suivant. « Lancer avec Windows » marche
+    toujours.
+
 ## Chez un joueur (ou un autre dossier de jeu, sans jonction)
 
 9. Addon pas installé : « — pas installé », bouton « Installer » : l'addon arrive dans `Interface\AddOns\Hydre`.

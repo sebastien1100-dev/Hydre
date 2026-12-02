@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-CLIENT_VERSION = "0.1.0"
+CLIENT_VERSION = "0.2.0"
 REPO = "sebastien1100-dev/Hydre"
 API = f"https://api.github.com/repos/{REPO}/releases?per_page=30"
 USER_AGENT = f"Hydre-Client/{CLIENT_VERSION}"
@@ -179,6 +179,7 @@ class Release:
     zip_url: str = ""
     client_version: str = ""
     client_url: str = ""
+    client_size: int = 0
     restart: bool = False
 
 
@@ -205,6 +206,7 @@ def parse_releases(data: list) -> list[Release]:
             m = CLIENT_ASSET.match(name)
             if m:
                 rel.client_version, rel.client_url = m.group(1), a.get("browser_download_url", "")
+                rel.client_size = int(a.get("size") or 0)
         out.append(rel)
     out.sort(key=lambda r: version_key(r.version), reverse=True)
     return out
@@ -222,10 +224,15 @@ def fetch_releases() -> list[Release]:
 
 def latest_client(releases: list[Release]) -> tuple[str, str]:
     """(version, lien) du client le plus récent joint aux publications."""
-    best = ("", "")
+    r = latest_client_release(releases)
+    return (r.client_version, r.client_url) if r else ("", "")
+
+
+def latest_client_release(releases: list[Release]) -> Release | None:
+    best = None
     for r in releases:
-        if r.client_version and newer(r.client_version, best[0]):
-            best = (r.client_version, r.client_url)
+        if r.client_version and (best is None or newer(r.client_version, best.client_version)):
+            best = r
     return best
 
 
@@ -463,3 +470,56 @@ def read_state(game_dir: Path | None, releases: list[Release] | None = None) -> 
         st.installed = toc_version(target)
         st.dev = is_dev_link(target)
     return st
+
+
+# --------------------------------------------------------------------------- mise à jour du client lui-même
+CLIENT_URL_PREFIX = f"https://github.com/{REPO}/releases/download/"
+
+
+def running_exe() -> Path | None:
+    """Chemin de l'exe du client, ou None depuis les sources (pas de mise à jour automatique : git)."""
+    return Path(sys.executable) if getattr(sys, "frozen", False) else None
+
+
+def check_exe(data: bytes, size: int = 0) -> None:
+    """Le fichier téléchargé est-il bien un programme Windows complet ?"""
+    if len(data) < 1_000_000 or data[:2] != b"MZ":
+        raise InstallError("fichier du client invalide")
+    if size and len(data) != size:
+        raise InstallError("téléchargement du client incomplet")
+
+
+def swap_exe(current: Path, data: bytes) -> None:
+    """Remplace l'exe du client par la nouvelle version. Windows laisse renommer un programme en cours : l'ancien
+    devient « .old.exe » (effacé au lancement suivant), le nouveau prend sa place, sous le même nom."""
+    new = current.with_name(current.stem + ".new.exe")
+    old = current.with_name(current.stem + ".old.exe")
+    new.write_bytes(data)
+    if old.exists():
+        old.unlink()
+    current.rename(old)
+    try:
+        new.rename(current)
+    except OSError:
+        old.rename(current)  # on remet l'ancien
+        raise
+
+
+def cleanup_old_exe(current: Path | None) -> None:
+    """Efface l'ancien exe laissé par une mise à jour du client."""
+    if current:
+        old = current.with_name(current.stem + ".old.exe")
+        try:
+            if old.exists():
+                old.unlink()
+        except OSError:
+            pass
+
+
+def download_client(release: Release) -> bytes:
+    """Télécharge l'exe du client (seulement depuis les publications du dépôt d'Hydre) et le vérifie."""
+    if not release.client_url.startswith(CLIENT_URL_PREFIX):
+        raise InstallError("adresse du client refusée")
+    data = _get(release.client_url, timeout=300)
+    check_exe(data, release.client_size)
+    return data

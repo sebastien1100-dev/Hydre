@@ -12,6 +12,9 @@ Maquette validée : `docs/maquette-client.png`.
   à jour (au démarrage, puis toutes les 1 à 24 h, au choix), les installer toutes seules ; dossier du jeu ; version du client.
 - **Icône près de l'horloge** : clic gauche ouvre la fenêtre ; clic droit : Ouvrir Hydre, Mettre à jour (s'il y a
   une nouvelle version), Chercher les mises à jour, Réglages, Fermer. Un point turquoise quand une version attend.
+- **Mise à jour du client** : quand une nouvelle version est publiée, bulle de l'icône ; « Mettre à jour » (Réglages,
+  ligne Client PC, ou clic droit sur l'icône) la télécharge, la met à la place de l'ancienne et la relance (exe
+  seulement ; depuis les sources : git).
 - **PC de développement** : si le dossier `Interface\AddOns\Hydre` est relié au dépôt (jonction), le client montre
   les versions mais n'installe ni ne remet rien.
 

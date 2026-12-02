@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.3 · 02/12/2026
+
+- Client PC 0.2.0 : il se met à jour lui-même. Quand une nouvelle version du client est publiée, l'icône le dit
+  (bulle), et « Mettre à jour » (Réglages, ligne Client PC, ou clic droit sur l'icône) la télécharge, la met à la
+  place de l'ancienne et la relance. À installer une fois à la main (la 0.1.0 ne savait pas le faire).
+
 ## 0.7.2 · 02/12/2026
 
 - Nouveau client PC (Hydre-Client-0.1.0.exe, page Releases du dépôt) : installe et met à jour l'addon pour WoW

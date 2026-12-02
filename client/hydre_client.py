@@ -75,6 +75,10 @@ TEXTS = {
         "game_dir": "Dossier du jeu", "change": "Changer", "found_auto": "WoW Forever trouvé tout seul",
         "dev": "PC de développement : dossier de l'addon relié au dépôt, le client n'y installe rien",
         "client": "Client PC", "client_ok": "{v} · à jour", "client_new": "{v} · {n} disponible",
+        "client_update": "Mettre à jour", "client_tray": "Mettre à jour le client ({v})",
+        "client_busy": "Téléchargement du client {v}…", "client_failed": "Mise à jour du client impossible : {e}",
+        "client_source": "depuis les sources : mise à jour par git",
+        "client_toast": "Le client Hydre {v} est disponible.",
         "on": "Activé", "off": "Désactivé",
         "tray_open": "Ouvrir Hydre", "tray_update": "Mettre à jour ({v})", "tray_check": "Chercher les mises à jour",
         "tray_settings": "Réglages", "tray_quit": "Fermer",
@@ -118,6 +122,10 @@ TEXTS = {
         "game_dir": "Game folder", "change": "Change", "found_auto": "WoW Forever found automatically",
         "dev": "Development PC: addon folder linked to the repository, the client installs nothing there",
         "client": "PC client", "client_ok": "{v} · up to date", "client_new": "{v} · {n} available",
+        "client_update": "Update", "client_tray": "Update the client ({v})",
+        "client_busy": "Downloading client {v}…", "client_failed": "Client update failed: {e}",
+        "client_source": "running from source: update with git",
+        "client_toast": "Hydre client {v} is available.",
         "on": "On", "off": "Off",
         "tray_open": "Open Hydre", "tray_update": "Update ({v})", "tray_check": "Check for updates",
         "tray_settings": "Settings", "tray_quit": "Quit",
@@ -249,6 +257,9 @@ class App:
         self.cfg = core.load_config()
         self.busy = ""
         self.status = ("", "text3")
+        self.client_busy = ""
+        self.client_status = ("", "text3")
+        core.cleanup_old_exe(core.running_exe())
         self.view = "main"
         self.offline = False
         self.icon = None
@@ -649,10 +660,20 @@ class App:
         row = tk.Frame(b, bg=C["bg"])
         row.pack(fill="x", pady=(self.px(20), 0))
         self.label(row, L["client"]).pack(side="left")
+        rel = self.client_update()
+        if rel and core.running_exe() and not self.client_busy:
+            self.button(row, L["client_update"], self.update_client).pack(side="right")
         cv, _url = core.latest_client(st.releases)
         s = L["client_new"].format(v=core.CLIENT_VERSION, n=cv) if core.newer(cv, core.CLIENT_VERSION) else (
             L["client_ok"].format(v=core.CLIENT_VERSION) if st.checked else core.CLIENT_VERSION)
-        self.text(row, s, 9.5, "accent" if core.newer(cv, core.CLIENT_VERSION) else "text2").pack(side="right")
+        self.text(row, s, 9.5, "accent" if rel else "text2").pack(side="right", padx=(0, self.px(12) if rel and
+                                                                                         core.running_exe() else 0))
+        msg = self.client_busy or self.client_status[0]
+        if msg:
+            self.text(b, msg, 9, "text2" if self.client_busy else self.client_status[1],
+                      wraplength=self.px(450)).pack(fill="x", pady=(self.px(6), 0))
+        elif rel and not core.running_exe():
+            self.text(b, L["client_source"], 9, "text3").pack(fill="x", pady=(self.px(6), 0))
 
     # ---- actions
     def choose_game(self):
@@ -687,6 +708,11 @@ class App:
                 self.notify(L["toast"].format(v=upd.version))
             if upd and self.cfg["auto_install"] and not self.busy:
                 self.install()
+            crel = self.client_update()
+            if crel and core.running_exe() and self.cfg.get("client_notified") != crel.client_version:
+                self.cfg["client_notified"] = crel.client_version
+                core.save_config(self.cfg)
+                self.notify(L["client_toast"].format(v=crel.client_version))
             self.render()
             self.refresh_tray()
         self.run_bg(core.fetch_releases, done)
@@ -748,6 +774,40 @@ class App:
             self.render()
             self.refresh_tray()
         self.run_bg(lambda: core.download_and_install(self.state.game_dir, upd), done)
+
+    def client_update(self):
+        """Publication qui porte un client plus récent que celui-ci (ou None)."""
+        rel = core.latest_client_release(self.state.releases)
+        return rel if rel and core.newer(rel.client_version, core.CLIENT_VERSION) else None
+
+    def update_client(self):
+        """Télécharge le nouveau client, le met à la place de celui-ci, le lance et se ferme."""
+        rel, exe = self.client_update(), core.running_exe()
+        if not rel or not exe or self.client_busy:
+            return
+        self.client_busy = L["client_busy"].format(v=rel.client_version)
+        self.client_status = ("", "text3")
+        self.show("settings") if self.view != "settings" else self.render()
+
+        def done(_r, err):
+            self.client_busy = ""
+            if err:
+                self.client_status = (L["client_failed"].format(e=err), "red")
+                self.render()
+                return
+            self.restart_client(exe)
+        self.run_bg(lambda: core.swap_exe(exe, core.download_client(rel)), done)
+
+    def restart_client(self, exe):
+        """Lance le nouveau client (il attend que celui-ci ait libéré sa place) puis ferme celui-ci."""
+        import subprocess
+        args = [str(exe), "--updated"] + (["--tray"] if not self.root.winfo_viewable() else [])
+        try:
+            SERVER.close()
+        except OSError:
+            pass
+        subprocess.Popen(args, close_fds=True)
+        self.quit()
 
     def restore_menu(self):
         items = []
@@ -868,6 +928,9 @@ class App:
         items = [(L["tray_open"], self.show, "text", False)]
         if upd and not self.busy:
             items.append((L["tray_update"].format(v=upd.version), self.install, "accent", False))
+        crel = self.client_update()
+        if crel and core.running_exe() and not self.client_busy:
+            items.append((L["client_tray"].format(v=crel.client_version), self.update_client, "accent", False))
         items += [(L["tray_check"], self.check, "text", False),
                   (L["tray_settings"], lambda: self.show("settings"), "text", False),
                   None,
@@ -964,11 +1027,19 @@ SERVER: socket.socket
 def main() -> int:
     global SERVER
     tray_start = "--tray" in sys.argv
-    SERVER = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    try:
-        SERVER.bind(("127.0.0.1", PORT))
-        SERVER.listen(1)
-    except OSError:  # déjà ouvert : on le montre (sauf démarrage avec Windows)
+    tries = 40 if "--updated" in sys.argv else 1  # après une mise à jour : l'ancien client se ferme
+    for i in range(tries):
+        SERVER = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            SERVER.bind(("127.0.0.1", PORT))
+            SERVER.listen(1)
+            break
+        except OSError:
+            SERVER.close()
+            if i < tries - 1:
+                import time
+                time.sleep(0.25)
+    else:  # déjà ouvert : on le montre (sauf démarrage avec Windows)
         if not tray_start:
             try:
                 with socket.create_connection(("127.0.0.1", PORT), timeout=2) as s:

@@ -48,7 +48,7 @@ class Releases(unittest.TestCase):
         {"tag_name": "v0.7.1", "published_at": "2026-12-02T10:00:00Z", "draft": False,
          "body": "## 0.7.1 · 02/12/2026\n\n- Publication : chaque\n  nouvelle version.\n\n_Un /reload suffit._\n",
          "assets": [{"name": "Hydre-0.7.1.zip", "browser_download_url": "https://x/z071"},
-                    {"name": "Hydre-Client-0.1.0.exe", "browser_download_url": "https://x/c010"}]},
+                    {"name": "Hydre-Client-0.1.0.exe", "browser_download_url": "https://x/c010", "size": 42}]},
         {"tag_name": "v0.7.10", "published_at": "2026-12-05T10:00:00Z", "draft": False,
          "body": "- Nouveau.\n\n_Redémarrage complet du jeu nécessaire (nouveaux fichiers)._",
          "assets": [{"name": "Hydre-0.7.10.zip", "browser_download_url": "https://x/z0710"}]},
@@ -62,6 +62,7 @@ class Releases(unittest.TestCase):
         self.assertFalse(rel[1].restart)
         self.assertEqual(rel[1].zip_url, "https://x/z071")
         self.assertEqual(core.latest_client(rel), ("0.1.0", "https://x/c010"))
+        self.assertEqual(core.latest_client_release(rel).client_size, 42)
 
     def test_notes(self):
         rel = core.parse_releases(self.DATA)
@@ -136,6 +137,29 @@ class Install(unittest.TestCase):
         with self.assertRaises(core.InstallError):
             core.install_zip(self.game, b"pas un zip", "", self.data)
         self.assertFalse(core.addon_dir(self.game).exists())
+
+    def test_client_swap(self):
+        exe = self.root / "Hydre-Client-0.1.0.exe"
+        exe.write_bytes(b"MZ ancien")
+        new = b"MZ" + b"\0" * 1_000_000
+        core.check_exe(new, len(new))
+        core.swap_exe(exe, new)
+        self.assertEqual(exe.read_bytes(), new)  # même nom, nouveau contenu
+        old = exe.with_name("Hydre-Client-0.1.0.old.exe")
+        self.assertEqual(old.read_bytes(), b"MZ ancien")
+        core.swap_exe(exe, new)  # deuxième mise à jour : l'ancien .old est remplacé
+        core.cleanup_old_exe(exe)
+        self.assertFalse(old.exists())
+        self.assertFalse(exe.with_name("Hydre-Client-0.1.0.new.exe").exists())
+
+    def test_client_checks(self):
+        with self.assertRaises(core.InstallError):
+            core.check_exe(b"PK" + b"\0" * 2_000_000)  # pas un programme
+        with self.assertRaises(core.InstallError):
+            core.check_exe(b"MZ" + b"\0" * 2_000_000, 5)  # taille différente de la publication
+        rel = core.Release("0.7.3", "", "", client_version="0.2.0", client_url="https://evil.example/x.exe")
+        with self.assertRaises(core.InstallError):
+            core.download_client(rel)  # seulement depuis les publications du dépôt
 
     def test_config(self):
         cfg = core.load_config(self.data)
