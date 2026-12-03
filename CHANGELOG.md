@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.33 · 03/12/2026
+
+- Rangement : plus d'erreur Lua à l'ouverture de la rubrique quand l'onglet « À recevoir » n'a encore jamais été
+  ouvert.
+
 ## 0.7.32 · 03/12/2026
 
 - Nouveau module Interface, dans une nouvelle section du menu (sous Quêtes) : le micro-menu d'Hydre.

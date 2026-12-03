@@ -1386,6 +1386,10 @@ test("repaire : où va chaque composant (receveur choisi, tissu partagé, banque
 	eq(keepers[2770].me, true, "Bière garde son minerai")
 	eq(S:Recipient(chars, "Alchimie", "ar"), "ar", "receveur choisi même sans le métier (pas encore appris)")
 	eq(S:Recipient(chars, "Alchimie", nil), nil, "métier que personne n'a : personne")
+	local saved = opts.chosen
+	opts.chosen = nil
+	eq(type(S:Allocate(chars, holdings, { 2770 }, opts)), "table", "sans receveurs choisis (onglet jamais ouvert) : pas d'erreur")
+	opts.chosen = saved
 	opts.chosen = { Minage = "la" }
 	moves = S:Allocate(chars, holdings, { 2770 }, opts)
 	eq(moved(2770, "la"), 20, "minage reçu par Lapine (choix du joueur)")

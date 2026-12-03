@@ -94,8 +94,10 @@ end
 function Stash:Allocate(chars, holdings, ids, opts)
 	local moves, keepers, forSale = {}, {}, {}
 	local recipients = {}
+	-- receveurs choisis : la liste n'existe qu'après la première ouverture de l'onglet « À recevoir » (0.7.33)
+	local chosen = opts.chosen or {}
 	local function rec(prof)
-		if recipients[prof] == nil then recipients[prof] = self:Recipient(chars, prof, opts.chosen[prof]) or false end
+		if recipients[prof] == nil then recipients[prof] = self:Recipient(chars, prof, chosen[prof]) or false end
 		return recipients[prof] or nil
 	end
 	local holders = {}
