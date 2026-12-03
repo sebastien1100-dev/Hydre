@@ -169,3 +169,25 @@
    dans les sacs) ; « trajet en cours » s'écrit à droite de l'étiquette. /reload ou autre perso : toujours là.
 4. Clic droit : « Récupération annulée. », « trajet en cours » disparaît.
 5. Aucune erreur Lua.
+6. (0.7.19) Ordre de l'onglet : « À acheter », « Déjà sur le compte » (avec l'icône), puis « Par un autre perso »,
+   « À trouver ». Un composant en partie sur le compte : sous lui, « encore N à trouver · M sur le compte (à
+   récupérer) », M étant le nombre montré dans « Déjà sur le compte ».
+
+## 4.8 Récupérer : fenêtre du trajet (0.7.20)
+
+**Redémarrer le jeu** (nouveau fichier Core/FetchWindow.lua), pas seulement /reload.
+
+1. Clic sur l'icône « récupérer » : la fenêtre « HYDRE · RÉUNIR LES COMPOSANTS » s'ouvre tout de suite
+   (docs/maquette-metiers-trajet.png) : « Travail du cuir de X · monter à N », « N persos · 0 / N faites », barre.
+2. Un bloc par perso : numéro, icône de classe, nom, « Classe · niv. N » (« · fabrique » pour le dernier), à droite
+   « EN JEU » (turquoise, bloc surligné), « À CONNECTER » ou « FAIT ». Lignes : rond turquoise = à faire maintenant
+   (sur le perso en jeu), rond vide = plus tard, coche = fait. En bas : « ENCORE À ACHETER OU TROUVER ».
+3. Glisser la fenêtre ailleurs, /reload : elle revient à la même place. Se connecter sur un autre perso : elle est
+   là aussi, ce perso « EN JEU ».
+4. Faire une étape (sortir de la banque, envoyer par courrier à la main, relever le courrier) : la ligne se coche,
+   le compteur avance. Tout dans les sacs : message « Récupération terminée... », la fenêtre se ferme.
+5. La croix : la fenêtre se ferme et ne revient plus à la connexion ; l'icône « récupérer » la rouvre. Clic droit
+   sur l'icône : trajet annulé, fenêtre fermée.
+6. Aucune erreur Lua.
+7. (0.7.20) Croix en haut à droite du panneau « monter le métier » : il se ferme et ne revient pas tant que le
+   métier reste ouvert ; fermer puis rouvrir le métier : il revient.

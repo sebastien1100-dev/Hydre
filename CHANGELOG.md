@@ -2,6 +2,33 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.20 · 03/12/2026
+
+- Récupérer les composants : le clic sur l'icône « récupérer » ouvre tout de suite la fenêtre du trajet, une fenêtre
+  libre qu'on déplace où l'on veut. Un bloc par perso, dans l'ordre : ceux qui envoient (sortir de la banque,
+  envoyer), puis celui qui fabrique (relever le courrier, sortir de la banque, monter le métier). Le perso en jeu
+  est surligné, chaque ligne se coche toute seule ; en bas, ce qui reste à acheter ou à trouver.
+- La fenêtre reste d'un perso à l'autre (reconnexion, /reload), à la même place, jusqu'à ce que tout soit arrivé
+  (message dans le chat) ou qu'on la ferme (la croix ; l'icône « récupérer » la rouvre).
+- Monter le métier : une croix en haut à droite ferme le panneau ; il revient à la prochaine ouverture du métier.
+- Les icônes « récupérer » et « liste d'achat » répondent au premier clic (les lignes de la liste prenaient une
+  partie des clics).
+
+## 0.7.19 · 03/12/2026
+
+- Monter le métier, onglet Composants : « Déjà sur le compte » (et l'icône « récupérer ») vient juste sous « À
+  acheter », visible sans faire défiler.
+- Un composant en partie sur le compte et en partie à trouver le dit clairement : « encore 92 à trouver · 48 sur le
+  compte (à récupérer) ».
+
+## 0.7.18 · 03/12/2026
+
+- Récupérer les composants, étape 2 : à la banque du perso qui monte son métier, un panneau « Hydre · à récupérer »
+  se colle à droite de la banque quand elle contient de quoi compléter ses sacs. « Tout sortir » sort ce qui manque,
+  pile par pile (une pile trop grosse est coupée) ; « Ailleurs » rappelle ce que les autres persos enverront.
+- Repaire : les composants d'une récupération en cours restent dans les sacs du perso qui les attend (« Ranger, puis
+  trier » ne les remet plus en banque, le courrier ne les envoie pas ailleurs).
+
 ## 0.7.17 · 03/12/2026
 
 - Monter le métier, onglet Composants : sous chaque composant « déjà sur le compte », où il est (« 46 dans vos sacs

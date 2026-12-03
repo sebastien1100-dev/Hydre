@@ -1075,6 +1075,74 @@ test("récupérer : trajet perso par perso (sacs, courrier, banque, autres perso
 	eq(F:Get(), nil, "annulé")
 end)
 
+test("récupérer : ce qui sort de la banque, pile par pile", function()
+	local H = load()
+	local F = H.Fetch
+	local c = { inv = { bags = { [1] = 46 }, bank = { [1] = 60, [2] = 3 } } }
+	local fetch = { items = { { id = 1, n = 87 }, { id = 2, n = 5 }, { id = 3, n = 2 } } }
+	local take = F:BankTake(fetch, c)
+	eq(#take, 2, "deux objets à sortir (le troisième n'est pas en banque)")
+	eq(take[1].n, 41, "cuir léger : 87 - 46 dans les sacs = 41")
+	eq(take[2].n, 3, "objet 2 : seulement 3 en banque")
+	local stacks = {
+		{ bag = 6, slot = 1, id = 1, count = 20 }, { bag = 6, slot = 2, id = 1, count = 20 },
+		{ bag = 7, slot = 1, id = 1, count = 20 }, { bag = 6, slot = 3, id = 2, count = 3 },
+	}
+	local w = F:Withdrawals(stacks, take)
+	eq(#w, 4, "trois piles de cuir et une de l'objet 2")
+	eq(w[1].n == 20 and not w[1].split, true, "pile entière")
+	eq(w[3].n == 1 and w[3].split, true, "la dernière pile est coupée : 1 sur 20")
+	eq(w[4].stack.id == 2 and w[4].n, 3, "objet 2 : pile entière")
+	eq(#F:BankTake(fetch, { inv = { bags = { [1] = 90, [2] = 5 }, bank = { [1] = 10 } } }), 0,
+		"tout est dans les sacs : rien à sortir")
+end)
+
+test("récupérer : avancement du trajet, coché d'après les relevés", function()
+	local H = load()
+	local F = H.Fetch
+	local chars = {
+		["Ronce-R"] = { name = "Ronce", inv = { bags = { [1] = 46 }, bank = { [1] = 41 }, mail = {} } },
+		["Sauge-R"] = { name = "Sauge", inv = { bags = {}, bank = { [2] = 14 } } },
+	}
+	H.db.chars = chars
+	local items = { { id = 1, n = 87 }, { id = 2, n = 14 } }
+	F:Set("Ronce-R", "Travail du cuir", 75, items, { buy = { { id = 9, n = 21 } }, find = {} })
+	local fetch = F:Get()
+	eq(fetch.shown, true, "fenêtre affichée dès le clic")
+	local p = F:Progress(fetch, chars, "Sauge-R")
+	eq(#p.blocks, 2, "Sauge puis Ronce")
+	eq(p.total, 4, "sortir, envoyer (Sauge) ; relever, sortir (Ronce)")
+	eq(p.done, 0, "rien de fait")
+	eq(p.blocks[1].ingame, true, "Sauge est en jeu")
+	eq(p.blocks[1].lines[1].state, "now", "Sauge : sortir de la banque d'abord")
+	eq(p.blocks[1].lines[2].state, "todo", "puis envoyer")
+	eq(p.blocks[2].lines[1].state, "todo", "Ronce : pas en jeu, rien « maintenant »")
+	-- Sauge sort de sa banque
+	chars["Sauge-R"].inv = { bags = { [2] = 14 }, bank = {} }
+	p = F:Progress(fetch, chars, "Sauge-R")
+	eq(p.blocks[1].lines[1].state, "done", "sortie de la banque cochée")
+	eq(p.blocks[1].lines[2].state, "now", "envoyer : maintenant")
+	-- Sauge envoie (le courrier arrive chez Ronce)
+	chars["Sauge-R"].inv = { bags = {}, bank = {} }
+	chars["Ronce-R"].inv.mail = { [2] = 14 }
+	p = F:Progress(fetch, chars, "Ronce-R")
+	eq(p.blocks[1].done, true, "Sauge : fait")
+	eq(p.blocks[2].ingame, true, "Ronce en jeu")
+	eq(p.blocks[2].lines[1].kind == "mail" and p.blocks[2].lines[1].state, "now", "Ronce : relever le courrier")
+	eq(p.done, 2, "2 / 4")
+	-- Ronce relève le courrier puis sort de sa banque
+	chars["Ronce-R"].inv = { bags = { [1] = 46, [2] = 14 }, bank = { [1] = 41 }, mail = {} }
+	p = F:Progress(fetch, chars, "Ronce-R")
+	eq(p.blocks[2].lines[1].state, "done", "courrier relevé")
+	eq(p.blocks[2].lines[2].state, "now", "sortir de la banque")
+	eq(p.complete, false, "pas encore tout dans les sacs")
+	chars["Ronce-R"].inv = { bags = { [1] = 87, [2] = 14 }, bank = {}, mail = {} }
+	p = F:Progress(fetch, chars, "Ronce-R")
+	eq(p.complete, true, "tout est dans les sacs")
+	eq(p.done, p.total, "toutes les étapes cochées")
+	eq(p.blocks[2].lines[3].kind == "craft" and p.blocks[2].lines[3].state, "now", "reste : monter le métier")
+end)
+
 test("infobulles : couleurs du jeu ramenées à la palette", function()
 	local H = load()
 	H.Theme = { RGB = function(_, name) return name end }

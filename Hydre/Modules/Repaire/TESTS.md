@@ -56,3 +56,20 @@
 5. Interrupteur « Envoyer tout seul » : à la prochaine ouverture, tout part seul.
 6. Objets gardés sur moi (clic droit dans le panneau de la banque) et objets liés : jamais envoyés.
 7. Aucune erreur Lua.
+
+## 5.4 Récupérer : panneau de la banque (0.7.18)
+
+**Redémarrer le jeu** (nouveau fichier Modules/Repaire/FetchUI.lua), pas seulement /reload.
+
+1. Préparer une récupération (métier ouvert, onglet Composants, icône « récupérer ») sur un perso qui a de ces
+   composants dans sa banque. Ouvrir sa banque : panneau « HYDRE · À RÉCUPÉRER » collé à DROITE de la banque
+   (« Ranger en banque » reste à gauche) : « Pour Travail du cuir (monter à 75) », les objets à sortir avec leur
+   nombre, « AILLEURS » (ce qu'un autre perso enverra, ce qui attend au courrier), la place dans les sacs.
+2. « Tout sortir » : les piles passent dans les sacs une à une ; une pile plus grosse que ce qu'il faut est coupée
+   (le reste reste en banque) ; message « N pile(s) sortie(s) de la banque. » ; le panneau dit ensuite « Tout ce
+   qu'il faut est sorti de la banque. », bouton grisé.
+3. « Ranger, puis trier » (ou rangement tout seul) : ces composants ne retournent pas en banque.
+4. Sacs pleins : message « Sacs pleins... » ; faire de la place, « Tout sortir » reprend.
+5. Banque d'un perso sans récupération, ou rien à sortir : pas de panneau. Fermer la banque : le panneau se ferme.
+6. Clic droit sur l'icône « récupérer » (annuler), banque ouverte : le panneau disparaît.
+7. Aucune erreur Lua, pas d'« action bloquée ».

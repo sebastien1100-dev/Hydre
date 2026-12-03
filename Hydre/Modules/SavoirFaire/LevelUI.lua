@@ -24,6 +24,7 @@ local LIST_Y, LIST_BOTTOM = 158, 40
 local DIFF = { [0] = "diff0", [1] = "gold", [2] = "gain", [3] = "text3" }
 
 local module, panel
+local dismissed = false -- fermé par la croix : plus montré avant la prochaine ouverture du métier
 local state = {} -- { key, c, prof, rank, max } : métier ouvert
 
 function UI:SetModule(m) module = m end
@@ -162,6 +163,12 @@ local function build()
 	logo:SetPoint("TOPLEFT", 14, -13)
 	local title = Widgets:Label(panel, L.SF_LEVEL_TITLE)
 	title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
+	-- croix : fermer le panneau jusqu'à la prochaine ouverture du métier (demande du joueur, 0.7.20)
+	local close = Widgets:IconButton(panel, T.tex.close, 12, "accent")
+	close.hoverColor = "white"
+	close:SetPoint("TOPRIGHT", -8, -9)
+	close:SetScript("OnClick", function() UI:Dismiss() end)
+	Widgets:SetTooltip(close, L.SF_LEVEL_CLOSE, L.SF_LEVEL_CLOSE_TIP)
 	panel.who = Widgets:Text(panel, "text", "text")
 	panel.who:SetPoint("TOPLEFT", 14, -46)
 	panel.level = Widgets:Text(panel, "text", "text")
@@ -259,12 +266,18 @@ local function build()
 				Hydre:Print(L.FETCH_CLEARED)
 			end
 		elseif panel.fetchItems then
-			local route = F:Set(state.key, state.prof, state.target, panel.fetchItems)
+			-- le trajet s'affiche tout de suite dans sa fenêtre libre (Core/FetchWindow.lua, HYDRE_FETCH_CHANGED)
+			local route = F:Set(state.key, state.prof, state.target, panel.fetchItems, panel.fetchExtra)
 			Hydre:Print(route and L.FETCH_READY:format(state.prof, F:Names(route)) or L.FETCH_NOTHING)
 		end
 		UI:Refresh()
 	end)
 	Widgets:SetTooltip(panel.fetch, L.SF_FETCH, L.SF_FETCH_TIP)
+	-- au-dessus des lignes de la liste (elles prennent la souris pour leurs infobulles et cachaient une partie des
+	-- clics : il fallait cliquer plusieurs fois, 0.7.20)
+	local top = panel.comp:GetFrameLevel() + 20
+	panel.cart:SetFrameLevel(top)
+	panel.fetch:SetFrameLevel(top)
 end
 
 ---------------------------------------------------------------------------
@@ -575,6 +588,17 @@ local function showComponents(plan, stock)
 				sub = l.find and L.SF_LEARN_FIND_SUB or L.SF_LEARN_SUB:format(state.prof) })
 		end
 	end
+	-- déjà sur le compte juste sous « À acheter » : la récupération se voit sans faire défiler (0.7.19)
+	panel.fetchItems = #comp.account > 0 and comp.account or nil
+	local buy = {}
+	for _, b in ipairs(comp.buy) do buy[#buy + 1] = { id = b.id, n = b.n } end
+	panel.fetchExtra = { buy = buy, find = comp.find }
+	if #comp.account > 0 then
+		local F = Hydre.Fetch:Get()
+		local on = F and F.to == state.key and F.what == state.prof
+		add({ label = L.SF_COMP_ACCOUNT, fetch = true, right = on and L.SF_FETCH_ON or nil })
+		for _, a in ipairs(comp.account) do add({ id = a.id, right = "×" .. a.n, sub = wherePlaces(c, a) }) end
+	end
 	if #comp.other > 0 then
 		add({ label = L.SF_COMP_OTHER })
 		for _, o in ipairs(comp.other) do
@@ -585,18 +609,19 @@ local function showComponents(plan, stock)
 	end
 	if #comp.find > 0 then
 		add({ label = L.SF_COMP_FIND })
+		local onAccount = {}
+		for _, a in ipairs(comp.account) do onAccount[a.id] = a.n end
 		for _, f in ipairs(comp.find) do
 			local have = stock[f.id] or 0
-			add({ id = f.id, color = "text3", right = "×" .. f.n, rightColor = "text3",
-				sub = have > 0 and L.SF_COMP_HAVE:format(have) or nil })
+			local sub
+			if (onAccount[f.id] or 0) > 0 then
+				-- une partie est sur le compte (comptée dans « Déjà sur le compte »), le reste à trouver
+				sub = L.SF_COMP_HAVE_FETCH:format(f.n, onAccount[f.id])
+			elseif have > 0 then
+				sub = L.SF_COMP_HAVE:format(have)
+			end
+			add({ id = f.id, color = "text3", right = "×" .. f.n, rightColor = "text3", sub = sub })
 		end
-	end
-	panel.fetchItems = #comp.account > 0 and comp.account or nil
-	if #comp.account > 0 then
-		local F = Hydre.Fetch:Get()
-		local on = F and F.to == state.key and F.what == state.prof
-		add({ label = L.SF_COMP_ACCOUNT, fetch = true, right = on and L.SF_FETCH_ON or nil })
-		for _, a in ipairs(comp.account) do add({ id = a.id, right = "×" .. a.n, sub = wherePlaces(c, a) }) end
 	end
 	if #entries == 0 then add({ label = L.SF_COMP_NONE }) end
 
@@ -675,7 +700,7 @@ end
 
 -- data : relevé du métier ouvert (Recipes:Read) ; key, c : perso connecté.
 function UI:Show(key, c, data)
-	if not module then return end
+	if not module or dismissed then return end
 	if not (data and data.rank and data.max and data.rank < 300) then return self:Hide() end
 	if not panel then build() end
 	if state.prof ~= data.prof then panel.offset = 0 end
@@ -699,7 +724,15 @@ function UI:Show(key, c, data)
 	Hydre:After(0.3, function() if panel:IsShown() then Widgets:Redraw(panel) end end)
 end
 
+-- La croix : caché jusqu'à la prochaine ouverture du métier (UI:Hide, à la fermeture du métier, remet à zéro).
+function UI:Dismiss()
+	dismissed = true
+	if panel then panel:Hide() end
+	placeSecure(nil)
+end
+
 function UI:Hide()
+	dismissed = false -- métier fermé : le panneau reviendra à la prochaine ouverture
 	if panel then panel:Hide() end
 	state.prof, state.crafting = nil, nil
 	placeSecure(nil)

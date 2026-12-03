@@ -517,6 +517,7 @@ module = Hydre:RegisterModule({
 	OnEnable = function(self)
 		R.StashUI:SetModule(self)
 		R.MailUI:SetModule(self)
+		R.FetchUI:SetModule(self)
 		self:On("MAIL_SHOW", function() R.MailUI:MailOpened() end)
 		self:On("MAIL_CLOSED", function() R.MailUI:MailClosed() end)
 		self:On("MAIL_SEND_SUCCESS", function() R.MailUI:SendResult(true) end)
@@ -526,15 +527,23 @@ module = Hydre:RegisterModule({
 			bankOpen = true
 			R.Refresh()
 			R.StashUI:BankOpened()
+			R.FetchUI:BankOpened()
 		end)
 		self:On("BANKFRAME_CLOSED", function()
 			bankOpen = false
 			R.Refresh()
 			R.StashUI:BankClosed()
+			R.FetchUI:BankClosed()
 		end)
 		self:On("BAG_UPDATE_DELAYED", function()
 			R.StashUI:BagsChanged()
 			R.MailUI:BagsChanged()
+			R.FetchUI:Changed()
+		end)
+		-- récupération préparée ou annulée (Savoir-faire), banque relue : le panneau « à récupérer » suit
+		self:On("HYDRE_FETCH_CHANGED", function()
+			R.FetchUI:Changed()
+			R.StashUI:BagsChanged()
 		end)
 		self:On("PLAYER_REGEN_DISABLED", function() R.Refresh() end)
 		self:On("PLAYER_REGEN_ENABLED", function() R.Refresh() end)
@@ -544,5 +553,6 @@ module = Hydre:RegisterModule({
 	OnDisable = function()
 		R.StashUI:Stop()
 		R.MailUI:Stop()
+		R.FetchUI:Stop()
 	end,
 })

@@ -130,8 +130,20 @@ local function classify()
 	local me = Data:Key()
 	local moves, keepers = R.Allocation()
 	local stacks = {}
+	-- récupération en cours pour ce perso (Core/Fetch.lua) : ces composants restent dans ses sacs (ni rangés en
+	-- banque, ni envoyés)
+	local F = Hydre.Fetch:Get()
+	local reserved = {}
+	if F and F.to == me then
+		for _, it in ipairs(F.items or {}) do reserved[it.id] = it.n end
+	end
 	for _, it in ipairs(readBags()) do
-		if not it.bound then stacks[#stacks + 1] = it end -- un objet lié ne s'envoie pas
+		local r = reserved[it.id] or 0
+		if r > 0 then
+			reserved[it.id] = math.max(0, r - it.count)
+		elseif not it.bound then
+			stacks[#stacks + 1] = it -- un objet lié ne s'envoie pas
+		end
 	end
 	local res = Stash:ForMe(me, stacks, moves, keepers)
 	for key, g in pairs(res.send) do
