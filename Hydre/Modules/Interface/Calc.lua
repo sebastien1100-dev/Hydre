@@ -10,7 +10,7 @@ C.LEFT = { "hydre", "char", "book", "talents", "quests", "map" }
 C.RIGHT = { "mail", "hearth", "social", "guild", "bags", "reload", "menu" }
 -- Tous les raccourcis connus, dans l'ordre de la ligne « Raccourcis possibles ».
 C.ALL = { "hydre", "char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags", "reload",
-	"menu", "group", "prof", "help" }
+	"menu", "group", "prof", "help", "tidy" }
 
 local function copy(list)
 	local out = {}

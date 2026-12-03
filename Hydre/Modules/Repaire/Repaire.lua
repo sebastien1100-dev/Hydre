@@ -71,7 +71,8 @@ local function build(root)
 	-- onglets « Place » et « À recevoir » (en haut à droite)
 	root.tabs = {}
 	local x = 0
-	for i, t in ipairs({ { "recv", L.REP_TAB_RECV }, { "place", L.REP_TAB_PLACE } }) do
+	-- onglet « Or » (0.7.34, docs/maquette-rangement-or.png) : centraliser l'or du compte (GoldUI.lua)
+	for i, t in ipairs({ { "gold", L.REP_TAB_GOLD }, { "recv", L.REP_TAB_RECV }, { "place", L.REP_TAB_PLACE } }) do
 		local tb = CreateFrame("Button", nil, root)
 		tb.text = Widgets:Text(tb, "text", "text2", t[2])
 		tb.text:SetPoint("RIGHT")
@@ -134,6 +135,7 @@ local function build(root)
 	end
 	root.sortBags, root.sortBank = frame.sortBags, frame.sortBank
 	buildRecv(root)
+	R.GoldUI:Build(root)
 end
 
 ---------------------------------------------------------------------------
@@ -510,9 +512,11 @@ function R.Refresh()
 	end
 	page.place:SetShown(page.tab == "place")
 	page.recv:SetShown(page.tab == "recv")
+	page.gold:SetShown(page.tab == "gold")
 	local steps, nChars = R.TidyUI:Count()
 	page.tidyN:SetText(steps > 0 and L.REP_TIDY_COUNT:format(steps, nChars) or L.REP_TIDY_NONE)
 	if page.tab == "recv" then return refreshRecv() end
+	if page.tab == "gold" then return R.GoldUI:Refresh() end
 	local now = time()
 	local sum = Stock:Summary(Hydre.db.chars, now)
 	page.sBags.big:SetText(("%d / %d"):format(sum.free, sum.total))
@@ -601,6 +605,9 @@ module = Hydre:RegisterModule({
 		hvSurplus = 0,      -- au-delà de ce nombre d'un objet d'artisanat sur le compte : au perso HV (0 : jamais)
 		hvAuto = true,      -- panneau « à vendre » ouvert avec l'hôtel des ventes, sur le perso HV (AuctionUI.lua)
 		sellQty = {},       -- [n° d'objet] = quantité mise en vente d'un coup, retenue (AuctionUI.lua)
+		goldReserve = 50000, -- or : réserve gardée par chaque perso, en cuivre (Gold.lua) ; goldChar : perso central
+		goldAuto = false,   -- or : envoyer tout seul à l'ouverture de la boîte aux lettres (MailUI.lua)
+		-- goldReserveBy[clé] = réserve propre à un perso ; goldLog = envois réussis (60 jours)
 		-- tidy = { at, plan } : ranger tout le compte en cours (TidyUI.lua) ; tidyMin : réduite (place : mode édition)
 		-- keep : ancienne liste « gardé sur moi », reprise dans le noyau (HydreDB.itemDest) en 0.7.25
 	},
@@ -637,6 +644,15 @@ module = Hydre:RegisterModule({
 		R.FetchUI:SetModule(self)
 		R.AuctionUI:SetModule(self)
 		R.TidyUI:SetModule(self)
+		R.GoldUI:SetModule(self)
+		-- raccourci du micro-menu (module Interface, par le noyau) : ranger tout le compte
+		Hydre:SetShortcut("tidy", {
+			run = function() R.TidyUI:Start() end,
+			tip = function()
+				local steps, nChars = R.TidyUI:Count()
+				return steps > 0 and L.REP_TIDY_COUNT:format(steps, nChars) or L.REP_TIDY_NONE
+			end,
+		})
 		R.TidyUI:Login()
 		-- hôtel des ventes (0.7.26) : panneau « à vendre » du perso HV
 		local util = _G.C_EventUtils
@@ -690,6 +706,7 @@ module = Hydre:RegisterModule({
 	end,
 	OnDisable = function()
 		Hydre:SetRoleSource("repaire", nil)
+		Hydre:SetShortcut("tidy", nil)
 		R.StashUI:Stop()
 		R.MailUI:Stop()
 		R.FetchUI:Stop()

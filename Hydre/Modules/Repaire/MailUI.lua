@@ -59,8 +59,35 @@ local function mailFrame()
 	end
 end
 
--- Lettres à envoyer : { { to = clé, c, profs, hv, fetch, stacks = { pile... } } } (12 piles au plus par lettre).
--- D'abord celles du trajet d'une récupération (Core/Fetch.lua, 0.7.21), puis celles des règles de Repaire.
+-- Or à envoyer au perso central (0.7.34, Gold.lua) : posé sur la première lettre qui lui part, sinon une lettre à
+-- lui, sans objet. Montant : l'or de ce perso au-delà de sa réserve, tous les frais de port payés.
+local function addGold(out)
+	local db, chars, me = module.db, Hydre.db.chars, Data:Key()
+	local to = db.goldChar
+	local c, mine = to and chars[to], me and chars[me]
+	if not (c and me and to ~= me) then return end
+	if c.faction and mine and mine.faction and c.faction ~= mine.faction then return end
+	local G = R.Gold
+	local mail
+	for _, lt in ipairs(out) do
+		if lt.to == to and not lt.fetch then
+			mail = lt
+			break
+		end
+	end
+	local fees = mail and 0 or G.FEE
+	for _, lt in ipairs(out) do fees = fees + FEE * #lt.stacks end
+	local x = G:Excess(_G.GetMoney and _G.GetMoney() or 0, G:Reserve(db, me), fees)
+	if not x then return end
+	if not mail then
+		mail = { to = to, c = c, stacks = {} }
+		out[#out + 1] = mail
+	end
+	mail.money = x
+end
+
+-- Lettres à envoyer : { { to = clé, c, profs, hv, fetch, money, stacks = { pile... } } } (12 piles au plus par lettre).
+-- D'abord celles du trajet d'une récupération (Core/Fetch.lua, 0.7.21), puis celles des règles de Repaire, puis l'or.
 local function letters()
 	local res = R.ForMe()
 	local keys = {}
@@ -89,8 +116,12 @@ local function letters()
 			cur.stacks[#cur.stacks + 1] = st
 		end
 	end
+	addGold(out)
 	return out
 end
+
+-- Frais de port d'une lettre : par pile jointe ; une lettre sans objet (or seul) en paie une.
+local function fee(lt) return FEE * math.max(1, #lt.stacks) end
 
 ---------------------------------------------------------------------------
 -- Envoi, lettre par lettre
@@ -132,11 +163,18 @@ local function prepareSplits(splits, done)
 	step(1)
 end
 
--- only = { id, to, fetch } : un seul objet pour un seul perso (clic gauche sur sa ligne, 0.7.22), sans tri des sacs.
+-- only = { id, to, fetch } : un seul objet pour un seul perso (clic gauche sur sa ligne, 0.7.22), sans tri des sacs ;
+-- only = { gold = true } : seulement l'or (envoi tout seul de l'or, 0.7.34).
 function UI:Send(auto, tries, only)
 	if busy or R.InboxUI:Busy() or not open or (_G.InCombatLockdown and _G.InCombatLockdown()) then return end
 	local list = letters()
-	if only then
+	if only and only.gold then
+		local mine = {}
+		for _, lt in ipairs(list) do
+			if lt.money then mine[1] = { to = lt.to, c = lt.c, money = lt.money, stacks = {} } end
+		end
+		list = mine
+	elseif only then
 		local mine = {}
 		for _, lt in ipairs(list) do
 			if lt.to == only.to and (lt.fetch ~= nil) == only.fetch then
@@ -178,7 +216,7 @@ function UI:Send(auto, tries, only)
 		return
 	end
 	local fees = 0
-	for _, lt in ipairs(list) do fees = fees + FEE * #lt.stacks end
+	for _, lt in ipairs(list) do fees = fees + fee(lt) + (lt.money or 0) end
 	if (_G.GetMoney and _G.GetMoney() or 0) < fees then
 		Hydre:Print(L.REP_MAIL_NO_GOLD)
 		return
@@ -224,13 +262,18 @@ function UI:Send(auto, tries, only)
 			end
 		end
 		call(_G.ClearCursor)
-		if slot == 0 then return step(i + 1) end
+		if slot == 0 and not lt.money then return step(i + 1) end
+		if lt.money then call(_G.SetSendMailMoney, lt.money) end
 		local tok = {} -- jeton de cette lettre : le délai de 10 s ne vaut que pour elle
 		current, lastError = { name = name, n = slot, tok = tok }, nil
 		waiting = function(ok)
 			waiting = nil
 			if not ok then return finish(true) end
 			sent = sent + 1
+			if lt.money then
+				R.Gold:Log(module.db, Data:Key(), lt.to, lt.money, _G.time())
+				R.Refresh()
+			end
 			Hydre:After(0.5, function() step(i + 1) end)
 		end
 		call(_G.SendMail, name, L.REP_MAIL_SUBJECT, "")
@@ -252,6 +295,11 @@ local function line(i)
 	r:SetHeight(ROW)
 	r.icon = Widgets:ClassIcon(r, 15)
 	r.icon:SetPoint("LEFT", 0, 0)
+	r.coin = r:CreateTexture(nil, "OVERLAY") -- pièce d'or dans la case de la ligne « Or »
+	r.coin:SetTexture(T.tex.coin)
+	r.coin:SetSize(9, 9)
+	r.coin:SetPoint("CENTER", r.icon, "CENTER")
+	r.coin:SetVertexColor(T:RGB("gold"))
 	r.name = Widgets:Text(r, "text", "text")
 	r.name:SetPoint("LEFT", 22, 0)
 	r.name:SetWidth(W - 28 - 22 - 70)
@@ -432,25 +480,30 @@ function UI:Refresh(reset)
 	end
 	panel.count:SetText(L.REP_MAIL_LETTERS:format(#list))
 	-- lignes : un titre par destinataire (lettres, frais), puis ses objets
-	local entries, fees = {}, 0
+	local entries, fees, gold = {}, 0, 0
 	local byTo, order = {}, {}
 	for _, lt in ipairs(list) do
 		local gk = lt.fetch and (lt.to .. "#fetch") or lt.to -- le trajet : un titre à part
 		if not byTo[gk] then
 			byTo[gk] = { to = lt.to, c = lt.c, profs = lt.profs, hv = lt.hv, fetch = lt.fetch, n = 0, stacks = {} }
+			if lt.to == module.db.goldChar and not lt.fetch then byTo[gk].central = true end
 			order[#order + 1] = gk
 		end
 		local g = byTo[gk]
 		g.n = g.n + 1
 		for _, st in ipairs(lt.stacks) do g.stacks[#g.stacks + 1] = st end
-		fees = fees + FEE * #lt.stacks
+		g.money = lt.money or g.money
+		fees = fees + fee(lt)
+		gold = gold + (lt.money or 0)
 	end
 	for _, key in ipairs(order) do
 		local g = byTo[key]
 		local why = table.concat(g.profs or {}, ", ")
 		if g.hv then why = why ~= "" and (why .. ", " .. g.hv) or g.hv end
+		if g.central then why = why ~= "" and (L.REP_GOLD_KEEPS .. ", " .. why) or L.REP_GOLD_KEEPS end
 		if g.fetch then why = L.REP_MAIL_FETCH:format(g.fetch) end
 		entries[#entries + 1] = { who = g.c, sub = L.REP_MAIL_WHO_SUB:format(why, g.n) }
+		if g.money then entries[#entries + 1] = { gold = g.money } end
 		for _, it in ipairs(R.GroupStacks(g.stacks)) do
 			entries[#entries + 1] = { id = it.id, n = it.count, to = g.to, fetch = g.fetch ~= nil }
 		end
@@ -463,13 +516,24 @@ function UI:Refresh(reset)
 		local e = entries[panel.offset + i]
 		local r = line(i)
 		r.id, r.to, r.fetch = e.id, e.to, e.fetch
-		for _, w in ipairs({ r.icon, r.name, r.n, r.who, r.sub }) do w:Hide() end
+		r.gold = e.gold
+		for _, w in ipairs({ r.icon, r.coin, r.name, r.n, r.who, r.sub }) do w:Hide() end
 		if e.who then
 			r.who:SetText(Data:DisplayName(e.who))
 			r.who:SetTextColor(T:RGB(e.who.class or "text"))
 			r.sub:SetText(e.sub)
 			r.who:Show()
 			r.sub:Show()
+		elseif e.gold then
+			-- or au perso central : pièce, « Or » et la réserve gardée, le montant à droite
+			r.icon:SetItem(nil, "gold")
+			r.coin:Show()
+			r.name:SetText(T:Wrap(L.REP_MAIL_GOLD_LINE, "gold") .. "  "
+				.. T:Wrap(L.REP_MAIL_GOLD_SUB:format(Hydre:FormatMoney(R.Gold:Reserve(module.db, Data:Key()))), "text3"))
+			r.n:SetText(Hydre:FormatMoney(e.gold))
+			r.icon:Show()
+			r.name:Show()
+			r.n:Show()
 		elseif e.id then
 			local okI, icon = call(_G.C_Item and _G.C_Item.GetItemIconByID, e.id)
 			r.icon:SetItem(okI and safe(icon) or nil, "line2")
@@ -495,7 +559,7 @@ function UI:Refresh(reset)
 	local why
 	if #list == 0 then
 		why = L.REP_MAIL_NOTHING
-	elseif money < fees then
+	elseif money < fees + gold then
 		why = L.REP_MAIL_NO_GOLD
 	elseif busy then
 		why = L.REP_MAIL_BUSY
@@ -554,6 +618,12 @@ function UI:MailOpened()
 			end)
 		elseif module.db.autoTake then
 			Hydre:After(1, function() R.InboxUI:TakeAll(true) end)
+		end
+		-- or seul, tout seul (onglet « Or ») : quand les objets ne partent pas tout seuls
+		if module.db.goldAuto and not module.db.autoMail then
+			Hydre:After(module.db.autoTake and 4 or 1, function()
+				if open and not busy and not R.InboxUI:Busy() then UI:Send(true, nil, { gold = true }) end
+			end)
 		end
 	end)
 end

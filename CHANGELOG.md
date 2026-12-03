@@ -2,6 +2,19 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.34 · 03/12/2026
+
+- Rangement, nouvel onglet « Or » : un perso garde l'or du compte ; chacun des autres garde une réserve (5 po par
+  défaut ; propre à un perso au clic sur sa réserve : petite fenêtre avec un curseur de 0 à 200 po) et lui envoie le reste.
+- La liste montre l'or de chaque perso, sa réserve et ce qu'il enverra ; en bas, le total à centraliser.
+- « Centralisé · 30 j » : ce que le perso central a reçu, et en combien de lettres.
+- Boîte aux lettres : dans « Envoyer aux persos », une ligne « Or » pour le perso central, dans la même lettre que
+  ses objets ; interrupteur pour envoyer l'or tout seul à l'ouverture de la boîte.
+- Micro-menu : nouveau raccourci « Ranger le compte » (dans les raccourcis possibles, à glisser sur la barre) : lance
+  le rangement de tout le compte ; au survol, le nombre d'étapes. Absent quand Rangement est coupé.
+- Micro-menu : le raccourci Hydre prend le dessin des autres (les trois cous, au trait, gris clair, blanc au
+  survol) au lieu du logo en tuile.
+
 ## 0.7.33 · 03/12/2026
 
 - Rangement : plus d'erreur Lua à l'ouverture de la rubrique quand l'onglet « À recevoir » n'a encore jamais été

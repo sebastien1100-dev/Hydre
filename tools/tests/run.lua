@@ -30,6 +30,7 @@ local FILES = {
 	"Hydre/Modules/SavoirFaire/Disenchant.lua", -- désenchantement (calculs sans interface)
 	"Hydre/Modules/Repaire/Stock.lua", -- sacs et banques du compte (calculs sans interface)
 	"Hydre/Modules/Repaire/Stash.lua", -- où va chaque composant (calculs sans interface)
+	"Hydre/Modules/Repaire/Gold.lua", -- centraliser l'or (calculs sans interface)
 	"Hydre/Modules/Quetes/Quests.lua", -- quêtes du compte (calculs sans interface)
 	"Hydre/Modules/Interface/Calc.lua", -- micro-menu (calculs sans interface)
 }
@@ -821,7 +822,7 @@ test("interface : micro-menu (côtés, raccourcis possibles, latence, heure)", f
 	local function avail(k) return k ~= "prof" end
 	eq(table.concat(C:Shown({ "char", "prof", "map" }, avail), ","), "char,map", "absent du client : pas montré")
 	local p = C:Possible(C:Normalize({}), avail)
-	eq(table.concat(p, ","), "group,help", "possibles : ni sur la barre ni absents")
+	eq(table.concat(p, ","), "group,help,tidy", "possibles : ni sur la barre ni absents")
 	eq(C:LatencyColor(48), "gain", "latence basse")
 	eq(C:LatencyColor(220), "gold", "latence moyenne")
 	eq(C:LatencyColor(400), "loss", "latence haute")
@@ -1330,6 +1331,37 @@ test("infobulles : couleurs du jeu ramenées à la palette", function()
 	eq(r == 0 and g == 0.44 and b == 0.87, true, "bleu (qualité rare) gardé")
 	eq(soften(nil), nil, "sans couleur")
 	eq(soften(1, nil, nil), nil, "couleur incomplète : rien (erreur 0.7.13 sur les talents)")
+end)
+
+test("repaire : centraliser l'or (réserve, envoi, journal)", function()
+	local H = load()
+	local G = H.Repaire.Gold
+	local chars = {
+		ba = { name = "Basile", money = 1184000, faction = "Alliance" },
+		oc = { name = "Octave", money = 231200, faction = "Alliance" },
+		sa = { name = "Sauge", money = 148000, faction = "Alliance" },
+		li = { name = "Lise", money = 23000, faction = "Alliance" },
+		ho = { name = "Horde", money = 900000, faction = "Horde" },
+	}
+	local db = { goldReserveBy = { sa = 100000 } }
+	eq(G:Reserve(db, "oc"), 50000, "réserve par défaut : 5 po")
+	eq(G:Reserve(db, "sa"), 100000, "réserve propre à un perso")
+	eq(G:Excess(231200, 50000, 30), 181170, "au-delà de la réserve, frais payés")
+	eq(G:Excess(55000, 50000, 30), nil, "moins d'1 po : rien")
+	local rows, total, n = G:Plan(chars, db)
+	eq(total + n, 0, "sans perso central : rien à envoyer")
+	db.goldChar = "ba"
+	rows, total, n = G:Plan(chars, db)
+	eq(rows[1].key, "ba", "le perso central en premier")
+	eq(#rows, 4, "l'autre faction n'est pas comptée")
+	eq(n, 2, "deux persos envoient (Octave, Sauge)")
+	eq(total, 181170 + 47970, "total à centraliser")
+	G:Log(db, "oc", "ba", 181170, 100 * 86400)
+	G:Log(db, "sa", "ba", 47970, 30 * 86400) -- 70 jours plus tôt : oublié
+	local sum, letters = G:Received(db, "ba", 100 * 86400, 30)
+	eq(sum, 181170, "reçu sur 30 jours")
+	eq(letters, 1, "une lettre")
+	eq(#db.goldLog, 1, "journal : 60 jours gardés")
 end)
 
 test("repaire : place des sacs et banques du compte", function()

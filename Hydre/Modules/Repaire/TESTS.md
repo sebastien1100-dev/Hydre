@@ -198,3 +198,20 @@ Redémarrer le jeu (nouveau fichier).
    la fenêtre ne revient plus à la connexion.
 7c. Survol d'une ligne « Relever » ou « Ranger » : chaque objet avec son origine (courrier, sacs, de tel perso).
 8. Aucune erreur Lua.
+
+## Centraliser l'or (0.7.34, docs/maquette-rangement-or.png, docs/maquette-rangement-or-courrier.png)
+
+1. Rangement, onglet « Or » (à droite de « À recevoir ») : « Perso qui garde l'or » sur Personne : aucun mouvement,
+   « À centraliser » vide.
+2. Choisir un perso central : il passe en tête (« garde l'or ») ; chaque perso au-delà de sa réserve « envoie N »,
+   en vert ; « À centraliser » donne le total et le nombre de persos. Les persos de l'autre faction n'apparaissent pas.
+3. Curseur « Réserve de chaque perso » : les montants suivent. Clic sur la réserve d'un perso : petite fenêtre
+   avec un curseur (0 à 200 po, valeur tapée aussi) et « Comme les autres » ; une réserve propre a un petit point ;
+   la fenêtre se ferme quand la souris s'en éloigne.
+4. Un autre perso, à la boîte aux lettres : le panneau « Envoyer aux persos » montre le perso central (« garde
+   l'or ») et la ligne « Or » (pièce, « réserve de 5 po gardée », montant) ; s'il a aussi des objets pour lui, l'or
+   part dans la même lettre. « Envoyer » : la lettre arrive avec l'or, la réserve reste sur le perso.
+5. Interrupteur « Envoyer l'or tout seul au courrier » : à l'ouverture de la boîte aux lettres, seule la lettre d'or
+   part (les objets restent, sauf si « Envoyer tout seul » des objets est activé : tout part).
+6. Sur le perso central : rien d'or à envoyer ; « Centralisé · 30 j » montre le total reçu et le nombre de lettres.
+7. Moins d'1 po au-delà de la réserve : pas de ligne « Or ». Aucune erreur Lua.

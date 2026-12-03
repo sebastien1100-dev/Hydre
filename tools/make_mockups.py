@@ -4975,6 +4975,220 @@ def mockup_edit_bars():
     return cv.img
 
 
+def mockup_gold():
+    """Idée 3 de la ROADMAP (03/12/2026) : centraliser l'or. Rubrique Rangement, onglet « Or ». À gauche : le perso qui
+    garde l'or du compte (menu déroulant ; personne : coupé), la réserve que chaque perso garde (curseur, réglable par
+    perso dans la liste), puis chaque perso : son or, sa réserve, ce qu'il envoie (au-delà de sa réserve) ou ce qu'il
+    reçoit (ses besoins). À droite : les besoins des persos (maître de classe, monture, composants à acheter :
+    déclarés au noyau par les modules, aucun module ne dépend d'un autre), ce que le perso central enverra, et ce qui a
+    été centralisé sur 30 jours (repris dans le Trésor). Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Rangement", footer="6 persos",
+          ingame=("MAGE", "Basile Givre", "niv. 42 · Hurlevent · depuis 25 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "164", "+18 po", "gain"),
+              (1640, "Cette semaine", "11 h 05", "de jeu, 6 perso(s)", "text2"),
+              (1940, "Repos plein", "2 / 6", "Lise dans 6 h", "accent"),
+          ],
+          spark=[0.3, 0.32, 0.4, 0.45, 0.5, 0.62, 0.7],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True)]])
+    cv.label((150, 158), "v0.7.34", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    px = CX1
+    for name, on in reversed([("Place", False), ("À recevoir", False), ("Or", True)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 270), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 286, "text")
+        px -= w + 36
+
+    L0, L1 = CX0, CX0 + 1000
+    # réglages du haut : perso central, réserve par défaut
+    cv.text((L0, 342), "Perso qui garde l'or", 22, "text")
+    cv.text((L0, 372), "le reste de chaque perso lui est envoyé", 16, "text3")
+    dx0, dx1 = L1 - 360, L1
+    cv.rrect((dx0, 330, dx1, 370), 8, "tile")
+    cv.rrect((dx0, 330, dx1, 370), 8, "line2", width=2)
+    cv.text((dx0 + 16, 358), "Basile Givre", 20, "MAGE")
+    cv.text((dx1 - 14, 358), "v", 18, "text2", anchor="rs")
+    cv.text((L0, 440), "Réserve de chaque perso", 22, "text")
+    cv.text((L0, 470), "gardée sur lui ; plus haute pour un perso : sa ligne", 16, "text3")
+    cv.slider(L1 - 510, L1 - 150, 444, 0.25, "5 po")
+
+    # par perso
+    y0 = 540
+    cv.label((L0, y0), "Personnage")
+    cv.label((L0 + 520, y0), "Or", right=True)
+    cv.label((L0 + 700, y0), "Réserve", right=True)
+    cv.label((L1, y0), "Mouvement", right=True)
+    cv.hline(L0, L1, y0 + 18)
+    rows = [("MAGE", "Basile Givre", [("118", "gold"), ("40", "silver")], None, ("garde l'or", "text2"), True),
+            ("WARLOCK", "Octave Cendre", [("23", "gold"), ("12", "silver")], None, ("envoie 18 po 12 pa", "gain"), False),
+            ("HUNTER", "Sauge Vivace", [("14", "gold"), ("80", "silver")], ("10 po", True), ("envoie 4 po 80 pa", "gain"), False),
+            ("WARRIOR", "Gaspard Rouille", [("6", "gold"), ("05", "silver")], None, ("envoie 1 po 5 pa", "gain"), False),
+            ("PRIEST", "Lise Clairval", [("2", "gold"), ("30", "silver")], None, ("reçoit 8 po 70 pa", "gold"), False),
+            ("DRUID", "Ronce Sauvage", [("3", "gold"), ("75", "silver")], None, ("reçoit 2 po 45 pa", "gold"), False)]
+    y = y0 + 64
+    for cls, name, gold, res, (mv, mvc), central in rows:
+        if central:
+            cv.d.rectangle((L0 - 14, y - 30, L1 + 10, y + 30), fill=rgb("hover"))
+        cv.rrect((L0, y - 18, L0 + 36, y + 18), 8, "tile")
+        cv.rrect((L0, y - 18, L0 + 36, y + 18), 8, cls, width=2)
+        cv.text((L0 + 52, y + 8), name, 21, cls)
+        money_text(cv, L0 + 520, y + 8, gold, size=20)
+        if central:
+            cv.text((L0 + 700, y + 8), "-", 19, "text3", anchor="rs")
+        elif res:
+            cv.text((L0 + 700, y + 8), res[0], 19, "text", anchor="rs")
+            cv.dot(L0 + 712, y + 1, 3, "text2")  # réglée pour ce perso
+        else:
+            cv.text((L0 + 700, y + 8), "5 po", 19, "text3", anchor="rs")
+        cv.text((L1, y + 8), mv, 19, mvc, anchor="rs")
+        cv.hline(L0, L1, y + 34, "line")
+        y += 68
+    cv.label((L0, y + 22), "À centraliser")
+    cv.text((L0 + 220, y + 24), "23 po 97 pa · 3 persos", 20, "gain")
+    cv.label((L1 - 300, y + 22), "Besoins", right=False)
+    cv.text((L1, y + 24), "11 po 15 pa", 20, "gold", anchor="rs")
+
+    # à droite : besoins, centralisé, réglages d'envoi
+    R0 = L1 + 100
+    cv.label((R0, 340), "Besoins des persos")
+    cv.hline(R0, CX1, 358)
+    needs = [("PRIEST", "Lise Clairval", "Maître de classe au niveau 30", "5 sorts", [("6", "gold"), ("20", "silver")]),
+             ("PRIEST", "Lise Clairval", "Composants à acheter · Couture", "fil, teinture", [("2", "gold"), ("50", "silver")]),
+             ("DRUID", "Ronce Sauvage", "Maître de classe, maintenant", "3 sorts", [("2", "gold"), ("45", "silver")])]
+    y = 410
+    for cls, who, what, sub, cost in needs:
+        cv.text((R0, y + 2), who, 20, cls)
+        cv.text((R0 + cv.width(who, 20) + 12, y + 2), what, 19, "text")
+        cv.text((R0, y + 30), sub, 16, "text3")
+        money_text(cv, CX1, y + 8, cost, size=19)
+        y += 76
+    cv.text((R0, y + 4), "réserve comprise : le besoin s'ajoute aux 5 po gardées", 16, "text3")
+
+    y += 70
+    cv.label((R0, y), "Centralisé · 30 j")
+    cv.hline(R0, CX1, y + 18)
+    y += 74
+    cv.text((R0, y), "+86 po", 40, "gain", "Light")
+    cv.text((R0 + 190, y), "reçus par Basile, 14 lettres", 19, "text2")
+    y += 36
+    cv.text((R0, y + 4), "envoyés aux persos dans le besoin : 31 po · repris dans le Trésor", 16, "text3")
+
+    y += 72
+    cv.hline(R0, CX1, y)
+    y += 52
+    cv.text((R0, y), "Envoyer l'or tout seul au courrier", 20, "text")
+    cv.text((R0, y + 28), "à l'ouverture de la boîte aux lettres", 16, "text3")
+    cv.switch(CX1, y - 6, True, state_text=False)
+    y += 82
+    cv.text((R0, y), "Couvrir les besoins depuis Basile", 20, "text")
+    cv.text((R0, y + 28), "coupé : seulement centraliser", 16, "text3")
+    cv.switch(CX1, y - 6, True, state_text=False)
+    return cv.img
+
+
+def mockup_gold_mail():
+    """Centraliser l'or, à la boîte aux lettres : en tête de l'onglet « Envoyer aux persos » du panneau de Rangement
+    (collé à la boîte aux lettres, fenêtre du jeu jamais modifiée), une ligne « Or » : à gauche le perso qui envoie
+    (au-delà de sa réserve, vers le perso central) ; à droite le perso central (vers les persos dans le besoin). Les
+    objets suivent comme avant. Persos inventés."""
+    cv = Canvas()
+    img_w, img_h = 2280, 1180
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+
+    def panel(gx, title_who, cls, letters, tabs_on, body):
+        cv.d.rectangle((gx, 60, gx + 300, 1120), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+        cv.text((gx + 150, 120), "Boîte aux lettres", 22, "#c8b48a", anchor="ms")
+        cv.text((gx + 150, 156), "(fenêtre du jeu)", 16, "#8a7a5a", anchor="ms")
+        X0, Y0, X1, Y1 = gx + 320, 60, gx + 1060, 1120
+        cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+        cv.logo(X0 + 28, Y0 + 26, 40)
+        cv.label((X0 + 84, Y0 + 54), "Hydre · courrier", 17)
+        tx = X0 + 28
+        for name, on in (("Envoyer aux persos", tabs_on), ("Relever les composants", False)):
+            cv.text((tx, Y0 + 116), name, 19, "white" if on else "text2")
+            if on:
+                cv.hline(int(tx), int(tx + cv.width(name, 19)), Y0 + 130, "text")
+            tx += cv.width(name, 19) + 32
+        cv.text((X0 + 28, Y0 + 182), title_who, 22, cls)
+        cv.text((X1 - 28, Y0 + 182), letters, 19, "text2", anchor="rs")
+        cv.hline(X0 + 28, X1 - 28, Y0 + 204)
+        body(X0, Y0, X1, Y1)
+
+    def coin_icon(x, y):
+        cv.rrect((x, y - 16, x + 32, y + 16), 7, "tile")
+        cv.rrect((x, y - 16, x + 32, y + 16), 7, "gold", width=2)
+        cv.coin(x + 16, y, 8, "gold")
+
+    def item(X0, X1, y, name, q, n):
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "tile")
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, q, width=2)
+        cv.text((X0 + 76, y + 7), name, 19, q)
+        cv.text((X1 - 28, y + 7), n, 18, "text", anchor="rs")
+        return y + 46
+
+    def bottom(X0, X1, Y1, label, fee, gold):
+        y = Y1 - 250
+        cv.hline(X0 + 28, X1 - 28, y)
+        cv.label((X0 + 28, y + 44), "Frais de port")
+        money_text(cv, X1 - 28, y + 46, fee, size=20)
+        cv.label((X0 + 28, y + 86), "Votre or après envoi")
+        money_text(cv, X1 - 28, y + 88, gold, size=20, color="text2")
+        by = Y1 - 100
+        cv.rrect((X0 + 28, by - 30, X1 - 28, by + 30), 10, "accent", width=2)
+        cv.text(((X0 + X1) / 2, by), label, 20, "accent", anchor="mm")
+        cv.text((X0 + 28, Y1 - 30), "Envoyer tout seul à l'ouverture, puis trier les sacs", 17, "text2")
+        cv.switch(X1 - 28, Y1 - 38, False, state_text=False)
+
+    # 1. un perso ordinaire : son or au-delà de la réserve part au perso central
+    def body1(X0, Y0, X1, Y1):
+        y = Y0 + 262
+        cv.text((X0 + 28, y + 7), "Basile Givre", 21, "MAGE")
+        cv.text((X0 + 28 + cv.width("Basile Givre", 21) + 12, y + 7), "garde l'or · 1 lettre", 17, "text3")
+        money_text(cv, X1 - 28, y + 7, [("30", "copper")], size=17, color="text2")
+        y += 50
+        coin_icon(X0 + 28, y)
+        cv.text((X0 + 76, y + 7), "Or", 19, "gold")
+        cv.text((X0 + 76 + cv.width("Or", 19) + 12, y + 7), "réserve de 5 po gardée", 16, "text3")
+        money_text(cv, X1 - 28, y + 7, [("18", "gold"), ("12", "silver")], size=19)
+        y += 46
+        y = item(X0, X1, y, "Perle iridescente", "Q2", "×2")
+        y += 18
+        cv.text((X0 + 28, y + 7), "Lise Clairval", 21, "PRIEST")
+        cv.text((X0 + 28 + cv.width("Lise Clairval", 21) + 12, y + 7), "Couture · 1 lettre", 17, "text3")
+        money_text(cv, X1 - 28, y + 7, [("30", "copper")], size=17, color="text2")
+        y += 50
+        y = item(X0, X1, y, "Étoffe de lin", "Q1", "×20")
+        bottom(X0, X1, Y1, "Envoyer 2 lettres", [("60", "copper")], [("4", "gold"), ("99", "silver"), ("40", "copper")])
+
+    # 2. le perso central : il couvre les besoins des autres
+    def body2(X0, Y0, X1, Y1):
+        y = Y0 + 262
+        for who, cls, why, amount in (("Lise Clairval", "PRIEST", "maître niv. 30, Couture", [("8", "gold"), ("70", "silver")]),
+                                      ("Ronce Sauvage", "DRUID", "maître de classe", [("2", "gold"), ("45", "silver")])):
+            cv.text((X0 + 28, y + 7), who, 21, cls)
+            cv.text((X0 + 28 + cv.width(who, 21) + 12, y + 7), "1 lettre", 17, "text3")
+            money_text(cv, X1 - 28, y + 7, [("30", "copper")], size=17, color="text2")
+            y += 50
+            coin_icon(X0 + 28, y)
+            cv.text((X0 + 76, y + 7), "Or", 19, "gold")
+            cv.text((X0 + 76 + cv.width("Or", 19) + 12, y + 7), why, 16, "text3")
+            money_text(cv, X1 - 28, y + 7, amount, size=19)
+            y += 64
+        bottom(X0, X1, Y1, "Envoyer 2 lettres", [("60", "copper")], [("107", "gold"), ("24", "silver"), ("40", "copper")])
+
+    panel(40, "Octave Cendre", "WARLOCK", "2 lettres", True, body1)
+    panel(1160, "Basile Givre · garde l'or", "MAGE", "2 lettres", True, body2)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -5021,7 +5235,9 @@ def main() -> int:
                      ("maquette-mode-edition.png", mockup_edit_mode),
                      ("maquette-progression-talents-panneau.png", mockup_talents_panel),
                      ("maquette-micro-menu.png", mockup_micro_menu),
-                     ("maquette-micro-menu-reglages.png", mockup_micro_menu_settings)):
+                     ("maquette-micro-menu-reglages.png", mockup_micro_menu_settings),
+                     ("maquette-rangement-or.png", mockup_gold),
+                     ("maquette-rangement-or-courrier.png", mockup_gold_mail)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

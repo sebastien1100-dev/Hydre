@@ -3,7 +3,7 @@
 ## Notes: Account management: all your characters seen and managed from one place.
 ## Notes-frFR: Gestion de compte : tous vos personnages vus et gérés d'un seul endroit.
 ## Author: sebastien1100-dev
-## Version: 0.7.33
+## Version: 0.7.34
 ## IconTexture: Interface\AddOns\Hydre\Media\Textures\Logo64
 ## OptionalDeps: QuestieDB
 ## SavedVariables: HydreDB
@@ -61,12 +61,14 @@ Modules\SavoirFaire\DisenchantUI.lua
 Modules\SavoirFaire\SavoirFaire.lua
 Modules\Repaire\Stock.lua
 Modules\Repaire\Stash.lua
+Modules\Repaire\Gold.lua
 Modules\Repaire\StashUI.lua
 Modules\Repaire\MailUI.lua
 Modules\Repaire\InboxUI.lua
 Modules\Repaire\FetchUI.lua
 Modules\Repaire\AuctionUI.lua
 Modules\Repaire\TidyUI.lua
+Modules\Repaire\GoldUI.lua
 Modules\Repaire\Repaire.lua
 Modules\Quetes\Quests.lua
 Modules\Quetes\ExploredData.lua

@@ -125,7 +125,7 @@ local function edButton(key)
 	b.hover:Hide()
 	b.icon = b:CreateTexture(nil, "ARTWORK")
 	b.icon:SetTexture(s.icon)
-	b.icon:SetSize(key == "hydre" and ICON + 2 or ICON, key == "hydre" and ICON + 2 or ICON)
+	b.icon:SetSize(ICON, ICON)
 	b.icon:SetPoint("CENTER")
 	if s.color ~= false then b.icon:SetVertexColor(T:RGB("text2")) end
 	b.name = Widgets:Text(b, "label", "text2", s.name)

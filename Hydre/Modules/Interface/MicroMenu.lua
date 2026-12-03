@@ -230,7 +230,7 @@ local function settings() return module.db end
 -- Repère de chaque raccourci : { texte ou "dot", couleur } (nil : rien).
 local SC
 SC = {
-	hydre = { name = L.MM_HYDRE, icon = T.tex.logo64, color = false, tip = L.MM_HYDRE_TIP,
+	hydre = { name = L.MM_HYDRE, icon = T.tex.microHydre, tip = L.MM_HYDRE_TIP, -- les trois cous, au trait (0.7.34)
 		func = function() Hydre:ToggleWindow() end },
 	char = { name = L.MM_CHAR, icon = T.tex.microChar, micro = { "CharacterMicroButton" }, bind = "TOGGLECHARACTER0" },
 	book = { name = L.MM_BOOK, icon = T.tex.microBook, micro = { "SpellbookMicroButton", "PlayerSpellsMicroButton" },
@@ -314,6 +314,17 @@ SC = {
 	prof = { name = L.MM_PROF, icon = T.tex.microProf, micro = { "ProfessionMicroButton" },
 		bind = "TOGGLEPROFESSIONBOOK" },
 	help = { name = L.MM_HELP, icon = T.tex.microHelp, micro = { "HelpMicroButton" }, bind = "TOGGLEHELP" },
+	-- offert par Rangement, par le noyau (Hydre:SetShortcut) : absent quand Rangement est coupé
+	tidy = { name = L.MM_TIDY, icon = T.tex.microTidy, shortcut = "tidy",
+		func = function()
+			local sc = Hydre:Shortcut("tidy")
+			if sc then sc.run() end
+		end,
+		tip = function()
+			local sc = Hydre:Shortcut("tidy")
+			local ok, t = pcall(sc and sc.tip or function() end)
+			return ok and t or nil
+		end },
 }
 MM.SHORTCUTS = SC
 
@@ -321,6 +332,7 @@ MM.SHORTCUTS = SC
 function MM.Available(key)
 	local s = SC[key]
 	if not s then return false end
+	if s.shortcut then return Hydre:Shortcut(s.shortcut) ~= nil end
 	if s.micro then return microButton(s.micro) ~= nil or s.func ~= nil end
 	return true
 end
@@ -347,7 +359,7 @@ local function showTip(b)
 	local d = { title = s.name, anchor = below() and "BELOW" or "ABOVE", labelW = 120, rows = {} }
 	local key = keyText(s.bind)
 	if key then d.subtitle = L.MM_KEY:format(key) end
-	if s.tip then d.footer = s.tip end
+	if s.tip then d.footer = type(s.tip) == "function" and s.tip() or s.tip end
 	if s.list and settings().lists then
 		local sub, rows = s.list()
 		d.subtitle = (d.subtitle and (d.subtitle .. " · ") or "") .. sub
@@ -450,7 +462,7 @@ local function makeButton(key)
 	b.hover:Hide()
 	b.icon = b:CreateTexture(nil, "ARTWORK")
 	b.icon:SetTexture(s.icon)
-	b.icon:SetSize(key == "hydre" and ICON + 2 or ICON, key == "hydre" and ICON + 2 or ICON)
+	b.icon:SetSize(ICON, ICON)
 	b.icon:SetPoint("CENTER")
 	if s.color ~= false then b.icon:SetVertexColor(T:RGB("text2")) end
 	b.dot = b:CreateTexture(nil, "OVERLAY")
@@ -524,13 +536,19 @@ local function layout()
 		return
 	end
 	local db = C:Normalize(settings())
+	-- raccourci offert après coup par un module (Hydre:SetShortcut) : son bouton est créé maintenant
+	for _, side in ipairs({ "left", "right" }) do
+		for _, key in ipairs(C:Shown(db[side], MM.Available)) do
+			if not buttons[key] then makeButton(key) end
+		end
+	end
 	-- taille des raccourcis (curseur de la rubrique) ; l'heure garde la sienne
 	local step = C:Size(db.btn)
 	local icon = C:IconSize(step)
 	for key, b in pairs(buttons) do
 		b:Hide()
 		b:SetSize(step, step)
-		b.icon:SetSize(key == "hydre" and icon + 2 or icon, key == "hydre" and icon + 2 or icon)
+		b.icon:SetSize(icon, icon)
 		b.dot:SetPoint("CENTER", b, "CENTER", icon / 2 - 1, icon / 2 - 2)
 		b.count:SetPoint("BOTTOMLEFT", b, "CENTER", icon / 2 - 3, icon / 2 - 5)
 	end
@@ -538,8 +556,18 @@ local function layout()
 	local k = step / H
 	local clockW = math.floor(CLOCK_W * k + 0.5)
 	clock:SetSize(clockW, step)
+	-- chiffres à la taille de la case : un peu plus de la moitié de sa hauteur, réduits s'ils débordent en largeur
 	local font = clock.text:GetFont()
-	if font then clock.text:SetFont(font, math.max(8, math.floor(T:Size("strong") * k + 0.5)), "") end
+	if font then
+		local size = math.max(8, math.floor(step * 0.56 + 0.5))
+		clock.text:SetFont(font, size, "")
+		local shown = clock.text:GetText()
+		clock.text:SetText("00:00")
+		local w = clock.text.GetUnboundedStringWidth and clock.text:GetUnboundedStringWidth() or clock.text:GetStringWidth()
+		local room = clockW - 12
+		if w and w > room then clock.text:SetFont(font, math.max(8, math.floor(size * room / w)), "") end
+		clock.text:SetText(shown or "")
+	end
 	root:SetHeight(step)
 	local widths = {}
 	for _, side in ipairs({ "left", "right" }) do
@@ -660,6 +688,7 @@ function MM:Start(mod)
 			end
 		end
 		module:On("PLAYER_REGEN_ENABLED", function() applyOpen() end)
+		module:On("HYDRE_SHORTCUTS_CHANGED", function() MM:Apply() end) -- un module offre ou retire un raccourci
 		module:On("HYDRE_THEME_CHANGED", function() MM:Apply() end) -- taille du texte : l'heure suit la barre
 		-- liste de guilde : le jeu ne la donne qu'à la demande (une fois par minute au plus)
 		local function roster()

@@ -120,7 +120,7 @@ T.tex = {
 }
 -- icônes au trait du micro-menu (module Interface) : T.tex.microChar, microBook...
 for _, n in ipairs({ "Char", "Book", "Talents", "Quests", "Map", "Mail", "Hearth", "Social", "Guild", "Bags", "Menu",
-	"Prof", "Help" }) do
+	"Prof", "Help", "Tidy", "Hydre" }) do
 	T.tex["micro" .. n] = MEDIA .. "Textures\\Micro" .. n .. "32"
 end
 

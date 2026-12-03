@@ -575,6 +575,17 @@ function Hydre:SetItemDest(id, dest)
 	self:Fire("HYDRE_ITEMDEST_CHANGED", id)
 end
 
+-- Raccourcis offerts par un module au micro-menu (module Interface) sans qu'ils dépendent l'un de l'autre (0.7.34) :
+-- Hydre:SetShortcut(clé, { run = function() end, tip = function() » texte ou nil }) ; nil pour l'enlever (module
+-- coupé). Hydre:Shortcut(clé) rend la déclaration ou nil.
+local shortcuts = {}
+function Hydre:SetShortcut(key, def)
+	shortcuts[key] = def
+	self:Fire("HYDRE_SHORTCUTS_CHANGED", key)
+end
+
+function Hydre:Shortcut(key) return shortcuts[key] end
+
 -- Persos qui tiennent un rôle du compte (Rangement) : Hydre:SetRoleSource(propriétaire, function() » { bank = clé,
 -- hv = clé }) ; nil pour l'enlever (module coupé). Hydre:Roles() rend nil si personne ne les donne : l'Inventaire
 -- ne propose alors pas de choisir où va un objet.

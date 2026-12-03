@@ -24,6 +24,8 @@
    ailleurs : rien ne change. La barre en jeu suit, gardée après /reload.
 8c. Taille des raccourcis : le curseur va de 20 à 50 px (pas de 2) ; les icônes et l'heure (case et chiffres) changent
     ensemble, tout de suite ; gardée après /reload.
+8d. Raccourci « Ranger le compte » (ligne des possibles, à glisser sur la barre) : au survol, « N étapes chez
+    N persos » (ou « Rien à ranger ») ; clic : la fenêtre du trajet s'ouvre. Rangement coupé : le raccourci disparaît.
 9. Mode édition : cadre « Micro-menu » ; le glisser, la place est gardée après /reload ; « Réglages » ouvre la
    rubrique Micro-menu.
 10. Modules : couper « Interface » : la barre et la rubrique disparaissent. Aucune erreur Lua.

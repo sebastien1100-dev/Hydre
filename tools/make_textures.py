@@ -179,6 +179,13 @@ def render_svg(path: Path, size: int, skip_rect: bool = False) -> Image.Image:
 
 # --------------------------------------------------------------------------- formes blanches
 # Blanches sur fond transparent : le jeu les teinte (SetVertexColor).
+def whiten(img: Image.Image) -> Image.Image:
+    """Même forme, en blanc (la transparence est gardée) : à teinter en jeu."""
+    out = Image.new("RGBA", img.size, (255, 255, 255, 255))
+    out.putalpha(img.convert("RGBA").getchannel("A"))
+    return out
+
+
 def white_shape(size: int, draw_fn) -> Image.Image:
     big = size * SS
     mask = Image.new("L", (big, big), 0)
@@ -573,6 +580,12 @@ def micro_icon(kind):
         elif kind == "prof":  # marteau
             path((-0.62, 0.88), (0.2, -0.1))
             path((-0.05, -0.75), (0.55, -0.95), (0.95, -0.35), (0.35, -0.15), (-0.05, -0.75))
+        elif kind == "tidy":  # ranger le compte : deux caisses et une flèche de l'une à l'autre
+            for x0 in (-0.95, 0.25):
+                path((x0, 0.2), (x0 + 0.7, 0.2), (x0 + 0.7, 0.9), (x0, 0.9), (x0, 0.2))
+            a, z = P(-0.6, -0.95), P(0.6, 0.35)
+            d.arc((a[0], a[1], z[0], z[1]), 200, 340, fill=255, width=round(w))
+            path((0.42, -0.62), (0.6, -0.32), (0.25, -0.28))
         elif kind == "help":  # point d'interrogation dans un rond
             ring(-0.95, -0.95, 0.95, 0.95)
             a, z = P(-0.35, -0.6), P(0.35, 0.1)
@@ -591,6 +604,8 @@ def textures():
         "Logo32": render_svg(DOCS / "logo-petit.svg", 32),
         # les trois cous sans tuile, pour le bouton de minicarte
         "Necks64": render_svg(DOCS / "logo-petit.svg", 64, skip_rect=True),
+        # les trois cous en blanc (à teinter) : raccourci Hydre du micro-menu, comme les autres icônes au trait
+        "MicroHydre32": whiten(render_svg(DOCS / "logo-petit.svg", 32, skip_rect=True)),
         # icônes de classe : masque à coins arrondis + liseré
         "RoundMask64": round_mask(64),
         "RoundBorder64": round_border(64),
@@ -623,7 +638,7 @@ def textures():
         # icônes du micro-menu (module Interface, docs/maquette-micro-menu.png)
         **{"Micro" + k.capitalize() + "32": white_shape(32, micro_icon(k)) for k in
            ("char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags",
-            "menu", "prof", "help")},
+            "menu", "prof", "help", "tidy")},
     }
 
 
