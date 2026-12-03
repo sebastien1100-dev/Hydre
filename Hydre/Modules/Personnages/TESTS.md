@@ -98,3 +98,5 @@ Maquette : `docs/maquette-personnages.png`.
     sous un trait : « CHEZ QUI », un perso par ligne avec ses endroits à droite, « Compte » et le total, l'âge de la
     banque. Plus de deuxième infobulle à côté.
 17. Même carte ailleurs (maître de classe, Repaire, Savoir-faire) : en-tête avec icône, lignes d'Hydre sous un trait.
+18. Ouvrir Trésor ou une autre rubrique, fermer Hydre (croix, Échap, /hydre, bouton de minicarte) puis la rouvrir :
+    on arrive sur Personnages (0.7.15). Pareil après un /reload.

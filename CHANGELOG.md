@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.15 · 03/12/2026
+
+- Hydre s'ouvre toujours sur Personnages : après un lancement du jeu, après un /reload, et quand on la ferme puis la
+  rouvre (avant : le dernier écran ouvert).
+
 ## 0.7.14 · 03/12/2026
 
 - Monter le métier : les composants d'une étape ne sont plus coupés (« Bobine de fil grossier ... ») ; ils passent à

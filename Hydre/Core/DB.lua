@@ -15,7 +15,6 @@ local ACCOUNT_DEFAULTS = {
 		textSize = 12,     -- taille du texte (minimum fixé dans Réglages)
 		scale = 1,         -- échelle de la fenêtre
 		locked = false,    -- position verrouillée
-		lastPage = nil,    -- dernier écran ouvert
 		minimap = { show = true, angle = 200 },
 	},
 	window = {},           -- position de la fenêtre

@@ -89,7 +89,6 @@ function W:Select(key)
 	end
 	page.frame:Show()
 	self.current = key
-	Hydre.db.settings.lastPage = key
 	if page.onShow then page.onShow(page.frame, page) end
 	self:RefreshMenu()
 end
@@ -480,10 +479,9 @@ function W:Toggle()
 		return
 	end
 	f:Show()
-	if not self.current then
-		local last = Hydre.db.settings.lastPage
-		self:Select((last and self.pages[last]) and last or self:FirstPage())
-	end
+	-- à chaque ouverture (lancement du jeu, /reload, fenêtre fermée puis rouverte) : toujours la première rubrique
+	-- (Personnages), jamais le dernier écran d'avant (demande du joueur, 0.7.15)
+	self:Select(self:FirstPage())
 end
 
 function Hydre:ToggleWindow()
