@@ -275,7 +275,7 @@ local function line(i)
 		Widgets:HideGameTip(self)
 		if button == "RightButton" then
 			if self.fetch then return end -- composants d'une récupération : réservés au trajet
-			module.db.keep[self.id] = true
+			Hydre:SetItemDest(self.id, "keep")
 			UI:Show()
 		elseif button == "LeftButton" and self.to then
 			UI:Send(false, nil, { id = self.id, to = self.to, fetch = self.fetch })
@@ -448,7 +448,7 @@ function UI:Refresh(reset)
 	for _, key in ipairs(order) do
 		local g = byTo[key]
 		local why = table.concat(g.profs or {}, ", ")
-		if g.hv then why = why ~= "" and (why .. ", " .. L.REP_STASH_HV) or L.REP_STASH_HV end
+		if g.hv then why = why ~= "" and (why .. ", " .. g.hv) or g.hv end
 		if g.fetch then why = L.REP_MAIL_FETCH:format(g.fetch) end
 		entries[#entries + 1] = { who = g.c, sub = L.REP_MAIL_WHO_SUB:format(why, g.n) }
 		for _, it in ipairs(R.GroupStacks(g.stacks)) do

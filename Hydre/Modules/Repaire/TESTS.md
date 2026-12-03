@@ -130,3 +130,22 @@ Redémarrer le jeu (nouveau fichier).
 13. Boîte aux lettres, onglet « Envoyer aux persos » : clic gauche sur un objet : une lettre part avec cet objet
     seulement (message « 1 lettre(s) envoyée(s). »), le reste attend. Composant d'une récupération : le nombre exact.
     Clic droit : gardé sur moi (pas sur un composant de récupération) ; il apparaît dans « Gardés sur moi » à la banque.
+
+## 5.7 Perso Banque, perso HV, objets désignés (0.7.25)
+
+/reload suffit.
+
+1. Rangement, onglet « À recevoir » : sous les métiers, « RÔLES DU COMPTE », puis « Perso Banque » (le perso qui
+   était « banque / HV ») et « Perso HV » (aucun) avec leur menu déroulant. Choisir un perso HV.
+2. Inventaire : clic droit sur un objet : menu « NOM · OÙ ? » : Comme d'habitude (point turquoise), Au perso Banque
+   (son nom), Au perso HV (son nom), Garder sur moi. Choisir « Au perso HV » : pastille « HV » après le nom.
+   L'infobulle de l'objet rappelle le clic droit. Le menu se ferme au choix ou quand la souris s'en éloigne.
+3. Sur un perso qui a cet objet : panneau de la banque, l'objet est dans « À envoyer », sous le perso HV (« perso
+   HV ») ; panneau du courrier : il part au perso HV. Sur le perso HV : « Ranger » ne le met pas en banque.
+4. « Au perso Banque » sur un composant d'un métier : il part au perso Banque (le choix passe avant la règle).
+5. « Garder sur moi » dans l'Inventaire : l'objet est dans « Gardés sur moi » du panneau de la banque ; clic droit
+   là-bas : la pastille « gardé » disparaît de l'Inventaire. Les objets gardés avant la 0.7.25 y sont toujours.
+6. Module Rangement coupé : pas de menu au clic droit, pas de pastille.
+7. Outils de métier : le Bâtonnet runique en cuivre et le Silex et amadou de Prêt n'ont plus de pastille « perso
+   Banque » et ne sont pas proposés au rangement ni à l'envoi ; un bâtonnet chez un autre perso part à l'enchanteur.
+8. Aucune erreur Lua.

@@ -2,6 +2,9 @@
 -- Recherche d'un objet sur tout le compte (majuscules et accents ignorés ; sans texte : tous les objets), filtre par
 -- endroit (sacs, banque, porté, courrier), chez quel perso et combien ; au survol : le détail par perso et par endroit,
 -- puis l'infobulle du jeu (caractéristiques). Ne lit que les relevés du noyau (Core/DataInventory.lua, DataMail.lua).
+-- Clic droit (0.7.25, docs/maquette-inventaire-destination.png) : où va l'objet (perso Banque, perso HV, gardé sur
+-- moi), choix rangé dans le noyau (Hydre:SetItemDest) et appliqué par Rangement ; proposé seulement si Rangement
+-- tourne (Hydre:Roles). Une pastille suit alors le nom de l'objet.
 local Hydre = _G.Hydre
 local L = Hydre.L
 local T = Hydre.Theme
@@ -118,6 +121,7 @@ local function cardFor(item, now)
 	extra[#extra + 1] = { L.INV_COL_TOTAL, "text2", right = Hydre:FormatNumber(item.total), rightColor = "white" }
 	local footer = detailFor(item, now).footer
 	if footer then extra[#extra + 1] = { footer, "text3" } end
+	if Hydre:Roles() then extra[#extra + 1] = { L.INV_DEST_TIP, "text3" } end -- clic droit : où va l'objet
 	return extra
 end
 Inventory.CardFor = cardFor -- pour les tests
@@ -161,9 +165,32 @@ local function makePill(parent)
 	return f
 end
 
+-- Où va l'objet : menu du clic droit (perso Banque, perso HV, gardé sur moi, ou comme d'habitude).
+local DEST_PILL = { bank = "INV_PILL_BANK", hv = "INV_PILL_HV", keep = "INV_PILL_KEEP" }
+local function destMenu(r)
+	local roles = Hydre:Roles()
+	if not (roles and r.item) then return end
+	local chars = Hydre.db.chars
+	local function who(key)
+		local c = key and chars[key]
+		return c and Data:DisplayName(c) or L.INV_DEST_NOBODY
+	end
+	local id = r.item.id
+	Widgets:HideGameTip(r)
+	Widgets:HideDetail(r)
+	Widgets:Menu(r, L.INV_DEST_TITLE:format(r.item.name or "?"), {
+		{ false, L.INV_DEST_NORMAL, L.INV_DEST_NORMAL_SUB },
+		{ "bank", L.INV_DEST_BANK, who(roles.bank), disabled = not roles.bank },
+		{ "hv", L.INV_DEST_HV, who(roles.hv), disabled = not roles.hv },
+		{ "keep", L.INV_DEST_KEEP, L.INV_DEST_KEEP_SUB },
+	}, Hydre:ItemDest(id) or false, function(value) Hydre:SetItemDest(id, value or nil) end)
+end
+
 local function makeRow(parent)
 	local r = CreateFrame("Button", nil, parent)
 	r:SetHeight(ROW_H)
+	r:RegisterForClicks("RightButtonUp")
+	r:SetScript("OnClick", function(self) destMenu(self) end)
 	r.hover = r:CreateTexture(nil, "BACKGROUND")
 	r.hover:SetPoint("TOPLEFT", -9, 0)
 	r.hover:SetPoint("BOTTOMRIGHT", 9, 1)
@@ -175,6 +202,7 @@ local function makeRow(parent)
 	r.name:SetPoint("LEFT", COL_NAME, 0)
 	r.name:SetWidth(COL_WHO - COL_NAME - 16)
 	r.name:SetWordWrap(false)
+	r.dest = makePill(r) -- « banque », « HV », « gardé » : où le joueur a dit que l'objet va
 	r.who = Widgets:Text(r, "text", "text")
 	r.who:SetPoint("LEFT", COL_WHO, 0)
 	r.who:SetPoint("RIGHT", r, "LEFT", COL_WHERE - 10, 0)
@@ -215,6 +243,18 @@ local function fillRow(r, item)
 	r.icon:SetItem(icon, color)
 	r.name:SetText(item.name)
 	r.name:SetTextColor(T:RGB(color))
+	local dest = Hydre:Roles() and Hydre:ItemDest(item.id)
+	if dest and DEST_PILL[dest] then
+		r.dest:SetPlace(L[DEST_PILL[dest]])
+		local room = COL_WHO - COL_NAME - 16 - r.dest:GetWidth() - 8
+		r.name:SetWidth(math.max(40, room))
+		r.dest:ClearAllPoints()
+		r.dest:SetPoint("LEFT", r.name, "LEFT", math.min(math.ceil(r.name:GetStringWidth()), room) + 8, 0)
+		r.dest:Show()
+	else
+		r.name:SetWidth(COL_WHO - COL_NAME - 16)
+		r.dest:Hide()
+	end
 	local parts, here = {}, {}
 	for i, o in ipairs(item.owners) do
 		parts[i] = T:Wrap(Data:DisplayName(o.c), o.c.class or "text") .. " " .. T:Wrap(Hydre:FormatNumber(o.total), "text2")

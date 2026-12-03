@@ -367,6 +367,7 @@ module = Hydre:RegisterModule({
 		self:On("HYDRE_DATA_CHANGED", request)
 		self:On("HYDRE_WINDOW_SHOWN", refreshAll)
 		self:On("HYDRE_THEME_CHANGED", request)
+		self:On("HYDRE_ITEMDEST_CHANGED", request) -- pastille « banque » / « HV » / « gardé » de l'Inventaire
 		-- « depuis 42 min », « il y a 3 h », repos estimé : remis à jour chaque minute, fenêtre ouverte
 		self.ticker = Hydre:Ticker(60, refreshAll)
 		-- Inventaire : qualité d'un objet pas encore connue du jeu, arrivée plus tard

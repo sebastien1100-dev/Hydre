@@ -3738,6 +3738,197 @@ def mockup_fetch_inbox():
     return cv.img
 
 
+def mockup_bank_roles():
+    """Idée 2 de la ROADMAP (03/12/2026) : rubrique Rangement, onglet « À recevoir ». Le rôle unique « banque / HV »
+    devient deux rôles, en bas de la liste sous « Rôles du compte » : le perso Banque (ce que personne n'utilise, gardé
+    dans sa banque) et le perso HV (ce qui est à vendre : il le garde dans ses sacs pour l'hôtel des ventes). Chacun a
+    son menu déroulant (personne : rôle coupé). À droite, le détail de la ligne choisie : pour le perso HV, ses
+    règles (objets désignés dans l'Inventaire ; équipement que personne ne porte ; surplus au-delà d'un seuil par
+    composant ; plus tard, avec le futur module HV : objet qui vaut plus de X po, grisé en attendant) puis les objets
+    qui lui partiront et chez qui ils sont. Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Rangement", footer="8 persos",
+          ingame=("DRUID", "Ronce Sauvage", "niv. 26 · Darnassus · depuis 40 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "38", "+4 po", "gain"),
+              (1640, "Cette semaine", "9 h 10", "de jeu, 8 perso(s)", "text2"),
+              (1940, "Repos plein", "2 / 8", "Basile dans 1 j 4 h", "accent"),
+          ],
+          spark=[0.3, 0.35, 0.4, 0.38, 0.5, 0.55, 0.6],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True)]])
+    cv.label((150, 158), "v0.7.24", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    px = CX1
+    for name, on in reversed([("Place", False), ("À recevoir", True)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 270), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 286, "text")
+        px -= w + 36
+
+    L0, L1 = CX0, CX0 + 900
+
+    def dropdown(y, who, cls, extra=None):
+        dx0, dx1 = L0 + 330, L0 + 690
+        cv.rrect((dx0, y - 20, dx1, y + 20), 8, "tile")
+        cv.rrect((dx0, y - 20, dx1, y + 20), 8, "line2", width=2)
+        cv.text((dx0 + 16, y + 8), who, 20, cls)
+        if extra:
+            cv.text((dx0 + 16 + cv.width(who, 20) + 10, y + 8), extra, 17, "text3")
+        cv.text((dx1 - 14, y + 8), "v", 18, "text2", anchor="rs")
+
+    cv.label((L0, 340), "Métier")
+    cv.label((L0 + 330, 340), "Reçu par")
+    cv.label((L1, 340), "À recevoir", right=True)
+    cv.hline(L0, L1, 358)
+    rows = [("Travail du cuir", "HUNTER", "Sauge Vivace", "54", "3 objets · 40"),
+            ("Couture", "PRIEST", "Lise Clairval", "75", "2 objets · 31"),
+            ("Enchantement", "PRIEST", "Lise Clairval", "50", "rien"),
+            ("Herboristerie", "DRUID", "Ronce Sauvage", "18", "3 objets · 9"),
+            ("Minage", "WARRIOR", "Gaspard Rouille", "115", "1 objet · 24")]
+    y = 410
+    for prof, cls, who, rank, n in rows:
+        cv.text((L0, y + 8), prof, 22, "text")
+        dropdown(y, who, cls, rank)
+        cv.text((L1, y + 8), n, 19, "text3" if n == "rien" else "text", anchor="rs")
+        y += 70
+    # rôles du compte
+    cv.hline(L0, L1, y - 30)
+    cv.label((L0, y + 14), "Rôles du compte")
+    y += 76
+    cv.text((L0, y + 2), "Perso Banque", 22, "text")
+    cv.text((L0, y + 32), "personne ne s'en sert : gardé", 16, "text3")
+    dropdown(y, "Basile Givre", "MAGE")
+    cv.text((L1, y + 8), "6 objets · 23", 19, "text", anchor="rs")
+    y += 86
+    cv.d.rectangle((L0 - 14, y - 34, L1 + 10, y + 50), fill=rgb("hover"))
+    cv.text((L0, y + 2), "Perso HV", 22, "white")
+    cv.dot(int(L0 + cv.width("Perso HV", 22) + 14), y - 8, 4, "accent")
+    cv.text((L0, y + 32), "à vendre à l'hôtel des ventes", 16, "text3")
+    dropdown(y, "Octave Cendre", "WARLOCK")
+    cv.text((L1, y + 8), "4 objets · 71", 19, "text", anchor="rs")
+
+    # à droite : règles du perso HV, puis ce qui lui partira
+    R0 = CX0 + 1000
+    cv.label((R0, 340), "À vendre » Octave")
+    cv.hline(R0, CX1, 358)
+    y = 410
+    cv.text((R0, y + 2), "Désignés dans l'Inventaire", 20, "text")
+    cv.text((R0, y + 32), "clic droit sur un objet : « au perso HV »", 16, "text3")
+    cv.text((CX1, y + 8), "2 objets", 19, "text", anchor="rs")
+    y += 90
+    cv.text((R0, y + 2), "Équipement que personne ne porte", 20, "text")
+    cv.text((R0, y + 32), "vert et mieux, pas lié ; coupé : à l'enchanteur", 16, "text3")
+    cv.switch(CX1, y - 4, True, state_text=False)
+    y += 90
+    cv.text((R0, y + 2), "Surplus de composants", 20, "text")
+    cv.text((R0, y + 32), "au-delà de ce seuil par objet (0 : jamais)", 16, "text3")
+    y += 76
+    cv.slider(R0, CX1 - 170, y, 0.5, "100")
+    y += 70
+    # règle à venir : demande les prix de l'hôtel des ventes (futur module HV), grisée en attendant
+    cv.text((R0, y + 2), "Vaut plus de 5 po à l'hôtel des ventes", 20, "text3")
+    cv.text((R0, y + 32), "avec le futur module HV (prix relevés)", 16, "text3")
+    cv.switch(CX1, y - 4, False, state_text=False)
+    y += 84
+    cv.label((R0, y + 6), "Lui partira")
+    cv.hline(R0, CX1, y + 24)
+    y += 76
+    items = [("Perle iridescente", "Q2", "×3", "désigné · Lise (banque)"),
+             ("Épaulières de bandit", "Q2", "×1", "équipement · Sauge (sacs)"),
+             ("Bâton de chêne noueux", "Q2", "×1", "équipement · Gaspard (banque)"),
+             ("Cuir léger", "Q1", "×64", "surplus au-delà de 100 · Sauge (banque)")]
+    for name, q, n, where in items:
+        cv.rrect((R0, y - 16, R0 + 32, y + 16), 7, "tile")
+        cv.rrect((R0, y - 16, R0 + 32, y + 16), 7, q, width=2)
+        cv.text((R0 + 46, y + 7), name, 19, q)
+        cv.text((CX1, y + 7), n, 18, "text", anchor="rs")
+        cv.text((R0 + 46, y + 34), where, 16, "text3")
+        y += 70
+    return cv.img
+
+
+def mockup_inventory_dest():
+    """Avec maquette-rangement-roles.png (demande du joueur, 03/12/2026) : dans l'Inventaire, clic droit sur un objet,
+    un petit menu dit où il doit aller : comme d'habitude (règles de Rangement), au perso Banque, au perso HV, ou
+    gardé sur soi. Une pastille « banque » / « HV » / « gardé » suit alors son nom dans la liste. Le choix vaut pour
+    tout le compte ; Rangement l'applique (onglet « À recevoir », panneaux banque et courrier). Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Inventaire", footer="8 persos",
+          ingame=("DRUID", "Ronce Sauvage", "niv. 26 · Darnassus · depuis 40 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "38", "+4 po", "gain"),
+              (1640, "Cette semaine", "9 h 10", "de jeu, 8 perso(s)", "text2"),
+              (1940, "Repos plein", "2 / 8", "Basile dans 1 j 4 h", "accent"),
+          ],
+          spark=[0.3, 0.35, 0.4, 0.38, 0.5, 0.55, 0.6],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True)]])
+    cv.label((150, 158), "v0.7.25", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    x0, x1, cy = CX0, CX0 + 820, 290
+    cv.rrect((x0, cy - 30, x1, cy + 30), 10, "tile")
+    cv.rrect((x0, cy - 30, x1, cy + 30), 10, "line2", width=2)
+    cv.d.ellipse((x0 + 22, cy - 14, x0 + 44, cy + 8), outline=rgb("text2"), width=3)
+    cv.d.line((x0 + 41, cy + 5, x0 + 50, cy + 14), fill=rgb("text2"), width=3)
+    cv.text((x0 + 70, cy + 9), "perle", 24, "text")
+    COL_WHO = CX0 + 560
+    cv.label((CX0, 392), "4 objets · « perle »")
+    cv.label((COL_WHO, 392), "Chez qui")
+    cv.label((CX1, 392), "Compte", right=True)
+    cv.hline(CX0, CX1, 413)
+    items = [("Perle iridescente", "Q2", "3", [("PRIEST", "Lise Clairval", "3")], "HV"),
+             ("Perle noire", "Q2", "1", [("MAGE", "Basile Givre", "1")], "banque"),
+             ("Petite perle brillante", "Q2", "6", [("HUNTER", "Sauge Vivace", "4"), ("WARRIOR", "Gaspard Rouille", "2")], None),
+             ("Perle de lune", "Q3", "1", [("DRUID", "Ronce Sauvage", "1")], "gardé")]
+    y = 462
+    for i, (name, q, total, owners, tag) in enumerate(items):
+        if i == 2:
+            cv.d.rectangle((CX0 - 18, y - 46, CX1 + 18, y + 46), fill=rgb("hover"))
+        cv.rrect((CX0, y - 24, CX0 + 48, y + 24), 8, "tile")
+        cv.rrect((CX0, y - 24, CX0 + 48, y + 24), 8, q, width=2.5)
+        cv.text((CX0 + 72, y + 9), name, 24, q)
+        if tag:
+            px = CX0 + 72 + cv.width(name, 24) + 18
+            w = int(cv.width(tag, 18)) + 30
+            cv.rrect((px, y - 16, px + w, y + 16), 16, "tile")
+            cv.rrect((px, y - 16, px + w, y + 16), 16, "line2", width=2)
+            cv.text((px + w / 2, y + 1), tag, 18, "text2", anchor="mm")
+        x = COL_WHO
+        for cls, who, n in owners:
+            cv.text((x, y + 9), who, 22, cls)
+            x += cv.width(who, 22) + 10
+            cv.text((x, y + 9), n, 22, "text2")
+            x += cv.width(n, 22) + 30
+        cv.text((CX1, y + 10), total, 28, "text", anchor="rs")
+        cv.hline(CX0, CX1, y + 46)
+        y += 92
+    # menu du clic droit sur « Petite perle brillante »
+    mx0, my0 = CX0 + 420, 462 + 92 * 2 + 30
+    mx1 = mx0 + 520
+    opts = [("Comme d'habitude", "règles de Rangement", True),
+            ("Au perso Banque", "Basile Givre", False),
+            ("Au perso HV", "Octave Cendre", False),
+            ("Garder sur moi", "jamais rangé ni envoyé", False)]
+    my1 = my0 + 70 + len(opts) * 62
+    cv.d.rectangle((mx0, my0, mx1, my1), fill=rgb("bg"), outline=rgb("label"), width=2)
+    cv.label((mx0 + 24, my0 + 42), "Petite perle brillante · où ?", 16)
+    cv.hline(mx0 + 24, mx1 - 24, my0 + 60)
+    yy = my0 + 104
+    for title, sub, on in opts:
+        if on:
+            cv.dot(mx0 + 34, yy - 8, 5, "accent")
+        cv.text((mx0 + 56, yy), title, 21, "white" if on else "text")
+        cv.text((mx1 - 24, yy), sub, 17, "text3", anchor="rs")
+        yy += 62
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -3774,7 +3965,9 @@ def main() -> int:
                      ("maquette-infobulles.png", mockup_tooltips),
                      ("maquette-metiers-recuperer.png", mockup_fetch_a),
                      ("maquette-metiers-trajet.png", mockup_fetch_route),
-                     ("maquette-metiers-relever.png", mockup_fetch_inbox)):
+                     ("maquette-metiers-relever.png", mockup_fetch_inbox),
+                     ("maquette-rangement-roles.png", mockup_bank_roles),
+                     ("maquette-inventaire-destination.png", mockup_inventory_dest)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

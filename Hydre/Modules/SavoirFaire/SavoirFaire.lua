@@ -27,6 +27,17 @@ local DIFF = { [0] = "diff0", [1] = "gold", [2] = "gain", [3] = "text3" } -- ora
 
 local module, page
 
+-- Outils de métier : n° d'objet » métier (n° du métier dans L.SF_GUIDE_PROFS, ou « g1 » / « g3 » : Minage et Dépeçage,
+-- dans L.SF_GATHER). Ils restent dans les sacs de qui pratique le métier (Repaire, par le noyau).
+local TOOLS = {
+	[6218] = 333, [6339] = 333, [11130] = 333, [11145] = 333, [16207] = 333, -- bâtonnets runiques (Enchantement)
+	[4471] = 185, -- Silex et amadou (Cuisine)
+	[5956] = 164, -- Marteau de forgeron (Forge)
+	[6219] = 202, [10498] = 202, -- Clé plate, Micro-ajusteur gyromatique (Ingénierie)
+	[2901] = "g1", -- Pioche de mineur (Minage)
+	[7005] = "g3", -- Couteau à dépecer (Dépeçage)
+}
+
 ---------------------------------------------------------------------------
 -- Données
 ---------------------------------------------------------------------------
@@ -949,6 +960,22 @@ module = Hydre:RegisterModule({
 			end
 			return gatherOf[id]
 		end)
+		-- pour Repaire : métier d'un outil (nom du jeu)
+		local toolOf
+		Hydre:SetToolSource("savoirfaire", function(id)
+			if not toolOf then
+				toolOf = {}
+				local names = {}
+				for pid, name in (L.SF_GUIDE_PROFS or ""):gmatch("(%d+)=([^,]+)") do names[tonumber(pid)] = name end
+				local i = 0
+				for w in (L.SF_GATHER or ""):gmatch("[^,]+") do
+					i = i + 1
+					names["g" .. i] = w
+				end
+				for id2, p in pairs(TOOLS) do toolOf[id2] = names[p] end
+			end
+			return toolOf[id]
+		end)
 		-- pour Repaire : ce que le plan de montée d'un perso demande encore d'un composant (jusqu'à 300)
 		local needs = {}
 		Hydre:SetReagentNeed("savoirfaire", function(key, prof, id)
@@ -1011,6 +1038,7 @@ module = Hydre:RegisterModule({
 	OnDisable = function()
 		Hydre:SetReagentSource("savoirfaire", nil)
 		Hydre:SetGatherSource("savoirfaire", nil)
+		Hydre:SetToolSource("savoirfaire", nil)
 		Hydre:SetReagentNeed("savoirfaire", nil)
 		P.LevelUI:Hide()
 		P.DisenchantUI:Hide()

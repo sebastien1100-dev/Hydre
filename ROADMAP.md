@@ -129,7 +129,9 @@ Idées notées pendant le travail, pas encore commencées.
   1. Tri de tout le compte avec une route de persos : la répartition de Rangement donne le trajet (fenêtre libre du
      noyau, Core/Fetch.lua) ; bouton « Tout ranger sur le compte », puis « connecte X, envoie ceci ; puis Y, relève
      et range ».
-  2. Perso Banque et perso HV séparés (aujourd'hui un seul rôle « banque / HV ») : Banque = ce que personne
+  2. (maquettes validées le 03/12/2026 : docs/maquette-rangement-roles.png, maquette-inventaire-destination.png ;
+     étape 1, rôles et désignation dans l'Inventaire : 0.7.25 ; étape 2, règles du perso HV (équipement, surplus,
+     « Lui partira ») : à faire) Perso Banque et perso HV séparés (aujourd'hui un seul rôle « banque / HV ») : Banque = ce que personne
      n'utilise mais qu'on garde ; HV = ce qui est à vendre (équipement que personne ne porte, surplus au-delà d'un
      seuil). Choisis dans l'onglet « À recevoir ».
   3. Perso qui centralise l'or : chaque perso garde une réserve réglable, le reste part par courrier (onglet
@@ -151,6 +153,11 @@ Idées notées pendant le travail, pas encore commencées.
       simplifiant). Essai d'abord (/hydre buff : effets de la cible lus, meilleur rang, bouton protégé), puis
       maquette. Questions ouvertes : portée (cible seule ou aussi soi et le groupe) ; réglages dans Leveling ou une
       rubrique « Classes » (avec les QoL de classes, idée 4).
+
+  11. Module HV (demande du joueur, 03/12/2026) : prix de l'hôtel des ventes, soit par un scan d'Hydre à l'HV, soit en
+      lisant les prix d'Auctionator s'il est installé (lu en jeu, jamais copié, comme QuestieDB). À discuter le moment
+      venu. Il servira à la règle « vaut plus de X po : au perso HV » (Rangement, maquette-rangement-roles.png), au
+      désenchantement (« mieux vaut le vendre / le désenchanter ») et aux prix d'achat des composants (Métiers).
 
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

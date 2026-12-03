@@ -117,10 +117,14 @@ function R.Allocation()
 			if gear[id] then return { [L.REP_ENCHANTING] = 1 } end -- équipement : à l'enchanteur
 			return Hydre:ReagentProfessions(id)
 		end,
-		trade = trade, keep = db.keep, chosen = db.recipients, hv = db.bankChar,
+		trade = trade, keep = db.keep, chosen = db.recipients, bank = db.bankChar, ah = db.hvChar,
+		-- où le joueur a dit qu'un objet doit aller (Inventaire, panneaux : gardé sur moi), noyau (0.7.25)
+		dest = function(id) return Hydre:ItemDest(id) end,
 		-- herbe, minerai, cuir sans perso pour s'en servir : au récolteur (0.7.22) ; table de récolte de Savoir-faire,
 		-- sinon le type d'objet du jeu (artisanat · herbe)
 		gatherOf = function(id) return Hydre:GatherProfession(id) or (herb[id] and L.REP_HERBALISM) or nil end,
+		-- outil de métier : reste chez qui pratique le métier (0.7.25)
+		toolOf = function(id) return Hydre:ToolProfession(id) end,
 		-- objet réservé à une classe : au perso de cette classe (0.5.34)
 		classOf = function(id) return Hydre:ItemClasses(id) or nil end, classLine = L.REP_RECV_CLASS,
 		need = function(key, prof, id) return Hydre:ReagentNeed(key, prof, id) end,
@@ -187,7 +191,8 @@ local function classify()
 						g.profs[#g.profs + 1] = m.prof
 					end
 				else
-					g.hv = true
+					-- rôle du compte : « perso Banque » ou « perso HV » (titre de la ligne)
+					g.hv = m.role == "hv" and L.REP_STASH_AHCHAR or L.REP_STASH_HV
 				end
 			end
 		end
@@ -302,7 +307,7 @@ local function line(i)
 	r:SetScript("OnClick", function(self, button)
 		if not self.id or busy then return end
 		if button == "RightButton" then
-			module.db.keep[self.id] = not module.db.keep[self.id] or nil
+			Hydre:SetItemDest(self.id, Hydre:ItemDest(self.id) ~= "keep" and "keep" or nil)
 			Widgets:HideGameTip(self)
 			UI:Refresh()
 		elseif self.kind == "bank" then
@@ -411,7 +416,7 @@ function UI:Refresh(reset)
 		for _, key in ipairs(keys) do
 			local g = res.send[key]
 			local profs = table.concat(g.profs, ", ")
-			if g.hv then profs = profs ~= "" and (profs .. ", " .. L.REP_STASH_HV) or L.REP_STASH_HV end
+			if g.hv then profs = profs ~= "" and (profs .. ", " .. g.hv) or g.hv end
 			add({ who = g.c, profs = profs })
 			for _, it in ipairs(group(g.items)) do add({ id = it.id, n = it.count, kind = "send" }) end
 		end
@@ -419,7 +424,9 @@ function UI:Refresh(reset)
 	-- gardés sur moi : clic droit pour ne plus les garder (avant, un objet gardé disparaissait du panneau)
 	local kept, inBags = {}, {}
 	for _, it in ipairs(readBags()) do inBags[it.id] = (inBags[it.id] or 0) + it.count end
-	for id in pairs(db.keep) do kept[#kept + 1] = id end
+	for id, d in pairs(Hydre.db.itemDest or {}) do
+		if d == "keep" then kept[#kept + 1] = id end
+	end
 	if #kept > 0 then
 		table.sort(kept, function(a, b) return itemName(a) < itemName(b) end)
 		add({ label = L.REP_STASH_KEPT, right = L.REP_STASH_KEPT_RIGHT })

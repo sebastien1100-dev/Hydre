@@ -2,6 +2,19 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.25 · 03/12/2026
+
+- Rangement, onglet « À recevoir » : nouvelle partie « Rôles du compte », avec deux persos à choisir. Le perso
+  Banque reçoit ce dont personne ne se sert et le range dans sa banque (c'est l'ancien perso « banque / HV »). Le
+  perso HV reçoit ce qui est à vendre et le garde dans ses sacs.
+- Inventaire : clic droit sur un objet, un petit menu dit où il doit aller : comme d'habitude, au perso Banque, au
+  perso HV, ou gardé sur moi. Une pastille « banque », « HV » ou « gardé » suit alors son nom. Le choix vaut pour
+  tout le compte et passe avant les règles de Rangement (banque, courrier).
+- Les objets déjà « gardés sur moi » sont repris tels quels.
+- Rangement : les outils de métier (bâtonnets runiques, Silex et amadou, Marteau de forgeron, Pioche de mineur,
+  Couteau à dépecer, Clé plate...) restent dans les sacs de qui pratique le métier. Chez un autre perso, ils partent
+  au perso qui reçoit ce métier ; ils ne vont plus au perso Banque.
+
 ## 0.7.24 · 03/12/2026
 
 - Rangement, onglet Place : le nom du perso « le plus plein » est écrit dans la couleur de sa classe.

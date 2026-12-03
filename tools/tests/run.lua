@@ -1347,6 +1347,71 @@ test("repaire : où va chaque composant (receveur choisi, tissu partagé, banque
 	end
 end)
 
+test("rangement : perso Banque, perso HV et objets désignés (0.7.25)", function()
+	local H = load()
+	local S = H.Repaire.Stash
+	local chars = {
+		la = { professions = { ["Travail du cuir"] = { rank = 54 } } },
+		ba = { professions = {} },
+		hv = { professions = {} },
+	}
+	local uses = { [2318] = { ["Travail du cuir"] = 12 } }
+	local holdings = { la = {}, ba = {}, hv = {}, me = { [2318] = 10, [1206] = 2, [5500] = 1, [7000] = 4 } }
+	chars.me = { professions = {} }
+	local dest = { [5500] = "hv", [7000] = "keep" }
+	local moves, keepers = S:Allocate(chars, holdings, { 1206, 2318, 5500, 7000 }, {
+		uses = function(id) return uses[id] end, trade = { [1206] = true, [2318] = true }, keep = {}, chosen = {},
+		bank = "ba", ah = "hv", dest = function(id) return dest[id] end, tailor = "Couture", firstAid = "Secourisme" })
+	local function to(id)
+		for _, m in ipairs(moves) do if m.id == id then return m.to, m.role, m.prof end end
+	end
+	local t, role = to(1206)
+	eq(t, "ba", "personne ne s'en sert : au perso Banque")
+	eq(role, "bank", "rôle Banque")
+	eq(keepers[1206] and keepers[1206].ba, true, "le perso Banque le range dans sa banque")
+	t, role = to(5500)
+	eq(t, "hv", "désigné à vendre : au perso HV")
+	eq(role, "hv", "rôle HV")
+	eq(keepers[5500], nil, "le perso HV le garde dans ses sacs (pas rangé en banque)")
+	eq(to(7000), nil, "gardé sur moi : ne bouge pas")
+	eq(to(2318), "la", "cuir : toujours au travail du cuir")
+	-- désigné « banque » alors qu'un métier s'en sert : le choix du joueur passe avant
+	dest[2318] = "bank"
+	moves = S:Allocate(chars, holdings, { 2318 }, {
+		uses = function(id) return uses[id] end, trade = { [2318] = true }, keep = {}, chosen = {},
+		bank = "ba", ah = "hv", dest = function(id) return dest[id] end, tailor = "Couture", firstAid = "Secourisme" })
+	eq(to(2318), "ba", "désigné : au perso Banque, même si un métier s'en sert")
+end)
+
+test("rangement : outils de métier (0.7.25)", function()
+	local H = load()
+	local S = H.Repaire.Stash
+	local chars = {
+		pr = { professions = { Enchantement = { rank = 76 }, Cuisine = { rank = 1 } } },
+		bb = { professions = { Cuisine = { rank = 69 } } },
+		ba = { professions = {} },
+	}
+	-- bâtonnet chez l'enchanteur et chez le perso Banque ; silex et amadou chez deux cuisiniers ; marteau : pas de forgeron
+	local holdings = { pr = { [6218] = 1, [4471] = 1 }, bb = { [4471] = 1 }, ba = { [6218] = 1, [5956] = 1 } }
+	local tools = { [6218] = "Enchantement", [4471] = "Cuisine", [5956] = "Forge" }
+	local moves, keepers = S:Allocate(chars, holdings, { 4471, 5956, 6218 }, {
+		uses = function() return nil end, trade = { [4471] = true, [5956] = true, [6218] = true }, keep = {},
+		chosen = { Cuisine = "pr" }, bank = "ba", toolOf = function(id) return tools[id] end,
+		tailor = "Couture", firstAid = "Secourisme" })
+	local function list(id)
+		local out = {}
+		for _, m in ipairs(moves) do if m.id == id then out[#out + 1] = m end end
+		return out
+	end
+	eq(#list(6218), 1, "bâtonnet : seul celui du perso Banque bouge")
+	eq(list(6218)[1] and list(6218)[1].to, "pr", "bâtonnet : à l'enchanteur")
+	eq(list(6218)[1] and list(6218)[1].prof, "Enchantement", "bâtonnet : ligne Enchantement")
+	eq(#list(4471), 0, "silex et amadou : chaque cuisinier garde le sien")
+	eq(#list(5956), 0, "marteau sans forgeron : ne part pas au perso Banque")
+	eq(keepers[6218], nil, "outil : pas rangé en banque (dans les sacs)")
+	eq(keepers[4471], nil, "outil : pas rangé en banque")
+end)
+
 test("quêtes : race et classe, couleur, zones, état", function()
 	local H = load()
 	local Q = H.Quetes.Quests

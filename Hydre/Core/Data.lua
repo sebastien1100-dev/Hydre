@@ -560,6 +560,39 @@ function Hydre:ItemClasses(id)
 	return found
 end
 
+-- Où doit aller un objet, choisi par le joueur pour tout le compte (0.7.25, docs/maquette-inventaire-destination.png) :
+-- HydreDB.itemDest[n° d'objet] = "bank" (au perso Banque), "hv" (au perso HV), "keep" (gardé sur soi) ; nil : règles de
+-- Rangement. Écrit par l'Inventaire (clic droit) et les panneaux de Rangement, lu par Rangement.
+-- Message : HYDRE_ITEMDEST_CHANGED (n° d'objet).
+function Hydre:ItemDest(id)
+	local t = self.db.itemDest
+	return t and t[id] or nil
+end
+
+function Hydre:SetItemDest(id, dest)
+	self.db.itemDest = self.db.itemDest or {}
+	self.db.itemDest[id] = dest or nil
+	self:Fire("HYDRE_ITEMDEST_CHANGED", id)
+end
+
+-- Persos qui tiennent un rôle du compte (Rangement) : Hydre:SetRoleSource(propriétaire, function() » { bank = clé,
+-- hv = clé }) ; nil pour l'enlever (module coupé). Hydre:Roles() rend nil si personne ne les donne : l'Inventaire
+-- ne propose alors pas de choisir où va un objet.
+local roleSource
+function Hydre:SetRoleSource(owner, fn)
+	if fn then
+		roleSource = { owner = owner, fn = fn }
+	elseif roleSource and roleSource.owner == owner then
+		roleSource = nil
+	end
+end
+
+function Hydre:Roles()
+	if not roleSource then return nil end
+	local ok, roles = pcall(roleSource.fn)
+	return ok and roles or nil
+end
+
 -- Métier de récolte d'où vient un objet (herbe : Herboristerie, minerai : Minage, cuir : Dépeçage), d'après la table
 -- de récolte de Savoir-faire. Lu par Repaire : sans perso pour s'en servir, l'objet va au récolteur (0.7.22).
 -- Hydre:SetGatherSource(propriétaire, function(n° d'objet) » nom du métier ou nil) ; nil pour l'enlever.
@@ -575,6 +608,24 @@ end
 function Hydre:GatherProfession(id)
 	if not gatherSource then return nil end
 	local ok, prof = pcall(gatherSource.fn, id)
+	return ok and prof or nil
+end
+
+-- Outil de métier (bâtonnet runique, marteau de forgeron, pioche, silex et amadou...) : métier qui s'en sert, d'après
+-- la liste de Savoir-faire. Lu par Repaire : un outil reste chez qui pratique le métier (0.7.25).
+-- Hydre:SetToolSource(propriétaire, function(n° d'objet) » nom du métier ou nil) ; nil pour l'enlever.
+local toolSource
+function Hydre:SetToolSource(owner, fn)
+	if fn then
+		toolSource = { owner = owner, fn = fn }
+	elseif toolSource and toolSource.owner == owner then
+		toolSource = nil
+	end
+end
+
+function Hydre:ToolProfession(id)
+	if not toolSource then return nil end
+	local ok, prof = pcall(toolSource.fn, id)
 	return ok and prof or nil
 end
 

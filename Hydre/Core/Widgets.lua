@@ -408,6 +408,98 @@ function Widgets:Dropdown(parent, width, items, onSelect)
 end
 
 ---------------------------------------------------------------------------
+-- Petit menu (clic droit, docs/maquette-inventaire-destination.png) : un titre en petites capitales, puis des choix
+-- { value, text, sub } ; le choix actuel a un point d'accent. Se ferme au choix, à un nouveau clic droit, ou quand la
+-- souris s'en éloigne. Widgets:Menu(owner, title, items, current, onSelect).
+---------------------------------------------------------------------------
+local menu
+local MENU_W, MENU_ROW = 300, 24
+function Widgets:Menu(owner, title, items, current, onSelect)
+	if not menu then
+		menu = CreateFrame("Frame", "HydreMenu", UIParent)
+		menu:SetFrameStrata("TOOLTIP")
+		menu:SetClampedToScreen(true)
+		menu:EnableMouse(true)
+		local bg = menu:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints()
+		bg:SetColorTexture(T:RGB("bg"))
+		Widgets:Border(menu, "label")
+		menu.title = Widgets:Label(menu, "")
+		menu.title:SetPoint("TOPLEFT", 12, -10)
+		local line = Widgets:Line(menu, "line")
+		line:SetPoint("TOPLEFT", 12, -26)
+		line:SetPoint("TOPRIGHT", -12, -26)
+		menu.rows = {}
+		-- loin de la souris un moment : fermé
+		menu:SetScript("OnUpdate", function(self, elapsed)
+			if self:IsMouseOver(8, -8, -8, 8) or (self.owner and self.owner:IsMouseOver()) then
+				self.away = 0
+			else
+				self.away = (self.away or 0) + elapsed
+				if self.away > 0.6 then self:Hide() end
+			end
+		end)
+	end
+	if menu:IsShown() and menu.owner == owner then
+		menu:Hide()
+		return
+	end
+	menu.owner, menu.away = owner, 0
+	menu:SetScale(owner:GetEffectiveScale() / UIParent:GetEffectiveScale())
+	menu:SetWidth(MENU_W)
+	menu.title:SetText(T:SmallCaps(title))
+	for _, r in ipairs(menu.rows) do r:Hide() end
+	for i, it in ipairs(items) do
+		local r = menu.rows[i]
+		if not r then
+			r = CreateFrame("Button", nil, menu)
+			r:SetHeight(MENU_ROW)
+			r.hover = r:CreateTexture(nil, "BACKGROUND")
+			r.hover:SetAllPoints()
+			r.hover:SetColorTexture(T:RGB("tile"))
+			r.hover:Hide()
+			r.dot = r:CreateTexture(nil, "ARTWORK")
+			r.dot:SetTexture(T.tex.dot)
+			r.dot:SetSize(5, 5)
+			r.dot:SetPoint("LEFT", 6, 0)
+			r.dot:SetVertexColor(T:RGB("accent"))
+			r.text = Widgets:Text(r, "text", "text")
+			r.text:SetPoint("LEFT", 18, 0)
+			r.sub = Widgets:Text(r, "small", "text3")
+			r.sub:SetPoint("RIGHT", -6, 0)
+			r.sub:SetJustifyH("RIGHT")
+			r:SetScript("OnEnter", function(row) row.hover:Show() end)
+			r:SetScript("OnLeave", function(row) row.hover:Hide() end)
+			menu.rows[i] = r
+		end
+		local on = it[1] == current
+		r.text:SetText(it[2])
+		r.text:SetTextColor(T:RGB(on and "white" or (it.disabled and "text3" or "text")))
+		r.sub:SetText(it[3] or "")
+		r.dot:SetShown(on)
+		r:SetEnabled(not it.disabled)
+		r:SetScript("OnClick", function()
+			menu:Hide()
+			if onSelect then onSelect(it[1]) end
+		end)
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", 6, -(32 + (i - 1) * MENU_ROW))
+		r:SetPoint("TOPRIGHT", -6, -(32 + (i - 1) * MENU_ROW))
+		r:Show()
+	end
+	menu:SetHeight(32 + #items * MENU_ROW + 8)
+	menu:ClearAllPoints()
+	local x, y = _G.GetCursorPosition()
+	local sc = menu:GetEffectiveScale()
+	menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / sc - 10, y / sc + 10)
+	menu:Show()
+end
+
+function Widgets:HideMenu()
+	if menu then menu:Hide() end
+end
+
+---------------------------------------------------------------------------
 -- Cadre de 1 px (quatre traits) autour d'un cadre.
 ---------------------------------------------------------------------------
 function Widgets:Border(frame, color)

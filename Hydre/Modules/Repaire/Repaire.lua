@@ -169,6 +169,7 @@ local function recvRow(i)
 	r.dd = Widgets:Dropdown(r, 170, function() return r.choices() end, function(value) r.onPick(value) end)
 	r.dd:SetPoint("TOPLEFT", 165, -4)
 	r:SetScript("OnClick", function(self)
+		if not self.sel then return end -- titre « Rôles du compte »
 		page.recvSel = self.sel
 		R.Refresh()
 	end)
@@ -230,11 +231,12 @@ function buildRecv(root)
 	v.dNone:SetPoint("TOPLEFT", LEFT_W + 40, -34)
 end
 
--- Ce que reçoit chaque ligne : { [ligne] = { [objet] = { n, from = { [clé] = n } } } } (ligne : métier, ou « hv »).
+-- Ce que reçoit chaque ligne : { [ligne] = { [objet] = { n, from = { [clé] = n } } } } (ligne : métier, ou un rôle
+-- du compte, « bank » ou « hv »).
 local function received(moves)
 	local out = {}
 	for _, m in ipairs(moves) do
-		local line = m.prof or "hv"
+		local line = m.prof or m.role or "bank"
 		out[line] = out[line] or {}
 		local e = out[line][m.id] or { n = 0, from = {} }
 		out[line][m.id] = e
@@ -269,8 +271,11 @@ local function refreshRecv()
 	local lines = {}
 	for _, prof in ipairs(profs) do lines[#lines + 1] = prof end
 	lines[#lines + 1] = "class"
+	-- rôles du compte (0.7.25, docs/maquette-rangement-roles.png) : perso Banque, perso HV
+	lines[#lines + 1] = "roles"
+	lines[#lines + 1] = "bank"
 	lines[#lines + 1] = "hv"
-	if not page.recvSel then page.recvSel = lines[1] end
+	if not page.recvSel or page.recvSel == "roles" then page.recvSel = lines[1] end
 	for _, r in ipairs(v.rows) do r:Hide() end
 	local y = 30
 	-- molette : autant de lignes que de place
@@ -280,21 +285,27 @@ local function refreshRecv()
 	for k = page.recvOffset + 1, math.min(#lines, page.recvOffset + fit) do visible[#visible + 1] = lines[k] end
 	for i, line in ipairs(visible) do
 		local r = recvRow(i)
-		r.sel = line
+		r.sel = line ~= "roles" and line or nil
 		local on = page.recvSel == line
 		r.hover:SetShown(on)
-		r.dd:SetShown(line ~= "class")
+		r.dd:SetShown(line ~= "class" and line ~= "roles")
 		-- sous-titre : toute la largeur sur la ligne sans menu déroulant, sinon la colonne du nom (texte tronqué, 0.7.24)
 		r.sub:SetWidth(line == "class" and (LEFT_W - 70) or 160)
+		r.name:SetWidth(line == "roles" and LEFT_W or 150) -- titre « Rôles du compte » : toute la largeur
 		if line == "class" then
 			-- objets réservés à une classe : chacun va au perso de sa classe (pas de choix)
 			r.name:SetText(L.REP_RECV_CLASS)
 			r.sub:SetText(L.REP_RECV_CLASS_SUB)
-		elseif line == "hv" then
-			r.name:SetText(L.REP_RECV_NOBODY)
+		elseif line == "roles" then
+			r.name:SetText(T:SmallCaps(L.REP_ROLES))
 			r.sub:SetText("")
-			local hv = db.bankChar and chars[db.bankChar]
-			r.dd:SetValue(db.bankChar, hv and Data:DisplayName(hv) or L.REP_HV_NONE, hv and hv.class or "text3")
+		elseif line == "bank" or line == "hv" then
+			-- perso Banque (ce dont personne ne se sert, gardé dans sa banque) ; perso HV (à vendre, gardé dans ses sacs)
+			local field = line == "bank" and "bankChar" or "hvChar"
+			r.name:SetText(line == "bank" and L.REP_ROLE_BANK or L.REP_ROLE_HV)
+			r.sub:SetText(line == "bank" and L.REP_ROLE_BANK_SUB or L.REP_ROLE_HV_SUB)
+			local rc = db[field] and chars[db[field]]
+			r.dd:SetValue(db[field], rc and Data:DisplayName(rc) or L.REP_HV_NONE, rc and rc.class or "text3")
 			r.choices = function()
 				local list = { { false, L.REP_HV_NONE, "text3" } }
 				local keys = {}
@@ -304,7 +315,7 @@ local function refreshRecv()
 				return list
 			end
 			r.onPick = function(value)
-				db.bankChar = value or nil
+				db[field] = value or nil
 				R.Refresh()
 				if R.StashUI then R.StashUI:Refresh() end
 			end
@@ -339,25 +350,27 @@ local function refreshRecv()
 				if R.StashUI then R.StashUI:Refresh() end
 			end
 		end
-		r.name:SetTextColor(T:RGB(on and "white" or "text"))
+		r.name:SetTextColor(T:RGB(line == "roles" and "label" or (on and "white" or "text")))
 		r.dot:ClearAllPoints()
 		r.dot:SetPoint("LEFT", r.name, "LEFT", math.ceil(r.name:GetStringWidth()) + 6, 0)
 		r.dot:SetShown(on)
 		local txt, none = countText(got[line == "class" and L.REP_RECV_CLASS or line])
+		if line == "roles" then txt = "" end
 		r.n:SetText(txt)
 		r.n:SetTextColor(T:RGB(none and "text3" or "text"))
 		r:ClearAllPoints()
 		r:SetPoint("TOPLEFT", 0, -y)
 		r:Show()
-		y = y + RECV_ROW + (line == L.REP_FIRSTAID and 8 or 0)
+		y = y + RECV_ROW + ((line == L.REP_FIRSTAID or line == "bank" or line == "hv") and 8 or 0)
 	end
 	-- détail de la ligne choisie
 	local sel = page.recvSel
 	local who
 	if sel == "class" then
 		who = nil
-	elseif sel == "hv" then
-		who = db.bankChar and chars[db.bankChar]
+	elseif sel == "bank" or sel == "hv" then
+		local k = sel == "bank" and db.bankChar or db.hvChar
+		who = k and chars[k]
 	else
 		local k = Stash:Recipient(chars, sel, db.recipients[sel])
 		who = k and chars[k]
@@ -365,7 +378,8 @@ local function refreshRecv()
 	if sel == "class" then
 		v.dTitle:SetText(T:SmallCaps(L.REP_RECV_CLASS))
 	else
-		v.dTitle:SetText(T:SmallCaps(((sel == "hv") and L.REP_RECV_NOBODY or sel) .. "  »  "
+		local title = sel == "bank" and L.REP_ROLE_BANK or (sel == "hv" and L.REP_ROLE_HV or sel)
+		v.dTitle:SetText(T:SmallCaps(title .. "  »  "
 			.. (who and Data:DisplayName(who) or "-")))
 	end
 	for _, d in ipairs(v.details) do d:Hide() end
@@ -505,7 +519,9 @@ module = Hydre:RegisterModule({
 		autoStash = false,  -- ranger tout seul à l'ouverture de la banque, puis trier banque et sacs
 		autoMail = false,   -- envoyer tout seul à l'ouverture de la boîte aux lettres, puis trier les sacs (MailUI.lua)
 		autoTake = false,   -- relever tout seul les composants d'une récupération à l'ouverture (InboxUI.lua)
-		-- bankChar = clé du perso « banque / HV » (composants dont personne ne se sert)
+		-- bankChar = clé du perso Banque (ce dont personne ne se sert, et ce que le joueur y envoie)
+		-- hvChar = clé du perso HV (ce que le joueur a désigné à vendre ; 0.7.25)
+		-- keep : ancienne liste « gardé sur moi », reprise dans le noyau (HydreDB.itemDest) en 0.7.25
 	},
 	pages = {
 		{
@@ -519,6 +535,19 @@ module = Hydre:RegisterModule({
 		},
 	},
 	OnEnable = function(self)
+		-- « gardé sur moi » : désormais dans le noyau (choix aussi fait dans l'Inventaire), reprise de l'ancienne liste
+		for id in pairs(self.db.keep or {}) do
+			if Hydre:ItemDest(id) == nil then Hydre:SetItemDest(id, "keep") end
+		end
+		self.db.keep = {}
+		-- pour l'Inventaire (par le noyau) : qui tient les rôles du compte
+		local db = self.db
+		Hydre:SetRoleSource("repaire", function() return { bank = db.bankChar, hv = db.hvChar } end)
+		self:On("HYDRE_ITEMDEST_CHANGED", function()
+			R.Refresh()
+			R.StashUI:BagsChanged()
+			R.MailUI:BagsChanged()
+		end)
 		R.StashUI:SetModule(self)
 		R.MailUI:SetModule(self)
 		R.InboxUI:SetModule(self)
@@ -558,6 +587,7 @@ module = Hydre:RegisterModule({
 		self:On("HYDRE_WINDOW_SHOWN", function() R.Refresh() end)
 	end,
 	OnDisable = function()
+		Hydre:SetRoleSource("repaire", nil)
 		R.StashUI:Stop()
 		R.MailUI:Stop()
 		R.FetchUI:Stop()
