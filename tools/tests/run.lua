@@ -1034,6 +1034,22 @@ test("savoir-faire : désenchantement (résultats, niveau requis, liste)", funct
 	eq(best and best.key, "a", "meilleur enchanteur du compte")
 end)
 
+test("infobulles : couleurs du jeu ramenées à la palette", function()
+	local H = load()
+	H.Theme = { RGB = function(_, name) return name end }
+	assert(loadfile(ROOT .. "/Hydre/Core/Widgets.lua"))("Hydre", {})
+	local soften = H.Widgets.SoftenColor
+	eq(soften(1, 1, 1), "text", "blanc » texte")
+	eq(soften(0.5, 0.5, 0.5), "text2", "gris » secondaire")
+	eq(soften(0.1, 1, 0.1), "gain", "vert » gains")
+	eq(soften(1, 0.82, 0), "gold", "jaune » or")
+	eq(soften(1, 0.13, 0.13), "loss", "rouge » pertes")
+	local r, g, b = soften(0, 0.44, 0.87)
+	eq(r == 0 and g == 0.44 and b == 0.87, true, "bleu (qualité rare) gardé")
+	eq(soften(nil), nil, "sans couleur")
+	eq(soften(1, nil, nil), nil, "couleur incomplète : rien (erreur 0.7.13 sur les talents)")
+end)
+
 test("repaire : place des sacs et banques du compte", function()
 	local H = load()
 	local S = H.Repaire.Stock

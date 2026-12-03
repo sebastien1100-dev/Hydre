@@ -101,11 +101,13 @@ local function row(i)
 	r.reag = Widgets:Text(r, "small", "text2")
 	r.reag:SetPoint("TOPLEFT", 94, -19)
 	r.reag:SetWidth(W - 28 - 94)
+	r.reag:SetWordWrap(true)
 	r.right = Widgets:Text(r, "small", "text3")
 	r.right:SetPoint("TOPRIGHT", 0, -34)
 	r.sub = Widgets:Text(r, "small", "text3")
 	r.sub:SetPoint("TOPLEFT", 94, -34)
 	r.sub:SetWidth(W - 28 - 94)
+	r.sub:SetWordWrap(true)
 	r:EnableMouse(true)
 	r:SetScript("OnEnter", function(self)
 		if self.out then Widgets:ShowGameTip(self, "item", self.out, { "TOPLEFT", panel, "TOPRIGHT", 6, 0 }) end
@@ -113,6 +115,26 @@ local function row(i)
 	r:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
 	panel.rows[i] = r
 	return r
+end
+
+-- Morceaux (composants, « garder pour... ») sur autant de lignes qu'il faut : un morceau va à la ligne quand il ne
+-- tient plus, jamais coupé au milieu d'un nom (texte tronqué sinon, retour du joueur en 0.7.13).
+local function pack(fs, parts, sep, width)
+	local lines, cur = {}, nil
+	for _, part in ipairs(parts) do
+		local try = cur and (cur .. sep .. part) or part
+		fs:SetText(try)
+		local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
+		if cur and w > width then
+			lines[#lines + 1] = cur
+			cur = part
+		else
+			cur = try
+		end
+	end
+	if cur then lines[#lines + 1] = cur end
+	fs:SetText(table.concat(lines, "\n"))
+	return #lines
 end
 
 -- Infobulle sur un texte : un cadre invisible posé dessus (un texte ne reçoit pas la souris).
@@ -709,6 +731,8 @@ function UI:Refresh(reset)
 			r.n:SetTextColor(T:RGB("text2"))
 			r.name:SetWidth(W - 28 - 94 - math.ceil(r.n:GetStringWidth()) - 10)
 			r.reag:SetText(s.find and L.SF_LEARN_FIND_SUB or L.SF_LEARN_SUB:format(state.prof))
+			r.sub:ClearAllPoints()
+			r.sub:SetPoint("TOPLEFT", 94, -34)
 			r.reag:SetTextColor(T:RGB("text3"))
 			r.right:SetText("")
 			r.sub:SetText("")
@@ -739,14 +763,20 @@ function UI:Refresh(reset)
 				local have = rg.fromStep and rg.need - rg.missing or rg.have
 				parts[#parts + 1] = itemName(rg.id) .. " " .. T:Wrap(("%d / %d"):format(have, rg.need), color)
 			end
-			r.reag:SetText(table.concat(parts, "   "))
+			pack(r.reag, parts, "   ", W - 28 - 94)
 			r.reag:SetTextColor(T:RGB("text2"))
 			r.right:SetText(missing == 0 and L.SF_ALL_ON_ACCOUNT or "")
 			local subs = {}
 			for _, k in ipairs(s.keep) do subs[#subs + 1] = T:Wrap(L.SF_KEEP:format(k.n, k.step), "gain") end
 			for _, f in ipairs(from) do subs[#subs + 1] = f end
-			r.sub:SetText(table.concat(subs, " · "))
-			h = #subs > 0 and 54 or 40
+			pack(r.sub, subs, " · ", W - 28 - 94)
+			-- la ligne « garder pour... » (et « tout sur le compte ») suit les composants, sur une ou plusieurs lignes
+			local subY = 19 + math.ceil(r.reag:GetStringHeight()) + 2
+			r.sub:ClearAllPoints()
+			r.sub:SetPoint("TOPLEFT", 94, -subY)
+			r.right:ClearAllPoints()
+			r.right:SetPoint("TOPRIGHT", 0, -subY)
+			h = math.max(#subs > 0 and 54 or 40, subY + (#subs > 0 and math.ceil(r.sub:GetStringHeight()) + 7 or 6))
 		end
 		if y + h > avail and shown > 0 then break end
 		r:SetHeight(h)

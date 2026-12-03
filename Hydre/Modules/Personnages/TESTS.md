@@ -92,3 +92,9 @@ Maquette : `docs/maquette-personnages.png`.
     après les pastilles : les objets qui le contiennent s'ajoutent. Retour arrière sur un champ vide : la dernière
     pastille part. Grande croix à droite : tout est effacé.
 15. Beaucoup d'objets glissés : « +N » à la fin, son infobulle nomme les autres ; il reste de la place pour taper.
+16. Survoler un objet de l'Inventaire : une seule carte sous son nom (docs/maquette-infobulles.png) : icône, nom à la
+    couleur de qualité, ligne courte (pièce d'équipement : « type · emplacement · niveau N », sans répéter la ligne
+    « Pieds  Cuir » du jeu) ; lignes du jeu aux couleurs adoucies (effets en vert pastel) ; prix de vente en pièces ;
+    sous un trait : « CHEZ QUI », un perso par ligne avec ses endroits à droite, « Compte » et le total, l'âge de la
+    banque. Plus de deuxième infobulle à côté.
+17. Même carte ailleurs (maître de classe, Repaire, Savoir-faire) : en-tête avec icône, lignes d'Hydre sous un trait.

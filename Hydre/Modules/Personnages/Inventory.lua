@@ -98,6 +98,30 @@ local function detailFor(item, now)
 	}
 end
 
+-- Carte de l'objet (docs/maquette-infobulles.png) : sous les lignes du jeu, « Chez qui » (perso, endroits), le
+-- total du compte et l'âge du relevé de la banque.
+local function placeText(o)
+	local list = {}
+	for _, where in ipairs(ORDER) do
+		local n = o.by[where]
+		if n then list[#list + 1] = L[PLACE_IN[where]] .. " " .. Hydre:FormatNumber(n) end
+	end
+	return table.concat(list, " · ")
+end
+
+local function cardFor(item, now)
+	local extra = { { label = L.INV_COL_WHO } }
+	for _, o in ipairs(item.owners) do
+		extra[#extra + 1] = { Data:DisplayName(o.c), o.c.class or "text", right = placeText(o), rightColor = "text2" }
+	end
+	extra[#extra + 1] = { false }
+	extra[#extra + 1] = { L.INV_COL_TOTAL, "text2", right = Hydre:FormatNumber(item.total), rightColor = "white" }
+	local footer = detailFor(item, now).footer
+	if footer then extra[#extra + 1] = { footer, "text3" } end
+	return extra
+end
+Inventory.CardFor = cardFor -- pour les tests
+
 ---------------------------------------------------------------------------
 -- Lignes (liste virtuelle : autant de lignes que de place, remplies selon le défilement)
 ---------------------------------------------------------------------------
@@ -167,11 +191,13 @@ local function makeRow(parent)
 	r:SetScript("OnEnter", function(self)
 		self.hover:SetAlpha(0.6)
 		if self.item then
-			-- d'abord l'objet (caractéristiques) sous son nom, puis le détail d'Hydre à sa droite
-			local gt = Widgets:ShowGameTip(self, "item", self.item.id, { "TOPLEFT", self, "BOTTOMLEFT", DETAIL_X, -4 })
-			local d = detailFor(self.item, time())
-			d.after = gt
-			Widgets:ShowDetail(self, d)
+			-- une seule carte sous le nom : l'objet (lignes du jeu), puis le détail d'Hydre ; sans lignes du jeu, le
+			-- détail seul
+			local now = time()
+			if not Widgets:ShowGameTip(self, "item", self.item.id, { "TOPLEFT", self, "BOTTOMLEFT", DETAIL_X, -4 },
+				cardFor(self.item, now)) then
+				Widgets:ShowDetail(self, detailFor(self.item, now))
+			end
 		end
 	end)
 	r:SetScript("OnLeave", function(self)

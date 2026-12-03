@@ -6,6 +6,7 @@
 --   2.2 : vraie pièce (texture Coin64), montant complet (or, argent, cuivre)
 local Hydre = _G.Hydre
 local T = Hydre.Theme
+local L = Hydre.L
 
 local CreateFrame = _G.CreateFrame
 local CreateColor = _G.CreateColor
@@ -875,15 +876,19 @@ function Widgets:HideDetail(owner)
 end
 
 ---------------------------------------------------------------------------
--- Infobulle d'objet ou de sort dessinée par Hydre : les lignes viennent du jeu (C_TooltipInfo, comme sa propre
--- infobulle), mais le cadre est à nous. Une extension d'infobulles qui déplace celles du jeu (même les copies du
--- modèle GameTooltip) ne peut pas la déplacer.
+-- Infobulle d'objet ou de sort dessinée par Hydre, en une seule carte (docs/maquette-infobulles.png) : en tête
+-- l'icône habillée, le nom (couleur de qualité pour un objet) et un sous-titre court ; puis les lignes du jeu
+-- (C_TooltipInfo, comme sa propre infobulle) aux couleurs adoucies de la palette, le prix de vente en pièces ; enfin
+-- les lignes d'Hydre sous un trait. Cadre à nous : une extension d'infobulles (modèle GameTooltip) ne peut pas la
+-- déplacer.
 -- Widgets:ShowGameTip(owner, "item" | "spell" | "lines", id, { point, relativeTo, relativePoint, x, y }, extra)
 --   "lines" : id = lignes déjà lues et gardées ({ leftText, leftColor = { r, g, b }, rightText, rightColor }).
---   extra = { { texte, couleur } } : lignes ajoutées en dessous (après un trait). Rend le cadre, ou nil si le jeu
---   ne donne rien. Widgets:HideGameTip(owner).
+--   extra = lignes d'Hydre : { texte, couleur, right = texte à droite, rightColor = couleur }, { false } (trait),
+--   { label = "Chez qui" } (étiquette en petites capitales). extra.head = { subtitle, pips = { appris, prévus, max },
+--   icon, iconColor } : tête de la carte (sinon déduite de l'objet). Rend le cadre, ou nil si le jeu ne donne rien.
+--   Widgets:HideGameTip(owner).
 ---------------------------------------------------------------------------
-local GT_PAD, GT_W, GT_GAP = 10, 270, 3
+local GT_PAD, GT_W, GT_GAP, GT_ICON, GT_PIP = 14, 292, 3, 30, 7
 local gameTip
 
 local function readable(v)
@@ -894,8 +899,21 @@ end
 local function lineColor(c)
 	if type(c) ~= "table" then return nil end
 	local r, g, b = readable(c.r), readable(c.g), readable(c.b)
-	if r and g and b then return r, g, b end
+	if type(r) == "number" and type(g) == "number" and type(b) == "number" then return r, g, b end
 end
+
+-- Couleurs du jeu ramenées à la palette : blanc » texte, gris » secondaire, vert » gains, jaune » or, rouge » pertes ;
+-- les autres (qualités, ensembles) gardent la leur.
+local function soften(r, g, b)
+	if not (r and g and b) then return nil end
+	if r > 0.95 and g > 0.95 and b > 0.95 then return T:RGB("text") end
+	if r < 0.8 and math.abs(r - g) < 0.08 and math.abs(g - b) < 0.08 then return T:RGB("text2") end
+	if g > 0.8 and r < 0.4 and b < 0.4 then return T:RGB("gain") end
+	if r > 0.9 and g > 0.6 and b < 0.3 then return T:RGB("gold") end
+	if r > 0.9 and g < 0.35 and b < 0.35 then return T:RGB("loss") end
+	return r, g, b
+end
+Widgets.SoftenColor = soften -- pour les tests
 
 local function getGameTip()
 	if gameTip then return gameTip end
@@ -916,8 +934,15 @@ local function getGameTip()
 	local bg = gameTip:CreateTexture(nil, "BACKGROUND", nil, -7)
 	bg:SetAllPoints()
 	bg:SetColorTexture(T:RGB("tile"))
-	gameTip.lefts, gameTip.rights = {}, {}
-	gameTip.sep = Widgets:Line(gameTip, "line2", "ARTWORK")
+	gameTip.icon = Widgets:ClassIcon(gameTip, GT_ICON)
+	gameTip.icon:SetPoint("TOPLEFT", GT_PAD, -GT_PAD)
+	gameTip.name = Widgets:Text(gameTip, "name", "text")
+	gameTip.name:SetJustifyH("LEFT")
+	gameTip.name:SetWordWrap(true)
+	gameTip.sub = Widgets:Text(gameTip, "small", "text2")
+	gameTip.sub:SetJustifyH("LEFT")
+	gameTip.pips = {}
+	gameTip.lefts, gameTip.rights, gameTip.seps, gameTip.coins = {}, {}, {}, {}
 	return gameTip
 end
 
@@ -941,6 +966,92 @@ local function requestData(kind, id)
 	end
 end
 
+-- Tête d'un objet : icône, couleur de qualité, sous-titre (« Cuir · Pieds · niveau 21 », « Artisanat · Cuir »), et
+-- la ligne du jeu qui redit l'emplacement et le type (« Pieds    Cuir »), à ne pas répéter.
+local function itemHead(id)
+	local CI = _G.C_Item
+	if not CI then return {} end
+	local head = {}
+	if CI.GetItemIconByID then
+		local ok, icon = pcall(CI.GetItemIconByID, id)
+		head.icon = ok and readable(icon) or nil
+	end
+	if CI.GetItemQualityByID then
+		local ok, quality = pcall(CI.GetItemQualityByID, id)
+		local q = ok and readable(quality)
+		head.color = type(q) == "number" and q >= 0 and q <= 7 and ("q" .. q) or "q1"
+	end
+	if CI.GetItemInfoInstant then
+		local ok, _, rawType, rawSub, rawLoc = pcall(CI.GetItemInfoInstant, id)
+		local itemType, subType, equipLoc = readable(rawType), readable(rawSub), readable(rawLoc)
+		local slot = ok and type(equipLoc) == "string" and equipLoc ~= "" and _G[equipLoc] or nil
+		if type(slot) ~= "string" or slot == "" then slot = nil end
+		local parts = {}
+		if slot then
+			if type(subType) == "string" and subType ~= "" then parts[#parts + 1] = subType end
+			parts[#parts + 1] = slot
+			if CI.GetDetailedItemLevelInfo then
+				local okL, rawLevel = pcall(CI.GetDetailedItemLevelInfo, id)
+				local level = okL and readable(rawLevel)
+				if type(level) == "number" and level > 1 then parts[#parts + 1] = L.TIP_ITEM_LEVEL:format(level) end
+			end
+		elseif ok then
+			if type(itemType) == "string" and itemType ~= "" then parts[#parts + 1] = itemType end
+			if type(subType) == "string" and subType ~= "" and subType ~= itemType then parts[#parts + 1] = subType end
+		end
+		head.subtitle = #parts > 0 and table.concat(parts, " · ") or nil
+		head.slot, head.subType = slot, subType
+	end
+	return head
+end
+
+local function spellIcon(id)
+	local CS = _G.C_Spell
+	if not (CS and CS.GetSpellTexture) then return nil end
+	local ok, icon = pcall(CS.GetSpellTexture, id)
+	return ok and readable(icon) or nil
+end
+
+-- Lignes du corps (sans la première, le nom, montrée en tête) : { left, right, r, g, b, rr, rg, rb } ou
+-- { price = cuivre, left = libellé }.
+local function bodyRows(lines, head)
+	local rows = {}
+	for i = 2, #lines do
+		local l = lines[i]
+		local left, right = readable(l.leftText), readable(l.rightText)
+		local price = readable(l.price)
+		if type(left) ~= "string" then left = nil end
+		if type(right) ~= "string" or right == "" then right = nil end
+		if type(price) == "number" and price > 0 then
+			local text = left and left:gsub("%s*:%s*$", "") or ""
+			rows[#rows + 1] = { price = price, left = text ~= "" and text or L.TIP_SELL_PRICE }
+		elseif left and not (head.slot and left == head.slot and (right == nil or right == head.subType)) then
+			local r, g, b = soften(lineColor(l.leftColor))
+			local rr, rg, rb = soften(lineColor(l.rightColor))
+			rows[#rows + 1] = { left = left, right = right, r = r, g = g, b = b, rr = rr, rg = rg, rb = rb }
+		end
+	end
+	return rows
+end
+
+local function pool(t, list, i, make)
+	local o = t[list][i]
+	if not o then
+		o = make()
+		t[list][i] = o
+	end
+	return o
+end
+
+local function headName(lines)
+	local first = lines[1]
+	local name = first and readable(first.leftText)
+	if not first then return type(name) == "string" and name or "" end
+	-- « first and lineColor(...) » ne garderait que la première des trois valeurs (rouge seul)
+	local r, g, b = lineColor(first.leftColor)
+	return type(name) == "string" and name or "", r, g, b
+end
+
 function Widgets:ShowGameTip(owner, kind, id, anchor, extra, retry)
 	local lines = id and gameLines(kind, id)
 	if not lines then return nil end
@@ -955,61 +1066,144 @@ function Widgets:ShowGameTip(owner, kind, id, anchor, extra, retry)
 	local t = getGameTip()
 	t.owner = owner
 	t:SetScale(owner:GetEffectiveScale() / UIParent:GetEffectiveScale())
-	for _, fs in ipairs(t.lefts) do fs:Hide() end
-	for _, fs in ipairs(t.rights) do fs:Hide() end
-	t.sep:Hide()
-	local rows = {}
-	for _, l in ipairs(lines) do
-		local left = readable(l.leftText)
-		if type(left) == "string" then
-			local r, g, b = lineColor(l.leftColor)
-			local rr, rg, rb = lineColor(l.rightColor)
-			rows[#rows + 1] = { left = left, right = readable(l.rightText), r = r, g = g, b = b, rr = rr, rg = rg, rb = rb }
+	for _, list in ipairs({ t.lefts, t.rights, t.seps, t.coins, t.pips }) do
+		for _, o in ipairs(list) do o:Hide() end
+	end
+
+	-- tête : icône habillée, nom, sous-titre, rangs (talent)
+	local given = extra and extra.head or {}
+	local head = kind == "item" and itemHead(id) or {}
+	local icon = given.icon or head.icon or (kind == "spell" and spellIcon(id)) or nil
+	local name, nr, ng, nb = headName(lines)
+	local subtitle = given.subtitle or head.subtitle
+	local pips = given.pips
+	local x = GT_PAD
+	if icon then
+		t.icon:SetItem(icon, given.iconColor or head.color or "text2")
+		t.icon:Show()
+		x = GT_PAD + GT_ICON + 10
+	else
+		t.icon:Hide()
+	end
+	local pipW = pips and (pips[3] * (GT_PIP + 4)) or 0
+	if pips then
+		for i = 1, pips[3] do
+			local dot = pool(t, "pips", i * 2 - 1, function()
+				local d = t:CreateTexture(nil, "ARTWORK")
+				d:SetTexture(T.tex.dot)
+				return d
+			end)
+			local hole = pool(t, "pips", i * 2, function()
+				local d = t:CreateTexture(nil, "ARTWORK", nil, 1)
+				d:SetTexture(T.tex.dot)
+				d:SetVertexColor(T:RGB("tile"))
+				return d
+			end)
+			dot:SetSize(GT_PIP, GT_PIP)
+			dot:ClearAllPoints()
+			dot:SetPoint("TOPRIGHT", -(GT_PAD + (pips[3] - i) * (GT_PIP + 4)), -(GT_PAD + 4))
+			dot:SetVertexColor(T:RGB(i <= (pips[2] or 0) and "text" or "line2"))
+			dot:Show()
+			-- prévu au plan mais pas encore appris : point cerclé
+			hole:SetSize(GT_PIP - 4, GT_PIP - 4)
+			hole:ClearAllPoints()
+			hole:SetPoint("CENTER", dot, "CENTER")
+			hole:SetShown(i > (pips[1] or 0) and i <= (pips[2] or 0))
 		end
 	end
-	local firstExtra = #rows + 1
-	for _, e in ipairs(extra or {}) do
-		local r, g, b = T:RGB(e[2] or "text2")
-		rows[#rows + 1] = { left = e[1], r = r, g = g, b = b, extra = true }
+	t.name:SetWidth(GT_PAD + GT_W - x - (pipW > 0 and pipW + 6 or 0))
+	t.name:SetText(name)
+	if kind == "item" and head.color then
+		t.name:SetTextColor(T:RGB(head.color))
+	elseif nr then
+		t.name:SetTextColor(soften(nr, ng, nb))
+	else
+		t.name:SetTextColor(T:RGB("text"))
 	end
-	local y = GT_PAD
-	for i, row in ipairs(rows) do
-		if i == firstExtra and row.extra then
-			y = y + 4
-			t.sep:ClearAllPoints()
-			t.sep:SetPoint("TOPLEFT", GT_PAD, -y)
-			t.sep:SetPoint("TOPRIGHT", -GT_PAD, -y)
-			t.sep:Show()
-			y = y + 6
-		end
-		local rfs = t.rights[i] or Widgets:Text(t, "small", "text")
-		t.rights[i] = rfs
+	t.sub:SetWidth(GT_PAD + GT_W - x)
+	t.sub:SetText(subtitle or "")
+	t.sub:SetShown(subtitle ~= nil)
+	local blockH = t.name:GetStringHeight() + (subtitle and (3 + t.sub:GetStringHeight()) or 0)
+	local headH = icon and math.max(GT_ICON, blockH) or blockH
+	local top = GT_PAD + (icon and math.max(0, (GT_ICON - blockH) / 2) or 0)
+	t.name:ClearAllPoints()
+	t.name:SetPoint("TOPLEFT", x, -top)
+	t.sub:ClearAllPoints()
+	t.sub:SetPoint("TOPLEFT", t.name, "BOTTOMLEFT", 0, -3)
+	local y = GT_PAD + headH
+
+	local nSep, nRow, nCoin = 0, 0, 0
+	local function sep(gapAbove)
+		y = y + gapAbove
+		nSep = nSep + 1
+		local ln = pool(t, "seps", nSep, function() return Widgets:Line(t, "line2", "ARTWORK") end)
+		ln:ClearAllPoints()
+		ln:SetPoint("TOPLEFT", GT_PAD, -y)
+		ln:SetPoint("TOPRIGHT", -GT_PAD, -y)
+		ln:Show()
+		y = y + 8
+	end
+	local function row(left, role, r, g, b, right, rr, rg, rb)
+		nRow = nRow + 1
+		local rfs = pool(t, "rights", nRow, function() return Widgets:Text(t, "small", "text") end)
 		local rightW = 0
-		if type(row.right) == "string" and row.right ~= "" then
-			rfs:SetText(row.right)
-			rfs:SetTextColor(T:RGB("text"))
-			if row.rr then rfs:SetTextColor(row.rr, row.rg, row.rb) end
+		if right then
+			rfs:SetText(right)
+			if rr then rfs:SetTextColor(rr, rg, rb) else rfs:SetTextColor(T:RGB("text")) end
 			rfs:ClearAllPoints()
 			rfs:SetPoint("TOPRIGHT", -GT_PAD, -y)
 			rfs:Show()
 			rightW = textWidth(rfs) + 12
-		else
-			rfs:Hide()
 		end
-		local fs = t.lefts[i] or Widgets:Text(t, "small", "text")
-		t.lefts[i] = fs
-		T:Apply(fs, i == 1 and "name" or "small", "text")
+		local fs = pool(t, "lefts", nRow, function() return Widgets:Text(t, "small", "text") end)
+		T:Apply(fs, role, "text")
 		fs:SetWordWrap(true)
 		fs:SetJustifyH("LEFT")
 		fs:SetWidth(GT_W - rightW)
-		fs:SetText(row.left)
-		if row.r then fs:SetTextColor(row.r, row.g, row.b) end
+		fs:SetText(left)
+		if r then fs:SetTextColor(r, g, b) end
 		fs:ClearAllPoints()
 		fs:SetPoint("TOPLEFT", GT_PAD, -y)
 		fs:Show()
 		y = y + fs:GetStringHeight() + GT_GAP
+		return fs
 	end
-	t:SetSize(GT_W + GT_PAD * 2, math.ceil(y + GT_PAD - GT_GAP))
+
+	local body = bodyRows(lines, head)
+	local any = #body > 0 or (extra and extra[1])
+	if any then sep(8) end
+	for _, b in ipairs(body) do
+		if b.price then
+			local fs = row(b.left, "small", T:RGB("text2"))
+			nCoin = nCoin + 1
+			local m = pool(t, "coins", nCoin, function() return Widgets:Coins(t, "small") end)
+			m:SetAmount(b.price)
+			m:ClearAllPoints()
+			m:SetPoint("RIGHT", t, "TOPRIGHT", -GT_PAD, -(y - GT_GAP - fs:GetStringHeight() / 2))
+			m:Show()
+		else
+			row(b.left, "small", b.r, b.g, b.b, b.right, b.rr, b.rg, b.rb)
+		end
+	end
+	if extra and extra[1] then
+		if #body > 0 then sep(6 - GT_GAP) end
+		for _, e in ipairs(extra) do
+			if e[1] == false then
+				sep(4 - GT_GAP)
+			elseif e.label then
+				y = y + 2
+				local fs = row(T:SmallCaps(e.label), "label", T:RGB("text2"))
+				fs:SetWordWrap(false)
+				y = y + 2
+			else
+				local rr, rg, rb
+				if e.right then rr, rg, rb = T:RGB(e.rightColor or "text2") end
+				local r, g, b = T:RGB(e[2] or "text2")
+				row(e[1], "small", r, g, b, e.right, rr, rg, rb)
+			end
+		end
+	end
+	t:SetSize(GT_W + GT_PAD * 2, math.ceil(y + GT_PAD - (any and GT_GAP or 0)))
 	t:ClearAllPoints()
 	t:SetPoint(anchor[1], anchor[2], anchor[3], anchor[4] or 0, anchor[5] or 0)
 	t:Show()

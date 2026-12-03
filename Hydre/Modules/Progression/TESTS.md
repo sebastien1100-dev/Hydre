@@ -30,6 +30,9 @@
 12. Choisir un autre perso : ses talents (relevés à sa dernière connexion) et son journal ; perso jamais relevé : la
     phrase « Talents pas encore relevés... ».
 13. Couper le module : la rubrique disparaît ; le rallumer : plans et journal sont gardés.
+13b. Survoler un talent (0.7.13) : une carte avec l'icône (liseré de classe), le nom, « arbre · rang r / max », des
+    points à droite (pleins : appris, cerclés : prévus au plan, gris : libres) ; la description du jeu ; « PLAN »
+    (appris, prévu, raison si on ne peut pas l'ajouter) ; l'aide des clics sous un trait.
 14. Aucune erreur Lua (clics, plans, changement de perso, passage de niveau, combat).
 
 ## 3.2 Maître de classe (0.3.20)

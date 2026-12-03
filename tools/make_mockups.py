@@ -3298,6 +3298,153 @@ def mockup_site_b():
     return cv.img
 
 
+# --------------------------------------------------------------------------- infobulles (cartes)
+def _tip_card(cv, x, y, w, icon_color, name, name_color, subtitle, body, extra, pips=None):
+    """Carte d'infobulle : icône habillée et nom en tête, sous-titre, lignes du jeu (couleurs adoucies), puis la
+    partie d'Hydre sous un trait. body / extra : listes de (gauche, droite, couleur) ; ("-", ...) = trait ;
+    ("LABEL", texte) = étiquette en petites capitales ; ("$", parts) = prix en pièces. Rend la hauteur."""
+    pad, ih = 28, 64
+    # hauteur d'abord (même boucle à blanc), puis dessin
+    def rows_h(rows):
+        h = 0
+        for r in rows:
+            h += 24 if r[0] == "-" else (40 if r[0] == "LABEL" else 34)
+        return h
+    h = pad + ih + 22 + 2 + 18 + rows_h(body) + (18 + rows_h(extra) if extra else 0) + pad - 6
+    cv.rrect((x, y, x + w, y + h), 8, "tile")
+    cv.rrect((x, y, x + w, y + h), 8, "label", width=2)
+    # tête : icône habillée, nom, sous-titre
+    cv.rrect((x + pad, y + pad, x + pad + ih, y + pad + ih), 10, "bg")
+    cv.rrect((x + pad, y + pad, x + pad + ih, y + pad + ih), 10, icon_color, width=2.5)
+    tx = x + pad + ih + 20
+    cv.text((tx, y + pad + 28), name, 27, name_color, weight="Medium")
+    cv.text((tx, y + pad + 58), subtitle, 19, "text2")
+    if pips:  # rangs du talent : appris (pleins), prévus (cerclés), libres (gris)
+        got, planned, total = pips
+        px = x + w - pad - total * 22 + 6
+        for i in range(total):
+            cx, cy = px + i * 22, y + pad + 20
+            if i < got:
+                cv.dot(cx, cy, 6, "text")
+            elif i < planned:
+                cv.shape((cx - 7, cy - 7, cx + 8, cy + 8),
+                         lambda d, ww, hh: d.ellipse((1, 1, ww - 2, hh - 2), outline=255, width=4), "text")
+            else:
+                cv.dot(cx, cy, 6, "line2")
+    yy = y + pad + ih + 22
+    cv.hline(x + pad, x + w - pad, yy, "line2")
+    yy += 18
+
+    def draw(rows, yy):
+        for r in rows:
+            if r[0] == "-":
+                cv.hline(x + pad, x + w - pad, yy + 10, "line2")
+                yy += 24
+            elif r[0] == "LABEL":
+                cv.label((x + pad, yy + 26), r[1], size=16)
+                yy += 40
+            elif r[0] == "$":
+                cv.text((x + pad, yy + 24), r[1], 21, "text2")
+                xr = x + w - pad
+                for amount, kind in reversed(r[2]):
+                    cv.coin(int(xr - 8), yy + 17, 8, kind)
+                    xr -= 22
+                    cv.text((xr, yy + 24), amount, 21, "text", anchor="rs")
+                    xr -= cv.width(amount, 21) + 12
+                yy += 34
+            else:
+                left, right, color = r
+                parts = left if isinstance(left, list) else [(left, color)]
+                lx = x + pad
+                for t, c in parts:
+                    cv.text((lx, yy + 24), t, 21, c)
+                    lx += cv.width(t, 21)
+                if right:
+                    rt, rc = right
+                    cv.text((x + w - pad, yy + 24), rt, 21, rc, anchor="rs")
+                yy += 34
+        return yy
+
+    yy = draw(body, yy)
+    if extra:
+        cv.hline(x + pad, x + w - pad, yy + 8, "line2")
+        yy = draw(extra, yy + 18)
+    return h
+
+
+def mockup_tooltips():
+    """Infobulles en une seule carte (0.7.13) : en tête l'icône habillée et le nom à la couleur de qualité, un
+    sous-titre court (type et emplacement ; arbre et rang pour un talent), puis les lignes du jeu aux couleurs
+    adoucies (vert du jeu » gains, jaune » or, gris » secondaire), le prix de vente en pièces, et enfin la partie
+    d'Hydre sous un trait. Même carte partout où Hydre montre un objet ou un sort. Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    d = cv.d
+    d.rectangle((40, 40, 2240, 960), fill=rgb("bg"), outline=rgb("edge"), width=2)
+
+    # ---- gauche : Inventaire, ligne survolée puis la carte de l'objet en dessous
+    x0, x1 = 90, 1120
+    cv.label((x0, 112), "Inventaire · objet survolé", color="text3")
+    y = 190
+    d.rectangle((x0 - 18, y - 46, x1 + 18, y + 46), fill=rgb("hover"))
+    cv.rrect((x0, y - 24, x0 + 48, y + 24), 8, "tile")
+    cv.rrect((x0, y - 24, x0 + 48, y + 24), 8, "Q2", width=2.5)
+    cv.text((x0 + 72, y + 9), "Bottes en cuir renforcé", 24, "Q2")
+    cv.text((x0 + 560, y + 9), "Aube Lumière", 22, "PALADIN")
+    cv.text((x0 + 560 + cv.width("Aube Lumière", 22) + 10, y + 9), "1", 22, "text2")
+    cv.text((x0 + 760, y + 9), "Félix Ombrelame", 22, "ROGUE")
+    cv.text((x0 + 760 + cv.width("Félix Ombrelame", 22) + 10, y + 9), "1", 22, "text2")
+    cv.text((x1, y + 10), "2", 28, "text", anchor="rs")
+    cv.hline(x0, x1, y + 46)
+
+    body = [
+        ("Lié quand équipé", None, "text2"),
+        ("Armure : 58", None, "text"),
+        ("+4 Agilité", None, "text"),
+        ("+3 Endurance", None, "text"),
+        ("Durabilité 40 / 40", None, "text2"),
+        ("Niveau 17 requis", None, "text2"),
+        ("Équipé : augmente légèrement la vitesse de course.", None, "gain"),
+        ("$", "Prix de vente", [("1", "silver"), ("32", "copper")]),
+    ]
+    extra = [
+        ("LABEL", "Chez qui"),
+        ([("Aube Lumière", "PALADIN")], ("banque 1", "text2"), "text"),
+        ([("Félix Ombrelame", "ROGUE")], ("porté 1", "text2"), "text"),
+        ("-",),
+        ([("Compte", "text2")], ("2", "white"), "text"),
+        ("Banque d'Aube Lumière relevée il y a 3 j", None, "text3"),
+    ]
+    _tip_card(cv, x0 + 72, y + 54, 640, "Q2", "Bottes en cuir renforcé", "Q2", "Cuir · Pieds · niveau 21",
+              body, extra)
+
+    # ---- droite : Progression, talent survolé (carte à droite de l'icône)
+    gx = 1240
+    cv.label((gx, 112), "Progression · talent survolé", color="text3")
+    for row in range(3):
+        for col in range(2):
+            cx, cy = gx + col * 84, 170 + row * 84
+            on = (row, col) == (1, 1)
+            cv.rrect((cx, cy, cx + 60, cy + 60), 10, "tile")
+            cv.rrect((cx, cy, cx + 60, cy + 60), 10, "PALADIN" if (row, col) != (2, 0) else "line2",
+                     width=3 if on else 2)
+    body = [
+        ("Augmente de 3 % vos chances d'infliger un", None, "text"),
+        ("coup critique avec les armes de mêlée.", None, "text"),
+    ]
+    extra = [
+        ("LABEL", "Plan"),
+        ("Appris par ce perso : 3 / 5", None, "text"),
+        ("Prévu dans le plan : 5 (encore 2 points)", None, "text2"),
+        ("-",),
+        ("Clic : ajouter au plan", None, "text3"),
+        ("Clic droit : retirer la dernière étape", None, "text3"),
+    ]
+    _tip_card(cv, gx + 168 + 16, 254, 600, "PALADIN", "Conviction", "text", "Vindicte · rang 3 / 5",
+              body, extra, pips=(3, 5, 5))
+    return cv.img.crop((0, 0, W, 1000))
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -3330,7 +3477,8 @@ def main() -> int:
                      ("maquette-client.png", mockup_client),
                      ("maquette-client-questiedb.png", mockup_client_questie),
                      ("maquette-site.png", mockup_site_a),
-                     ("maquette-site-b.png", mockup_site_b)):
+                     ("maquette-site-b.png", mockup_site_b),
+                     ("maquette-infobulles.png", mockup_tooltips)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

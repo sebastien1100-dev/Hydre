@@ -2,6 +2,23 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.14 · 03/12/2026
+
+- Monter le métier : les composants d'une étape ne sont plus coupés (« Bobine de fil grossier ... ») ; ils passent à
+  la ligne quand la place manque, sans couper un nom, et l'étape prend la hauteur qu'il faut. Pareil pour « en garder
+  N pour l'étape K ».
+
+## 0.7.13 · 03/12/2026
+
+- Infobulles d'objet et de sort : une seule carte, plus lisible. En tête l'icône habillée, le nom (couleur de
+  qualité) et une ligne courte (« Cuir · Pieds · niveau 21 ») ; puis les lignes du jeu aux couleurs adoucies d'Hydre
+  et le prix de vente en pièces. Partout où Hydre montre un objet ou un sort (Inventaire, maître de classe, Repaire,
+  Savoir-faire...).
+- Inventaire : « Chez qui » (perso et endroits), le total du compte et l'âge du relevé de la banque sont dans la même
+  carte, sous un trait, au lieu d'une deuxième infobulle à côté.
+- Talents : la carte donne l'arbre et le rang en tête, des points pour les rangs (appris, prévus au plan, libres),
+  puis le plan et l'aide des clics.
+
 ## 0.7.12 · 02/12/2026
 
 - Trésor : l'or perdu est aussi en rouge adouci (« Sur 30 jours », colonne par perso) ; la courbe est rouge là où l'or

@@ -116,7 +116,7 @@ Idées notées pendant le travail, pas encore commencées.
   faire les vraies captures du site sans les noms du joueur (02/12/2026).
 
 - Fenêtre redimensionnable à la souris (pour l'instant : taille fixe et échelle réglable).
-- Infobulles d'objet (Inventaire) et de talent (Progression) : fonctionnelles mais « pas super jolies » (joueur,
+- (fait en 0.7.13) Infobulles d'objet (Inventaire) et de talent (Progression) : fonctionnelles mais « pas super jolies » (joueur,
   30/11/2026). Repenser la mise en page avec une maquette, par exemple une seule carte (icône et nom en tête,
   caractéristiques, puis « Chez qui » sous un trait) au lieu de deux infobulles côte à côte.
 - (fait en 0.2.0) Retirer le module « Essai » (outil de test de l'écran Modules).

@@ -180,13 +180,20 @@ local function editPlan(class, node, add)
 	P.RequestScan() -- placement automatique : le plan vient peut-être de donner un point à placer
 end
 
--- Infobulle d'un talent : la description du sort lue dans le jeu, dessinée par Hydre (Widgets:ShowGameTip, qu'une
--- extension d'infobulles ne peut pas déplacer), suivie des lignes d'Hydre.
+-- Infobulle d'un talent : une carte (docs/maquette-infobulles.png) avec en tête l'icône, l'arbre et le rang appris,
+-- des points pour les rangs (appris, prévus, libres) ; la description du sort lue dans le jeu, puis le plan.
 local function showNodeTip(b)
-	local extra = { { L.PROG_NODE_RANK:format(b.rank, b.max), "text2" } }
+	local extra = { { label = L.PROG_TIP_PLAN }, { L.PROG_NODE_RANK:format(b.rank, b.max), "text" } }
 	if b.planned > 0 then extra[#extra + 1] = { L.PROG_NODE_PLANNED:format(b.planned), "text2" } end
 	if b.why then extra[#extra + 1] = { b.why, "text3" } end
+	extra[#extra + 1] = { false }
 	extra[#extra + 1] = { L.PROG_HELP, "text3" }
+	extra.head = {
+		subtitle = L.PROG_TIP_SUB:format(b.treeName or "", b.rank, b.max),
+		pips = { b.rank, math.max(b.rank, b.planned), b.max },
+		icon = b.iconTex,
+		iconColor = b.class or "text",
+	}
 	return Widgets:ShowGameTip(b, "spell", b.spell, { "TOPLEFT", b, "TOPRIGHT", 8, 0 }, extra) ~= nil
 end
 
@@ -257,6 +264,7 @@ local function refreshTrees(c, m, tree, plan, nextNode)
 		local want = planned[n.node] or 0
 		b.class, b.node, b.max, b.name, b.rank, b.planned = c.class, n.node, n.max, n.name, rank, want
 		b.spell = n.spell
+		b.treeName, b.iconTex = names[n.tree or 1], n.icon
 		-- les arbres montrent le plan suivi (partant de zéro ; vides sans plan), jamais les talents déjà appris du
 		-- perso : ceux-ci restent dans l'infobulle de chaque talent et dans le journal
 		local shown = want

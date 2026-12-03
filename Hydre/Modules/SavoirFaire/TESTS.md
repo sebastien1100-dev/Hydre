@@ -52,6 +52,9 @@
    (blanc : sur le perso ; or : sur le compte ; gris : il manque), « tout sur le compte » quand rien ne manque,
    « en garder N pour l'étape K » quand une étape sert à une autre. L'étape en cours est surlignée.
 4. Survol d'une étape : infobulle de l'objet fabriqué. Molette : la liste défile.
+4b. Étape à plusieurs composants (0.7.14) : aucun texte coupé par « ... » ; un composant qui ne tient plus passe à la
+    ligne suivante, entier ; « tout sur le compte » et « en garder N... » sous les composants, l'étape suivante
+    en dessous sans chevauchement.
 5. Chez le maître de métier : message « Forge : N recette(s) du maître relevée(s) » ; en rouvrant le métier, des
    étapes « Apprendre : ... » avec leur prix peuvent apparaître.
 6. Faire quelques fabrications, rouvrir le métier : les « env. » disparaissent peu à peu.
