@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.24 · 03/12/2026
+
+- Rangement, onglet Place : le nom du perso « le plus plein » est écrit dans la couleur de sa classe.
+- Rangement, onglet À recevoir : les petites lignes sous « Secourisme » et « Objets de classe » ne sont plus coupées
+  (« surplus de tissu (Couture) » ; « au perso de la classe le plus haut » sur toute la largeur).
+
 ## 0.7.23 · 03/12/2026
 
 - Trois rubriques changent de nom, plus parlantes : Progression devient « Leveling », Savoir-faire devient

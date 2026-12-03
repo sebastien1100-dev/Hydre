@@ -284,6 +284,8 @@ local function refreshRecv()
 		local on = page.recvSel == line
 		r.hover:SetShown(on)
 		r.dd:SetShown(line ~= "class")
+		-- sous-titre : toute la largeur sur la ligne sans menu déroulant, sinon la colonne du nom (texte tronqué, 0.7.24)
+		r.sub:SetWidth(line == "class" and (LEFT_W - 70) or 160)
 		if line == "class" then
 			-- objets réservés à une classe : chacun va au perso de sa classe (pas de choix)
 			r.name:SetText(L.REP_RECV_CLASS)
@@ -427,6 +429,7 @@ function R.Refresh()
 	page.sBags.sub:SetText(L.REP_FREE_SLOTS)
 	local f = sum.fullest
 	page.sFull.big:SetText(f and Data:DisplayName(f.c) or "-")
+	page.sFull.big:SetTextColor(T:RGB(f and f.c and f.c.class or "text")) -- couleur de classe (0.7.24)
 	page.sFull.sub:SetText(f and L.REP_FULLEST_SUB:format(f.free, f.total) or "")
 	page.sFull.sub:SetTextColor(T:RGB(f and f.free <= Stock.FULL and "gold" or "text2"))
 	page.sStale.big:SetText(L.REP_CHARS:format(sum.stale))
