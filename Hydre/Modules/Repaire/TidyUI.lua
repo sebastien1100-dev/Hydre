@@ -25,7 +25,18 @@ local module, win
 local seen = {} -- état de chaque ligne au dernier affichage (message quand une ligne se coche)
 local queued = false
 
-function UI:SetModule(m) module = m end
+function UI:SetModule(m)
+	module = m
+	-- place de la fenêtre : mode édition du noyau (0.7.28) ; en haut à droite, sous la minicarte, par défaut
+	if m then
+		Hydre.Edit:Register({
+			key = "tidy", name = L.REP_EDIT_TIDY, owner = L.REP_EDIT_OWNER, hidden = L.REP_EDIT_WHEN,
+			point = "TOPRIGHT", w = W, h = 420,
+			x = function() return _G.UIParent:GetWidth() / 2 - 80 end, y = 200,
+			get = function() return win end,
+		})
+	end
+end
 
 local function call(fn, ...)
 	if type(fn) ~= "function" then return false end
@@ -68,10 +79,6 @@ end
 ---------------------------------------------------------------------------
 -- Fenêtre
 ---------------------------------------------------------------------------
-local function savePos()
-	local point, _, rel, x, y = win:GetPoint(1)
-	module.db.tidyPos = { point = point, rel = rel, x = x, y = y }
-end
 
 local function build()
 	win = CreateFrame("Frame", "HydreTidyWindow", _G.UIParent)
@@ -85,7 +92,7 @@ local function build()
 	win:SetScript("OnDragStart", function(self) self:StartMoving() end)
 	win:SetScript("OnDragStop", function(self)
 		self:StopMovingOrSizing()
-		savePos()
+		Hydre.Edit:Save("tidy")
 	end)
 	local bg = win:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
@@ -424,12 +431,14 @@ function UI:Show()
 	if not win then build() end
 	win:SetScale(Hydre.db.settings.scale or 1)
 	win:ClearAllPoints()
+	-- place d'avant le mode édition (0.7.28) : reprise une fois, puis rangée par le mode édition
 	local pos = module.db.tidyPos
-	if pos and pos.point then
+	if pos and pos.point and not Hydre.Edit:Has("tidy") then
 		win:SetPoint(pos.point, _G.UIParent, pos.rel or pos.point, pos.x or 0, pos.y or 0)
-	else
-		win:SetPoint("RIGHT", _G.UIParent, "RIGHT", -80, 60)
+		Hydre.Edit:Save("tidy")
 	end
+	module.db.tidyPos = nil
+	Hydre.Edit:Place("tidy")
 	win:Show()
 	win:Raise()
 	self:Refresh()
@@ -456,5 +465,6 @@ function UI:Login()
 end
 
 function UI:Stop()
+	Hydre.Edit:Unregister("tidy")
 	if win then win:Hide() end
 end

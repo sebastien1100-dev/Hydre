@@ -601,7 +601,7 @@ module = Hydre:RegisterModule({
 		hvSurplus = 0,      -- au-delà de ce nombre d'un objet d'artisanat sur le compte : au perso HV (0 : jamais)
 		hvAuto = true,      -- panneau « à vendre » ouvert avec l'hôtel des ventes, sur le perso HV (AuctionUI.lua)
 		sellQty = {},       -- [n° d'objet] = quantité mise en vente d'un coup, retenue (AuctionUI.lua)
-		-- tidy = { at, plan } : ranger tout le compte en cours (TidyUI.lua) ; tidyPos : place de sa fenêtre, tidyMin : réduite
+		-- tidy = { at, plan } : ranger tout le compte en cours (TidyUI.lua) ; tidyMin : réduite (place : mode édition)
 		-- keep : ancienne liste « gardé sur moi », reprise dans le noyau (HydreDB.itemDest) en 0.7.25
 	},
 	pages = {

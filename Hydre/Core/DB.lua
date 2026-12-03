@@ -16,7 +16,11 @@ local ACCOUNT_DEFAULTS = {
 		scale = 1,         -- échelle de la fenêtre
 		locked = false,    -- position verrouillée
 		minimap = { show = true, angle = 200 },
+		editGrid = true,   -- mode édition : grille montrée,
+		editGridSize = 16, -- sa taille (de 2 en 2),
+		editSnap = true,   -- magnétisme
 	},
+	layout = {},           -- [clé] = { x, y, w, h } : place des éléments déplaçables (Core/EditMode.lua)
 	window = {},           -- position de la fenêtre
 	modules = {},          -- [clé] = true / false (absent : valeur par défaut du module)
 	moduleSettings = {},   -- [clé] = réglages du module

@@ -140,8 +140,8 @@ class Canvas:
                 px[x, y] = (round(r0 * k), round(g0 * k), round(b0 * k))
         self.img.paste(shaded, (int(cx - size / 2), int(cy - size / 2)), tex.getchannel("A"))
 
-    def logo(self, x, y, size):
-        tex = Image.open(REPO / "Hydre" / "Media" / "Textures" / "Logo128.tga").convert("RGBA")
+    def logo(self, x, y, size, name="Logo128"):
+        tex = Image.open(REPO / "Hydre" / "Media" / "Textures" / f"{name}.tga").convert("RGBA")
         tex = tex.resize((size, size), Image.LANCZOS)
         self.img.paste(tex, (x, y), tex)
 
@@ -4144,6 +4144,489 @@ def mockup_account_route():
     return cv.img
 
 
+
+# --------------------------------------------------------------------------- Leveling : barre d'XP (idée 12)
+def _xp_bar(cv, x0, x1, y, h, texts=True, size=19):
+    """Barre d'XP d'Hydre : fond gris fin, XP du niveau (couleur de classe), part reposée (turquoise), XP des quêtes
+    finies à rendre (or, plus pâle) ; textes au-dessus (niveau à gauche, le reste à droite)."""
+    w = x1 - x0
+    cv.rrect((x0, y, x1, y + h), h // 2, "line2")
+    a, b, c = x0 + int(w * 0.46), x0 + int(w * 0.57), x0 + int(w * 0.66)
+    cv.rrect((a, y, c, y + h), h // 2, "gold", alpha=110)  # quêtes finies à rendre
+    cv.rrect((a, y, b, y + h), h // 2, "accent", alpha=200)  # repos
+    cv.rrect((x0, y, a, y + h), h // 2, "PALADIN")
+    for i in range(1, 10):  # repères des dixièmes
+        cv.d.line((x0 + w * i / 10, y, x0 + w * i / 10, y + h - 1), fill=rgb("bg"), width=1)
+    if texts:
+        ty = y - 12
+        cv.text((x0, ty), "niv. 34", size, "text")
+        cv.text((x0 + cv.width("niv. 34", size) + 18, ty), "46 % · 18 400 XP à faire", size, "text2")
+        right = [("repos 4 300", "accent"), ("3 quêtes à rendre +5 200", "gold"), ("14 200 XP/h", "text2"),
+                 ("niv. 35 dans env. 1 h 20", "text")]
+        rx = x1
+        for t, col in reversed(right):
+            cv.text((rx, ty), t, size, col, anchor="rs")
+            rx -= cv.width(t, size) + 26
+
+
+def mockup_xp_bar():
+    """Idée 12 de la ROADMAP (demande du joueur, 03/12/2026) : barre d'XP d'Hydre, réglée dans un onglet « Barre » de
+    Leveling (un seul endroit, réglages du compte, les mêmes pour tous les persos). Aperçu en haut (suit les réglages),
+    puis la barre (afficher, largeur, hauteur, déplacer / verrouiller, cacher au niveau maximum) et les textes affichés
+    (un interrupteur chacun). La barre du jeu n'est jamais modifiée ni cachée. Survol de la barre en jeu : infobulle
+    avec tous les chiffres (même ceux qu'on n'affiche pas). Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Leveling", footer="9 persos",
+          ingame=("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 42 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "22", "+1 po 40 pa", "gain"),
+              (1640, "Cette semaine", "7 h 45", "de jeu, 4 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 4", "Bière dans 5 j 7 h", "accent"),
+          ],
+          spark=[0.1, 0.15, 0.15, 0.3, 0.45, 0.5, 0.6],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True)]])
+    cv.label((150, 158), "v0.7.28", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    px = CX1
+    for name, on in reversed([("XP", False), ("Barre", True), ("Maître", False), ("Talents", False)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 296), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 312, "text")
+        px -= w + 36
+    cv.text((CX0, 296), "Barre d'XP", 26, "text")
+    cv.text((CX0 + cv.width("Barre d'XP", 26) + 16, 296), "réglages du compte, les mêmes pour tous les persos", 20,
+            "text2")
+
+    # aperçu : la barre telle qu'elle sera en jeu, sur un fond sombre
+    cv.label((CX0, 376), "Aperçu")
+    cv.hline(CX0, CX1, 397)
+    cv.rrect((CX0, 420, CX1, 540), 10, "outer")
+    _xp_bar(cv, CX0 + 120, CX1 - 120, 486, 12)
+
+    # deux colonnes : la barre, les textes
+    A0, A1 = CX0, CX0 + 800
+    B0, B1 = CX0 + 940, CX1
+    cv.label((A0, 610), "Barre")
+    cv.hline(A0, A1, 631)
+    cv.label((B0, 610), "Textes affichés")
+    cv.hline(B0, B1, 631)
+
+    def row(x0, x1, y, title, sub=None):
+        cv.text((x0, y), title, 22, "text")
+        if sub:
+            cv.text((x0, y + 28), sub, 18, "text2")
+        cv.hline(x0, x1, y + 50)
+
+    SL0, SL1 = A0 + 300, A1 - 150
+    row(A0, A1, 688, "Afficher la barre", "sur tous les persos")
+    cv.switch(A1, 692, True, state_text=False)
+    row(A0, A1, 780, "Largeur")
+    cv.slider(SL0, SL1, 774, (900 - 300) / (1600 - 300), "900")
+    row(A0, A1, 872, "Hauteur")
+    cv.slider(SL0, SL1, 866, (12 - 4) / (24 - 4), "12")
+    row(A0, A1, 964, "Place", "glisser la barre en jeu")
+    cv.button(A1 - 150, 958, "Déplacer", primary=False)
+    cv.switch(A1, 958, True, state_text=False)
+    cv.text((A1 - 40, 1000), "verrouillée", 17, "text3", anchor="ms")
+    row(A0, A1, 1056, "Cacher au niveau maximum")
+    cv.switch(A1, 1050, True, state_text=False)
+    row(A0, A1, 1148, "Textes", "au-dessus de la barre ou au survol seulement")
+    cv.rrect((A1 - 300, 1124, A1, 1172), 8, "tile")
+    cv.rrect((A1 - 300, 1124, A1, 1172), 8, "line2", width=2)
+    cv.text((A1 - 280, 1156), "Au-dessus", 20, "text")
+    cv.text((A1 - 26, 1154), "v", 18, "text2", anchor="rs")
+
+    texts = [("Niveau", "niv. 34", True), ("Pourcentage", "46 %", True), ("XP restante", "18 400 XP à faire", True),
+             ("Repos", "repos 4 300 (part turquoise)", True),
+             ("Quêtes finies à rendre", "3 quêtes +5 200 (part or)", True),
+             ("XP par heure", "14 200 XP/h, sur la séance", True),
+             ("Temps avant le niveau", "niv. 35 dans env. 1 h 20", True),
+             ("XP de la séance", "+8 450 en 42 min", False)]
+    y = 680
+    for name, ex, on in texts:
+        cv.text((B0, y), name, 22, "text" if on else "text2")
+        cv.text((B0 + 330, y), ex, 18, "text2" if on else "text3")
+        cv.switch(B1, y - 6, on, state_text=False)
+        cv.hline(B0, B1, y + 28)
+        y += 66
+    return cv.img
+
+
+def mockup_xp_bar_game():
+    """Barre d'XP d'Hydre en jeu, au-dessus des barres d'action du jeu (inchangées), avec son infobulle au survol."""
+    W2, H2 = 1800, 900
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), (52, 60, 48))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    # décor du jeu, flou et terne
+    cv.d.rectangle((0, 0, W2, 420), fill=(74, 86, 98))
+    cv.d.ellipse((-200, 300, 900, 800), fill=(60, 70, 52))
+    cv.d.ellipse((700, 340, 2100, 900), fill=(66, 74, 54))
+    cv.text((W2 / 2, 380), "(le jeu)", 22, "#9aa38f", anchor="ms")
+    # barres d'action du jeu (inchangées)
+    bx0, bx1 = 420, 1380
+    cv.d.rectangle((bx0 - 10, 790, bx1 + 10, 880), fill=(40, 34, 28), outline=(110, 90, 60), width=3)
+    for i in range(12):
+        x = bx0 + 6 + i * 80
+        cv.d.rectangle((x, 802, x + 68, 870), fill=(28, 26, 24), outline=(90, 76, 54), width=2)
+    cv.text(((bx0 + bx1) / 2, 776), "barres d'action du jeu (inchangées)", 17, "#c8b48a", anchor="ms")
+    # barre d'Hydre au-dessus
+    _xp_bar(cv, 300, 1500, 730, 12, size=18)
+    # infobulle au survol
+    TX0, TY0, TX1, TY1 = 1060, 380, 1500, 670
+    cv.rrect((TX0, TY0, TX1, TY1), 8, "bg")
+    cv.rrect((TX0, TY0, TX1, TY1), 8, "label", width=2)
+    cv.text((TX0 + 22, TY0 + 40), "Bière Bénite · niv. 34", 21, "PALADIN")
+    rows = [("XP du niveau", "15 700 / 34 100 (46 %)", "text"), ("À faire", "18 400", "text"),
+            ("Repos", "4 300 XP doublées", "accent"), ("Quêtes finies à rendre", "3 · +5 200 XP", "gold"),
+            ("XP par heure", "14 200 (séance)", "text"), ("Niveau 35 dans", "env. 1 h 20", "text"),
+            ("Cette séance", "+8 450 XP en 42 min", "gain")]
+    y = TY0 + 82
+    for k, v, col in rows:
+        cv.text((TX0 + 22, y), k, 18, "text2")
+        cv.text((TX1 - 22, y), v, 18, col, anchor="rs")
+        y += 30
+    return cv.img
+
+
+
+def _hydra_neck(cv, p0, p3, w0=4, w1=8, head=62, flare=22, flare_len=130):
+    """Cou d'hydre qui ne fait qu'un avec la tuile du logo : il part à l'horizontale du bord de la tuile (p0), avec
+    deux congés en creux qui se fondent dans le liseré, se resserre jusqu'à l'épaisseur des autres cous, puis
+    s'épaissit doucement jusqu'à la tête (forme des têtes du logo) qui arrive sur p3. Contour en polygone dessiné
+    4 fois plus grand puis réduit, pour des bords lisses."""
+    import math as _m
+    S = 4
+    W_, H_ = cv.img.size
+    mask = Image.new("L", (W_ * S, H_ * S), 0)
+    md = ImageDraw.Draw(mask)
+    x0, y0 = p0
+    x3, y3 = p3
+    reach = _m.dist(p0, p3) * 0.5
+    ax, ay = x0 + reach, y0
+    bx, by = x3, y3 - (y3 - y0) * 0.45
+    n = 200
+    pts = []
+    for k in range(n + 1):
+        u = k / n
+        v = 1 - u
+        pts.append((v ** 3 * x0 + 3 * v * v * u * ax + 3 * v * u * u * bx + u ** 3 * x3,
+                    v ** 3 * y0 + 3 * v * v * u * ay + 3 * v * u * u * by + u ** 3 * y3))
+    seg = [_m.dist(pts[i], pts[i + 1]) for i in range(n)]
+    total = sum(seg)
+    stop, acc = n, 0
+    dist = [0.0]
+    for d in seg:
+        dist.append(dist[-1] + d)
+    for i in range(n + 1):
+        if dist[i] >= total - head * 0.7:
+            stop = i
+            break
+    left, right = [], []
+    for i in range(stop + 1):
+        a, b = pts[max(0, i - 1)], pts[min(n, i + 1)]
+        tx, ty = b[0] - a[0], b[1] - a[1]
+        ln = _m.hypot(tx, ty) or 1
+        nx, ny = -ty / ln, tx / ln
+        d = dist[i]
+        # congé : très large contre la tuile, se resserre en creux sur flare_len
+        k = max(0.0, 1 - d / flare_len)
+        r = (w0 + (w1 - w0) * (i / stop)) / 2 + flare * k ** 2.6
+        x, y = pts[i]
+        left.append(((x + nx * r) * S, (y + ny * r) * S))
+        right.append(((x - nx * r) * S, (y - ny * r) * S))
+    # le départ rentre un peu sous la tuile (caché par elle) : aucune fente entre le cou et le liseré
+    x, y = pts[0]
+    r0 = w0 / 2 + flare
+    md.polygon([((x - 3) * S, (y - r0) * S)] + left + right[::-1] + [((x - 3) * S, (y + r0) * S)], fill=255)
+    # tête
+    hx, hy = pts[stop]
+    tx, ty = pts[stop][0] - pts[stop - 3][0], pts[stop][1] - pts[stop - 3][1]
+    ln = _m.hypot(tx, ty) or 1
+    tx, ty = tx / ln, ty / ln
+    nx, ny = -ty, tx
+    hd = head
+    L, half = hd * 0.62, hd * 0.30
+
+    def P(a, b):
+        return ((hx + tx * a + nx * b) * S, (hy + ty * a + ny * b) * S)
+    cx_, cy_ = P(hd * 0.12, 0)
+    rr = half * 0.95 * S
+    md.ellipse((cx_ - rr, cy_ - rr, cx_ + rr, cy_ + rr), fill=255)
+    md.polygon([P(hd * 0.10, half), P(L, 0), P(hd * 0.10, -half)], fill=255)
+    small = mask.resize((W_, H_), Image.LANCZOS)
+    cv.img.paste(Image.new("RGB", (W_, H_), rgb("accent")), (0, 0), small)
+    cv.d = ImageDraw.Draw(cv.img)
+    for side in (1, -1):
+        ex, ey = P(hd * 0.22, side * half * 0.45)
+        cv.dot(int(ex / S), int(ey / S), 3, "outer")
+
+
+# --------------------------------------------------------------------------- noyau : mode édition
+def mockup_edit_mode():
+    """Mode édition du noyau (demande du joueur, 03/12/2026), avant la barre d'XP : tous les éléments déplaçables
+    d'Hydre (fenêtres libres, barre d'XP, plus tard le micro-menu...) se placent au même endroit. On l'ouvre par
+    l'icône à quatre flèches du coin de la fenêtre ou /hydre edit ; la fenêtre d'Hydre se cache. Chaque élément montre un cadre turquoise
+    à son nom, même s'il est caché d'habitude (il est montré à sa taille). Glisser pour déplacer ; magnétisme sur la
+    grille, le centre de l'écran et les autres éléments. Clic : petit panneau (position, remettre à sa place, lien vers
+    ses réglages ; ses réglages restent dans leur écran). Échap ou « Terminer » : sortie ; un combat le ferme aussi.
+    Une fenêtre ancrée sur une autre n'y est jamais proposée (demande du joueur, 03/12/2026) : panneaux collés aux
+    fenêtres du jeu (maître, banque, courrier, HV), Désenchanter et sa ligne près des sacs ; ils suivent leur fenêtre.
+    Grille : taille de 2 en 2. Clic sur un élément : position et taille (ou glisser un coin). Persos inventés."""
+    W2, H2 = 2240, 1260
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), (52, 60, 48))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    # décor du jeu, assombri par le mode édition
+    cv.d.rectangle((0, 0, W2, 560), fill=(74, 86, 98))
+    cv.d.ellipse((-260, 420, 1100, 1200), fill=(60, 70, 52))
+    cv.d.ellipse((900, 480, 2600, 1300), fill=(66, 74, 54))
+    shade = Image.new("RGB", (W2, H2), (0, 0, 0))
+    cv.img = Image.blend(cv.img, shade, 0.45)
+    cv.d = ImageDraw.Draw(cv.img)
+    # grille fine et axes du centre
+    for x in range(0, W2, 64):
+        cv.d.line((x, 0, x, H2), fill=(44, 48, 46), width=1)
+    for y in range(0, H2, 64):
+        cv.d.line((0, y, W2, y), fill=(44, 48, 46), width=1)
+    cv.d.line((W2 // 2, 0, W2 // 2, H2), fill=rgb("label"), width=1)
+    cv.d.line((0, H2 // 2, W2, H2 // 2), fill=rgb("label"), width=1)
+    # barres d'action du jeu (inchangées, pas dans le mode édition)
+    bx0, bx1 = 640, 1600
+    cv.d.rectangle((bx0 - 10, 1150, bx1 + 10, 1240), fill=(30, 26, 22), outline=(80, 66, 46), width=3)
+    for i in range(12):
+        x = bx0 + 6 + i * 80
+        cv.d.rectangle((x, 1162, x + 68, 1230), fill=(22, 20, 18), outline=(70, 60, 42), width=2)
+
+    def element(box, name, sel=False, ghost=False, inner=None):
+        x0, y0, x1, y1 = box
+        cv.rrect(box, 8, "bg", alpha=150 if ghost else 225)
+        if inner:
+            inner()
+        cv.rrect(box, 8, "accent" if not ghost else "text2", width=3 if sel else 2, alpha=255 if sel else 170)
+        if sel:
+            for cx, cy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                cv.dot(cx, cy, 7, "white")
+        cv.label((x0 + 18, y0 + 30), name, 16, "accent" if not ghost else "text2")
+
+    # barre d'XP (sélectionnée)
+    def xpinner():
+        _xp_bar(cv, 520, 1720, 1112, 12, size=17)
+    element((480, 1020, 1760, 1138), "Barre d'XP", sel=True, inner=xpinner)
+    # repères de magnétisme : centrée sur l'écran
+    cv.d.line((W2 // 2, 994, W2 // 2, 1016), fill=rgb("accent"), width=2)
+
+    # fenêtre du trajet de rangement (cachée d'habitude : montrée à sa taille, en pâle)
+    element((1700, 220, 2140, 760), "Trajet du rangement", ghost=True)
+    cv.text((1920, 500), "montrée seulement", 18, "text3", anchor="ms")
+    cv.text((1920, 528), "pendant un rangement", 18, "text3", anchor="ms")
+    # réunir les composants
+    element((100, 220, 540, 640), "Réunir les composants", ghost=True)
+
+    # barre du mode édition « Hydre » (proposition C, validée le 03/12/2026) : le logo au centre, trois têtes au bout
+    # de leur cou : Grille (clic : montrer ou cacher ; molette : taille de 2 en 2), Aimant (magnétisme), Remettre
+    # (tout remettre) ; cou turquoise = activé, gris = coupé ; « Terminer » dessous ; se glisse par le logo
+    import math as _m
+    hx, hy = W2 // 2, 196
+    heads = ((-150, "Grille · 16", _ico_grid, True), (-90, "Aimant", _ico_magnet, True),
+             (-30, "Tout remettre", _ico_reset, False))
+    for ang, lab, ico, on in heads:
+        t = _m.radians(ang)
+        bx, by = hx + 120 * _m.cos(t), hy + 120 * _m.sin(t)
+        cv.d.line((hx + 40 * _m.cos(t), hy + 40 * _m.sin(t), bx - 30 * _m.cos(t), by - 30 * _m.sin(t)),
+                  fill=rgb("accent" if on else "label"), width=4)
+        cv.dot(int(bx), int(by), 30, "bg")
+        cv.d.ellipse((bx - 30, by - 30, bx + 30, by + 30), outline=rgb("accent" if on else "label"), width=2)
+        ico(cv, bx, by, 12, "accent" if on else "text2")
+        cv.text((bx + (-44 if ang < -100 else 44), by + 6), lab, 16, "text2", anchor="rs" if ang < -100 else "ls")
+    cv.rrect((hx - 42, hy - 42, hx + 42, hy + 42), 18, "bg")
+    cv.rrect((hx - 42, hy - 42, hx + 42, hy + 42), 18, "accent", width=2)
+    cv.logo(hx - 30, hy - 30, 60)
+    cv.rrect((hx - 70, hy + 60, hx + 70, hy + 98), 19, "bg")
+    cv.rrect((hx - 70, hy + 60, hx + 70, hy + 98), 19, "accent", width=2)
+    cv.text((hx, hy + 86), "Terminer", 18, "accent", anchor="ms")
+
+    # panneau de l'élément choisi, à côté de lui : position et taille (les coins se glissent aussi)
+    PX0, PY0, PX1, PY1 = 1240, 520, 1640, 990
+    # quatrième cou : du logo au panneau de l'élément choisi (il le suit quand on glisse l'un ou l'autre)
+    # (demande du joueur, 03/12/2026) : il s'affine du logo vers le bout et finit par une tête d'hydre comme celles du
+    # logo (pointe, oeil), tournée vers le panneau
+    _hydra_neck(cv, (hx + 41, hy - 2), (PX0 + 80, PY0 - 4))
+    # la tuile du logo par-dessus : le cou sort de dessous, comme ceux des têtes ; son contour est plein, turquoise
+    # (il ne fait qu'un avec le cou : demande du joueur, 03/12/2026), le logo habituel au centre
+    cv.rrect((hx - 42, hy - 42, hx + 42, hy + 42), 18, "accent")
+    cv.logo(hx - 39, hy - 39, 78)
+    cv.rrect((PX0, PY0, PX1, PY1), 10, "bg")
+    cv.rrect((PX0, PY0, PX1, PY1), 10, "edge", width=2)
+    cv.text((PX0 + 24, PY0 + 44), "Barre d'XP", 22, "text")
+    cv.text((PX0 + 24, PY0 + 72), "module Leveling", 17, "text2")
+    cv.hline(PX0 + 24, PX1 - 24, PY0 + 92)
+
+    def boxes(y, pairs):
+        for i, (lab, val) in enumerate(pairs):
+            bx = PX0 + 24 + i * 180
+            cv.text((bx, y + 30), lab, 19, "text2")
+            cv.rrect((bx + 30, y, bx + 150, y + 44), 8, "tile")
+            cv.rrect((bx + 30, y, bx + 150, y + 44), 8, "line2", width=2)
+            cv.text((bx + 132, y + 30), val, 20, "text", anchor="rs")
+
+    cv.label((PX0 + 24, PY0 + 128), "Position", 15)
+    boxes(PY0 + 142, (("X", "0"), ("Y", "-470")))
+    cv.text((PX0 + 24, PY0 + 214), "centrée en bas de l'écran", 17, "text3")
+    cv.label((PX0 + 24, PY0 + 262), "Taille", 15)
+    boxes(PY0 + 276, (("L", "1280"), ("H", "12")))
+    cv.text((PX0 + 24, PY0 + 348), "ou glisser un coin du cadre", 17, "text3")
+    cv.hline(PX0 + 24, PX1 - 24, PY0 + 368)
+    cv.text((PX0 + 24, PY0 + 404), "Remettre à sa place", 20, "text2")
+    cv.text((PX0 + 24, PY0 + 442), "Ses réglages (Leveling · Barre)", 20, "accent")
+    return cv.img
+
+
+
+# --------------------------------------------------------------------------- mode édition : 4 barres (propositions)
+def _ico_grid(cv, cx, cy, r, color):
+    c = rgb(color)
+    for i in (-1, 0, 1):
+        cv.d.line((cx - r, cy + i * r * 0.66, cx + r, cy + i * r * 0.66), fill=c, width=2)
+        cv.d.line((cx + i * r * 0.66, cy - r, cx + i * r * 0.66, cy + r), fill=c, width=2)
+
+
+def _ico_magnet(cv, cx, cy, r, color):
+    c = rgb(color)
+    cv.d.arc((cx - r, cy - r, cx + r, cy + r), 180, 360, fill=c, width=4)
+    cv.d.line((cx - r + 2, cy, cx - r + 2, cy + r), fill=c, width=4)
+    cv.d.line((cx + r - 2, cy, cx + r - 2, cy + r), fill=c, width=4)
+    cv.d.line((cx - r - 2, cy + r * 0.55, cx - r + 6, cy + r * 0.55), fill=c, width=2)
+    cv.d.line((cx + r - 6, cy + r * 0.55, cx + r + 2, cy + r * 0.55), fill=c, width=2)
+
+
+def _ico_reset(cv, cx, cy, r, color):
+    cv.icon("Reload32", int(cx - r), int(cy - r), int(2 * r), color)
+
+
+def _ico_done(cv, cx, cy, r, color):
+    cv.icon("Check32", int(cx - r), int(cy - r), int(2 * r), color)
+
+
+def mockup_edit_bars():
+    """Quatre propositions de barre pour le mode édition (demande du joueur, 03/12/2026) : A pilule d'icônes,
+    B règle graduée en haut de l'écran, C les trois têtes de l'hydre, D rail latéral avec la liste des éléments."""
+    W2, PH = 2240, 400
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, PH * 4 + 20), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+
+    def scene(i, letter, title, sub):
+        y0 = i * PH + (i * 5)
+        cv.d.rectangle((0, y0, W2, y0 + PH - 6), fill=(31, 35, 33))
+        for x in range(0, W2, 32):
+            cv.d.line((x, y0, x, y0 + PH - 6), fill=(38, 42, 40), width=1)
+        for y in range(y0, y0 + PH - 6, 32):
+            cv.d.line((0, y, W2, y), fill=(38, 42, 40), width=1)
+        cv.d.line((W2 // 2, y0, W2 // 2, y0 + PH - 6), fill=rgb("label"), width=1)
+        cv.text((40, y0 + PH - 60), letter, 44, "accent", "Light")
+        cv.text((96, y0 + PH - 62), title, 24, "text")
+        cv.text((96, y0 + PH - 30), sub, 18, "text2")
+        return y0
+
+    # A : pilule d'icônes, la taille de la grille en petit compteur
+    y0 = scene(0, "A", "Pilule", "icônes seules (infobulle sur chacune), compteur de grille « - 16 + », Terminer = coche turquoise")
+    cx0, cx1, cy = 840, 1400, y0 + 90
+    cv.rrect((cx0, cy - 34, cx1, cy + 34), 34, "bg")
+    cv.rrect((cx0, cy - 34, cx1, cy + 34), 34, "edge", width=2)
+    cv.logo(cx0 + 18, cy - 18, 36)
+    _ico_grid(cv, cx0 + 112, cy, 13, "accent")
+    cv.d.line((cx0 + 146, cy - 18, cx0 + 146, cy + 18), fill=rgb("line2"), width=2)
+    cv.text((cx0 + 172, cy + 8), "-", 24, "text2")
+    cv.text((cx0 + 225, cy + 9), "16", 22, "text", anchor="ms")
+    cv.text((cx0 + 268, cy + 8), "+", 24, "text2")
+    cv.d.line((cx0 + 298, cy - 18, cx0 + 298, cy + 18), fill=rgb("line2"), width=2)
+    _ico_magnet(cv, cx0 + 336, cy, 13, "accent")
+    _ico_reset(cv, cx0 + 400, cy, 13, "text2")
+    cv.dot(cx1 - 52, cy, 26, "accent")
+    _ico_done(cv, cx1 - 52, cy, 13, "bg")
+    cv.text(((cx0 + cx1) / 2, cy + 64), "Magnétisme", 16, "text2", anchor="ms")
+    cv.d.line((cx0 + 336, cy + 36, cx0 + 336, cy + 46), fill=rgb("label"), width=1)
+
+    # B : règle graduée le long du haut de l'écran
+    y0 = scene(1, "B", "Règle", "bande fine sur tout le haut de l'écran, graduée à la taille de la grille ; on glisse le repère pour la changer")
+    ry = y0 + 22
+    cv.d.rectangle((0, ry, W2, ry + 56), fill=rgb("bg"))
+    cv.d.line((0, ry + 56, W2, ry + 56), fill=rgb("edge"), width=2)
+    for k, x in enumerate(range(0, W2, 16)):
+        big = (x - W2 // 2) % 128 == 0
+        cv.d.line((x, ry + 56, x, ry + (34 if big else 46)), fill=rgb("text3" if not big else "text2"), width=1)
+        if big and 420 < x < 1560:
+            cv.text((x + 3, ry + 30), str(x - W2 // 2), 13, "text3")
+    cv.d.polygon([(W2 // 2 + 16, ry + 56), (W2 // 2 + 8, ry + 66), (W2 // 2 + 24, ry + 66)], fill=rgb("accent"))
+    cv.text((W2 // 2 + 30, ry + 80), "16", 18, "accent")
+    cv.d.rectangle((0, ry, 400, ry + 40), fill=rgb("bg"))
+    cv.d.rectangle((1580, ry, W2, ry + 40), fill=rgb("bg"))
+    cv.logo(14, ry + 4, 30)
+    cv.label((56, ry + 26), "Mode édition", 15)
+    x = 1600
+    for lab, on in (("Grille", True), ("Aimant", True)):
+        cv.text((x, ry + 22), lab, 18, "text2" if on else "text3")
+        cv.dot(int(x + cv.width(lab, 18) + 12), ry + 16, 4, "accent" if on else "label")
+        x += cv.width(lab, 18) + 50
+    cv.text((x + 10, ry + 22), "Tout remettre", 18, "text2")
+    cv.text((W2 - 30, ry + 22), "Terminer", 18, "accent", anchor="rs")
+
+    # C : les trois têtes de l'hydre
+    y0 = scene(2, "C", "Hydre", "le logo au centre, trois têtes autour : Grille, Aimant, Remettre ; la molette sur la tête Grille change sa taille")
+    hx, hy = W2 // 2, y0 + 190
+    for ang, lab, ico, on in ((-150, "Grille 16", _ico_grid, True), (-90, "Aimant", _ico_magnet, True),
+                              (-30, "Remettre", _ico_reset, False)):
+        import math as _m
+        t = _m.radians(ang)
+        bx, by = hx + 128 * _m.cos(t), hy + 128 * _m.sin(t)
+        cv.d.line((hx + 40 * _m.cos(t), hy + 40 * _m.sin(t), bx - 30 * _m.cos(t), by - 30 * _m.sin(t)),
+                  fill=rgb("accent" if on else "label"), width=4)
+        cv.dot(int(bx), int(by), 30, "bg")
+        cv.d.ellipse((bx - 30, by - 30, bx + 30, by + 30), outline=rgb("accent" if on else "label"), width=2)
+        ico(cv, bx, by, 12, "accent" if on else "text2")
+        cv.text((bx, by - 42), lab, 16, "text2", anchor="ms")
+    cv.rrect((hx - 42, hy - 42, hx + 42, hy + 42), 18, "bg")
+    cv.rrect((hx - 42, hy - 42, hx + 42, hy + 42), 18, "accent", width=2)
+    cv.logo(hx - 30, hy - 30, 60)
+    cv.rrect((hx - 70, hy + 62, hx + 70, hy + 100), 19, "accent", width=2)
+    cv.text((hx, hy + 88), "Terminer", 18, "accent", anchor="ms")
+
+    # D : rail latéral avec la liste des éléments
+    y0 = scene(3, "D", "Rail", "rail fin sur le bord gauche : réglages en icônes, puis la liste des éléments (clic : le choisir ; oeil : montrer ou cacher)")
+    rx0, rx1 = 24, 360
+    cv.rrect((rx0, y0 + 20, rx1, y0 + 290), 12, "bg")
+    cv.rrect((rx0, y0 + 20, rx1, y0 + 290), 12, "edge", width=2)
+    cv.logo(rx0 + 16, y0 + 36, 30)
+    cv.label((rx0 + 58, y0 + 58), "Mode édition", 15)
+    yy = y0 + 92
+    _ico_grid(cv, rx0 + 34, yy + 8, 11, "accent")
+    cv.text((rx0 + 60, yy + 16), "16", 18, "text")
+    _ico_magnet(cv, rx0 + 130, yy + 8, 11, "accent")
+    _ico_reset(cv, rx0 + 190, yy + 8, 11, "text2")
+    cv.dot(rx1 - 34, yy + 8, 16, "accent")
+    _ico_done(cv, rx1 - 34, yy + 8, 9, "bg")
+    cv.hline(rx0 + 16, rx1 - 16, yy + 36)
+    for i, (name, sel, ghost) in enumerate((("Barre d'XP", True, False), ("Trajet du rangement", False, True),
+                                             ("Réunir les composants", False, True))):
+        ly = yy + 72 + i * 44
+        if sel:
+            cv.rrect((rx0 + 8, ly - 26, rx1 - 8, ly + 14), 8, "tile")
+            cv.dot(rx0 + 22, ly - 6, 4, "accent")
+        cv.text((rx0 + 38, ly), name, 19, "white" if sel else ("text2" if ghost else "text"))
+        cv.d.ellipse((rx1 - 46, ly - 14, rx1 - 26, ly + 0), outline=rgb("text3" if ghost else "text2"), width=2)
+        if not ghost:
+            cv.dot(rx1 - 36, ly - 7, 3, "text2")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -4184,7 +4667,10 @@ def main() -> int:
                      ("maquette-rangement-roles.png", mockup_bank_roles),
                      ("maquette-inventaire-destination.png", mockup_inventory_dest),
                      ("maquette-rangement-hv.png", mockup_hv_panel),
-                     ("maquette-rangement-trajet.png", mockup_account_route)):
+                     ("maquette-rangement-trajet.png", mockup_account_route),
+                     ("maquette-progression-barre-xp.png", mockup_xp_bar),
+                     ("maquette-progression-barre-xp-jeu.png", mockup_xp_bar_game),
+                     ("maquette-mode-edition.png", mockup_edit_mode)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

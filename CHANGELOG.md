@@ -2,6 +2,25 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.28 · 03/12/2026
+
+- Nouveau mode édition (icône à quatre flèches en haut à droite de la fenêtre, ou `/hydre edit`) : la fenêtre d'Hydre se cache et chaque
+  élément déplaçable d'Hydre a un cadre turquoise à son nom, même s'il est caché d'habitude (cadre pâle).
+- On le glisse pour le déplacer. Le magnétisme l'accroche à la grille, au centre et aux bords de l'écran et aux
+  autres éléments.
+- Clic sur un élément : sa position (et sa taille quand elle se règle) se tape dans un petit panneau ;
+  « Remettre à sa place » rend la place d'origine.
+- La barre du mode édition est une hydre : le logo au centre et trois têtes au bout de leur cou, Grille (clic :
+  montrer ou cacher ; molette : taille), Aimant (magnétisme) et Tout remettre. Un cou turquoise veut dire
+  activé, gris coupé ; « Terminer » est dessous. Un quatrième cou sort du contour turquoise du logo par une base
+  évasée et va, en s'épaississant, jusqu'à une tête d'hydre posée sur le cadre de l'élément choisi. Le panneau de position est compact.
+- La barre (par son logo) et le panneau se glissent où l'on veut ; leur place est gardée. Clic droit sur le
+  logo : ils reviennent à leur place. « Tout remettre » demande d'abord une confirmation (Oui / Non).
+- Pour l'instant : « Réunir les composants » et « Trajet du rangement » (leur place d'avant est gardée). Par
+  défaut, « Réunir les composants » est maintenant à gauche du trajet : les deux ne se recouvrent plus.
+  Échap, « Terminer » ou un combat font sortir du mode édition.
+- Le panneau Désenchanter reste toujours collé aux sacs : il ne se déplace plus.
+
 ## 0.7.27 · 03/12/2026
 
 - Rangement : nouveau bouton « Ranger tout le compte », avec à côté le nombre d'étapes et de persos. Il ouvre une

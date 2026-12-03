@@ -49,10 +49,14 @@ end
 ---------------------------------------------------------------------------
 -- Construction
 ---------------------------------------------------------------------------
-local function savePos()
-	local point, _, rel, x, y = win:GetPoint(1)
-	Hydre.db.fetchPos = { point = point, rel = rel, x = x, y = y }
-end
+-- place : mode édition du noyau (Core/EditMode.lua, 0.7.28) ; par défaut en haut à droite, à gauche de la fenêtre
+-- du trajet du rangement (qui est contre le bord) : les deux ne se recouvrent pas
+Hydre.Edit:Register({
+	key = "fetch", name = L.EDIT_FETCH, owner = L.EDIT_CORE, hidden = L.EDIT_FETCH_WHEN,
+	point = "TOPRIGHT", w = W, h = 360,
+	x = function() return _G.UIParent:GetWidth() / 2 - 80 - 440 - 16 end, y = 200,
+	get = function() return win end,
+})
 
 local function build()
 	win = CreateFrame("Frame", "HydreFetchWindow", _G.UIParent)
@@ -66,7 +70,7 @@ local function build()
 	win:SetScript("OnDragStart", function(self) self:StartMoving() end)
 	win:SetScript("OnDragStop", function(self)
 		self:StopMovingOrSizing()
-		savePos()
+		Hydre.Edit:Save("fetch")
 	end)
 	local bg = win:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
@@ -320,12 +324,14 @@ function FW:Show()
 	F.shown = true
 	win:SetScale(Hydre.db.settings.scale or 1)
 	win:ClearAllPoints()
+	-- place d'avant le mode édition (0.7.28) : reprise une fois, puis rangée par le mode édition
 	local pos = Hydre.db.fetchPos
-	if pos and pos.point then
+	if pos and pos.point and not Hydre.Edit:Has("fetch") then
 		win:SetPoint(pos.point, _G.UIParent, pos.rel or pos.point, pos.x or 0, pos.y or 0)
-	else
-		win:SetPoint("RIGHT", _G.UIParent, "RIGHT", -80, 60)
+		Hydre.Edit:Save("fetch")
 	end
+	Hydre.db.fetchPos = nil
+	Hydre.Edit:Place("fetch")
 	win:Show()
 	win:Raise() -- au premier plan à chaque ouverture (clic sur l'icône)
 	self:Refresh()

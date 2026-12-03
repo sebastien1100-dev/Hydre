@@ -466,6 +466,13 @@ function W:Create()
 	reload:HookScript("OnLeave", function(btn) Widgets:HideTooltip(btn) end)
 	self.reloadBtn = reload
 
+	-- mode édition (0.7.28) : à gauche de recharger
+	local edit = Widgets:IconButton(f, T.tex.move, 13, "accent")
+	edit.hoverColor = "white"
+	edit:SetPoint("RIGHT", reload, "LEFT", -4, 0)
+	edit:SetScript("OnClick", function() Hydre.Edit:Enter() end)
+	Widgets:SetTooltip(edit, L.SET_EDIT, L.SET_EDIT_DESC, "ANCHOR_BOTTOMLEFT")
+
 	self:ApplyScale()
 	self:RestorePosition()
 	self:BuildMenu()

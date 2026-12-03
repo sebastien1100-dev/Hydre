@@ -161,3 +161,40 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 3. Clic : la rubrique s'ouvre ; son icône est blanche avec un petit point turquoise dessous ; les rubriques du menu
    ne sont plus actives.
 4. Couper puis rallumer un module : les icônes restent en bas, le menu se refait sans trou.
+
+## Mode édition (0.7.28)
+
+**Redémarrer le jeu** (nouveau fichier Core/EditMode.lua).
+
+1. Icône à quatre flèches en haut à droite de la fenêtre : la fenêtre d'Hydre se cache, l'écran s'assombrit, grille et axes du
+   centre ; en haut, la barre « hydre » : logo au centre, trois têtes (Grille · 16, Aimant, Tout remettre) au bout
+   de leur cou (turquoise si activé, gris sinon), « Terminer » dessous.
+2. Deux cadres : « Réunir les composants » et « Trajet du rangement » (pâles s'ils sont cachés, avec « montrée
+   seulement pendant... »). Le panneau Désenchanter n'y est pas.
+3. Glisser un cadre : il suit la souris ; près du centre ou d'un autre cadre, il s'accroche (fin trait turquoise) ;
+   sinon sur la grille. Couper le magnétisme : il ne s'accroche plus.
+4. Molette sur la tête Grille : « Grille · 18 », « Grille · 20 »... (de 2 à 64), la grille se redessine. Clic sur
+   la tête Grille : grille et axes disparaissent, son cou devient gris. Clic sur l'Aimant : cou gris, les cadres ne
+   s'accrochent plus. Survol d'une tête : blanche, infobulle.
+5. Clic sur un cadre : panneau à côté (nom, X / Y, « au centre, en bas de l'écran »...) ; taper X ou Y puis Entrée :
+   le cadre bouge. « Remettre à sa place » : il revient à sa place d'origine.
+6. Terminer (ou Échap) : la fenêtre d'Hydre revient ; lancer un rangement : la fenêtre du trajet est à la place
+   choisie, et y revient après /reload. Glisser la fenêtre elle-même par son titre garde aussi sa place.
+5b. Choisir un élément : un cou sort du contour turquoise du logo (base évasée, sans fente), s'épaissit en arc et finit
+   par une tête d'hydre dont la pointe touche le haut du cadre de l'élément choisi (près de son nom) ; il suit
+   quand on glisse la barre ou l'élément (élément à gauche du logo : la base part du côté gauche). Panneau de
+   position compact (X / Y lisibles, rien ne déborde). Glisser la barre (par le
+   logo) puis le panneau d'un élément : ils restent où on les pose,
+   aussi pour un autre élément et après Terminer puis réouverture. « Tout remettre » : la barre revient en haut au
+   centre, le panneau à côté de l'élément.
+5d. « Remettre à sa place » sur « Réunir les composants » : il va à gauche du « Trajet du rangement », sans le
+   recouvrir.
+5c. Clic droit sur le logo : la barre revient en haut au centre, le panneau à côté de son élément. Clic sur
+   « Tout remettre » : bulle « Remettre chaque élément à sa place d'origine ? » ; Non : rien ne bouge ; Oui : tout
+   revient.
+6b. En haut à droite de la fenêtre, à gauche de recharger : icône à quatre flèches (turquoise, blanche au survol,
+   infobulle « Mode édition ») ; clic : le mode édition s'ouvre.
+7. `/hydre edit` ouvre et ferme le mode. En combat : il se ferme ; pendant un combat il ne s'ouvre pas.
+8. Ouvrir les sacs (perso pas enchanteur ou enchanteur) : le panneau Désenchanter est collé à gauche des sacs et ne
+   se déplace plus.
+9. Aucune erreur Lua.

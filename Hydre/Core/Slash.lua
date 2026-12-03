@@ -7,6 +7,7 @@ local strtrim, strlower = _G.strtrim, _G.strlower
 local function printHelp()
 	Hydre:Print(L.SLASH_HELP_TITLE)
 	Hydre:Print(L.SLASH_HELP_TOGGLE)
+	Hydre:Print(L.SLASH_HELP_EDIT)
 	Hydre:Print(L.SLASH_HELP_VERSION)
 	Hydre:Print(L.SLASH_HELP_DATA)
 	Hydre:Print(L.SLASH_HELP_NAME)
@@ -22,6 +23,9 @@ end
 local COMMANDS = {
 	[""] = function()
 		Hydre:ToggleWindow()
+	end,
+	edit = function()
+		Hydre.Edit:Toggle()
 	end,
 	version = function()
 		Hydre:Print(L.SLASH_VERSION, Hydre.version)

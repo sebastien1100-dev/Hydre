@@ -17,6 +17,7 @@ local FILES = {
 	"Hydre/Core/DataProfessions.lua",
 	"Hydre/Core/Fetch.lua",
 	"Hydre/Core/Slash.lua",
+	"Hydre/Core/EditMode.lua", -- mode édition (calculs de place et d'accroche)
 	"Hydre/Modules/Personnages/Calc.lua", -- calculs du module Personnages (sans interface)
 	"Hydre/Modules/Progression/Talents.lua", -- talents du module Progression (calculs sans interface)
 	"Hydre/Modules/Progression/Trainer.lua", -- maître de classe du module Progression (calculs sans interface)
@@ -226,6 +227,36 @@ test("/hydre captures : chaque rubrique, cadre en pixels, réglages rendus", fun
 	eq(cvars.screenshotFormat, "jpeg", "format rendu")
 	eq(H.Data:Demo(), false, "mode captures coupé à la fin")
 	eq(selected[#selected], "tresor", "rubrique de départ rouverte")
+end)
+
+---------------------------------------------------------------------------
+-- Mode édition : places et accroche
+---------------------------------------------------------------------------
+test("mode édition : place, accroche, où est l'élément", function()
+	local H = load()
+	local E = H.Edit
+	-- écran 1000 x 600 ; cadre 200 x 100 dont le haut à droite est à (900, 500)
+	local x, y = E.AnchorOf("TOPRIGHT", 700, 400, 200, 100, 1000, 600)
+	eq(x, 400, "décalage x du point depuis le centre")
+	eq(y, 200, "décalage y")
+	local l, b = E.RectOf("TOPRIGHT", x, y, 200, 100, 1000, 600)
+	eq(l, 700, "retour : gauche")
+	eq(b, 400, "retour : bas")
+	local cl, cb = E.RectOf("CENTER", 0, 0, 200, 100, 1000, 600)
+	eq(cl, 400, "centré : gauche")
+	eq(cb, 250, "centré : bas")
+	-- accroche : le milieu (503) à 3 du milieu de l'écran (500)
+	local d, hit = E.Snap({ 403, 503, 603 }, { 0, 500, 1000 }, 8, 16, 500)
+	eq(d, -3, "accroché au milieu")
+	eq(hit, 500, "cible atteinte")
+	-- rien de proche : le bord gauche sur la grille (pas de 16 depuis le centre)
+	d, hit = E.Snap({ 330, 430, 530 }, { 0, 500, 1000 }, 8, 16, 500)
+	eq(d, -6, "grille : 330 » 324 (500 - 11 x 16)")
+	eq(hit, nil, "pas de cible")
+	d = E.Snap({ 330, 430, 530 }, { 0, 500, 1000 }, 8, 0, 500)
+	eq(d, 0, "sans grille ni cible : ne bouge pas")
+	eq(E.Where(0, -250, 1000, 600), "au centre, en bas de l'écran", "en mots")
+	eq(E.Where(-400, 200, 1000, 600), "à gauche, en haut de l'écran", "en haut à gauche")
 end)
 
 ---------------------------------------------------------------------------

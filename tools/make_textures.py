@@ -269,6 +269,99 @@ def search_icon(size):
     return white_shape(size, draw)
 
 
+def ring(size):
+    """Cercle au trait fin (têtes de la barre du mode édition)."""
+    def draw(d, b):
+        w = b * 0.05
+        d.ellipse((0, 0, b - 1, b - 1), fill=255)
+        d.ellipse((w, w, b - 1 - w, b - 1 - w), fill=0)
+    return white_shape(size, draw)
+
+
+def grid_icon(size):
+    """Grille : trois traits dans chaque sens (mode édition)."""
+    def draw(d, b):
+        w = b * STROKE
+        for k in (0.30, 0.5, 0.70):
+            _round_line(d, (b * 0.18, b * k), (b * 0.82, b * k), w)
+            _round_line(d, (b * k, b * 0.18), (b * k, b * 0.82), w)
+    return white_shape(size, draw)
+
+
+def magnet_icon(size):
+    """Aimant en fer à cheval, ouvert en bas (magnétisme du mode édition)."""
+    def draw(d, b):
+        w, c, r = b * 0.11, b / 2, b * 0.26
+        top = b * 0.22
+        d.arc((c - r, top, c + r, top + 2 * r), 180, 360, fill=255, width=round(w))
+        for x in (c - r + w / 2, c + r - w / 2):
+            _round_line(d, (x, top + r), (x, b * 0.80), w)
+            d.line((x - w * 0.9, b * 0.66, x + w * 0.9, b * 0.66), fill=0, width=max(1, round(b * 0.03)))
+    return white_shape(size, draw)
+
+
+def soft_line(w, h):
+    """Trait aux bords adoucis (en travers) : les cous du mode édition, sans marches d'escalier."""
+    img = Image.new("RGBA", (w, h), (255, 255, 255, 0))
+    px = img.load()
+    for y in range(h):
+        t = abs((y + 0.5) / h - 0.5) * 2  # 0 au milieu, 1 au bord
+        a = round(255 * max(0.0, min(1.0, (1 - t) * 1.6)))
+        for x in range(w):
+            px[x, y] = (255, 255, 255, a)
+    return img
+
+
+def neck_base(w, h):
+    """Base évasée du cou (mode édition) : collée à gauche contre la tuile du logo sur toute sa hauteur, elle se
+    resserre en creux vers la droite jusqu'à un cou fin (1 / 10 de la hauteur). Blanche, teintée par le jeu."""
+    import math as _m
+
+    def draw(d, b):
+        W_, H_ = w * SS, h * SS
+        top, bottom = [], []
+        n = 120
+        for i in range(n + 1):
+            u = i / n
+            r = H_ * (0.05 + 0.45 * (1 - u) ** 2.6)
+            top.append((u * W_, H_ / 2 - r))
+            bottom.append((u * W_, H_ / 2 + r))
+        d.polygon(top + bottom[::-1], fill=255)
+    big_w, big_h = w * SS, h * SS
+    mask = Image.new("L", (big_w, big_h), 0)
+    draw(ImageDraw.Draw(mask), None)
+    img = Image.new("RGBA", (big_w, big_h), (255, 255, 255, 255))
+    img.putalpha(mask)
+    return img.resize((w, h), Image.LANCZOS)
+
+
+def snake_head(size):
+    """Tête d'hydre (mode édition), pointe vers la droite : crâne rond, museau pointu, deux yeux (trous)."""
+    def draw(d, b):
+        cx, cy, r = b * 0.36, b * 0.5, b * 0.26
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
+        d.polygon([(b * 0.38, b * 0.5 - b * 0.28), (b * 0.97, b * 0.5), (b * 0.38, b * 0.5 + b * 0.28)], fill=255)
+        for side in (-1, 1):
+            ex, ey, er = b * 0.46, b * 0.5 + side * b * 0.13, b * 0.05
+            d.ellipse((ex - er, ey - er, ex + er, ey + er), fill=0)
+    return white_shape(size, draw)
+
+
+def move_icon(size):
+    """Croix à quatre flèches (mode édition : placer les éléments)."""
+    def draw(d, b):
+        w, c = b * STROKE, b / 2
+        a, z, h = b * 0.16, b * 0.84, b * 0.12
+        _round_line(d, (a, c), (z, c), w)
+        _round_line(d, (c, a), (c, z), w)
+        for (tx, ty), (dx, dy) in (((a, c), (1, 0)), ((z, c), (-1, 0)), ((c, a), (0, 1)), ((c, z), (0, -1))):
+            # pointe : deux petits traits qui reviennent vers le centre
+            px, py = -dy, dx
+            _round_line(d, (tx, ty), (tx + dx * h + px * h, ty + dy * h + py * h), w)
+            _round_line(d, (tx, ty), (tx + dx * h - px * h, ty + dy * h - py * h), w)
+    return white_shape(size, draw)
+
+
 def gear_icon(size):
     """Roue dentée au trait (Réglages) : contour d'un disque à 8 dents, trou rond au centre."""
     def draw(d, b):
@@ -429,7 +522,14 @@ def textures():
         # icônes du coin de la fenêtre
         "Close32": close_icon(32),
         "Reload32": reload_icon(32),
-        "Cancel32": cancel_icon(32),  # annuler le rangement du compte (Repaire)
+        "Cancel32": cancel_icon(32),
+        "Move32": move_icon(32),  # mode édition (coin de la fenêtre)
+        "Ring64": ring(64),  # têtes de la barre du mode édition
+        "Neck16": soft_line(16, 16),  # cous de la barre du mode édition
+        "NeckBase64": neck_base(64, 32),  # base évasée du cou vers le panneau (mode édition)
+        "Head64": snake_head(64),  # tête d'hydre au bout du cou (mode édition)
+        "Grid32": grid_icon(32),
+        "Magnet32": magnet_icon(32),  # annuler le rangement du compte (Repaire)
         # loupe du champ de recherche (Inventaire)
         "Search32": search_icon(32),
         "Cart32": cart_icon(32),

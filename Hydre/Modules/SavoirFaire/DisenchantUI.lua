@@ -201,16 +201,9 @@ local function build()
 	panel:SetSize(W, 200)
 	panel:SetFrameStrata("HIGH")
 	panel:SetClampedToScreen(true)
-	-- déplaçable par le haut du panneau ; la place est gardée (sinon : à gauche des sacs)
-	panel:SetMovable(true)
+	-- toujours collé à gauche des sacs, jamais déplacé (demande du joueur, 0.7.28 : une fenêtre ancrée sur une autre
+	-- ne se déplace pas ; pas dans le mode édition)
 	panel:EnableMouse(true)
-	panel:RegisterForDrag("LeftButton")
-	panel:SetScript("OnDragStart", function(self) self:StartMoving() end)
-	panel:SetScript("OnDragStop", function(self)
-		self:StopMovingOrSizing()
-		local x, y = self:GetLeft(), self:GetTop()
-		if x and y then module.db.dePos = { x = x, y = y } end
-	end)
 	local bg = panel:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
 	bg:SetColorTexture(T:RGB("bg"))
@@ -344,16 +337,9 @@ function UI:Show()
 	if bar then bar:Hide() end
 	if not panel then build() end
 	panel:ClearAllPoints()
-	-- 0.4.39 : le panneau se colle aux sacs d'EllesmereUI ; une place choisie avant (sacs pas reconnus) est oubliée
-	if not module.db.deEUI then
-		module.db.deEUI, module.db.dePos = true, nil
-	end
-	local pos = module.db.dePos
-	if pos then
-		panel:SetPoint("TOPLEFT", _G.UIParent, "BOTTOMLEFT", pos.x, pos.y)
-	else
-		panel:SetPoint("TOPRIGHT", f, "TOPLEFT", -8, 0)
-	end
+	-- une place choisie avant 0.7.28 est oubliée : le panneau reste collé aux sacs
+	module.db.dePos, module.db.deEUI = nil, nil
+	panel:SetPoint("TOPRIGHT", f, "TOPLEFT", -8, 0)
 	panel:Show()
 	Widgets:Follow(panel, bagFrame, function() UI:Hide() end)
 	self:Refresh()
