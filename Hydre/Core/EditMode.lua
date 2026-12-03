@@ -260,6 +260,9 @@ local function setMover(m, x, y, w, h)
 	m:ClearAllPoints()
 	m:SetSize(w, h)
 	m:SetPoint(m.def.point, overlay, "CENTER", x, y)
+	-- élément très fin (barre d'XP) : il s'attrape quand même sur 20 de haut
+	local pad = math.max(0, (20 - h) / 2)
+	m:SetHitRectInsets(0, 0, -pad, -pad)
 end
 
 -- Bords d'un cadre (gauche, bas, largeur, hauteur), en unités de l'écran, depuis le bas à gauche.

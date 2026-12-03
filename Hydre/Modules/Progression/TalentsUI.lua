@@ -523,10 +523,12 @@ local function whenText(step)
 	return day
 end
 
-local function journalRow(i)
-	local r = page.jrows[i]
+-- Journal dessiné dans un « hôte » : l'onglet Talents (page) ou le panneau collé à la fenêtre des talents du jeu
+-- (TalentsPanel.lua). host = { jrows, rowParent, sep, before, ahead, x, right, y0, room }.
+local function journalRow(host, i)
+	local r = host.jrows[i]
 	if r then return r end
-	r = CreateFrame("Frame", nil, page.view)
+	r = CreateFrame("Frame", nil, host.rowParent)
 	r:SetHeight(JROW_H)
 	r.icon = Widgets:ClassIcon(r, 18)
 	r.icon:SetPoint("TOPLEFT", 0, -4)
@@ -536,20 +538,20 @@ local function journalRow(i)
 	r.rank:SetPoint("LEFT", r.name, "RIGHT", 5, 0)
 	r.sub = Widgets:Text(r, "small", "text2")
 	r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
-	page.jrows[i] = r
+	host.jrows[i] = r
 	return r
 end
 
-local function refreshJournal(c, m, tree, upcoming)
-	for _, r in ipairs(page.jrows) do r:Hide() end
-	page.sep:Hide()
-	local room = math.max(3, math.floor(((page:GetHeight() or 500) - JROW0 - 100) / JROW_H))
+local function drawJournal(host, c, m, tree, upcoming)
+	for _, r in ipairs(host.jrows) do r:Hide() end
+	host.sep:Hide()
+	local room = host.room
 	local n = 0
-	local y = JROW0
+	local y = host.y0
 	local function place(r)
 		r:ClearAllPoints()
-		r:SetPoint("TOPLEFT", RX, -y)
-		r:SetPoint("TOPRIGHT", 0, -y)
+		r:SetPoint("TOPLEFT", host.x, -y)
+		r:SetPoint("TOPRIGHT", -host.right, -y)
 		r:Show()
 		y = y + JROW_H
 	end
@@ -558,7 +560,7 @@ local function refreshJournal(c, m, tree, upcoming)
 		local u = upcoming[k]
 		local info = nodeByID(tree, u.node) or {}
 		n = n + 1
-		local r = journalRow(n)
+		local r = journalRow(host, n)
 		r.icon:SetItem(info.icon, k == 1 and "white" or "line2")
 		r.icon:Show()
 		r.name:SetText(info.name or "?")
@@ -570,10 +572,10 @@ local function refreshJournal(c, m, tree, upcoming)
 		place(r)
 	end
 	if n > 0 then
-		page.sep:ClearAllPoints()
-		page.sep:SetPoint("TOPLEFT", RX, -(y - 2))
-		page.sep:SetPoint("TOPRIGHT", 0, -(y - 2))
-		page.sep:Show()
+		host.sep:ClearAllPoints()
+		host.sep:SetPoint("TOPLEFT", host.x, -(y - 2))
+		host.sep:SetPoint("TOPRIGHT", -host.right, -(y - 2))
+		host.sep:Show()
 		y = y + 2
 	end
 	local journal = m and m.journal or {}
@@ -581,7 +583,7 @@ local function refreshJournal(c, m, tree, upcoming)
 		if n >= room then break end
 		local step = journal[k]
 		n = n + 1
-		local r = journalRow(n)
+		local r = journalRow(host, n)
 		if step.reset then
 			r.icon:Hide()
 			r.name:SetText(L.PROG_RESET)
@@ -602,15 +604,33 @@ local function refreshJournal(c, m, tree, upcoming)
 	end
 	local before = m and m.before
 	if before and (before.spent or 0) > 0 then
-		page.before:SetText(L.PROG_BEFORE:format(before.spent, date(L.DATE_SHORT, before.at)))
-		page.before:ClearAllPoints()
-		page.before:SetPoint("TOPLEFT", RX, -(y + 4))
-		page.before:Show()
+		host.before:SetText(L.PROG_BEFORE:format(before.spent, date(L.DATE_SHORT, before.at)))
+		host.before:ClearAllPoints()
+		host.before:SetPoint("TOPLEFT", host.x, -(y + 4))
+		host.before:Show()
 	else
-		page.before:Hide()
+		host.before:Hide()
 	end
 	local ahead = #Talents:Upcoming(Talents:ActivePlan(module.db, c.class), m and m.ranks)
-	page.ahead:SetText(ahead > 0 and T:SmallCaps(L.PROG_AHEAD:format(ahead)) or "")
+	host.ahead:SetText(ahead > 0 and T:SmallCaps(L.PROG_AHEAD:format(ahead)) or "")
+	return y
+end
+UI.DrawJournal = function(_, host, c, m, tree, upcoming) return drawJournal(host, c, m, tree, upcoming) end
+
+local function refreshJournal(c, m, tree, upcoming)
+	page.jhost = page.jhost or { jrows = page.jrows, rowParent = page.view, sep = page.sep, before = page.before,
+		ahead = page.ahead, x = RX, right = 0, y0 = JROW0 }
+	page.jhost.room = math.max(3, math.floor(((page:GetHeight() or 500) - JROW0 - 100) / JROW_H))
+	drawJournal(page.jhost, c, m, tree, upcoming)
+end
+
+-- Prochain talent du plan : icône, « Nom r/max », « niv. N · Arbre » (nil sans plan ou plan fini).
+function UI:NextInfo(c, tree, u)
+	if not u then return nil end
+	local info = nodeByID(tree, u.node) or {}
+	local names = treeNames(c.class, treeCount(tree))
+	return info.icon, ("%s %d/%d"):format(info.name or "?", u.rank, info.max or 1),
+		L.PROG_NEXT_SUB:format(u.level, names[info.tree or 1] or "")
 end
 
 local function refreshNext(c, m, tree, plan, upcoming)
@@ -672,10 +692,11 @@ function UI:Build(frame, mod)
 	frame.whoSub = Widgets:Text(frame, "small", "text2")
 	frame.whoSub:SetPoint("LEFT", frame.who, "RIGHT", 6, 0)
 
-	-- parties de Progression : Talents (3.1), Maître (3.2), XP (3.3)
+	-- parties de Progression : Talents (3.1), Maître (3.2), XP (3.3), Barre d'XP (0.7.29)
 	local prev
 	frame.tabs = {}
-	for _, tab in ipairs({ { "xp", L.PROG_TAB_XP }, { "trainer", L.PROG_TAB_TRAINER }, { "talents", L.PROG_TAB_TALENTS } }) do
+	for _, tab in ipairs({ { "xp", L.PROG_TAB_XP }, { "bar", L.PROG_TAB_BAR }, { "trainer", L.PROG_TAB_TRAINER },
+		{ "talents", L.PROG_TAB_TALENTS } }) do
 		local b = textButton(frame, function(self)
 			-- Talents et Maître depuis « Tout le compte » : on revient au perso en jeu
 			if page.key == ACCOUNT and self.tab ~= "xp" then page.key = Data:Key() end
@@ -781,10 +802,40 @@ function UI:Build(frame, mod)
 	frame:SetScript("OnSizeChanged", function() UI:Refresh() end)
 	P.TrainerUI:Build(frame, mod)
 	P.XPUI:Build(frame, mod)
+	P.XPBarUI:Build(frame)
+end
+
+-- Onglet « Barre » : réglages de la barre d'XP, les mêmes pour tout le compte (pas d'icônes de persos).
+local function refreshBarTab()
+	for _, b in ipairs(page.chips) do b:Hide() end
+	page.account:Hide()
+	page.accountSep:Hide()
+	page.who:ClearAllPoints()
+	page.who:SetPoint("LEFT", page, "TOPLEFT", 0, -(CHIPS_Y + CHIP / 2))
+	page.who:SetText(L.PROG_BAR_TITLE)
+	page.who:SetTextColor(T:RGB("text"))
+	page.whoSub:SetText(L.PROG_BAR_SUB)
+	for _, b in ipairs(page.tabs) do
+		b:SetLabel(b.text:GetText(), b.tab == "bar", "text2")
+	end
+	page.view:Hide()
+	page.trainerView:Hide()
+	page.xpView:Hide()
+	page.barView:Show()
+	P.XPBarUI:RefreshView()
 end
 
 function UI:Refresh()
 	if not (page and page:IsVisible()) then return end
+	if P.wantTab then -- réglages ouverts depuis le mode édition
+		page.tab = P.wantTab
+		P.wantTab = nil
+	end
+	if page.tab == "bar" then
+		refreshBarTab()
+		return
+	end
+	page.barView:Hide()
 	local key, c = selected()
 	if key == ACCOUNT then
 		refreshChips(nil, nil)

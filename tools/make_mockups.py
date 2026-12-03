@@ -1033,6 +1033,67 @@ def mockup_trainer_panel():
     return cv.img
 
 
+def mockup_talents_panel():
+    """Panneau d'Hydre collé à la fenêtre des talents du jeu (à sa droite) : prochain talent, placer, journal."""
+    cv = Canvas()
+    img_w, img_h = 1100, 1000
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    # la fenêtre du jeu (esquisse) à gauche
+    cv.d.rectangle((20, 60, 420, 940), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((220, 120), "Talents", 26, "#c8b48a", anchor="ms")
+    cv.text((220, 160), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+    # le panneau d'Hydre
+    X0, Y0, X1, Y1 = 440, 60, 1060, 940
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 28, Y0 + 26, 40)
+    cv.label((X0 + 84, Y0 + 54), "Hydre · plan de talents", 17)
+    cv.text((X0 + 28, Y0 + 116), "Ronce Vive · niv. 12", 22, "DRUID")
+    cv.text((X1 - 28, Y0 + 116), "Plan 1 · 1 point libre", 19, "text2", anchor="rs")
+    cv.hline(X0 + 28, X1 - 28, Y0 + 140)
+    # prochain talent
+    y = Y0 + 186
+    cv.label((X0 + 28, y), "Prochain talent")
+    cv.rrect((X0 + 28, y + 22, X0 + 84, y + 78), 11, "tile")
+    cv.rrect((X0 + 28, y + 22, X0 + 84, y + 78), 11, "white", width=3)
+    cv.text((X0 + 102, y + 46), "Férocité 3/5", 24, "text")
+    cv.text((X0 + 102, y + 74), "niv. 12 · Combat farouche", 19, "text2")
+    # bouton principal
+    by = y + 132
+    cv.rrect((X0 + 28, by - 28, X1 - 28, by + 28), 10, "accent", width=2)
+    cv.text(((X0 + X1) / 2, by), "Placer le point", 22, "accent", anchor="mm")
+    # journal
+    y = by + 78
+    cv.label((X0 + 28, y), "Journal")
+    cv.label((X1 - 28, y), "49 à venir", right=True)
+    cv.hline(X0 + 28, X1 - 28, y + 18)
+    rows = [
+        ("Férocité", "5/5", "niv. 14 · prévu", "plan"),
+        ("Férocité", "4/5", "niv. 13 · prévu", "plan"),
+        ("Férocité", "3/5", "niv. 12 · prochain", "next"),
+        ("Férocité", "2/5", "niv. 11 · 03/12 · 5 h 53 de jeu", "done"),
+        ("Férocité", "1/5", "niv. 10 · 02/12 · 4 h 32 de jeu", "done"),
+    ]
+    y += 52
+    for name, rank, sub, state in rows:
+        col = {"plan": "text3", "next": "white", "done": "text"}[state]
+        cv.rrect((X0 + 28, y - 16, X0 + 64, y + 20), 8, "tile")
+        cv.rrect((X0 + 28, y - 16, X0 + 64, y + 20), 8, "DRUID" if state == "done" else
+                 ("white" if state == "next" else "line2"), width=2)
+        cv.text((X0 + 80, y + 2), name, 21, col)
+        cv.text((X0 + 80 + cv.width(name, 21) + 10, y + 2), rank, 19,
+                "gold" if state == "done" and rank[0] == rank[-1] else "text2")
+        cv.text((X0 + 80, y + 28), sub, 17, "text2" if state == "done" else "text3")
+        if state == "next":
+            cv.hline(X0 + 28, X1 - 28, y + 44, "line2")
+        y += 66
+    # réglage (le même que dans l'onglet Talents du Leveling)
+    cv.hline(X0 + 28, X1 - 28, Y1 - 86)
+    cv.text((X0 + 28, Y1 - 36), "Placer les points tout seul", 19, "text2")
+    cv.switch(X1 - 28, Y1 - 44, False, state_text=False)
+    return cv.img
+
+
 def mockup_trainer_bars():
     """3.2c : panneau du maître après un achat : anciens rangs sur les barres d'action, à remplacer."""
     cv = Canvas()
@@ -4670,7 +4731,8 @@ def main() -> int:
                      ("maquette-rangement-trajet.png", mockup_account_route),
                      ("maquette-progression-barre-xp.png", mockup_xp_bar),
                      ("maquette-progression-barre-xp-jeu.png", mockup_xp_bar_game),
-                     ("maquette-mode-edition.png", mockup_edit_mode)):
+                     ("maquette-mode-edition.png", mockup_edit_mode),
+                     ("maquette-progression-talents-panneau.png", mockup_talents_panel)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

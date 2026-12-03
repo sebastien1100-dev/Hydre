@@ -164,7 +164,7 @@ Idées notées pendant le travail, pas encore commencées.
       repos, XP/heure, temps avant le niveau, quêtes finies à rendre). La barre du jeu n'est jamais modifiée ni
       cachée. Maquette validée le 03/12/2026 (maquette-progression-barre-xp.png, -jeu.png) ; sa place se règle dans le
       mode édition du noyau, fait avant elle (maquette-mode-edition.png) : les lignes « Place », « Largeur » et « Hauteur » de l'onglet
-      disparaissent (position et taille se règlent là).
+      disparaissent (position et taille se règlent là). Fait en 0.7.29.
 
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

@@ -183,3 +183,19 @@ function XP:TimeToLevel(c, rate)
 	if not (rate and rate > 0 and c.xpMax and c.xp) then return nil end
 	return math.floor((c.xpMax - c.xp) / rate * 3600)
 end
+
+-- XP par heure sur la séance (nil avant 10 minutes de jeu ou sans XP gagnée).
+function XP:SessionRate(xp, seconds)
+	if not (xp and xp > 0 and seconds and seconds >= 600) then return nil end
+	return math.floor(xp / seconds * 3600 + 0.5)
+end
+
+-- Barre d'XP (0.7.29) : parts de la barre, de 0 à 1, à la suite l'une de l'autre : XP faite, repos (XP doublées),
+-- quêtes finies à rendre. Jamais plus que la barre entière.
+function XP:BarParts(xp, max, rested, quest)
+	if not (max and max > 0) then return 0, 0, 0 end
+	local done = math.max(0, math.min(1, (xp or 0) / max))
+	local rest = math.max(0, math.min(1 - done, (rested or 0) / max))
+	local q = math.max(0, math.min(1 - done - rest, (quest or 0) / max))
+	return done, rest, q
+end

@@ -85,6 +85,43 @@
     ligne par perso (nom en couleur de classe, XP). Liste des niveaux : perso, niveau, date, temps de jeu.
 12. Cliquer l'icône d'un perso : retour à son XP ; Talents et Maître de nouveau cliquables.
 
+## 3.3b Barre d'XP (0.7.29)
+
+**Redémarrer le jeu** (nouveau fichier), pas seulement /reload.
+
+1. Perso sous le niveau maximum : une barre fine au-dessus des barres d'action, XP faite en couleur de classe,
+   repos en turquoise à la suite, un repère tous les 10 %. La barre du jeu est inchangée.
+2. Au-dessus : « niv. N   X %   Y XP à faire » à gauche, « niv. N+1 dans env. ... » à droite. En dessous :
+   « repos ... » (turquoise) et « N quête(s) à rendre +... » (or) à gauche, « ... XP/h » à droite. Seulement ce
+   qui a une valeur ; rien ne se chevauche, même sur une barre étroite ; textes lisibles sur un décor clair.
+3. Finir une quête sans la rendre : la part or et le texte apparaissent ; la rendre : ils disparaissent, la part de
+   classe avance.
+4. Survol : infobulle au-dessus, nom et niveau en couleur de classe, sept lignes (XP du niveau, à faire, repos,
+   quêtes, XP par heure « séance » ou « 7 j », niveau suivant dans, cette séance).
+5. Leveling, onglet « Barre » (entre XP et Maître) : pas d'icônes de persos, « Barre d'XP · réglages du compte... »,
+   aperçu conforme à la barre en jeu ; chaque interrupteur change la barre en jeu tout de suite.
+6. « Textes au survol seulement » activé : textes cachés, montrés au survol de la barre. « XP de la séance » activé : « +N XP en ... ».
+7. Afficher la barre coupé : plus de barre. Au niveau maximum (autre perso) : barre cachée ; « Cacher au niveau
+   maximum » coupé : barre pleine, « niv. 60 » seul.
+8. Mode édition : cadre « Barre d'XP » ; glisser, coins pour la taille, largeur et hauteur tapées ; « Réglages »
+   ouvre l'onglet Barre. Place et taille gardées après /reload et sur un autre perso.
+9. Couper le module Leveling : la barre disparaît, plus de cadre dans le mode édition. Aucune erreur Lua.
+
+## 3.1b Panneau des talents (0.7.30)
+
+**Redémarrer le jeu** (nouveau fichier), pas seulement /reload.
+
+1. Ouvrir la fenêtre des talents du jeu : le panneau « Hydre · plan de talents » se colle à sa droite ; rien
+   n'a changé dans la fenêtre du jeu.
+2. En-tête : perso et niveau en couleur de classe ; à droite, le plan suivi et les points libres.
+3. Prochain talent : icône, « Nom r/max », « niv. N · arbre » ; sans plan : « Aucun plan ».
+4. Un point libre : « Placer le point » le place (message dans le chat), le journal avance. Sans point libre :
+   « Aucun point à placer », grisé ; en combat : grisé.
+5. Journal identique à celui de l'onglet Talents (prévus, prochain, pris), « N à venir » à droite.
+6. « Placer les points tout seul » : même état que dans l'onglet Talents ; le changer ici le change là-bas.
+7. Fermer la fenêtre des talents (ou passer à l'onglet du grimoire, s'il y en a un) : le panneau se ferme.
+   Aucune erreur Lua.
+
 ## 3.2b Démons et familier (0.3.36)
 
 **Un /reload suffit** (aucun nouveau fichier).

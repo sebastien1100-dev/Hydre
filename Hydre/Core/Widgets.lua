@@ -866,6 +866,7 @@ end
 -- Infobulle détaillée : titre coloré, sous-titre, lignes « ÉTIQUETTE  valeur », pied de page.
 -- Widgets:ShowDetail(owner, { title, titleColor, subtitle, rows = { { label, value, color } }, footer })
 -- Une ligne sans étiquette prolonge la précédente (liste des métiers). label = false : trait de séparation.
+-- Facultatif : labelW (largeur de la colonne des étiquettes), anchor = "ABOVE" (au-dessus du cadre, à droite).
 ---------------------------------------------------------------------------
 local DET_PAD, DET_LABEL_W, DET_ROW = 14, 78, 17
 local detail
@@ -912,6 +913,7 @@ function Widgets:ShowDetail(owner, d)
 	local width = math.max(textWidth(t.title), textWidth(t.subtitle))
 	local y = DET_PAD + t.title:GetStringHeight() + 4 + t.subtitle:GetStringHeight() + 12
 	local nLabel, nValue, nLine = 0, 0, 0
+	local labelW = d.labelW or DET_LABEL_W
 	for _, r in ipairs(d.rows or {}) do
 		if r[1] == false then
 			nLine = nLine + 1
@@ -938,9 +940,9 @@ function Widgets:ShowDetail(owner, d)
 			val:SetText(r[2] or "")
 			val:SetTextColor(T:RGB(r[3] or "text"))
 			val:ClearAllPoints()
-			val:SetPoint("LEFT", t, "TOPLEFT", DET_PAD + DET_LABEL_W, -(y + DET_ROW / 2))
+			val:SetPoint("LEFT", t, "TOPLEFT", DET_PAD + labelW, -(y + DET_ROW / 2))
 			val:Show()
-			width = math.max(width, DET_LABEL_W + textWidth(val))
+			width = math.max(width, labelW + textWidth(val))
 			y = y + DET_ROW
 		end
 	end
@@ -958,6 +960,8 @@ function Widgets:ShowDetail(owner, d)
 	t:ClearAllPoints()
 	if d.after then -- à droite d'un autre cadre (Inventaire : après l'infobulle de l'objet)
 		t:SetPoint("TOPLEFT", d.after, "TOPRIGHT", 6, 0)
+	elseif d.anchor == "ABOVE" then
+		t:SetPoint("BOTTOMRIGHT", owner, "TOPRIGHT", 0, d.y or 8)
 	elseif d.anchor == "BELOW" then
 		t:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", d.x or 0, -4)
 	else

@@ -2,6 +2,29 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.30 · 03/12/2026
+
+- Nouveau panneau « Hydre · plan de talents », collé à droite de la fenêtre des talents du jeu (il se ferme avec
+  elle) : le perso, le plan suivi et les points libres, le prochain talent, un bouton « Placer le point » et le
+  journal (prévus, prochain, talents pris avec date et temps de jeu).
+- En bas, « Placer les points tout seul » : le même réglage que dans l'onglet Talents du Leveling.
+- Sans point libre ou en combat, le bouton est grisé. La fenêtre des talents du jeu n'est pas modifiée.
+
+## 0.7.29 · 03/12/2026
+
+- Nouvelle barre d'XP d'Hydre, aux couleurs de l'addon : XP faite en couleur de classe, repos en turquoise, XP des
+  quêtes finies à rendre en or pâle, un repère tous les 10 %. La barre du jeu n'est pas touchée.
+- Textes sur deux lignes, pour que rien ne se chevauche sur une barre étroite : au-dessus, niveau, pourcentage et
+  XP à faire à gauche, temps avant le niveau à droite ; en dessous, repos et quêtes à rendre à gauche, XP par heure
+  (et XP de la séance) à droite. Textes en taille normale, avec une ombre pour bien se lire sur le décor. Survol : tous les chiffres (XP du niveau, à faire, repos, quêtes, XP par heure,
+  niveau suivant dans, séance).
+- XP par heure : sur la séance après 10 minutes de jeu, sinon sur les 7 derniers jours.
+- Réglages dans le Leveling, nouvel onglet « Barre » (les mêmes pour tous les persos) : aperçu, afficher la barre,
+  cacher au niveau maximum, textes au survol seulement (un interrupteur), et chaque texte à montrer ou non.
+- Place et taille (largeur, hauteur) : dans le mode édition, où la barre a son cadre « Barre d'XP ». Par défaut,
+  elle est au-dessus des barres d'action du jeu.
+- Mode édition : un élément très fin s'attrape quand même facilement.
+
 ## 0.7.28 · 03/12/2026
 
 - Nouveau mode édition (icône à quatre flèches en haut à droite de la fenêtre, ou `/hydre edit`) : la fenêtre d'Hydre se cache et chaque

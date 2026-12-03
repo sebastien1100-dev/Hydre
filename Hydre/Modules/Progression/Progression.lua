@@ -76,6 +76,7 @@ local function scan(levelUp)
 		end
 	end
 	UI:Refresh()
+	P.TalentsPanel:Refresh()
 end
 
 ---------------------------------------------------------------------------
@@ -83,6 +84,7 @@ end
 ---------------------------------------------------------------------------
 function P.RefreshAll()
 	UI:Refresh()
+	P.TalentsPanel:Refresh()
 	TrainerUI:RefreshPanel()
 end
 
@@ -505,6 +507,9 @@ module = Hydre:RegisterModule({
 		petPlans = {},         -- [clé du perso] = plans de familier
 		beastSeen = {},        -- [famille] = rangs de techniques vus sur des familiers (relevé d'Hydre)
 		beastCosts = {},       -- [« technique#rang »] = coût complet en points (liste construite par Hydre)
+		-- barre d'XP (0.7.29, Modules/Progression/XPBarUI.lua) : réglages du compte ; place et taille : mode édition
+		bar = { show = true, hideMax = true, texts = "above", level = true, pct = true, left = true, rest = true,
+			quests = true, rate = true, eta = true, session = false },
 	},
 	pages = {
 		{
@@ -580,12 +585,16 @@ module = Hydre:RegisterModule({
 		on(self, "TRAINER_SHOW", trainerShown)
 		on(self, "TRAINER_UPDATE", trainerUpdated)
 		on(self, "TRAINER_CLOSED", trainerClosed)
+		P.XPBarUI:Start(self)
+		P.TalentsPanel:Start(self)
 		self:On("HYDRE_WINDOW_SHOWN", function() UI:Refresh() end)
 		self:On("HYDRE_DATA_CHANGED", function() UI:Refresh() end)
 		-- à l'entrée dans le monde, les talents ne sont pas tout de suite prêts
 		Hydre:After(3, function() request(false) end)
 	end,
 	OnDisable = function()
+		P.XPBarUI:Stop()
+		P.TalentsPanel:Stop()
 		UI:OnDisable()
 		P.BeastUI:OnDisable()
 		trainerClosed()

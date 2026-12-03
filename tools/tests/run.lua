@@ -791,6 +791,23 @@ test("progression : XP (gains, passage de niveau, quêtes, rythme)", function()
 	eq(all[1].level, 37, "niveau le plus récent en premier")
 end)
 
+test("progression : barre d'XP (parts de la barre, XP par heure de la séance)", function()
+	local H = load()
+	local X = H.Progression.XP
+	local d, r, q = X:BarParts(15700, 34100, 4300, 5200)
+	eq(math.floor(d * 1000), 460, "XP faite")
+	eq(math.floor(r * 34100 + 0.5), 4300, "repos à la suite")
+	eq(math.floor(q * 34100 + 0.5), 5200, "quêtes à rendre à la suite")
+	d, r, q = X:BarParts(30000, 34100, 8000, 5000)
+	eq(math.floor((d + r) * 34100 + 0.5), 34100, "repos rogné au bout de la barre")
+	eq(q, 0, "plus de place pour les quêtes")
+	d, r, q = X:BarParts(100, 0, 50, 50)
+	eq(d + r + q, 0, "niveau sans XP (maximum) : barre vide")
+	eq(X:SessionRate(8450, 42 * 60), math.floor(8450 / 2520 * 3600 + 0.5), "XP par heure de la séance")
+	eq(X:SessionRate(8450, 300), nil, "moins de 10 minutes : pas de rythme")
+	eq(X:SessionRate(0, 3600), nil, "rien gagné : pas de rythme")
+end)
+
 test("progression : dressage du familier (techniques, plan, à faire)", function()
 	local H = load()
 	local B = H.Progression.Beast
