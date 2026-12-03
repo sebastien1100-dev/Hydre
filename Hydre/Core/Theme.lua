@@ -118,6 +118,11 @@ T.tex = {
 	check       = MEDIA .. "Textures\\Check32",
 	dash        = MEDIA .. "Textures\\Dash32",
 }
+-- icônes au trait du micro-menu (module Interface) : T.tex.microChar, microBook...
+for _, n in ipairs({ "Char", "Book", "Talents", "Quests", "Map", "Mail", "Hearth", "Social", "Guild", "Bags", "Menu",
+	"Prof", "Help" }) do
+	T.tex["micro" .. n] = MEDIA .. "Textures\\Micro" .. n .. "32"
+end
 
 ---------------------------------------------------------------------------
 -- Polices et tailles

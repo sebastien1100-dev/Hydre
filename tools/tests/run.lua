@@ -31,6 +31,7 @@ local FILES = {
 	"Hydre/Modules/Repaire/Stock.lua", -- sacs et banques du compte (calculs sans interface)
 	"Hydre/Modules/Repaire/Stash.lua", -- où va chaque composant (calculs sans interface)
 	"Hydre/Modules/Quetes/Quests.lua", -- quêtes du compte (calculs sans interface)
+	"Hydre/Modules/Interface/Calc.lua", -- micro-menu (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -806,6 +807,36 @@ test("progression : barre d'XP (parts de la barre, XP par heure de la séance)",
 	eq(X:SessionRate(8450, 42 * 60), math.floor(8450 / 2520 * 3600 + 0.5), "XP par heure de la séance")
 	eq(X:SessionRate(8450, 300), nil, "moins de 10 minutes : pas de rythme")
 	eq(X:SessionRate(0, 3600), nil, "rien gagné : pas de rythme")
+end)
+
+test("interface : micro-menu (côtés, raccourcis possibles, latence, heure)", function()
+	local H = load()
+	local C = H.Interface.Calc
+	local db = C:Normalize({})
+	eq(#db.left, 6, "six raccourcis à gauche par défaut")
+	eq(db.right[1], "mail", "courrier contre l'heure à droite")
+	db = C:Normalize({ left = { "char", "char", "inconnu", "map" }, right = { "map", "bags" } })
+	eq(table.concat(db.left, ","), "char,map", "doublons et inconnus retirés")
+	eq(table.concat(db.right, ","), "bags", "un raccourci n'est que d'un côté")
+	local function avail(k) return k ~= "prof" end
+	eq(table.concat(C:Shown({ "char", "prof", "map" }, avail), ","), "char,map", "absent du client : pas montré")
+	local p = C:Possible(C:Normalize({}), avail)
+	eq(table.concat(p, ","), "group,help", "possibles : ni sur la barre ni absents")
+	eq(C:LatencyColor(48), "gain", "latence basse")
+	eq(C:LatencyColor(220), "gold", "latence moyenne")
+	eq(C:LatencyColor(400), "loss", "latence haute")
+	eq(C:Size(nil), 26, "taille des raccourcis par défaut")
+	eq(C:Size(31), 32, "taille au pas de 2")
+	eq(C:Size(10), 20, "taille minimale")
+	eq(C:Size(100), 50, "taille maximale")
+	eq(C:IconSize(26), 16, "icône d'une case de 26")
+	local fr = C:SortFriends({ { name = "zoé" }, { name = "Lu", wow = true }, { name = "arkane" }, { name = "Fael", wow = true } })
+	eq(fr[1].name .. "," .. fr[2].name .. "," .. fr[3].name .. "," .. fr[4].name, "Fael,Lu,arkane,zoé", "amis : WoW d'abord")
+	eq(C:FpsColor(60), "gain", "images fluides")
+	eq(C:FpsColor(30), "gold", "images justes")
+	eq(C:FpsColor(12), "loss", "images saccadées")
+	eq(C:Clock(9, 5), "09:05", "heure sur deux chiffres")
+	eq(C:Clock(nil, 5), nil, "heure inconnue")
 end)
 
 test("progression : dressage du familier (techniques, plan, à faire)", function()

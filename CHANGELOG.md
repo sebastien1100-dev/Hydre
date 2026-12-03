@@ -2,6 +2,23 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.32 · 03/12/2026
+
+- Nouveau module Interface, dans une nouvelle section du menu (sous Quêtes) : le micro-menu d'Hydre.
+- En haut de l'écran, l'heure ; au survol de l'heure (ou toujours, réglage), les raccourcis de chaque côté :
+  Hydre, Personnage, Grimoire, Talents, Quêtes, Carte, Courrier, Pierre de foyer, Amis, Guilde, Sacs, Recharger,
+  Menu du jeu. Chacun ouvre la fenêtre du jeu ; le micro-menu du jeu n'est pas touché.
+- Repères sur les icônes : point de talent à placer et courrier arrivé (turquoise), quêtes finies à rendre (or), amis
+  et guilde en ligne (vert), places libres dans les sacs.
+- Survol : l'heure donne, dans une infobulle centrée sur elle, l'heure en grand, l'autre heure, les images par
+  seconde et la latence (en vert, or ou rouge) ; Amis (persos et Battle.net) et Guilde, la liste des connectés.
+- Rubrique « Micro-menu » : afficher, raccourcis toujours ouverts, heure du royaume, taille des raccourcis (20 à 50 px, l'heure suit), repères,
+  latence, listes.
+  Place de la barre : mode édition.
+- Choisir les raccourcis par glisser-déposer : la barre telle qu'à l'écran, et dessous la ligne des raccourcis
+  possibles. De la ligne vers la barre : ajouté (un trait blanc marque où il tombera) ; de la barre vers la ligne :
+  retiré ; sur la barre : changé de place, du même côté de l'heure ou de l'autre. La barre en jeu suit tout de suite.
+
 ## 0.7.31 · 03/12/2026
 
 - Panneau « Hydre · plan de talents » : le plan suivi et les points libres passent sous le nom du perso (ils

@@ -866,7 +866,12 @@ end
 -- Infobulle détaillée : titre coloré, sous-titre, lignes « ÉTIQUETTE  valeur », pied de page.
 -- Widgets:ShowDetail(owner, { title, titleColor, subtitle, rows = { { label, value, color } }, footer })
 -- Une ligne sans étiquette prolonge la précédente (liste des métiers). label = false : trait de séparation.
--- Facultatif : labelW (largeur de la colonne des étiquettes), anchor = "ABOVE" (au-dessus du cadre, à droite).
+-- Facultatif : labelW (largeur de la colonne des étiquettes, élargie si une étiquette est plus longue),
+-- anchor = "ABOVE" (au-dessus du cadre, à droite), "BELOW", "ABOVE_CENTER" / "BELOW_CENTER" (centrée sur le cadre),
+-- center = true (titre et sous-titre centrés), titleRole (rôle du titre, "name" par défaut), valuesRight = true
+-- (valeurs alignées à droite), preW (colonne étroite avant la valeur, texte aligné à droite : r.pre, couleur r.preColor ;
+-- listes de persos : le niveau). Par ligne : r.right (texte au bord droit, couleur r.rightColor) ; avec d.rightCol, ces textes forment une colonne
+-- alignée à gauche, juste après la plus longue valeur (listes de persos : zone ou état).
 ---------------------------------------------------------------------------
 local DET_PAD, DET_LABEL_W, DET_ROW = 14, 78, 17
 local detail
@@ -893,9 +898,10 @@ local function getDetail()
 	detail.title = Widgets:Text(detail, "name", "text")
 	detail.title:SetPoint("TOPLEFT", DET_PAD, -DET_PAD)
 	detail.subtitle = Widgets:Text(detail, "small", "text2")
-	detail.subtitle:SetPoint("TOPLEFT", detail.title, "BOTTOMLEFT", 0, -4)
+	detail.measure = Widgets:Text(detail, "label", "text2")
+	detail.measure:Hide()
 	detail.footer = Widgets:Text(detail, "small", "text3")
-	detail.labels, detail.values, detail.lines = {}, {}, {}
+	detail.labels, detail.values, detail.lines, detail.pres, detail.rights = {}, {}, {}, {}, {}
 	return detail
 end
 
@@ -906,14 +912,33 @@ function Widgets:ShowDetail(owner, d)
 	for _, fs in ipairs(t.labels) do fs:Hide() end
 	for _, fs in ipairs(t.values) do fs:Hide() end
 	for _, ln in ipairs(t.lines) do ln:Hide() end
-
+	for _, fs in ipairs(t.pres) do fs:Hide() end
+	for _, fs in ipairs(t.rights) do fs:Hide() end
+	local preW, nPre, nRight = d.preW or 0, 0, 0
+	local colRights, maxVal = {}, 0 -- d.rightCol : textes posés après la boucle, une fois la plus longue valeur connue
+	T:Apply(t.title, d.titleRole or "name")
 	t.title:SetText(d.title or "")
 	t.title:SetTextColor(T:RGB(d.titleColor or "text"))
 	t.subtitle:SetText(d.subtitle or "")
+	t.title:ClearAllPoints()
+	t.subtitle:ClearAllPoints()
+	if d.center then
+		t.title:SetPoint("TOP", 0, -DET_PAD)
+		t.subtitle:SetPoint("TOP", t.title, "BOTTOM", 0, -4)
+	else
+		t.title:SetPoint("TOPLEFT", DET_PAD, -DET_PAD)
+		t.subtitle:SetPoint("TOPLEFT", t.title, "BOTTOMLEFT", 0, -4)
+	end
 	local width = math.max(textWidth(t.title), textWidth(t.subtitle))
 	local y = DET_PAD + t.title:GetStringHeight() + 4 + t.subtitle:GetStringHeight() + 12
 	local nLabel, nValue, nLine = 0, 0, 0
 	local labelW = d.labelW or DET_LABEL_W
+	for _, r in ipairs(d.rows or {}) do -- une étiquette plus longue que la colonne : colonne élargie
+		if r[1] then
+			t.measure:SetText(T:SmallCaps(r[1]))
+			labelW = math.max(labelW, math.ceil(textWidth(t.measure)) + 16)
+		end
+	end
 	for _, r in ipairs(d.rows or {}) do
 		if r[1] == false then
 			nLine = nLine + 1
@@ -940,11 +965,48 @@ function Widgets:ShowDetail(owner, d)
 			val:SetText(r[2] or "")
 			val:SetTextColor(T:RGB(r[3] or "text"))
 			val:ClearAllPoints()
-			val:SetPoint("LEFT", t, "TOPLEFT", DET_PAD + labelW, -(y + DET_ROW / 2))
+			local rowW = labelW + preW + textWidth(val)
+			maxVal = math.max(maxVal, textWidth(val))
+			if r.pre then
+				nPre = nPre + 1
+				local pre = t.pres[nPre] or Widgets:Text(t, "small", "text2")
+				t.pres[nPre] = pre
+				pre:SetText(r.pre)
+				pre:SetTextColor(T:RGB(r.preColor or "text2"))
+				pre:SetJustifyH("RIGHT")
+				pre:ClearAllPoints()
+				pre:SetPoint("RIGHT", t, "TOPLEFT", DET_PAD + labelW + preW - 8, -(y + DET_ROW / 2))
+				pre:Show()
+			end
+			if r.right then
+				nRight = nRight + 1
+				local rt = t.rights[nRight] or Widgets:Text(t, "small", "text3")
+				t.rights[nRight] = rt
+				rt:SetText(r.right)
+				rt:SetTextColor(T:RGB(r.rightColor or "text3"))
+				rt:ClearAllPoints()
+				if d.rightCol then
+					colRights[#colRights + 1] = { rt, y }
+				else
+					rt:SetPoint("RIGHT", t, "TOPRIGHT", -DET_PAD, -(y + DET_ROW / 2))
+					rowW = rowW + 24 + textWidth(rt)
+				end
+				rt:Show()
+			end
+			if d.valuesRight then
+				val:SetPoint("RIGHT", t, "TOPRIGHT", -DET_PAD, -(y + DET_ROW / 2))
+			else
+				val:SetPoint("LEFT", t, "TOPLEFT", DET_PAD + labelW + preW, -(y + DET_ROW / 2))
+			end
 			val:Show()
-			width = math.max(width, labelW + textWidth(val))
+			width = math.max(width, rowW)
 			y = y + DET_ROW
 		end
+	end
+	local rightX = labelW + preW + math.ceil(maxVal) + 16
+	for _, c in ipairs(colRights) do
+		c[1]:SetPoint("LEFT", t, "TOPLEFT", DET_PAD + rightX, -(c[2] + DET_ROW / 2))
+		width = math.max(width, rightX + textWidth(c[1]))
 	end
 	if d.footer then
 		t.footer:SetText(d.footer)
@@ -962,6 +1024,10 @@ function Widgets:ShowDetail(owner, d)
 		t:SetPoint("TOPLEFT", d.after, "TOPRIGHT", 6, 0)
 	elseif d.anchor == "ABOVE" then
 		t:SetPoint("BOTTOMRIGHT", owner, "TOPRIGHT", 0, d.y or 8)
+	elseif d.anchor == "ABOVE_CENTER" then
+		t:SetPoint("BOTTOM", owner, "TOP", 0, d.y or 8)
+	elseif d.anchor == "BELOW_CENTER" then
+		t:SetPoint("TOP", owner, "BOTTOM", 0, -(d.y or 6))
 	elseif d.anchor == "BELOW" then
 		t:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", d.x or 0, -4)
 	else

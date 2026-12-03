@@ -1094,6 +1094,293 @@ def mockup_talents_panel():
     return cv.img
 
 
+def _mm_icon(cv, kind, cx, cy, r, color):
+    """Icônes au trait du micro-menu (seront des textures blanches teintées, tools/make_textures.py)."""
+    c = rgb(color)
+    w = max(2, int(r / 6))
+    d = cv.d
+    if kind == "char":  # tête et épaules
+        d.ellipse((cx - r * 0.38, cy - r * 0.95, cx + r * 0.38, cy - r * 0.19), outline=c, width=w)
+        d.arc((cx - r * 0.85, cy - r * 0.05, cx + r * 0.85, cy + r * 1.6), 180, 360, fill=c, width=w)
+    elif kind == "book":  # grimoire ouvert
+        d.line((cx, cy - r * 0.6, cx, cy + r * 0.8), fill=c, width=w)
+        d.polygon((cx, cy - r * 0.6, cx - r * 0.95, cy - r * 0.85, cx - r * 0.95, cy + r * 0.6, cx, cy + r * 0.8),
+                  outline=c, width=w)
+        d.polygon((cx, cy - r * 0.6, cx + r * 0.95, cy - r * 0.85, cx + r * 0.95, cy + r * 0.6, cx, cy + r * 0.8),
+                  outline=c, width=w)
+    elif kind == "talents":  # trois noeuds reliés
+        pts = [(cx, cy - r * 0.7), (cx - r * 0.65, cy + r * 0.55), (cx + r * 0.65, cy + r * 0.55)]
+        d.line((pts[0], pts[1]), fill=c, width=w)
+        d.line((pts[0], pts[2]), fill=c, width=w)
+        for x, y in pts:
+            d.ellipse((x - r * 0.26, y - r * 0.26, x + r * 0.26, y + r * 0.26), fill=rgb("bg"), outline=c, width=w)
+    elif kind == "quests":  # parchemin et point d'exclamation
+        d.rounded_rectangle((cx - r * 0.7, cy - r * 0.9, cx + r * 0.7, cy + r * 0.9), r * 0.2, outline=c, width=w)
+        d.line((cx, cy - r * 0.5, cx, cy + r * 0.2), fill=c, width=w + 1)
+        d.ellipse((cx - w, cy + r * 0.45, cx + w, cy + r * 0.45 + 2 * w), fill=c)
+    elif kind == "social":  # deux têtes
+        for dx, k in ((-0.38, 0.85), (0.42, 0.7)):
+            x = cx + dx * r
+            d.ellipse((x - r * 0.28 * k / 0.85, cy - r * 0.8, x + r * 0.28 * k / 0.85, cy - r * 0.8 + r * 0.56 * k / 0.85),
+                      outline=c, width=w)
+            d.arc((x - r * 0.6 * k, cy - r * 0.05, x + r * 0.6 * k, cy + r * 1.3), 180, 360, fill=c, width=w)
+    elif kind == "group":  # loupe
+        d.ellipse((cx - r * 0.8, cy - r * 0.8, cx + r * 0.35, cy + r * 0.35), outline=c, width=w)
+        d.line((cx + r * 0.22, cy + r * 0.22, cx + r * 0.85, cy + r * 0.85), fill=c, width=w + 1)
+    elif kind == "map":  # carte pliée
+        xs = [cx - r * 0.9, cx - r * 0.3, cx + r * 0.3, cx + r * 0.9]
+        d.line(((xs[0], cy - r * 0.6), (xs[1], cy - r * 0.85), (xs[2], cy - r * 0.6), (xs[3], cy - r * 0.85),
+                (xs[3], cy + r * 0.6), (xs[2], cy + r * 0.85), (xs[1], cy + r * 0.6), (xs[0], cy + r * 0.85),
+                (xs[0], cy - r * 0.6)), fill=c, width=w)
+        d.line((xs[1], cy - r * 0.85, xs[1], cy + r * 0.6), fill=c, width=w)
+        d.line((xs[2], cy - r * 0.6, xs[2], cy + r * 0.85), fill=c, width=w)
+    elif kind == "bags":  # sac
+        d.rounded_rectangle((cx - r * 0.8, cy - r * 0.35, cx + r * 0.8, cy + r * 0.9), r * 0.3, outline=c, width=w)
+        d.arc((cx - r * 0.45, cy - r * 0.95, cx + r * 0.45, cy - r * 0.05), 180, 360, fill=c, width=w)
+    elif kind == "menu":  # trois traits
+        for k in (-0.55, 0, 0.55):
+            d.line((cx - r * 0.8, cy + k * r, cx + r * 0.8, cy + k * r), fill=c, width=w)
+
+
+def _mm_icon2(cv, kind, cx, cy, r, color):
+    """Icônes du micro-menu qui manquaient à _mm_icon : courrier, pierre de foyer, guilde, recharger."""
+    c = rgb(color)
+    w = max(2, int(r / 6))
+    d = cv.d
+    if kind == "mail":  # enveloppe
+        d.rectangle((cx - r * 0.9, cy - r * 0.6, cx + r * 0.9, cy + r * 0.6), outline=c, width=w)
+        d.line(((cx - r * 0.9, cy - r * 0.6), (cx, cy + r * 0.1), (cx + r * 0.9, cy - r * 0.6)), fill=c, width=w)
+    elif kind == "hearth":  # pierre de foyer : galet et spirale
+        d.line(((cx - r * 0.95, cy - r * 0.05), (cx, cy - r * 0.9), (cx + r * 0.95, cy - r * 0.05)), fill=c, width=w)
+        d.line(((cx - r * 0.65, cy - r * 0.3), (cx - r * 0.65, cy + r * 0.85), (cx + r * 0.65, cy + r * 0.85),
+                (cx + r * 0.65, cy - r * 0.3)), fill=c, width=w)
+        d.rectangle((cx - r * 0.2, cy + r * 0.3, cx + r * 0.2, cy + r * 0.85), fill=c)
+    elif kind == "guild":  # écu
+        d.line(((cx - r * 0.75, cy - r * 0.85), (cx + r * 0.75, cy - r * 0.85), (cx + r * 0.75, cy + r * 0.05),
+                (cx, cy + r * 0.95), (cx - r * 0.75, cy + r * 0.05), (cx - r * 0.75, cy - r * 0.85)), fill=c, width=w)
+    elif kind == "reload":
+        cv.icon("Reload32", int(cx - r), int(cy - r), int(2 * r), color)
+    elif kind == "prof":  # marteau
+        d.line((cx - r * 0.6, cy + r * 0.85, cx + r * 0.25, cy - r * 0.15), fill=c, width=w + 1)
+        d.polygon(((cx - r * 0.05, cy - r * 0.75), (cx + r * 0.55, cy - r * 0.95), (cx + r * 0.95, cy - r * 0.35),
+                   (cx + r * 0.35, cy - r * 0.15)), outline=c, width=w)
+    elif kind == "help":  # point d'interrogation dans un rond
+        d.ellipse((cx - r * 0.9, cy - r * 0.9, cx + r * 0.9, cy + r * 0.9), outline=c, width=w)
+        cv.text((cx, cy + r * 0.05), "?", int(r * 1.15), color, weight="Medium", anchor="mm")
+    else:
+        _mm_icon(cv, kind, cx, cy, r, color)
+
+
+MM_LEFT = [("hydre", "Hydre", None), ("char", "Personnage", None), ("book", "Grimoire", None),
+           ("talents", "Talents", ("dot", "accent")), ("quests", "Quêtes", ("6", "gold")), ("map", "Carte", None)]
+MM_RIGHT = [("mail", "Courrier", ("dot", "accent")), ("hearth", "Pierre de foyer", None), ("social", "Amis", ("3", "gain")),
+            ("guild", "Guilde", ("12", "gain")), ("bags", "Sacs", ("12", "text2")), ("reload", "Recharger", None),
+            ("menu", "Menu du jeu", None)]
+
+
+def _mm_clock(cv, cx, cy, step, size, hover=False):
+    w, h = step * 1.7, step * 0.82
+    cv.rrect((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), h * 0.3, "bg")
+    cv.rrect((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), h * 0.3, "label" if hover else "line2", width=2)
+    cv.text((cx, cy), "21:47", size, "text", weight="Medium", anchor="mm")
+    return w
+
+
+def _micro_menu2(cv, cx, cy, step, r, hover=None, folded=False, size=None):
+    """Micro-menu d'Hydre : l'heure au centre, raccourcis de chaque côté (une tuile sombre par groupe).
+    Rend les centres des icônes { clé: x } et le nom de chacune."""
+    size = size or int(step * 0.36)
+    cw = _mm_clock(cv, cx, cy, step, size, hover == "clock")
+    out = {}
+    if folded:
+        return out
+    gap = step * 0.18
+    h = step * 0.92
+    for side, items in ((-1, MM_LEFT), (1, MM_RIGHT)):
+        n = len(items)
+        inner = cx + side * (cw / 2 + gap)
+        outer = inner + side * (n * step + step * 0.2)
+        x0, x1 = min(inner, outer), max(inner, outer)
+        cv.rrect((x0, cy - h / 2, x1, cy + h / 2), h * 0.24, "bg")
+        cv.rrect((x0, cy - h / 2, x1, cy + h / 2), h * 0.24, "line2", width=2)
+        for i, (kind, _, mark) in enumerate(items):
+            # de l'heure vers l'extérieur
+            k = i if side == 1 else n - 1 - i
+            icx = inner + side * (step * 0.1 + step * (k + 0.5))
+            out[kind] = icx
+            if hover == kind:
+                cv.rrect((icx - step * 0.42, cy - step * 0.38, icx + step * 0.42, cy + step * 0.38), step * 0.12, "tile")
+            if kind == "hydre":
+                ls = int(r * 2.1)
+                cv.logo(int(icx - ls / 2), int(cy - ls / 2), ls, name="Logo64")
+            else:
+                _mm_icon2(cv, kind, icx, cy, r, "white" if hover == kind else "text2")
+            if mark:
+                mx, my = icx + r * 0.85, cy - r * 0.8
+                if mark[0] == "dot":
+                    cv.dot(int(mx), int(my), max(3, int(r * 0.22)), mark[1])
+                else:
+                    cv.text((mx + r * 0.35, my + r * 0.25), mark[0], max(11, int(r * 0.7)), mark[1], weight="Medium",
+                            anchor="ms")
+    return out
+
+
+def _mm_tip(cv, x0, y0, w, title, rows, foot=None, cols=None):
+    """Infobulle d'Hydre : titre, lignes (gauche, droite, couleur gauche, couleur droite), pied."""
+    h = 70 + len(rows) * 30 + (34 if foot else 0)
+    cv.rrect((x0, y0, x0 + w, y0 + h), 8, "bg")
+    cv.rrect((x0, y0, x0 + w, y0 + h), 8, "label", width=2)
+    cv.text((x0 + 20, y0 + 36), title[0], 20, "text")
+    if len(title) > 1:
+        cv.text((x0 + w - 20, y0 + 36), title[1], 17, "text3", anchor="rs")
+    y = y0 + 74
+    for lt, rt, lc, rc in rows:
+        cv.text((x0 + 20, y), lt, 17, lc)
+        cv.text((x0 + w - 20, y), rt, 17, rc, anchor="rs")
+        y += 30
+    if foot:
+        cv.text((x0 + 20, y + 6), foot, 15, "text3")
+    return h
+
+
+def mockup_micro_menu():
+    """Micro-menu d'Hydre (maquette, 03/12/2026 ; idées reprises de WarbandKeeper, en plus simple) : l'heure au
+    centre, les raccourcis de chaque côté, au survol de l'heure ou toujours. Boutons à nous qui ouvrent les fenêtres
+    du jeu ; le micro-menu du jeu n'est pas touché. Place : mode édition."""
+    W2, H2 = 1800, 1180
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.label((80, 64), "Micro-menu d'Hydre · agrandi")
+    cv.hline(80, W2 - 80, 82)
+    xs = _micro_menu2(cv, W2 / 2, 180, 92, 21, hover="talents", size=30)
+    for kind, name, _ in MM_LEFT + MM_RIGHT:
+        cv.text((xs[kind], 262), name, 15, "text2", anchor="ms")
+    cv.text((W2 / 2, 262), "l'heure", 15, "text2", anchor="ms")
+    notes = [
+        ("Repères", "turquoise : point de talent à placer, courrier arrivé · or : quêtes finies à rendre · "
+                    "vert : amis et guilde en ligne · gris : places libres"),
+        ("Au repos", "l'heure seule ; survol de l'heure : les raccourcis s'ouvrent (ou toujours ouverts, réglage)"),
+        ("Survol de l'heure", "images par seconde, latence (point vert, or ou rouge adouci), heure du royaume"),
+        ("Réglages", "quels raccourcis, et de quel côté de l'heure ; place dans le mode édition"),
+    ]
+    y = 330
+    for k, v in notes:
+        cv.label((160, y), k)
+        cv.text((460, y), v, 19, "text")
+        y += 40
+    # en jeu : en haut de l'écran
+    GY = 520
+    cv.d.rectangle((0, GY, W2, H2), fill=(52, 60, 48))
+    cv.d.rectangle((0, GY, W2, GY + 330), fill=(74, 86, 98))
+    cv.d.ellipse((-200, GY + 280, 900, H2 + 300), fill=(60, 70, 52))
+    cv.d.ellipse((700, GY + 320, 2100, H2 + 300), fill=(66, 74, 54))
+    cv.text((W2 / 2, H2 - 60), "(le jeu)", 22, "#9aa38f", anchor="ms")
+    # au repos (à gauche, en petit) et ouvert au survol (au centre)
+    cv.label((80, GY + 44), "Au repos", color="text")
+    _micro_menu2(cv, 190, GY + 92, 50, 12, folded=True, size=17)
+    cv.label((560, GY + 44), "Survol : ouvert, infobulle des amis", color="text")
+    mx = _micro_menu2(cv, 1110, GY + 92, 50, 12, hover="social", size=17)
+    _mm_tip(cv, int(mx["social"] - 60), GY + 128, 420, ("Amis", "3 en ligne"), [
+        ("27  Ronce Vive", "Sombrivage", "DRUID", "text2"),
+        ("41  Thalia Brisevent", "Strangleronce", "MAGE", "text2"),
+        ("12  Bruno Pied-de-Fer", "Dun Morogh · absent", "WARRIOR", "text3"),
+    ], foot="Clic : la liste d'amis du jeu")
+    # survol de l'heure : performances
+    _mm_tip(cv, 80, GY + 140, 330, ("21:47", "royaume 21:47"), [
+        ("Images par seconde", "60", "text2", "text"),
+        ("Latence", "48 ms", "text2", "gain"),
+    ])
+    return cv.img
+
+
+def mockup_micro_menu_settings():
+    """Réglages du micro-menu (maquette, 03/12/2026) : rubrique « Micro-menu » d'une nouvelle section du menu de
+    gauche (module Interface). Raccourcis rangés sur la barre telle qu'à l'écran, masqués dessous ; affichage et
+    repères. Aide dans les infobulles. Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Micro-menu", footer="9 persos",
+          ingame=("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 42 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "22", "+1 po 40 pa", "gain"),
+              (1640, "Cette semaine", "7 h 45", "de jeu, 4 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 4", "Bière dans 5 j 7 h", "accent"),
+          ],
+          spark=[0.1, 0.15, 0.15, 0.3, 0.45, 0.5, 0.6],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True)],
+                [("Quêtes", True)],
+                [("Micro-menu", True)]])
+    cv.label((150, 158), "v0.7.32", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    cv.text((CX0, 296), "Micro-menu", 26, "text")
+    cv.text((CX0 + cv.width("Micro-menu", 26) + 16, 296), "réglages du compte, les mêmes pour tous les persos", 20,
+            "text2")
+    # raccourcis : la barre telle qu'à l'écran ; dessous, la ligne des raccourcis possibles ; glisser-déposer seulement
+    cv.label((CX0, 370), "Raccourcis")
+    cv.label((CX1, 370), "13 sur la barre · 4 possibles", right=True)
+    cv.hline(CX0, CX1, 388)
+    cv.rrect((CX0, 410, CX1, 560), 10, "outer")
+    mid = (CX0 + CX1) / 2
+    xs = _micro_menu2(cv, mid, 485, 96, 22, size=30)
+    # glissé en cours : « Groupe » quitte la ligne du dessous, la place où il tombera est marquée sur la barre
+    ix = (xs["map"] + 96 / 2 + 2)
+    cv.d.line((ix, 448, ix, 522), fill=rgb("white"), width=3)
+    gx, gy = ix + 30, 575
+    cv.rrect((gx - 34, gy - 34, gx + 34, gy + 34), 12, "tile")
+    cv.rrect((gx - 34, gy - 34, gx + 34, gy + 34), 12, "label", width=2)
+    _mm_icon2(cv, "group", gx, gy, 20, "white")
+    # ligne des raccourcis possibles (pas sur la barre)
+    cv.label((CX0, 660), "Raccourcis possibles")
+    cv.hline(CX0, CX1, 678)
+    cv.rrect((CX0, 700, CX1, 800), 10, "outer")
+    x = CX0 + 60
+    for kind, name, ghost in (("group", "Groupe", True), ("prof", "Métiers", False), ("help", "Assistance", False),
+                              ("gear", "Options du jeu", False)):
+        if ghost:  # sa place, vide pendant le glissé
+            cv.rrect((x - 28, 708, x + 28, 764), 10, "line2", width=2)
+        elif kind == "gear":
+            gear_icon(cv, x, 736, 16, "text2")
+        else:
+            _mm_icon2(cv, kind, x, 736, 20, "text2")
+        cv.text((x, 790), name, 15, "text3" if ghost else "text2", anchor="ms")
+        x += 150
+    # affichage
+    LX1 = CX0 + 760
+    cv.label((CX0, 870), "Affichage")
+    cv.hline(CX0, LX1, 888)
+    rows = [("Afficher le micro-menu", None, True),
+            ("Raccourcis toujours ouverts", "coupé : au survol de l'heure", False),
+            ("Heure du royaume", "coupé : l'heure de l'ordinateur", False)]
+    y = 888
+    for title, sub, on in rows:
+        if sub:
+            cv.text((CX0, y + 46), title, 22, "text")
+            cv.text((CX0, y + 76), sub, 18, "text2")
+        else:
+            cv.text((CX0, y + 58), title, 22, "text")
+        cv.switch(LX1, y + 50, on, state_text=False)
+        y += 100
+        cv.hline(CX0, LX1, y)
+    # repères
+    RX0 = CX0 + 940
+    cv.label((RX0, 870), "Repères")
+    cv.hline(RX0, CX1, 888)
+    rows = [("Points et nombres sur les icônes", "talents, courrier, quêtes, amis, guilde, sacs", True),
+            ("Images par seconde et latence", "au survol de l'heure", True),
+            ("Amis et guilde en ligne", "liste au survol de leur icône", True)]
+    y = 888
+    for title, sub, on in rows:
+        cv.text((RX0, y + 46), title, 22, "text")
+        cv.text((RX0, y + 76), sub, 18, "text2")
+        cv.switch(CX1, y + 50, on, state_text=False)
+        y += 100
+        cv.hline(RX0, CX1, y)
+    return cv.img
+
+
 def mockup_trainer_bars():
     """3.2c : panneau du maître après un achat : anciens rangs sur les barres d'action, à remplacer."""
     cv = Canvas()
@@ -4732,7 +5019,9 @@ def main() -> int:
                      ("maquette-progression-barre-xp.png", mockup_xp_bar),
                      ("maquette-progression-barre-xp-jeu.png", mockup_xp_bar_game),
                      ("maquette-mode-edition.png", mockup_edit_mode),
-                     ("maquette-progression-talents-panneau.png", mockup_talents_panel)):
+                     ("maquette-progression-talents-panneau.png", mockup_talents_panel),
+                     ("maquette-micro-menu.png", mockup_micro_menu),
+                     ("maquette-micro-menu-reglages.png", mockup_micro_menu_settings)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

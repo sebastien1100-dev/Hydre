@@ -503,6 +503,86 @@ def coin(size):
 
 
 # --------------------------------------------------------------------------- liste
+def micro_icon(kind):
+    """Icônes au trait du micro-menu (docs/maquette-micro-menu.png), dessinées dans un carré de côté b."""
+    def draw(d, b):
+        w = b * STROKE
+        c = b / 2
+        r = b * 0.36  # demi-taille du dessin
+
+        def P(x, y):  # point relatif au centre, en parts de r
+            return (c + x * r, c + y * r)
+
+        def ring(x0, y0, x1, y1):  # ellipse au trait
+            a, z = P(x0, y0), P(x1, y1)
+            d.ellipse((a[0] - w / 2, a[1] - w / 2, z[0] + w / 2, z[1] + w / 2), fill=255)
+            d.ellipse((a[0] + w / 2, a[1] + w / 2, z[0] - w / 2, z[1] - w / 2), fill=0)
+
+        def path(*pts):
+            for i in range(len(pts) - 1):
+                _round_line(d, P(*pts[i]), P(*pts[i + 1]), w)
+
+        if kind == "char":  # tête et épaules
+            ring(-0.38, -0.95, 0.38, -0.19)
+            a, z = P(-0.85, 0.05), P(0.85, 1.75)
+            d.arc((a[0], a[1], z[0], z[1]), 180, 360, fill=255, width=round(w))
+        elif kind == "book":  # grimoire ouvert
+            path((0, -0.6), (0, 0.8))
+            path((0, -0.6), (-0.95, -0.85), (-0.95, 0.6), (0, 0.8), (0.95, 0.6), (0.95, -0.85), (0, -0.6))
+        elif kind == "talents":  # trois noeuds reliés
+            path((0, -0.62), (-0.62, 0.55))
+            path((0, -0.62), (0.62, 0.55))
+            for x, y in ((0, -0.62), (-0.62, 0.55), (0.62, 0.55)):
+                ring(x - 0.3, y - 0.3, x + 0.3, y + 0.3)
+        elif kind == "quests":  # parchemin et point d'exclamation
+            a, z = P(-0.7, -0.92), P(0.7, 0.92)
+            d.rounded_rectangle((a[0], a[1], z[0], z[1]), r * 0.25, fill=255)
+            d.rounded_rectangle((a[0] + w, a[1] + w, z[0] - w, z[1] - w), r * 0.25 - w, fill=0)
+            path((0, -0.5), (0, 0.15))
+            x, y = P(0, 0.52)
+            d.ellipse((x - w * 0.7, y - w * 0.7, x + w * 0.7, y + w * 0.7), fill=255)
+        elif kind == "map":  # carte pliée
+            path((-0.9, -0.6), (-0.3, -0.85), (0.3, -0.6), (0.9, -0.85), (0.9, 0.6), (0.3, 0.85), (-0.3, 0.6),
+                 (-0.9, 0.85), (-0.9, -0.6))
+            path((-0.3, -0.85), (-0.3, 0.6))
+            path((0.3, -0.6), (0.3, 0.85))
+        elif kind == "mail":  # enveloppe
+            path((-0.95, -0.62), (0.95, -0.62), (0.95, 0.62), (-0.95, 0.62), (-0.95, -0.62))
+            path((-0.95, -0.62), (0, 0.1), (0.95, -0.62))
+        elif kind == "hearth":  # maison (pierre de foyer)
+            path((-0.95, -0.02), (0, -0.92), (0.95, -0.02))
+            path((-0.65, -0.3), (-0.65, 0.88), (0.65, 0.88), (0.65, -0.3))
+            a, z = P(-0.2, 0.3), P(0.2, 0.88)
+            d.rectangle((a[0], a[1], z[0], z[1]), fill=255)
+        elif kind == "social":  # deux têtes
+            for dx, k in ((-0.42, 1.0), (0.45, 0.82)):
+                ring(dx - 0.3 * k, -0.85, dx + 0.3 * k, -0.85 + 0.6 * k)
+                a, z = P(dx - 0.62 * k, -0.02), P(dx + 0.62 * k, 1.35)
+                d.arc((a[0], a[1], z[0], z[1]), 180, 360, fill=255, width=round(w))
+        elif kind == "guild":  # écu
+            path((-0.78, -0.85), (0.78, -0.85), (0.78, 0.05), (0, 0.95), (-0.78, 0.05), (-0.78, -0.85))
+        elif kind == "bags":  # sac
+            a, z = P(-0.82, -0.32), P(0.82, 0.92)
+            d.rounded_rectangle((a[0], a[1], z[0], z[1]), r * 0.3, fill=255)
+            d.rounded_rectangle((a[0] + w, a[1] + w, z[0] - w, z[1] - w), r * 0.3 - w, fill=0)
+            a, z = P(-0.45, -0.98), P(0.45, -0.08)
+            d.arc((a[0], a[1], z[0], z[1]), 180, 360, fill=255, width=round(w))
+        elif kind == "menu":  # trois traits
+            for y in (-0.55, 0, 0.55):
+                path((-0.82, y), (0.82, y))
+        elif kind == "prof":  # marteau
+            path((-0.62, 0.88), (0.2, -0.1))
+            path((-0.05, -0.75), (0.55, -0.95), (0.95, -0.35), (0.35, -0.15), (-0.05, -0.75))
+        elif kind == "help":  # point d'interrogation dans un rond
+            ring(-0.95, -0.95, 0.95, 0.95)
+            a, z = P(-0.35, -0.6), P(0.35, 0.1)
+            d.arc((a[0], a[1], z[0], z[1]), 200, 90, fill=255, width=round(w))
+            path((0, 0.1), (0, 0.25))
+            x, y = P(0, 0.55)
+            d.ellipse((x - w * 0.7, y - w * 0.7, x + w * 0.7, y + w * 0.7), fill=255)
+    return draw
+
+
 def textures():
     return {
         # logo complet (tuile + trois têtes) ; « petit » = les trois cous seuls (32 px et moins)
@@ -540,6 +620,10 @@ def textures():
         "Pill64": pill(64, 32),
         "Check32": check_icon(32),
         "Dash32": dash_icon(32),
+        # icônes du micro-menu (module Interface, docs/maquette-micro-menu.png)
+        **{"Micro" + k.capitalize() + "32": white_shape(32, micro_icon(k)) for k in
+           ("char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags",
+            "menu", "prof", "help")},
     }
 
 
