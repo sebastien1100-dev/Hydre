@@ -3929,6 +3929,96 @@ def mockup_inventory_dest():
     return cv.img
 
 
+def mockup_hv_panel():
+    """Perso HV, étape 2 (demande du joueur, 03/12/2026 ; règles validées dans maquette-rangement-roles.png) : à
+    l'hôtel des ventes, le perso HV voit un panneau d'Hydre collé à droite de la fenêtre du jeu (jamais modifiée) :
+    ce qu'il a à vendre dans ses sacs, pourquoi (désigné, équipement, surplus), et ce qui est encore en route chez
+    les autres persos (à leur envoyer : panneau du courrier de Rangement). Un clic sur un objet le pose dans la case
+    de mise en vente du jeu, cherche cet objet à l'HV et met le prix à 1 pc de moins que la vente la moins chère
+    (demande du joueur, 03/12/2026 ; pas moins que soi-même si la moins chère est déjà la sienne ; aucune autre
+    vente : prix laissé au joueur). Sous l'objet choisi : quantité mise en vente d'un coup (curseur, jusqu'à ce qu'il
+    en a ; gardée par objet ; l'hôtel des ventes de Forever n'a pas de piles, 0.7.26) et durée de l'enchère (gardée pour toutes les ventes), mises dans les champs du jeu (demande du
+    joueur, 03/12/2026). Le joueur met en vente lui-même (bouton du jeu). Clic droit : « pas à vendre » (comme d'habitude). Se ferme avec la fenêtre du jeu. Sur un
+    autre perso que le perso HV : pas de panneau. Persos inventés."""
+    cv = Canvas()
+    PW = 720
+    img_w, img_h = 20 + 520 + 20 + PW + 40, 1300
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.d.rectangle((20, 60, 540, 1240), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((280, 120), "Hôtel des ventes", 24, "#c8b48a", anchor="ms")
+    cv.text((280, 156), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+    X0, Y0 = 560, 60
+    X1, Y1 = X0 + PW, 1240
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 28, Y0 + 26, 40)
+    cv.label((X0 + 84, Y0 + 54), "Hydre · à vendre", 17)
+    cv.icon("Close32", X1 - 52, Y0 + 32, 22, "accent")
+    cv.text((X0 + 28, Y0 + 124), "Octave Cendre", 22, "WARLOCK")
+    cv.text((X0 + 28 + cv.width("Octave Cendre", 22) + 12, Y0 + 124), "perso HV", 17, "text3")
+    cv.text((X1 - 28, Y0 + 124), "5 objets", 19, "text", anchor="rs")
+    cv.label((X0 + 28, Y0 + 186), "Dans mes sacs")
+    cv.hline(X0 + 28, X1 - 28, Y0 + 204)
+    y = Y0 + 250
+    items = [("Perle iridescente", "Q2", "×3", "désigné dans l'Inventaire", False),
+             ("Épaulières de bandit", "Q2", "×1", "équipement que personne ne porte", False),
+             ("Bâton de chêne noueux", "Q2", "×1", "équipement que personne ne porte", False),
+             ("Cuir léger", "Q1", "×64", "surplus au-delà de 100", True),
+             ("Étoffe de laine", "Q1", "×40", "surplus au-delà de 100", False)]
+    for name, q, n, why, hover in items:
+        if hover:
+            cv.d.rectangle((X0 + 14, y - 30, X1 - 14, y + 252), fill=rgb("hover"))
+            cv.dot(int(X0 + 76 + cv.width(name, 19) + 14), y, 4, "accent")
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "tile")
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, q, width=2)
+        cv.text((X0 + 76, y + 7), name, 19, q)
+        cv.text((X1 - 28, y + 7), n, 18, "text", anchor="rs")
+        cv.text((X0 + 76, y + 34), why, 16, "text3")
+        if hover:
+            # clic : posé dans la case de vente ; prix à 1 pc sous la vente la moins chère (à l'unité)
+            yy = y + 72
+            cv.text((X0 + 76, yy), "moins chère, l'unité", 16, "text3")
+            money_text(cv, X0 + 76 + cv.width("moins chère, l'unité", 16) + 100, yy, [("1", "silver"), ("20", "copper")],
+                       size=17, color="text2")
+            cv.text((X1 - 28 - 120, yy), "mis à", 16, "text3", anchor="rs")
+            money_text(cv, X1 - 28, yy, [("1", "silver"), ("19", "copper")], size=17, color="accent")
+            # taille de la pile : curseur (1 à ce qu'il a, 20 max par pile)
+            yy += 62
+            cv.text((X0 + 76, yy + 6), "Quantité", 18, "text2")
+            cv.slider(X0 + 200, X1 - 28 - 150, yy, 1.0, "20")
+            yy += 30
+            # durée de l'enchère
+            yy += 52
+            cv.text((X0 + 76, yy + 6), "Durée", 18, "text2")
+            x = X0 + 200
+            for d, on in (("2 h", False), ("8 h", True), ("24 h", False)):
+                w = cv.width(d, 18) + 36
+                cv.rrect((x, yy - 18, x + w, yy + 18), 8, "tile")
+                cv.rrect((x, yy - 18, x + w, yy + 18), 8, "accent" if on else "line2", width=2)
+                cv.text((x + w / 2, yy), d, 18, "white" if on else "text2", anchor="mm")
+                x += w + 12
+            y += 218
+        y += 80
+    y += 10
+    cv.label((X0 + 28, y + 6), "En route")
+    cv.text((X1 - 28, y + 6), "2 objets", 17, "text3", anchor="rs")
+    cv.hline(X0 + 28, X1 - 28, y + 24)
+    y += 70
+    for name, q, n, who, cls, where in (("Perle iridescente", "Q2", "×2", "Lise Clairval", "PRIEST", "banque"),
+                                        ("Bottes de cuir clouté", "Q2", "×1", "Gaspard Rouille", "WARRIOR", "courrier")):
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "tile")
+        cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, q, width=2)
+        cv.text((X0 + 76, y + 7), name, 19, q)
+        cv.text((X1 - 28, y + 7), n, 18, "text2", anchor="rs")
+        cv.text((X0 + 76, y + 34), who, 16, cls)
+        cv.text((X0 + 76 + cv.width(who, 16) + 10, y + 34), "· " + where, 16, "text3")
+        y += 80
+    cv.text((X0 + 28, Y1 - 40), "Ouvrir avec l'hôtel des ventes", 18, "text2")
+    cv.switch(X1 - 28, Y1 - 48, True, state_text=False)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -3967,7 +4057,8 @@ def main() -> int:
                      ("maquette-metiers-trajet.png", mockup_fetch_route),
                      ("maquette-metiers-relever.png", mockup_fetch_inbox),
                      ("maquette-rangement-roles.png", mockup_bank_roles),
-                     ("maquette-inventaire-destination.png", mockup_inventory_dest)):
+                     ("maquette-inventaire-destination.png", mockup_inventory_dest),
+                     ("maquette-rangement-hv.png", mockup_hv_panel)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

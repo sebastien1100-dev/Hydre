@@ -1412,6 +1412,69 @@ test("rangement : outils de métier (0.7.25)", function()
 	eq(keepers[4471], nil, "outil : pas rangé en banque")
 end)
 
+test("rangement : perso HV, équipement et surplus (0.7.26)", function()
+	local H = load()
+	local S = H.Repaire.Stash
+	local chars = {
+		la = { professions = { ["Travail du cuir"] = { rank = 54 } } },
+		en = { professions = { Enchantement = { rank = 50 } } },
+		hv = { professions = {} },
+		me = { professions = {} },
+	}
+	local uses = { [2318] = { ["Travail du cuir"] = 12 }, [9000] = { Enchantement = 1 } }
+	local gear = { [9000] = true }
+	local function run(holdings, opts)
+		local o = { uses = function(id) return uses[id] end, trade = { [2318] = true }, keep = {}, chosen = {},
+			ah = "hv", gear = function(id) return gear[id] end, tailor = "Couture", firstAid = "Secourisme" }
+		for k, v in pairs(opts) do o[k] = v end
+		return S:Allocate(chars, holdings, { 2318, 9000 }, o)
+	end
+	local function sum(moves, id, to)
+		local n = 0
+		for _, m in ipairs(moves) do if m.id == id and m.to == to then n = n + m.n end end
+		return n
+	end
+	-- règles coupées : comme avant
+	local holdings = { la = { [2318] = 40 }, en = {}, hv = {}, me = { [2318] = 100, [9000] = 1 } }
+	local moves = run(holdings, {})
+	eq(sum(moves, 2318, "la"), 100, "sans seuil : tout le cuir au travail du cuir")
+	eq(sum(moves, 9000, "en"), 1, "équipement : à l'enchanteur")
+	-- équipement au perso HV
+	local forSale
+	moves, _, forSale = run(holdings, { hvGear = true })
+	eq(sum(moves, 9000, "hv"), 1, "équipement : au perso HV")
+	eq(sum(moves, 9000, "en"), 0, "plus à l'enchanteur")
+	eq(forSale[9000] and forSale[9000].why, "gear", "à vendre : équipement")
+	-- surplus : 140 sur le compte, seuil 100 » 40 au perso HV, pris dans ce qui partait au travail du cuir
+	moves, _, forSale = run(holdings, { surplus = 100 })
+	eq(sum(moves, 2318, "hv"), 40, "surplus au-delà de 100 : 40 au perso HV")
+	eq(sum(moves, 2318, "la"), 60, "le reste au travail du cuir")
+	eq(forSale[2318] and forSale[2318].n, 40, "à vendre : 40")
+	-- le perso HV en a déjà 30 : il les garde, 10 de plus seulement
+	holdings = { la = { [2318] = 40 }, en = {}, hv = { [2318] = 30 }, me = { [2318] = 70 } }
+	moves = run(holdings, { surplus = 100 })
+	eq(sum(moves, 2318, "hv"), 10, "le perso HV garde les siens, en reçoit 10")
+	eq(sum(moves, 2318, "la"), 60, "le reste au travail du cuir (il en a 40 : 100 en tout)")
+	-- tout est déjà chez le receveur : le surplus part de chez lui
+	holdings = { la = { [2318] = 150 }, en = {}, hv = {}, me = {} }
+	moves = run(holdings, { surplus = 100 })
+	eq(sum(moves, 2318, "hv"), 50, "surplus pris chez le receveur")
+	-- désigné « gardé sur moi » : pas de surplus
+	moves = run(holdings, { surplus = 100, dest = function(id) return id == 2318 and "keep" or nil end })
+	eq(sum(moves, 2318, "hv"), 0, "gardé sur moi : rien au perso HV")
+end)
+
+test("rangement : prix à 1 pc sous la vente la moins chère (0.7.26)", function()
+	local H = load()
+	local S = H.Repaire.Stash
+	eq(S:Undercut({ { price = 120 }, { price = 150 } }, 1), 119, "1 pc de moins")
+	eq(S:Undercut({ { price = 120, mine = true }, { price = 150 } }, 1), 120, "la moins chère est à moi : même prix")
+	eq(S:Undercut({ { price = 150 }, { price = 120, mine = true }, { price = 120 } }, 1), 120, "à égalité avec la mienne : même prix")
+	eq(S:Undercut({ { price = 12050 } }, 100), 12000, "sans cuivre : à l'argent en dessous")
+	eq(S:Undercut({ { price = 1 } }, 1), 1, "jamais sous 1 pc")
+	eq(S:Undercut({}, 1), nil, "aucune vente : pas de prix")
+end)
+
 test("quêtes : race et classe, couleur, zones, état", function()
 	local H = load()
 	local Q = H.Quetes.Quests

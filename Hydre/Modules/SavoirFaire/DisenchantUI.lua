@@ -22,7 +22,9 @@ local UI = {}
 P.DisenchantUI = UI
 
 local S, GAP, PER, ROWS = 34, 7, 5, 2 -- icônes : taille, écart, par ligne, lignes visibles
-local W = PER * S + (PER - 1) * GAP + 28
+local GRID_W = PER * S + (PER - 1) * GAP
+-- plus large que la grille (centrée) : le titre et « replier », la ligne du bas et « Activé » tiennent (0.7.26)
+local W = 270
 local module, panel, secure, securePending, bar
 local expanded = false -- pas enchanteur : panneau déplié (sinon la ligne discrète)
 local confirmed = {} -- [« sac:case:objet »] = true : bleu ou violet confirmé
@@ -235,8 +237,8 @@ local function build()
 	l1:SetPoint("TOPLEFT", 12, -38)
 	l1:SetPoint("TOPRIGHT", -12, -38)
 	panel.grid = CreateFrame("Frame", nil, panel)
-	panel.grid:SetPoint("TOPLEFT", 14, -50)
-	panel.grid:SetSize(W - 28, S)
+	panel.grid:SetPoint("TOPLEFT", math.floor((W - GRID_W) / 2), -50)
+	panel.grid:SetSize(GRID_W, S)
 	panel.grid:EnableMouseWheel(true)
 	panel.grid:SetScript("OnMouseWheel", function(_, delta)
 		panel.offset = math.max(0, (panel.offset or 0) - delta)
@@ -263,8 +265,9 @@ local function build()
 	panel.sendTo:SetJustifyH("LEFT")
 	local rl = Widgets:Text(panel, "small", "text2", L.SF_DE_RARE)
 	rl:SetPoint("BOTTOMLEFT", 12, 15)
-	rl:SetWidth(W - 24 - 46)
+	rl:SetWidth(W - 24 - 46 - 66) -- place de l'interrupteur et de « Activé / Désactivé »
 	rl:SetJustifyH("LEFT")
+	rl:SetWordWrap(true)
 	panel.rare = Widgets:Switch(panel, function(checked)
 		module.db.deRare = checked
 		UI:Refresh()

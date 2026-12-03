@@ -79,7 +79,7 @@ local function bankFree()
 end
 
 -- Répartition de tout le compte (règles : Stash.lua) : quantités de chaque perso (sacs, banque, courrier), puis
--- Stash:Allocate. Rend moves, keepers, holdings, places[clé][objet] = { bags, bank, mail }.
+-- Stash:Allocate. Rend moves, keepers, holdings, places[clé][objet] = { bags, bank, mail }, forSale (perso HV).
 function R.Allocation()
 	local db = module.db
 	local holdings, places, ids, seen = {}, {}, {}, {}
@@ -112,12 +112,14 @@ function R.Allocation()
 		end
 	end
 	table.sort(ids)
-	local moves, keepers = Stash:Allocate(Hydre.db.chars, holdings, ids, {
+	local moves, keepers, forSale = Stash:Allocate(Hydre.db.chars, holdings, ids, {
 		uses = function(id)
 			if gear[id] then return { [L.REP_ENCHANTING] = 1 } end -- équipement : à l'enchanteur
 			return Hydre:ReagentProfessions(id)
 		end,
 		trade = trade, keep = db.keep, chosen = db.recipients, bank = db.bankChar, ah = db.hvChar,
+		-- perso HV (0.7.26) : l'équipement, et le surplus au-delà d'un seuil, si le joueur l'a demandé
+		hvGear = db.hvGear, gear = function(id) return gear[id] end, surplus = db.hvSurplus,
 		-- où le joueur a dit qu'un objet doit aller (Inventaire, panneaux : gardé sur moi), noyau (0.7.25)
 		dest = function(id) return Hydre:ItemDest(id) end,
 		-- herbe, minerai, cuir sans perso pour s'en servir : au récolteur (0.7.22) ; table de récolte de Savoir-faire,
@@ -130,7 +132,7 @@ function R.Allocation()
 		need = function(key, prof, id) return Hydre:ReagentNeed(key, prof, id) end,
 		tailor = L.REP_TAILORING, firstAid = L.REP_FIRSTAID,
 	})
-	return moves, keepers, holdings, places
+	return moves, keepers, holdings, places, forSale
 end
 
 -- Quantités réservées par une récupération pour le perso connecté : [id] = n.

@@ -2,6 +2,21 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.26 · 03/12/2026
+
+- Rangement, onglet « À recevoir », ligne « Perso HV » : ses règles au-dessus de « Lui partira ». « Équipement que
+  personne ne porte » (coupé : il va toujours à l'enchanteur) ; « Surplus de composants » : au-delà de ce nombre
+  d'un objet sur tout le compte, le reste part au perso HV (0 : jamais). « Vaut plus de 5 po » est grisé, en
+  attendant le futur module HV. Chaque objet dit pourquoi il part (désigné, équipement, surplus).
+- Hôtel des ventes : sur le perso HV, un panneau « Hydre · à vendre » se colle à droite de la fenêtre du jeu. Il
+  montre ce qu'il a à vendre dans ses sacs, et ce qui est encore en route chez les autres persos.
+- Clic gauche sur un objet : il est posé dans la case de vente du jeu, et le prix est mis à 1 pc sous la vente la
+  moins chère (le même prix si la moins chère est déjà la vôtre). Sous l'objet : la quantité à mettre en vente
+  (retenue pour chaque objet) et la durée. Vous mettez en vente avec le bouton du jeu.
+- Clic droit sur un objet du panneau : pas à vendre.
+- Désenchanter : le panneau est un peu plus large ; le titre ne passe plus sous « replier », et « Proposer aussi
+  les bleus et violets » ne passe plus sous « Activé ».
+
 ## 0.7.25 · 03/12/2026
 
 - Rangement, onglet « À recevoir » : nouvelle partie « Rôles du compte », avec deux persos à choisir. Le perso

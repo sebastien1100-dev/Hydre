@@ -135,6 +135,7 @@ end
 -- banque / HV ; à droite, le détail de la ligne choisie (objet par objet, et chez qui il se trouve).
 ---------------------------------------------------------------------------
 local RECV_ROW, LEFT_W = 40, 470
+local HV_H = 260 -- règles du perso HV, au-dessus de « Lui partira »
 
 local function itemName(id)
 	local name = Hydre.db.itemNames and Hydre.db.itemNames[id]
@@ -229,6 +230,50 @@ function buildRecv(root)
 	l2:SetPoint("TOPRIGHT", 0, -22)
 	v.dNone = Widgets:Text(v, "small", "text3")
 	v.dNone:SetPoint("TOPLEFT", LEFT_W + 40, -34)
+	-- perso HV : ses règles au-dessus de « Lui partira » (0.7.26, docs/maquette-rangement-roles.png)
+	local h = CreateFrame("Frame", nil, v)
+	h:SetPoint("TOPLEFT", LEFT_W + 40, -30)
+	h:SetPoint("TOPRIGHT", 0, -30)
+	h:SetHeight(HV_H)
+	v.hv = h
+	local function rule(y, name, sub, color)
+		local n = Widgets:Text(h, "text", color or "text", name)
+		n:SetPoint("TOPLEFT", 0, -y)
+		local st = Widgets:Text(h, "small", "text3", sub)
+		st:SetPoint("TOPLEFT", n, "BOTTOMLEFT", 0, -2)
+		return n
+	end
+	rule(8, L.REP_HV_DEST, L.REP_HV_DEST_SUB)
+	h.destN = Widgets:Text(h, "small", "text")
+	h.destN:SetPoint("TOPRIGHT", 0, -9)
+	rule(56, L.REP_HV_GEAR, L.REP_HV_GEAR_SUB)
+	h.gear = Widgets:Switch(h, function(checked)
+		module.db.hvGear = checked
+		R.Refresh()
+		if R.StashUI then R.StashUI:Refresh() end
+	end)
+	h.gear:SetPoint("TOPRIGHT", 0, -58)
+	rule(104, L.REP_HV_SURPLUS, L.REP_HV_SURPLUS_SUB)
+	h.surplus = Widgets:Slider(h, { min = 0, max = 500, step = 10, width = 220, onChange = function(value, final)
+		module.db.hvSurplus = value
+		if final then
+			R.Refresh()
+			if R.StashUI then R.StashUI:Refresh() end
+		end
+	end })
+	h.surplus:SetPoint("TOPRIGHT", 0, -144)
+	-- règle à venir : demande les prix de l'hôtel des ventes (futur module HV), grisée en attendant
+	rule(180, L.REP_HV_WORTH, L.REP_HV_WORTH_SUB, "text3")
+	h.worth = Widgets:Switch(h, function() end)
+	h.worth:SetPoint("TOPRIGHT", 0, -182)
+	h.worth:SetChecked(false)
+	h.worth:Disable()
+	h.worth:SetAlpha(0.4)
+	local lab = Widgets:Label(h, L.REP_HV_LEAVES)
+	lab:SetPoint("TOPLEFT", 0, -(HV_H - 22))
+	local ln = Widgets:Line(h, "line")
+	ln:SetPoint("TOPLEFT", 0, -(HV_H - 8))
+	ln:SetPoint("TOPRIGHT", 0, -(HV_H - 8))
 end
 
 -- Ce que reçoit chaque ligne : { [ligne] = { [objet] = { n, from = { [clé] = n } } } } (ligne : métier, ou un rôle
@@ -243,6 +288,7 @@ local function received(moves)
 		e.n = e.n + m.n
 		e.from[m.from] = (e.from[m.from] or 0) + m.n
 		e.to = m.to
+		e.why = e.why or m.why
 	end
 	return out
 end
@@ -383,12 +429,26 @@ local function refreshRecv()
 			.. (who and Data:DisplayName(who) or "-")))
 	end
 	for _, d in ipairs(v.details) do d:Hide() end
+	-- perso HV : ses règles en haut du détail
+	local isHv = sel == "hv"
+	v.hv:SetShown(isHv)
+	if isHv then
+		local nDest = 0
+		for _, d in pairs(Hydre.db.itemDest or {}) do
+			if d == "hv" then nDest = nDest + 1 end
+		end
+		v.hv.destN:SetText(L.REP_HV_DEST_N:format(nDest))
+		v.hv.gear:SetChecked(db.hvGear)
+		v.hv.surplus:SetValue(db.hvSurplus or 0)
+	end
 	local items = {}
 	for id, e in pairs(got[sel == "class" and L.REP_RECV_CLASS or sel] or {}) do items[#items + 1] = { id = id, e = e } end
 	table.sort(items, function(a, b) return itemName(a.id) < itemName(b.id) end)
 	v.dNone:SetText(#items == 0 and L.REP_RECV_DETAIL_NONE or "")
-	local dy = 34
-	local maxRows = math.max(1, math.floor(((v:GetHeight() or 400) - 40) / 40))
+	local dy = isHv and (34 + HV_H) or 34
+	v.dNone:ClearAllPoints()
+	v.dNone:SetPoint("TOPLEFT", LEFT_W + 40, -dy)
+	local maxRows = math.max(1, math.floor(((v:GetHeight() or 400) - dy - 6) / 40))
 	for i, it in ipairs(items) do
 		if i > maxRows then break end
 		local d = detailRow(i)
@@ -412,6 +472,13 @@ local function refreshRecv()
 		-- objet de classe : à qui il va
 		local to = sel == "class" and it.e.to and chars[it.e.to]
 		if to then table.insert(parts, 1, "» " .. T:Wrap(Data:DisplayName(to), to.class or "text")) end
+		-- perso HV : pourquoi l'objet lui part
+		local why = isHv and it.e.why
+		if why == "surplus" then
+			table.insert(parts, 1, L.REP_HV_WHY_SURPLUS:format(db.hvSurplus or 0))
+		elseif why then
+			table.insert(parts, 1, why == "gear" and L.REP_HV_WHY_GEAR or L.REP_HV_WHY_DEST)
+		end
 		d.where:SetText(table.concat(parts, " · "))
 		d:ClearAllPoints()
 		d:SetPoint("TOPLEFT", v, "TOPLEFT", LEFT_W + 40, -dy)
@@ -521,6 +588,10 @@ module = Hydre:RegisterModule({
 		autoTake = false,   -- relever tout seul les composants d'une récupération à l'ouverture (InboxUI.lua)
 		-- bankChar = clé du perso Banque (ce dont personne ne se sert, et ce que le joueur y envoie)
 		-- hvChar = clé du perso HV (ce que le joueur a désigné à vendre ; 0.7.25)
+		hvGear = false,     -- l'équipement à désenchanter va au perso HV plutôt qu'à l'enchanteur (0.7.26)
+		hvSurplus = 0,      -- au-delà de ce nombre d'un objet d'artisanat sur le compte : au perso HV (0 : jamais)
+		hvAuto = true,      -- panneau « à vendre » ouvert avec l'hôtel des ventes, sur le perso HV (AuctionUI.lua)
+		sellQty = {},       -- [n° d'objet] = quantité mise en vente d'un coup, retenue (AuctionUI.lua)
 		-- keep : ancienne liste « gardé sur moi », reprise dans le noyau (HydreDB.itemDest) en 0.7.25
 	},
 	pages = {
@@ -547,11 +618,25 @@ module = Hydre:RegisterModule({
 			R.Refresh()
 			R.StashUI:BagsChanged()
 			R.MailUI:BagsChanged()
+			R.AuctionUI:Changed()
 		end)
 		R.StashUI:SetModule(self)
 		R.MailUI:SetModule(self)
 		R.InboxUI:SetModule(self)
 		R.FetchUI:SetModule(self)
+		R.AuctionUI:SetModule(self)
+		-- hôtel des ventes (0.7.26) : panneau « à vendre » du perso HV
+		local util = _G.C_EventUtils
+		local function on(event, fn)
+			if util and util.IsEventValid and not util.IsEventValid(event) then return end
+			pcall(self.On, self, event, fn)
+		end
+		on("AUCTION_HOUSE_SHOW", function() R.AuctionUI:Opened() end)
+		on("AUCTION_HOUSE_CLOSED", function() R.AuctionUI:Closed() end)
+		on("COMMODITY_SEARCH_RESULTS_UPDATED", function(id) R.AuctionUI:Results(id) end)
+		on("ITEM_SEARCH_RESULTS_UPDATED", function(key)
+			if type(key) == "table" then R.AuctionUI:Results(key.itemID, key) end
+		end)
 		self:On("MAIL_SHOW", function() R.MailUI:MailOpened() end)
 		self:On("MAIL_CLOSED", function() R.MailUI:MailClosed() end)
 		self:On("MAIL_INBOX_UPDATE", function() R.MailUI:InboxChanged() end)
@@ -574,6 +659,7 @@ module = Hydre:RegisterModule({
 			R.StashUI:BagsChanged()
 			R.MailUI:BagsChanged()
 			R.FetchUI:Changed()
+			R.AuctionUI:Changed()
 		end)
 		-- récupération préparée ou annulée (Savoir-faire), banque relue : le panneau « à récupérer » suit
 		self:On("HYDRE_FETCH_CHANGED", function()
@@ -591,5 +677,6 @@ module = Hydre:RegisterModule({
 		R.StashUI:Stop()
 		R.MailUI:Stop()
 		R.FetchUI:Stop()
+		R.AuctionUI:Stop()
 	end,
 })

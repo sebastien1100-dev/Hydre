@@ -15,6 +15,9 @@
 --       plus haut en niveau (0.5.34), avant toute autre règle ;
 --   4d. outil de métier (bâtonnet runique, silex et amadou, marteau de forgeron...) : reste dans les sacs de qui
 --       pratique le métier ; chez un autre, il part au receveur du métier ; jamais à la banque (0.7.25) ;
+--   4e. perso HV (0.7.26, maquettes docs/maquette-rangement-roles.png et maquette-rangement-hv.png) : si le joueur
+--       l'a demandé, l'équipement à désenchanter va au perso HV plutôt qu'à l'enchanteur, et le surplus d'un objet
+--       d'artisanat au-delà d'un seuil (quantité sur tout le compte) part au perso HV ;
 --   5. objet « gardé sur moi » : ne bouge jamais.
 -- « Qui se sert de quoi » et « combien il en faut encore » : demandés au noyau (remplis par Savoir-faire).
 local Hydre = _G.Hydre
@@ -81,13 +84,15 @@ end
 --   gatherOf(id) » métier de récolte de l'objet (« Herboristerie » pour une herbe) ou nil : son receveur prend
 --   l'objet quand aucun métier qui s'en sert n'a de receveur ;
 --   toolOf(id) » métier dont l'objet est l'outil, ou nil ;
+--   hvGear : l'équipement (gear(id) vrai) va au perso HV ; surplus : seuil par objet (0 ou nil : jamais) ;
 --   classOf(id) » { [CLASSE] = true } ou nil (objet réservé à ces classes) ; classLine : nom de la ligne de ces
 --   objets (« Objets de classe »), mis dans move.prof.
--- Rend moves = { { id, from, to, n, prof, role } } (prof nil : un rôle du compte, role = "bank" ou "hv") et
+-- Rend moves = { { id, from, to, n, prof, role, why } } (why, pour le perso HV : "dest", "gear" ou "surplus"),
+-- keepers (plus bas) et forSale[id] = { why, n } : ce que le perso HV vend (n : surplus seulement ; sinon tout). (prof nil : un rôle du compte, role = "bank" ou "hv") et
 -- keepers[id] = { [clé] = true } : qui garde l'objet dans sa banque (le receveur ; pour le tissu partagé, le
 -- couturier et le secouriste ; pas le perso HV : il garde dans ses sacs ce qui est à vendre).
 function Stash:Allocate(chars, holdings, ids, opts)
-	local moves, keepers = {}, {}
+	local moves, keepers, forSale = {}, {}, {}
 	local recipients = {}
 	local function rec(prof)
 		if recipients[prof] == nil then recipients[prof] = self:Recipient(chars, prof, opts.chosen[prof]) or false end
@@ -108,7 +113,12 @@ function Stash:Allocate(chars, holdings, ids, opts)
 				dest, role, classes, set = bankKey, "bank", nil, nil
 			elseif want == "hv" and opts.ah then
 				dest, role, classes, set = opts.ah, "hv", nil, nil
+			elseif not want and not classes and opts.hvGear and opts.ah and opts.gear and opts.gear(id) then
+				-- équipement que personne ne porte : à vendre plutôt qu'à désenchanter (choix du joueur, 0.7.26)
+				dest, role, classes, set = opts.ah, "hv", nil, nil
 			end
+			local why = role == "hv" and (want == "hv" and "dest" or "gear") or nil
+			local first = #moves + 1
 			local shared = set and set[opts.tailor] and set[opts.firstAid]
 			-- métier de récolte d'où vient l'objet (herbe : Herboristerie ; minerai : Minage ; cuir : Dépeçage)
 			local gather = not classes and opts.gatherOf and opts.gatherOf(id) or nil
@@ -177,17 +187,99 @@ function Stash:Allocate(chars, holdings, ids, opts)
 					end
 				end
 			elseif dest then
-				if role ~= "hv" then keepers[id] = { [dest] = true } end
+				if role ~= "hv" then keepers[id] = { [dest] = true } else forSale[id] = { why = why } end
 				for _, h in ipairs(holders) do
 					local n = holdings[h][id] or 0
 					if n > 0 and h ~= dest then
-						moves[#moves + 1] = { id = id, from = h, to = dest, n = n, prof = prof, role = role }
+						moves[#moves + 1] = { id = id, from = h, to = dest, n = n, prof = prof, role = role, why = why }
 					end
 				end
 			end
+			-- surplus au-delà du seuil (tout le compte) : au perso HV (0.7.26) ; pas les outils, objets de classe, choix du joueur
+			if opts.surplus and opts.surplus > 0 and opts.ah and opts.trade[id] and role ~= "hv" and not tool and not classes
+				and not want and dest ~= opts.ah then
+				local n = self:Surplus(id, holdings, holders, moves, first, opts.ah, opts.surplus)
+				if n then forSale[id] = { why = "surplus", n = n } end
+			end
 		end
 	end
-	return moves, keepers
+	return moves, keepers, forSale
+end
+
+-- Surplus d'un objet au perso HV : ce qui dépasse « limit » sur tout le compte. Les piles qui partaient déjà
+-- quelque part partent au perso HV à la place (celles du perso HV restent chez lui), puis, s'il en faut encore,
+-- celles des receveurs. moves[first..] : les déplacements de cet objet ; modifiés sur place. Rend la quantité que le
+-- perso HV aura à vendre (nil : pas de surplus).
+function Stash:Surplus(id, holdings, holders, moves, first, hv, limit)
+	local total = 0
+	for _, h in ipairs(holders) do total = total + (holdings[h][id] or 0) end
+	local need = total - limit
+	if need <= 0 then return end
+	local excess = need
+	local out = {}
+	-- 1. ce que le perso HV a déjà compte ; ce qu'il allait envoyer, il le garde
+	local stays = holdings[hv] and holdings[hv][id] or 0
+	for k = first, #moves do
+		if moves[k].from == hv then stays = stays - moves[k].n end
+	end
+	need = need - math.max(0, stays)
+	for k = first, #moves do
+		local m = moves[k]
+		if m.from == hv and need > 0 then
+			local take = math.min(m.n, need)
+			m.n, need = m.n - take, need - take
+		end
+	end
+	-- 2. ce qui partait vers un receveur part au perso HV
+	for k = first, #moves do
+		local m = moves[k]
+		if m.from ~= hv and need > 0 then
+			local take = math.min(m.n, need)
+			m.n, need = m.n - take, need - take
+			out[#out + 1] = { id = id, from = m.from, to = hv, n = take, role = "hv", why = "surplus" }
+		end
+	end
+	-- 3. encore trop : pris chez ceux qui le gardent
+	for _, h in ipairs(holders) do
+		if need <= 0 then break end
+		if h ~= hv then
+			local left = holdings[h][id] or 0
+			for k = first, #moves do
+				if moves[k].from == h then left = left - moves[k].n end
+			end
+			for _, o in ipairs(out) do
+				if o.from == h then left = left - o.n end
+			end
+			if left > 0 then
+				local take = math.min(left, need)
+				need = need - take
+				out[#out + 1] = { id = id, from = h, to = hv, n = take, role = "hv", why = "surplus" }
+			end
+		end
+	end
+	for k = #moves, first, -1 do
+		if moves[k].n <= 0 then table.remove(moves, k) end
+	end
+	for _, o in ipairs(out) do moves[#moves + 1] = o end
+	return excess
+end
+
+-- Prix d'une mise en vente : 1 pièce de cuivre (« step » : 100 si l'hôtel des ventes ne prend pas le cuivre) sous la
+-- vente la moins chère qui n'est pas à soi ; la moins chère est à soi : le même prix ; aucune vente : nil.
+-- offers = { { price, mine } } (prix à l'unité).
+function Stash:Undercut(offers, step)
+	step = step or 1
+	local best, bestMine
+	for _, o in ipairs(offers) do
+		if o.price and o.price > 0 and (not best or o.price < best or (o.price == best and o.mine)) then
+			best, bestMine = o.price, o.mine
+		end
+	end
+	if not best then return nil end
+	if bestMine then return best, best end
+	local price = math.floor((best - 1) / step) * step
+	if price < step then price = step end
+	return price, best
 end
 
 -- Panneau de la banque, pour le perso connecté : piles à ranger (à lui) et piles à envoyer, d'après la répartition.

@@ -149,3 +149,25 @@ Redémarrer le jeu (nouveau fichier).
 7. Outils de métier : le Bâtonnet runique en cuivre et le Silex et amadou de Prêt n'ont plus de pastille « perso
    Banque » et ne sont pas proposés au rangement ni à l'envoi ; un bâtonnet chez un autre perso part à l'enchanteur.
 8. Aucune erreur Lua.
+
+## 5.8 Perso HV : règles et panneau de l'hôtel des ventes (0.7.26)
+
+1. Rangement, « À recevoir », ligne « Perso HV » : à droite, « Désignés dans l'Inventaire » (nombre), « Équipement
+   que personne ne porte » (interrupteur), « Surplus de composants » (curseur 0 à 500), « Vaut plus de 5 po »
+   grisé, puis « LUI PARTIRA ». Rien n'est coupé ni tronqué.
+2. Activer « Équipement » : l'équipement vert ou mieux, pas lié, quitte la ligne Enchantement et apparaît sous
+   « Lui partira » (« équipement · chez qui »). Le couper : il revient à l'enchanteur.
+3. Surplus à 100 sur un composant dont le compte a plus de 100 : la différence apparaît sous « Lui partira »
+   (« surplus au-delà de 100 ») ; panneaux banque et courrier : elle part au perso HV.
+4. Sur le perso HV, ouvrir l'hôtel des ventes : panneau « Hydre · à vendre » collé à droite ; « Dans mes sacs »
+   (avec la raison), « En route » (chez qui, où). Il se ferme avec l'hôtel des ventes. Sur un autre perso : rien.
+5. Clic gauche sur un composant (Cuir léger...) : il est dans la case de vente du jeu ; « recherche... » puis
+   « moins chère, l'unité » et « mis à » (1 pc de moins) ; le prix du jeu est bien celui-là. Quantité : changer
+   le curseur, la quantité du jeu suit ; elle est retenue la fois suivante. Durée : cliquer « 24 h » : le menu du
+   jeu suit.
+6. Même chose sur un équipement (pas de curseur de quantité pour un objet seul).
+7. Mettre en vente avec le bouton du jeu : l'objet quitte « Dans mes sacs ».
+8. Clic droit sur un objet du panneau : il n'est plus à vendre.
+9. Couper « Ouvrir avec l'hôtel des ventes », rouvrir l'HV : pas de panneau ; clic droit sur un objet de ses sacs
+   (il va dans la case de vente du jeu) : le panneau s'ouvre.
+10. Aucune erreur Lua.

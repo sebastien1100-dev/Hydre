@@ -631,6 +631,13 @@ function Widgets:Slider(parent, opts)
 
 	function holder:GetValue() return self.value end
 
+	-- bornes changées après coup (quantité à vendre : de 1 à ce qu'on a)
+	function holder:SetRange(lo, hi)
+		opts.min, opts.max = lo, math.max(lo, hi)
+		s:SetMinMaxValues(opts.min, opts.max)
+		self:SetValue(self.value or lo)
+	end
+
 	local function changed(final)
 		if opts.onChange then opts.onChange(holder.value, final) end
 	end

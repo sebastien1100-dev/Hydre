@@ -131,7 +131,7 @@ Idées notées pendant le travail, pas encore commencées.
      et range ».
   2. (maquettes validées le 03/12/2026 : docs/maquette-rangement-roles.png, maquette-inventaire-destination.png ;
      étape 1, rôles et désignation dans l'Inventaire : 0.7.25 ; étape 2, règles du perso HV (équipement, surplus,
-     « Lui partira ») : à faire) Perso Banque et perso HV séparés (aujourd'hui un seul rôle « banque / HV ») : Banque = ce que personne
+     « Lui partira ») et panneau de l'hôtel des ventes (docs/maquette-rangement-hv.png) : 0.7.26) Perso Banque et perso HV séparés (aujourd'hui un seul rôle « banque / HV ») : Banque = ce que personne
      n'utilise mais qu'on garde ; HV = ce qui est à vendre (équipement que personne ne porte, surplus au-delà d'un
      seuil). Choisis dans l'onglet « À recevoir ».
   3. Perso qui centralise l'or : chaque perso garde une réserve réglable, le reste part par courrier (onglet
