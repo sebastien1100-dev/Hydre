@@ -17,7 +17,7 @@ local UI = {}
 P.TalentsPanel = UI
 
 local W, PAD = 320, 14
-local NEXT_Y, BTN_Y, JOURNAL_Y = 80, 132, 182
+local NEXT_Y, BTN_Y, JOURNAL_Y = 98, 150, 200
 local ROOM = 7
 
 local module, panel, active
@@ -50,11 +50,12 @@ local function build()
 	title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
 	panel.who = Widgets:Text(panel, "text", "text")
 	panel.who:SetPoint("TOPLEFT", PAD, -44)
+	-- plan et points libres sous le nom (à droite, ils chevauchaient un nom long : 0.7.31)
 	panel.plan = Widgets:Text(panel, "small", "text2")
-	panel.plan:SetPoint("TOPRIGHT", -PAD, -46)
+	panel.plan:SetPoint("TOPLEFT", panel.who, "BOTTOMLEFT", 0, -3)
 	local l1 = Widgets:Line(panel, "line")
-	l1:SetPoint("TOPLEFT", PAD, -62)
-	l1:SetPoint("TOPRIGHT", -PAD, -62)
+	l1:SetPoint("TOPLEFT", PAD, -80)
+	l1:SetPoint("TOPRIGHT", -PAD, -80)
 
 	-- prochain talent
 	local nl = Widgets:Label(panel, L.PROG_NEXT)

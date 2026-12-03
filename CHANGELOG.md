@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.31 · 03/12/2026
+
+- Panneau « Hydre · plan de talents » : le plan suivi et les points libres passent sous le nom du perso (ils
+  chevauchaient un nom long).
+- Panneau des talents : plus d'erreur Lua quand on ouvre les talents avant d'avoir ouvert le Leveling.
+
 ## 0.7.30 · 03/12/2026
 
 - Nouveau panneau « Hydre · plan de talents », collé à droite de la fenêtre des talents du jeu (il se ferme avec

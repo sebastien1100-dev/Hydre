@@ -611,7 +611,7 @@ local function drawJournal(host, c, m, tree, upcoming)
 	else
 		host.before:Hide()
 	end
-	local ahead = #Talents:Upcoming(Talents:ActivePlan(module.db, c.class), m and m.ranks)
+	local ahead = #upcoming -- déjà la liste complète (le panneau des talents n'a pas module ici : 0.7.31)
 	host.ahead:SetText(ahead > 0 and T:SmallCaps(L.PROG_AHEAD:format(ahead)) or "")
 	return y
 end
