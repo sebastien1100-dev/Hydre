@@ -3642,6 +3642,102 @@ def mockup_fetch_route():
     return cv.img
 
 
+def mockup_fetch_inbox():
+    """Récupérer, étape 4 (idée du joueur, 03/12/2026) : à la boîte aux lettres, UN panneau d'Hydre collé à droite
+    (fenêtre du jeu jamais modifiée), avec des onglets aux titres explicites (demande du joueur). « Envoyer aux
+    persos » : le panneau d'envoi de Repaire (5.3).
+    « Relever les composants » : n'apparaît que si une récupération attend des lettres dans cette boîte (perso qui reçoit) ; une
+    ligne par lettre (expéditeur, composants), chacune avec son bouton « Relever », puis « Relever les N lettres » et
+    « Relever tout seul à l'ouverture ». Seuls les composants de la récupération sont pris : les autres pièces jointes
+    et les autres lettres ne sont pas touchées. Le panneau s'ouvre sur « Relever » quand il est là. Une seule action
+    à la fois (pendant un envoi, « Relever » est grisé, et l'inverse). À gauche : onglet Relever ; à droite : le même
+    panneau sur l'onglet Envoyer. Persos inventés."""
+    cv = Canvas()
+    PW = 700
+    img_w, img_h = 20 + 300 + 20 + PW + 40 + PW + 40, 1000
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.d.rectangle((20, 60, 320, 940), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((170, 120), "Boîte aux lettres", 24, "#c8b48a", anchor="ms")
+    cv.text((170, 156), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+
+    def panel(X0, tab):
+        Y0, X1, Y1 = 60, X0 + PW, 940
+        cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+        cv.logo(X0 + 28, Y0 + 26, 40)
+        cv.label((X0 + 84, Y0 + 54), "Hydre · courrier", 17)
+        cv.icon("Close32", X1 - 52, Y0 + 32, 22, "accent")
+        x = X0 + 28
+        for key, name, n in (("Relever", "Relever les composants", "3"), ("Envoyer", "Envoyer aux persos", "2")):
+            on = key == tab
+            w = cv.width(name, 21)
+            cv.text((x, Y0 + 122), name, 21, "white" if on else "text2")
+            cv.text((x + w + 8, Y0 + 122), n, 17, "accent" if key == "Relever" else "text3")
+            if on:
+                cv.hline(int(x), int(x + w), Y0 + 134, "text")
+            x += w + cv.width(n, 17) + 44
+        cv.hline(X0 + 28, X1 - 28, Y0 + 148)
+        y = Y0 + 196
+        if tab == "Relever":
+            cv.text((X0 + 28, y), "Récupérer pour Couture", 21, "text")
+            cv.text((X1 - 28, y), "3 lettres", 19, "text2", anchor="rs")
+            y += 44
+
+            def letter(y, name, cls, items, other=None):
+                cv.text((X0 + 28, y + 8), name, 20, cls)
+                cv.text((X0 + 28, y + 40), items, 17, "text2")
+                if other:
+                    cv.text((X0 + 28, y + 68), other, 16, "text3")
+                cv.button(X1 - 28, y + 22, "Relever", primary=False)
+                y += 104 if other else 80
+                cv.hline(X0 + 28, X1 - 28, y - 10, "line")
+                return y + 16
+
+            y = letter(y, "Sauge Vivace", "HUNTER", "Cuir léger 56")
+            y = letter(y, "Sauge Vivace", "HUNTER", "Cuir léger 15 · Bobine de fil grossier 4",
+                       "et 1 autre objet, laissé dans la lettre")
+            y = letter(y, "Basile Givre", "MAGE", "Étoffe de laine 15 · Étoffe de soie 20")
+            cv.label((X0 + 28, y + 10), "Pas touchées")
+            cv.text((X0 + 28, y + 48), "4 autres lettres", 18, "text3")
+            by = Y1 - 120
+            cv.rrect((X0 + 28, by - 30, X1 - 28, by + 30), 10, "accent", width=2)
+            cv.text(((X0 + X1) / 2, by), "Relever les 3 lettres", 21, "accent", anchor="mm")
+            cv.text((X0 + 28, Y1 - 40), "Relever tout seul à l'ouverture", 18, "text2")
+        else:
+            cv.text((X0 + 28, y), "Ronce Sauvage", 21, "DRUID")
+            cv.text((X1 - 28, y), "2 lettres", 19, "text2", anchor="rs")
+            y += 50
+
+            def who(y, name, cls, sub):
+                cv.text((X0 + 28, y + 7), name, 20, cls)
+                cv.text((X0 + 28 + cv.width(name, 20) + 12, y + 7), sub, 16, "text3")
+                money_text(cv, X1 - 28, y + 7, [("30", "copper")], size=17, color="text2")
+                return y + 46
+
+            def item(y, name, q, n):
+                cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "tile")
+                cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, q, width=2)
+                cv.text((X0 + 76, y + 7), name, 18, q)
+                cv.text((X1 - 28, y + 7), n, 18, "text", anchor="rs")
+                return y + 46
+
+            y = who(y, "Sauge Vivace", "HUNTER", "Travail du cuir · 1 lettre")
+            y = item(y, "Peau légère", "Q1", "×6")
+            y += 14
+            y = who(y, "Basile Givre", "MAGE", "Enchantement · 1 lettre")
+            y = item(y, "Poussière étrange", "Q1", "×10")
+            by = Y1 - 120
+            cv.rrect((X0 + 28, by - 30, X1 - 28, by + 30), 10, "accent", width=2)
+            cv.text(((X0 + X1) / 2, by), "Envoyer 2 lettres, puis trier", 21, "accent", anchor="mm")
+            cv.text((X0 + 28, Y1 - 40), "Envoyer tout seul à l'ouverture, puis trier", 18, "text2")
+        cv.switch(X1 - 28, Y1 - 48, False, state_text=False)
+
+    panel(340, "Relever")
+    panel(340 + PW + 40, "Envoyer")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -3677,7 +3773,8 @@ def main() -> int:
                      ("maquette-site-b.png", mockup_site_b),
                      ("maquette-infobulles.png", mockup_tooltips),
                      ("maquette-metiers-recuperer.png", mockup_fetch_a),
-                     ("maquette-metiers-trajet.png", mockup_fetch_route)):
+                     ("maquette-metiers-trajet.png", mockup_fetch_route),
+                     ("maquette-metiers-relever.png", mockup_fetch_inbox)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

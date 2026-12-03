@@ -560,6 +560,24 @@ function Hydre:ItemClasses(id)
 	return found
 end
 
+-- Métier de récolte d'où vient un objet (herbe : Herboristerie, minerai : Minage, cuir : Dépeçage), d'après la table
+-- de récolte de Savoir-faire. Lu par Repaire : sans perso pour s'en servir, l'objet va au récolteur (0.7.22).
+-- Hydre:SetGatherSource(propriétaire, function(n° d'objet) » nom du métier ou nil) ; nil pour l'enlever.
+local gatherSource
+function Hydre:SetGatherSource(owner, fn)
+	if fn then
+		gatherSource = { owner = owner, fn = fn }
+	elseif gatherSource and gatherSource.owner == owner then
+		gatherSource = nil
+	end
+end
+
+function Hydre:GatherProfession(id)
+	if not gatherSource then return nil end
+	local ok, prof = pcall(gatherSource.fn, id)
+	return ok and prof or nil
+end
+
 -- Besoin d'un perso : combien d'un composant son plan de montée demande encore pour un métier (Savoir-faire).
 -- Hydre:SetReagentNeed(propriétaire, function(clé, métier, n° d'objet) » quantité ou nil) ; nil pour l'enlever.
 local needSource

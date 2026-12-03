@@ -1143,6 +1143,88 @@ test("récupérer : avancement du trajet, coché d'après les relevés", functio
 	eq(p.blocks[2].lines[3].kind == "craft" and p.blocks[2].lines[3].state, "now", "reste : monter le métier")
 end)
 
+test("récupérer : ce qu'un perso doit encore envoyer, et sortir de sa banque d'abord", function()
+	local H = load()
+	local F = H.Fetch
+	local chars = {
+		["Ronce-R"] = { name = "Ronce", inv = { bags = {}, bank = {} } },
+		["Sauge-R"] = { name = "Sauge", inv = { bags = { [2] = 5 }, bank = { [2] = 20 } } },
+		["Basile-R"] = { name = "Basile", inv = { bags = {}, bank = {} } },
+	}
+	H.db.chars = chars
+	F:Set("Ronce-R", "Travail du cuir", 75, { { id = 2, n = 14 } })
+	local fetch = F:Get()
+	eq(F:RoleOf(fetch, "Sauge-R"), "sender", "Sauge envoie")
+	eq(F:RoleOf(fetch, "Ronce-R"), "receiver", "Ronce reçoit")
+	eq(F:RoleOf(fetch, "Basile-R"), nil, "Basile n'a rien à faire")
+	local send = F:ToSend(fetch, "Sauge-R", chars)
+	eq(send[1].n, 14, "14 à envoyer")
+	local take = F:BankTakeFor(fetch, "Sauge-R", chars)
+	eq(take[1].n, 9, "5 dans les sacs : 9 à sortir de la banque")
+	chars["Sauge-R"].inv = { bags = { [2] = 14 }, bank = { [2] = 11 } }
+	eq(#F:BankTakeFor(fetch, "Sauge-R", chars), 0, "sorti : plus rien à sortir")
+	eq(F:ToSend(fetch, "Sauge-R", chars)[1].n, 14, "toujours 14 à envoyer")
+	chars["Sauge-R"].inv = { bags = { [2] = 4 }, bank = { [2] = 11 } }
+	eq(F:ToSend(fetch, "Sauge-R", chars)[1].n, 4, "10 partis : encore 4")
+	chars["Sauge-R"].inv = { bags = {}, bank = { [2] = 11 } }
+	eq(#F:ToSend(fetch, "Sauge-R", chars), 0, "tout est parti")
+	eq(#F:ToSend(fetch, "Basile-R", chars), 0, "Basile : rien")
+end)
+
+test("récupérer : trajet refait après le courrier relevé, étapes faites gardées", function()
+	local H = load()
+	local F = H.Fetch
+	local chars = {
+		["Ronce-R"] = { name = "Ronce", inv = { bags = {}, bank = {}, mail = {} } },
+		["Sauge-R"] = { name = "Sauge", inv = { bags = {}, bank = { [1] = 10 }, mail = {} } },
+		["Basile-R"] = { name = "Basile", inv = { bags = { [1] = 30 }, bank = {}, mail = {} } },
+		["Lise-R"] = { name = "Lise", inv = { bags = { [2] = 5 }, bank = {}, mail = {} } },
+	}
+	H.db.chars = chars
+	F:Set("Ronce-R", "Travail du cuir", 75, { { id = 1, n = 40 }, { id = 2, n = 5 } })
+	local fetch = F:Get()
+	eq(F:RoleOf(fetch, "Basile-R"), "sender", "Basile envoie 30")
+	eq(F:ToSend(fetch, "Sauge-R", chars)[1].n, 10, "Sauge envoie 10")
+	-- Lise envoie (arrive au courrier de Ronce), Sauge sort de sa banque puis relève 50 au courrier
+	chars["Lise-R"].inv.bags = {}
+	chars["Ronce-R"].inv.mail = { [2] = 5 }
+	chars["Sauge-R"].inv = { bags = { [1] = 60 }, bank = {}, mail = {} }
+	F:Recompute(fetch, chars)
+	eq(F:RoleOf(fetch, "Basile-R"), nil, "Basile n'a plus rien à faire")
+	eq(F:ToSend(fetch, "Sauge-R", chars)[1].n, 40, "Sauge envoie les 40")
+	eq(#fetch.log, 2, "gardées : sortie de banque (Sauge), envoi (Lise)")
+	local p = F:Progress(fetch, chars, "Sauge-R")
+	eq(#p.blocks, 3, "Sauge, Lise (fait), Ronce")
+	eq(p.blocks[1].key, "Sauge-R", "Sauge d'abord")
+	eq(p.blocks[1].lines[1].kind == "bank" and p.blocks[1].lines[1].state, "done", "sortie de banque toujours cochée")
+	eq(p.blocks[1].lines[2].kind == "send" and p.blocks[1].lines[2].state, "now", "envoyer : maintenant")
+	eq(p.blocks[2].key == "Lise-R" and p.blocks[2].done, true, "Lise : fait, gardée avant Ronce")
+	eq(p.blocks[3].receiver, true, "Ronce en dernier")
+	eq(p.done, 2, "2 faites")
+	eq(p.total, 4, "sortir + envoyer (Sauge), envoyer (Lise), relever (Ronce)")
+	F:Recompute(fetch, chars)
+	eq(#fetch.log, 2, "pas de doublon au recalcul suivant")
+end)
+
+test("récupérer : lettres à relever (composants seuls, contre remboursement jamais)", function()
+	local H = load()
+	local F = H.Fetch
+	local fetch = { items = { { id = 1, n = 40 }, { id = 2, n = 5 } } }
+	local list, others = F:InboxPick({
+		{ index = 1, sender = "Sauge", items = { { a = 1, id = 1, n = 20 } } },
+		{ index = 2, sender = "Basile", items = { { a = 1, id = 9, n = 1 }, { a = 2, id = 2, n = 5 } } },
+		{ index = 3, sender = "Marchand", items = {} },
+		{ index = 4, sender = "Inconnu", cod = true, items = { { a = 1, id = 1, n = 20 } } },
+		{ index = 5, sender = "Lise", items = { { a = 1, id = 9, n = 3 } } },
+	}, fetch)
+	eq(#list, 2, "deux lettres à relever")
+	eq(list[1].index, 1, "Sauge")
+	eq(#list[2].take, 1, "Basile : le composant seulement")
+	eq(list[2].take[1].a, 2, "pièce jointe 2")
+	eq(list[2].other, 1, "l'autre objet reste dans la lettre")
+	eq(others, 3, "pas touchées : sans composant (2) et contre remboursement (1)")
+end)
+
 test("infobulles : couleurs du jeu ramenées à la palette", function()
 	local H = load()
 	H.Theme = { RGB = function(_, name) return name end }
@@ -1235,6 +1317,29 @@ test("repaire : où va chaque composant (receveur choisi, tissu partagé, banque
 	eq(moved(999001, "ma"), 1, "parchemin de mage : au mage le plus haut")
 	eq(moves[1] and moves[1].prof, "Objets de classe", "parchemin de mage : ligne « Objets de classe »")
 	eq(S:ClassRecipient(chars, { DRUID = true }), nil, "classe absente du compte : personne")
+	-- herbe : à l'alchimiste ; sans alchimiste, à l'herboriste (0.7.22)
+	chars.ar.professions = { Herboristerie = { rank = 40 } }
+	uses[765] = { Alchimie = 4 }
+	holdings.me[765] = 12
+	local herbOpts = { uses = opts.uses, trade = { [765] = true }, keep = {}, chosen = {}, hv = "la", need = opts.need,
+		tailor = "Couture", firstAid = "Secourisme",
+		gatherOf = function(id) return id == 765 and "Herboristerie" or nil end }
+	moves, keepers = S:Allocate(chars, holdings, { 765 }, herbOpts)
+	eq(moved(765, "ar"), 12, "herbe sans alchimiste : à l'herboriste")
+	eq(keepers[765] and keepers[765].ar, true, "l'herboriste la garde")
+	chars.pr.professions.Alchimie = { rank = 30 }
+	moves = S:Allocate(chars, holdings, { 765 }, herbOpts)
+	eq(moved(765, "pr"), 12, "avec un alchimiste : à l'alchimiste")
+	-- servie surtout par l'Alchimie (personne), un peu par la Couture (Prêt) : à l'herboriste quand même (Mage royal)
+	chars.pr.professions.Alchimie = nil
+	uses[765] = { Alchimie = 10, Couture = 1 }
+	moves = S:Allocate(chars, holdings, { 765 }, herbOpts)
+	eq(moved(765, "ar"), 12, "herbe d'abord alchimique, sans alchimiste : à l'herboriste, pas au couturier")
+	chars.pr.professions.Alchimie = { rank = 30 }
+	chars.pr.professions.Alchimie = nil
+	uses[765] = nil
+	moves = S:Allocate(chars, holdings, { 765 }, herbOpts)
+	eq(moved(765, "ar"), 12, "herbe dont personne ne se sert : à l'herboriste, pas au perso banque / HV")
 	local R2 = H.SavoirFaire
 	if R2 then
 		local idx = R2.Recipes:ReagentIndex({ catalog = { Forge = { [1] = { reag = { { id = 2840, n = 2 } } } } } }, nil)

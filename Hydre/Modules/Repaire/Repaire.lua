@@ -501,6 +501,7 @@ module = Hydre:RegisterModule({
 		keep = {},          -- [n° d'objet] = true : gardé sur soi, jamais rangé ni envoyé (StashUI.lua)
 		autoStash = false,  -- ranger tout seul à l'ouverture de la banque, puis trier banque et sacs
 		autoMail = false,   -- envoyer tout seul à l'ouverture de la boîte aux lettres, puis trier les sacs (MailUI.lua)
+		autoTake = false,   -- relever tout seul les composants d'une récupération à l'ouverture (InboxUI.lua)
 		-- bankChar = clé du perso « banque / HV » (composants dont personne ne se sert)
 	},
 	pages = {
@@ -517,9 +518,11 @@ module = Hydre:RegisterModule({
 	OnEnable = function(self)
 		R.StashUI:SetModule(self)
 		R.MailUI:SetModule(self)
+		R.InboxUI:SetModule(self)
 		R.FetchUI:SetModule(self)
 		self:On("MAIL_SHOW", function() R.MailUI:MailOpened() end)
 		self:On("MAIL_CLOSED", function() R.MailUI:MailClosed() end)
+		self:On("MAIL_INBOX_UPDATE", function() R.MailUI:InboxChanged() end)
 		self:On("MAIL_SEND_SUCCESS", function() R.MailUI:SendResult(true) end)
 		self:On("MAIL_FAILED", function() R.MailUI:SendResult(false) end)
 		self:On("UI_ERROR_MESSAGE", function(_, msg) R.MailUI:GameError(msg) end)
@@ -544,6 +547,7 @@ module = Hydre:RegisterModule({
 		self:On("HYDRE_FETCH_CHANGED", function()
 			R.FetchUI:Changed()
 			R.StashUI:BagsChanged()
+			R.MailUI:BagsChanged()
 		end)
 		self:On("PLAYER_REGEN_DISABLED", function() R.Refresh() end)
 		self:On("PLAYER_REGEN_ENABLED", function() R.Refresh() end)

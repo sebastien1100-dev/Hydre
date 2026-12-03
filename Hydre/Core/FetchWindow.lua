@@ -17,6 +17,7 @@ Hydre.FetchWindow = FW
 
 local W, PAD, MARK = 420, 14, 12
 local win
+local seen = {} -- état de chaque ligne au dernier affichage (message quand une ligne se coche) ; at = trajet
 
 local function call(fn, ...)
 	if type(fn) ~= "function" then return false end
@@ -146,7 +147,7 @@ local function line(i)
 	l.check:SetTexture(T.tex.check)
 	l.check:SetSize(MARK - 2, MARK - 2)
 	l.check:SetPoint("CENTER", l.dot, "CENTER")
-	l.check:SetVertexColor(T:RGB("text2"))
+	l.check:SetVertexColor(T:RGB("bg")) -- coche sombre sur le rond vert
 	l.title = Widgets:Text(l, "text", "text")
 	l.title:SetPoint("TOPLEFT", PAD + 48 + MARK + 8, 0)
 	l.title:SetWidth(W - PAD * 2 - 48 - MARK - 8 - 110)
@@ -185,6 +186,10 @@ function FW:Refresh()
 	local chars = Hydre.db.chars
 	local p = Fetch:Progress(F, chars, Data:Key())
 	local rc = chars[F.to]
+	if seen.at ~= F.at then
+		-- nouveau trajet (ou premier affichage) : on note l'état sans message
+		seen = { at = false }
+	end
 	if p.complete then
 		Fetch:Clear()
 		Hydre:Print(L.FW_COMPLETE:format(Data:DisplayName(rc)))
@@ -210,15 +215,16 @@ function FW:Refresh()
 		h.num:SetTextColor(T:RGB(b.ingame and "white" or "text3"))
 		h.icon:SetClass(c and c.class)
 		h.name:SetText(Data:DisplayName(c))
-		h.name:SetTextColor(T:RGB(b.done and "text3" or (c and c.class or "text")))
+		h.name:SetTextColor(T:RGB(c and c.class or "text"))
 		local tag = L.FW_TAG:format(Data:ClassName(c) or "", c and c.level or 0)
 		h.tag:SetText(b.receiver and L.FW_TAG_CRAFTS:format(tag) or tag)
-		if b.ingame then
+		-- fait : en vert (gains), bien visible, même sur le perso en jeu (demande du joueur, 0.7.21)
+		if b.done and not b.receiver then
+			h.state:SetText(T:SmallCaps(L.FW_DONE))
+			h.state:SetTextColor(T:RGB("gain"))
+		elseif b.ingame then
 			h.state:SetText(T:SmallCaps(L.FW_INGAME))
 			h.state:SetTextColor(T:RGB("accent"))
-		elseif b.done then
-			h.state:SetText(T:SmallCaps(L.FW_DONE))
-			h.state:SetTextColor(T:RGB("text3"))
 		else
 			h.state:SetText(T:SmallCaps(L.FW_CONNECT))
 			h.state:SetTextColor(T:RGB("text2"))
@@ -235,12 +241,26 @@ function FW:Refresh()
 			l.where:SetText(L[txt[2]])
 			l.items:SetText(ln.kind == "craft" and L.FW_CRAFT_SUB or itemsText(ln.items))
 			local done, now = ln.state == "done", ln.state == "now"
-			l.title:SetTextColor(T:RGB(done and "text3" or (now and "white" or "text")))
-			l.where:SetTextColor(T:RGB(done and "text3" or "text2"))
-			l.items:SetTextColor(T:RGB(done and "text3" or "text2"))
-			l.dot:SetVertexColor(T:RGB(done and "line2" or (now and "accent" or "label")))
+			if done then l.where:SetText(L.FW_DONE_WHERE) end
+			l.title:SetTextColor(T:RGB(done and "gain" or (now and "white" or "text")))
+			l.where:SetTextColor(T:RGB(done and "gain" or "text2"))
+			l.items:SetTextColor(T:RGB(done and "text2" or "text2"))
+			l.dot:SetVertexColor(T:RGB(done and "gain" or (now and "accent" or "label")))
 			l.hole:SetShown(not done and not now)
 			l.check:SetShown(done)
+			-- étape qui vient d'être faite : un message dans le chat
+			-- (une étape gardée après un recalcul reprend l'état de la ligne dont elle vient : pas de message en double)
+			local id = b.key .. ":" .. ln.kind
+			local prev = seen[id]
+			if ln.logged then
+				id = "log:" .. ln.logged
+				prev = seen[id]
+				if prev == nil then prev = seen[b.key .. ":" .. ln.kind] end
+			end
+			if seen.at == F.at and done and prev == false then
+				Hydre:Print(L.FW_STEP_DONE:format(title, itemsText(ln.items)))
+			end
+			seen[id] = done
 			l:ClearAllPoints()
 			l:SetPoint("TOPLEFT", 0, -y)
 			l:SetPoint("TOPRIGHT", 0, -y)
@@ -263,6 +283,7 @@ function FW:Refresh()
 		s:Show()
 		y = y + 12
 	end
+	seen.at = F.at
 	-- ce qui reste à acheter ou trouver (aucun perso ne l'a)
 	local left = {}
 	local buy = itemsText(F.buy, L.FW_BUY)

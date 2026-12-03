@@ -140,6 +140,23 @@ function Fetch:Clear()
 	Hydre:Fire("HYDRE_FETCH_CHANGED")
 end
 
+-- Refait le trajet d'après les relevés du moment (courrier relevé : les objets ont changé de place). Les étapes déjà
+-- faites sont gardées dans fetch.log = { { key, kind, items } } et restent cochées dans la fenêtre (Progress).
+function Fetch:Recompute(fetch, chars)
+	if not (fetch and fetch.route) then return end
+	local p = self:Progress(fetch, chars, nil)
+	fetch.log = fetch.log or {}
+	for _, b in ipairs(p.blocks) do
+		for _, l in ipairs(b.lines) do
+			if l.done and not l.logged and l.kind ~= "craft" then
+				fetch.log[#fetch.log + 1] = { key = b.key, kind = l.kind, items = l.items }
+			end
+		end
+	end
+	fetch.route = self:Route(fetch.to, fetch.items, chars)
+	fetch.had = self:Snapshot(fetch.route, fetch.items, chars)
+end
+
 -- Ce que le perso c doit sortir de sa banque maintenant : { { id, n } } (ce qui manque dans ses sacs, dans la
 -- limite de ce que la banque contient). c = fiche du perso (relevé des sacs et de la banque).
 function Fetch:BankTake(fetch, c)
@@ -150,6 +167,48 @@ function Fetch:BankTake(fetch, c)
 		if n > 0 then out[#out + 1] = { id = it.id, n = n } end
 	end
 	return out
+end
+
+-- Ce que le perso key doit encore envoyer au perso qui reçoit : { { id, n } } (vide s'il n'envoie rien). Ce qui est
+-- déjà parti de chez lui (sacs + banque, comparés au relevé du départ) est retiré.
+function Fetch:ToSend(fetch, key, chars)
+	local out = {}
+	if not (fetch and fetch.route) then return out end
+	local had = fetch.had and fetch.had[key] or {}
+	local c = chars[key]
+	for _, s in ipairs(fetch.route.senders) do
+		if s.key == key then
+			for _, it in ipairs(s.send) do
+				local h = had[it.id] or {}
+				local gone = math.max(0, ((h.bags or 0) + (h.bank or 0)) - (count(c, "bags", it.id) + count(c, "bank", it.id)))
+				local n = it.n - gone
+				if n > 0 then out[#out + 1] = { id = it.id, n = n } end
+			end
+		end
+	end
+	return out
+end
+
+-- Ce que le perso key doit sortir de sa banque maintenant : celui qui reçoit, ce qui manque dans ses sacs ;
+-- celui qui envoie, ce qui lui reste à envoyer et n'est pas dans ses sacs.
+function Fetch:BankTakeFor(fetch, key, chars)
+	if not fetch then return {} end
+	if key == fetch.to then return self:BankTake(fetch, chars[key]) end
+	local c, out = chars[key], {}
+	for _, it in ipairs(self:ToSend(fetch, key, chars)) do
+		local n = math.min(it.n - count(c, "bags", it.id), count(c, "bank", it.id))
+		if n > 0 then out[#out + 1] = { id = it.id, n = n } end
+	end
+	return out
+end
+
+-- Le perso key a-t-il quelque chose à faire dans cette récupération ? "receiver", "sender" ou nil.
+function Fetch:RoleOf(fetch, key)
+	if not (fetch and fetch.route) then return nil end
+	if fetch.to == key then return "receiver" end
+	for _, s in ipairs(fetch.route.senders) do
+		if s.key == key then return "sender" end
+	end
 end
 
 -- Piles de la banque à sortir pour take = { { id, n } } ; stacks = { { bag, slot, id, count } } (banque ouverte).
@@ -179,6 +238,30 @@ function Fetch:Withdrawals(stacks, take)
 		end
 	end
 	return out
+end
+
+-- Lettres de la boîte à relever pour la récupération (docs/maquette-metiers-relever.png).
+-- letters = { { index, sender, cod = contre remboursement, items = { { a = n° de pièce jointe, id, n } } } }.
+-- Rend { { index, sender, take = { pièces jointes à prendre }, other = autres pièces laissées } } et le nombre de
+-- lettres pas touchées (sans composant, ou contre remboursement : jamais ouvertes, ce serait payer).
+function Fetch:InboxPick(letters, fetch)
+	local want = {}
+	for _, it in ipairs(fetch and fetch.items or {}) do want[it.id] = true end
+	local out, others = {}, 0
+	for _, lt in ipairs(letters) do
+		local take, other = {}, 0
+		if not lt.cod then
+			for _, it in ipairs(lt.items or {}) do
+				if want[it.id] then take[#take + 1] = it else other = other + 1 end
+			end
+		end
+		if #take > 0 then
+			out[#out + 1] = { index = lt.index, sender = lt.sender, take = take, other = other }
+		else
+			others = others + 1
+		end
+	end
+	return out, others
 end
 
 -- Avancement du trajet (fenêtre libre, docs/maquette-metiers-trajet.png), d'après les relevés du moment.
@@ -257,6 +340,23 @@ function Fetch:Progress(fetch, chars, me)
 	end
 	lines[#lines + 1] = { kind = "craft", items = {}, done = false }
 	blocks[#blocks + 1] = { key = rc.key, receiver = true, lines = lines }
+	-- étapes faites avant un recalcul (Recompute) : en tête du bloc de leur perso ; un perso qui n'a plus rien à
+	-- faire garde son bloc, avant celui qui reçoit
+	for li, e in ipairs(fetch.log or {}) do
+		local blk
+		for _, b in ipairs(blocks) do
+			if b.key == e.key then blk = b end
+		end
+		if not blk then
+			blk = { key = e.key, lines = {} }
+			table.insert(blocks, #blocks, blk)
+		end
+		local at = 1
+		for i, l in ipairs(blk.lines) do
+			if l.logged then at = i + 1 end
+		end
+		table.insert(blk.lines, at, { kind = e.kind, items = e.items, done = true, logged = li })
+	end
 	local total, done = 0, 0
 	for _, b in ipairs(blocks) do
 		b.ingame = b.key == me
@@ -277,6 +377,72 @@ function Fetch:Progress(fetch, chars, me)
 		end
 	end
 	return { blocks = blocks, total = total, done = done, complete = complete }
+end
+
+-- Courrier relevé par le perso connecté (un objet du trajet a quitté sa boîte) : le trajet est refait dès que ses
+-- sacs sont relus (ou au bout d'un moment). Un courrier envoyé ne refait rien (le trajet garde ses expéditeurs).
+-- courrier du perso connecté au dernier relevé, pour les objets du trajet ; recalcul attendu
+local mailWas, pending
+
+local function recompute()
+	if not pending then return end
+	pending = nil
+	local F = Fetch:Get()
+	if not (F and F.route) then return end
+	Fetch:Recompute(F, Hydre.db.chars)
+	Hydre:Fire("HYDRE_FETCH_CHANGED")
+end
+
+Hydre:On("HYDRE_DATA_CHANGED", "Hydre.Fetch", function(key, part)
+	local F = Fetch:Get()
+	if not (F and F.items) or key ~= Data:Key() then return end
+	if part == "mail" then
+		local c, now, dropped = Hydre.db.chars[key], {}, false
+		for _, it in ipairs(F.items) do
+			now[it.id] = count(c, "mail", it.id)
+			if mailWas and now[it.id] < (mailWas[it.id] or 0) then dropped = true end
+		end
+		mailWas = now
+		if dropped and not pending then
+			pending = true
+			Hydre:After(1.5, recompute)
+		end
+	elseif part == "bags" and pending then
+		Hydre:After(0.2, recompute)
+	end
+end)
+
+-- Ouverture de la banque (demande du joueur, 0.7.21) : refait une fois, juste après le relevé de la banque (0,2 s
+-- après l'ouverture, Core/DataInventory.lua) ; pas à chaque objet sorti ensuite (« Tout sortir » garde son trajet).
+local function bankOpened()
+	local F = Fetch:Get()
+	if not (F and F.route) or pending then return end
+	pending = true
+	Hydre:After(0.6, recompute)
+end
+local BANKER = _G.Enum and _G.Enum.PlayerInteractionType and _G.Enum.PlayerInteractionType.Banker
+local function onGame(event, fn)
+	local util = _G.C_EventUtils
+	if util and util.IsEventValid and not util.IsEventValid(event) then return end
+	pcall(Hydre.On, Hydre, event, "Hydre.Fetch", fn)
+end
+Hydre:On("HYDRE_READY", "Hydre.Fetch", function()
+	onGame("BANKFRAME_OPENED", bankOpened)
+	if BANKER then
+		onGame("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", function(kind) if kind == BANKER then bankOpened() end end)
+	end
+end)
+
+-- Ouverture des sacs (demande du joueur, 0.7.21) : le trajet est refait aussi, une seule fois même si le jeu ouvre
+-- les sacs un par un. hooksecurefunc seulement : les fonctions du jeu ne sont jamais remplacées.
+local function bagsOpened()
+	local F = Fetch:Get()
+	if not (F and F.route) or pending then return end
+	pending = true
+	Hydre:After(0.3, recompute)
+end
+for _, name in ipairs({ "OpenAllBags", "ToggleAllBags", "OpenBackpack", "ToggleBackpack", "OpenBag", "ToggleBag" }) do
+	if type(_G[name]) == "function" then _G.hooksecurefunc(name, bagsOpened) end
 end
 
 -- « Sauge Vivace, Basile Givre, puis Ronce Sauvage » : les persos du trajet, pour le message du chat.

@@ -83,7 +83,7 @@ end
 function R.Allocation()
 	local db = module.db
 	local holdings, places, ids, seen = {}, {}, {}, {}
-	local trade, gear = {}, {}
+	local trade, gear, herb = {}, {}, {}
 	local CI = _G.C_Item
 	for key, c in pairs(Hydre.db.chars) do
 		local inv = c.inv or {}
@@ -96,8 +96,9 @@ function R.Allocation()
 				if not seen[id] then
 					seen[id] = true
 					ids[#ids + 1] = id
-					local okT, _, _, _, _, _, classID = call(CI and CI.GetItemInfoInstant, id)
+					local okT, _, _, _, _, _, classID, subclassID = call(CI and CI.GetItemInfoInstant, id)
 					trade[id] = okT and classID == 7
+					herb[id] = trade[id] and subclassID == 9 -- artisanat · herbe
 					-- arme ou armure verte, bleue, violette, pas liée quand ramassée : à désenchanter (0.5.24) ; aussi les
 					-- autres objets désenchantables (Effigie en cire rudimentaire..., 0.5.31)
 					if okT and (classID == 2 or classID == 4 or Hydre:OtherDisenchantable(id)) then
@@ -117,6 +118,9 @@ function R.Allocation()
 			return Hydre:ReagentProfessions(id)
 		end,
 		trade = trade, keep = db.keep, chosen = db.recipients, hv = db.bankChar,
+		-- herbe, minerai, cuir sans perso pour s'en servir : au récolteur (0.7.22) ; table de récolte de Savoir-faire,
+		-- sinon le type d'objet du jeu (artisanat · herbe)
+		gatherOf = function(id) return Hydre:GatherProfession(id) or (herb[id] and L.REP_HERBALISM) or nil end,
 		-- objet réservé à une classe : au perso de cette classe (0.5.34)
 		classOf = function(id) return Hydre:ItemClasses(id) or nil end, classLine = L.REP_RECV_CLASS,
 		need = function(key, prof, id) return Hydre:ReagentNeed(key, prof, id) end,
@@ -125,18 +129,43 @@ function R.Allocation()
 	return moves, keepers, holdings, places
 end
 
+-- Quantités réservées par une récupération pour le perso connecté : [id] = n.
+function R.FetchReserved()
+	local F, Fetch, me = Hydre.Fetch:Get(), Hydre.Fetch, Data:Key()
+	local reserved = {}
+	local role = Fetch:RoleOf(F, me)
+	if role == "receiver" then
+		for _, it in ipairs(F.items or {}) do reserved[it.id] = it.n end
+	elseif role == "sender" then
+		for _, it in ipairs(Fetch:ToSend(F, me, Hydre.db.chars)) do reserved[it.id] = it.n end
+	end
+	return reserved
+end
+
+-- Lettres du trajet d'une récupération (panneau du courrier) : piles des sacs à envoyer au perso qui reçoit, la
+-- dernière coupée s'il en faut moins (count = ce qui part, split = true). Rend to (clé), stacks, ou nil.
+function R.FetchSend()
+	local F, Fetch, me = Hydre.Fetch:Get(), Hydre.Fetch, Data:Key()
+	if Fetch:RoleOf(F, me) ~= "sender" then return nil end
+	local want = Fetch:ToSend(F, me, Hydre.db.chars)
+	if #want == 0 then return nil end
+	local stacks = {}
+	for _, w in ipairs(Fetch:Withdrawals(readBags(), want)) do
+		local st = w.stack
+		stacks[#stacks + 1] = { bag = st.bag, slot = st.slot, id = st.id, count = w.n, split = w.split }
+	end
+	if #stacks == 0 then return nil end
+	return F.to, stacks, F.what
+end
+
 -- Pour le perso connecté : piles à ranger en banque et piles à envoyer (groupes par perso, avec leurs métiers).
 local function classify()
 	local me = Data:Key()
 	local moves, keepers = R.Allocation()
 	local stacks = {}
-	-- récupération en cours pour ce perso (Core/Fetch.lua) : ces composants restent dans ses sacs (ni rangés en
-	-- banque, ni envoyés)
-	local F = Hydre.Fetch:Get()
-	local reserved = {}
-	if F and F.to == me then
-		for _, it in ipairs(F.items or {}) do reserved[it.id] = it.n end
-	end
+	-- récupération en cours (Core/Fetch.lua) : ce que ce perso attend, ou doit envoyer au perso qui le reçoit,
+	-- reste dans ses sacs (ni rangé en banque, ni envoyé à un autre ; l'envoi du trajet est une lettre à part)
+	local reserved = R.FetchReserved()
 	for _, it in ipairs(readBags()) do
 		local r = reserved[it.id] or 0
 		if r > 0 then
@@ -190,9 +219,17 @@ end
 ---------------------------------------------------------------------------
 -- Ranger, puis trier
 ---------------------------------------------------------------------------
-function UI:Deposit(auto)
+-- onlyId : un seul objet (clic gauche sur sa ligne, 0.7.22) : ses piles seulement, sans tri.
+function UI:Deposit(auto, onlyId)
 	if busy or not open or (_G.InCombatLockdown and _G.InCombatLockdown()) then return end
 	local list = classify().bank
+	if onlyId then
+		local mine = {}
+		for _, it in ipairs(list) do
+			if it.id == onlyId then mine[#mine + 1] = it end
+		end
+		list = mine
+	end
 	if #list == 0 then
 		if not auto then Hydre:Print(L.REP_STASH_NOTHING) end
 		return
@@ -203,6 +240,11 @@ function UI:Deposit(auto)
 	local function step(i)
 		if i > #list or not open or full then
 			busy = false
+			if onlyId then
+				Hydre:Print(full and L.REP_STASH_FULL or L.REP_STASH_ONE_DONE, done)
+				Hydre:After(0.5, function() UI:Refresh() end)
+				return
+			end
 			Hydre:Print(full and L.REP_STASH_FULL or L.REP_STASH_DONE, done)
 			-- puis trier la banque et les sacs (tri du jeu)
 			Hydre:After(0.5, function()
@@ -236,7 +278,7 @@ local function line(i)
 	if r then return r end
 	r = CreateFrame("Button", nil, panel.list)
 	r:SetHeight(ROW)
-	r:RegisterForClicks("RightButtonUp")
+	r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	r.label = Widgets:Label(r, "")
 	r.label:SetPoint("BOTTOMLEFT", 0, 4)
 	r.right = Widgets:Text(r, "small", "text3")
@@ -255,15 +297,24 @@ local function line(i)
 	r.who:SetPoint("LEFT", 0, 0)
 	r.profs = Widgets:Text(r, "small", "text3")
 	r.profs:SetPoint("LEFT", r.who, "RIGHT", 8, 0)
-	r:SetScript("OnClick", function(self)
-		if not self.id then return end
-		module.db.keep[self.id] = not module.db.keep[self.id] or nil
-		UI:Refresh()
+	-- clic droit : garder sur moi (jamais rangé ni envoyé), ou ne plus le garder (partie « Gardés sur moi ») ;
+	-- clic gauche sur un objet à ranger : le ranger tout de suite (0.7.22, demande du joueur)
+	r:SetScript("OnClick", function(self, button)
+		if not self.id or busy then return end
+		if button == "RightButton" then
+			module.db.keep[self.id] = not module.db.keep[self.id] or nil
+			Widgets:HideGameTip(self)
+			UI:Refresh()
+		elseif self.kind == "bank" then
+			Widgets:HideGameTip(self)
+			UI:Deposit(false, self.id)
+		end
 	end)
 	r:SetScript("OnEnter", function(self)
 		if self.id then
-			Widgets:ShowGameTip(self, "item", self.id, { "TOPRIGHT", panel, "TOPLEFT", -6, 0 },
-				{ { module.db.keep[self.id] and L.REP_KEPT_TIP or L.REP_KEEP_TIP, "text2" } })
+			local tip = self.kind == "kept" and L.REP_KEPT_TIP or (self.kind == "bank" and L.REP_STASH_ITEM_TIP)
+				or L.REP_KEEP_TIP
+			Widgets:ShowGameTip(self, "item", self.id, { "TOPRIGHT", panel, "TOPLEFT", -6, 0 }, { { tip, "text2" } })
 		end
 	end)
 	r:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
@@ -350,7 +401,7 @@ function UI:Refresh(reset)
 			add({ text = k == 1 and L.REP_STASH_MINE:format(part) or part })
 		end
 	end
-	for _, g in ipairs(bankGroups) do add({ id = g.id, n = g.count }) end
+	for _, g in ipairs(bankGroups) do add({ id = g.id, n = g.count, kind = "bank" }) end
 	if #bankGroups == 0 then add({ text = L.REP_STASH_EMPTY }) end
 	local keys = {}
 	for key in pairs(res.send) do keys[#keys + 1] = key end
@@ -362,8 +413,17 @@ function UI:Refresh(reset)
 			local profs = table.concat(g.profs, ", ")
 			if g.hv then profs = profs ~= "" and (profs .. ", " .. L.REP_STASH_HV) or L.REP_STASH_HV end
 			add({ who = g.c, profs = profs })
-			for _, it in ipairs(group(g.items)) do add({ id = it.id, n = it.count }) end
+			for _, it in ipairs(group(g.items)) do add({ id = it.id, n = it.count, kind = "send" }) end
 		end
+	end
+	-- gardés sur moi : clic droit pour ne plus les garder (avant, un objet gardé disparaissait du panneau)
+	local kept, inBags = {}, {}
+	for _, it in ipairs(readBags()) do inBags[it.id] = (inBags[it.id] or 0) + it.count end
+	for id in pairs(db.keep) do kept[#kept + 1] = id end
+	if #kept > 0 then
+		table.sort(kept, function(a, b) return itemName(a) < itemName(b) end)
+		add({ label = L.REP_STASH_KEPT, right = L.REP_STASH_KEPT_RIGHT })
+		for _, id in ipairs(kept) do add({ id = id, n = inBags[id] or 0, kind = "kept" }) end
 	end
 	if not Hydre:HasReagentSource() then add({ text = L.REP_STASH_NO_SOURCE }) end
 	-- affichage (molette)
@@ -373,7 +433,7 @@ function UI:Refresh(reset)
 	for i = 1, math.min(fit, #entries - panel.offset) do
 		local e = entries[panel.offset + i]
 		local r = line(i)
-		r.id = e.id
+		r.id, r.kind = e.id, e.kind
 		for _, w in ipairs({ r.label, r.right, r.sep, r.icon, r.name, r.n, r.who, r.profs }) do w:Hide() end
 		if e.label then
 			r.label:SetText(T:SmallCaps(e.label))
@@ -391,8 +451,8 @@ function UI:Refresh(reset)
 			local okI, icon = call(_G.C_Item and _G.C_Item.GetItemIconByID, e.id)
 			r.icon:SetItem(okI and safe(icon) or nil, "line2")
 			r.name:SetText(itemName(e.id))
-			r.name:SetTextColor(T:RGB("text"))
-			r.n:SetText("×" .. e.n)
+			r.name:SetTextColor(T:RGB(e.kind == "kept" and "text2" or "text"))
+			r.n:SetText(e.n > 0 and ("×" .. e.n) or "")
 			r.icon:Show()
 			r.name:Show()
 			r.n:Show()

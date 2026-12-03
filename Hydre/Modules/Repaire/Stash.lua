@@ -6,6 +6,9 @@
 --      l'ordre alphabétique, et le cuir partait à la Couture) ; s'il le reçoit lui-même, il le garde, dans sa banque ;
 --   3. tissu (Couture et Secourisme) : au couturier, à hauteur de ce que son plan de montée demande encore, le
 --      surplus au secouriste ;
+--   3b. herbe, minerai, cuir dont aucun métier qui s'en sert n'a de receveur (pas d'alchimiste, de forgeron, de
+--       travailleur du cuir...) : au perso qui reçoit le métier de récolte (Herboristerie, Minage, Dépeçage ;
+--       0.7.22, demande du joueur) ;
 --   4. composant dont personne ne se sert : au perso « banque / HV » ;
 --   4b. arme ou armure verte, bleue, violette, pas liée quand ramassée : au perso qui reçoit l'Enchantement (0.5.24) ;
 --   4c. objet réservé à une classe (« Classes : Mage », parchemins de Compréhension...) : au perso de cette classe le
@@ -72,6 +75,8 @@ end
 --   uses(id) » { [métier] = true } ; trade[id] : composant d'artisanat ; keep[id] : gardé sur soi ;
 --   chosen[métier] = clé choisie ; hv = clé du perso banque / HV ; need(clé, métier, id) » quantité encore demandée
 --   par le plan de montée (ou nil) ; tailor, firstAid : noms des métiers Couture et Secourisme ;
+--   gatherOf(id) » métier de récolte de l'objet (« Herboristerie » pour une herbe) ou nil : son receveur prend
+--   l'objet quand aucun métier qui s'en sert n'a de receveur ;
 --   classOf(id) » { [CLASSE] = true } ou nil (objet réservé à ces classes) ; classLine : nom de la ligne de ces
 --   objets (« Objets de classe »), mis dans move.prof.
 -- Rend moves = { { id, from, to, n, prof } } (prof nil : banque / HV) et keepers[id] = { [clé] = true } : qui garde
@@ -92,6 +97,9 @@ function Stash:Allocate(chars, holdings, ids, opts)
 			local set = not classes and opts.uses(id) or nil
 			local dest, prof
 			local shared = set and set[opts.tailor] and set[opts.firstAid]
+			-- métier de récolte d'où vient l'objet (herbe : Herboristerie ; minerai : Minage ; cuir : Dépeçage)
+			local gather = not classes and opts.gatherOf and opts.gatherOf(id) or nil
+			if gather and not rec(gather) then gather = nil end
 			if classes then
 				dest = self:ClassRecipient(chars, classes)
 				prof = opts.classLine
@@ -104,11 +112,21 @@ function Stash:Allocate(chars, holdings, ids, opts)
 					if na ~= nb then return na > nb end
 					return a < b
 				end)
-				for _, p in ipairs(profs) do
-					local r = rec(p)
-					if r and not dest then dest, prof = r, p end
+				if gather and not rec(profs[1]) then
+					-- récolte dont le métier principal n'a personne (herbe sans alchimiste) : au récolteur, pas à un
+					-- métier qui n'en prend que pour une recette (Mage royal : 10 recettes d'Alchimie, 1 de Cuisine)
+					dest, prof = rec(gather), gather
+				else
+					for _, p in ipairs(profs) do
+						local r = rec(p)
+						if r and not dest then dest, prof = r, p end
+					end
 				end
-			elseif opts.trade[id] then
+			end
+			-- personne pour s'en servir : au récolteur, sinon (composant d'artisanat) au perso banque / HV
+			if not dest and gather then
+				dest, prof = rec(gather), gather
+			elseif not dest and not classes and not set and opts.trade[id] then
 				dest = opts.hv
 			end
 			if shared and rec(opts.tailor) then

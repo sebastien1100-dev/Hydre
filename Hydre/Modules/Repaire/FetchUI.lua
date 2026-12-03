@@ -1,6 +1,7 @@
 -- Hydre, module Repaire : panneau « à récupérer » (docs/maquette-metiers-recuperer.png), collé à DROITE de la
 -- banque (EllesmereUI ou jeu ; fenêtre du jeu jamais modifiée ; le panneau « ranger » est à gauche).
--- Montré au perso qui reçoit une récupération en cours (Core/Fetch.lua) quand sa banque contient de quoi la remplir.
+-- Montré au perso qui reçoit une récupération en cours (Core/Fetch.lua) quand sa banque contient de quoi la remplir,
+-- et à un perso qui envoie quand ce qu'il doit envoyer est dans sa banque (0.7.21).
 -- « Tout sortir » : pile par pile, clic droit du jeu (C_Container.UseContainerItem, banque ouverte) ; une pile plus
 -- grosse que ce qu'il faut est coupée (SplitContainerItem) et posée dans une case libre des sacs.
 -- « Ailleurs » : ce que les autres persos enverront (boîte aux lettres, panneau d'envoi de Repaire).
@@ -59,10 +60,11 @@ local function bankFrame()
 	if f and f.IsShown and f:IsShown() then return f end
 end
 
--- Récupération en cours pour le perso connecté, ou nil.
+-- Récupération en cours où le perso connecté a quelque chose à faire, et son rôle ("receiver", "sender"), ou nil.
 local function mine()
 	local F = Hydre.Fetch:Get()
-	if F and F.to == Data:Key() then return F end
+	local role = Hydre.Fetch:RoleOf(F, Data:Key())
+	if role then return F, role end
 end
 
 -- Piles de la banque ouverte : { bag, slot, id, count }.
@@ -106,7 +108,7 @@ end
 local function toTake()
 	local F = mine()
 	if not F then return {} end
-	return Hydre.Fetch:BankTake(F, Data:Current())
+	return Hydre.Fetch:BankTakeFor(F, Data:Key(), Hydre.db.chars)
 end
 
 ---------------------------------------------------------------------------
@@ -128,7 +130,13 @@ function UI:TakeAll()
 			busy = false
 			call(_G.ClearCursor)
 			Hydre:Print(full and L.REP_FETCH_FULL or L.REP_FETCH_DONE, done)
-			Hydre:After(0.5, function() UI:Refresh() end)
+			-- puis trier la banque (tri du jeu ; demande du joueur, 0.7.22)
+			Hydre:After(0.5, function()
+				if done > 0 and open and not (_G.InCombatLockdown and _G.InCombatLockdown()) and C and C.SortBankBags then
+					pcall(C.SortBankBags)
+				end
+				UI:Refresh()
+			end)
 			return
 		end
 		local w = list[i]
@@ -227,23 +235,29 @@ end
 
 function UI:Refresh()
 	if not (panel and panel:IsShown()) then return end
-	local F = mine()
+	local F, role = mine()
 	if not F then return self:Hide() end
 	local chars = Hydre.db.chars
-	panel.what:SetText(L.REP_FETCH_FOR:format(F.what or "?", F.goal or 0))
+	if role == "receiver" then
+		panel.what:SetText(L.REP_FETCH_FOR:format(F.what or "?", F.goal or 0))
+	else
+		local rc = chars[F.to]
+		panel.what:SetText(L.REP_FETCH_FOR_SEND:format(T:Wrap(Data:DisplayName(rc), rc and rc.class or "text"),
+			F.what or "?"))
+	end
 	local take = toTake()
 	local entries = {}
 	for _, t in ipairs(take) do entries[#entries + 1] = { id = t.id, n = t.n } end
 	if #take == 0 then entries[#entries + 1] = { text = L.REP_FETCH_EMPTY } end
 	-- ailleurs : ce que les autres persos enverront, ce qui attend au courrier
 	local other = {}
-	for _, s in ipairs(F.route and F.route.senders or {}) do
+	for _, s in ipairs(role == "receiver" and F.route and F.route.senders or {}) do
 		local c = chars[s.key]
 		for _, it in ipairs(s.send) do
 			other[#other + 1] = { id = it.id, n = it.n, sub = L.REP_FETCH_SENDER:format(Data:DisplayName(c)) }
 		end
 	end
-	for _, it in ipairs(F.route and F.route.receiver.mail or {}) do
+	for _, it in ipairs(role == "receiver" and F.route and F.route.receiver.mail or {}) do
 		other[#other + 1] = { id = it.id, n = it.n, sub = L.REP_FETCH_MAIL }
 	end
 	if #other > 0 then

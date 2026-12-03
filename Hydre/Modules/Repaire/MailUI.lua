@@ -3,6 +3,8 @@
 -- l'onglet « À recevoir » : Stash.lua), une lettre par perso (12 piles au plus, plusieurs lettres sinon).
 -- Envoi (essai 0.5.21 réussi) : objets joints (C_Container.PickupContainerItem puis ClickSendMailItemButton),
 -- SendMail au nom complet « Prénom Nom », lettre suivante après MAIL_SEND_SUCCESS ; puis tri des sacs.
+-- Onglets (0.7.22, docs/maquette-metiers-relever.png) : « Relever les composants » (InboxUI.lua), seulement quand une
+-- récupération attend des lettres dans cette boîte, et « Envoyer aux persos » (ce fichier).
 local Hydre = _G.Hydre
 local L = Hydre.L
 local T = Hydre.Theme
@@ -17,6 +19,7 @@ local UI = {}
 R.MailUI = UI
 
 local W, ROW = 380, 24
+local TABS = 32 -- hauteur de la barre d'onglets, au-dessus du contenu
 local PER_LETTER = _G.ATTACHMENTS_MAX_SEND or 12
 local FEE = 30 -- frais de port par pile jointe (relevé à l'essai : 30 pièces de cuivre pour une pile)
 local module, panel
@@ -24,8 +27,12 @@ local open, busy = false, false
 local closed = false -- fermé à la croix : ne revient qu'à la prochaine ouverture de la boîte aux lettres
 local waiting -- envoi en cours : function(ok) appelée par MAIL_SEND_SUCCESS / MAIL_FAILED
 local lastError, current -- message d'erreur du jeu pendant l'envoi ; lettre en cours (pour le message)
+local thenTake = false -- relever tout seul après l'envoi tout seul (les deux interrupteurs : envoyer d'abord)
+local fresh = false -- boîte tout juste ouverte : choisir l'onglet
 
 function UI:SetModule(m) module = m end
+function UI:Busy() return busy end
+function UI:IsOpen() return open end
 
 local function call(fn, ...)
 	if type(fn) ~= "function" then return false end
@@ -52,13 +59,25 @@ local function mailFrame()
 	end
 end
 
--- Lettres à envoyer : { { to = clé, c, profs, hv, stacks = { pile... } } } (12 piles au plus par lettre).
+-- Lettres à envoyer : { { to = clé, c, profs, hv, fetch, stacks = { pile... } } } (12 piles au plus par lettre).
+-- D'abord celles du trajet d'une récupération (Core/Fetch.lua, 0.7.21), puis celles des règles de Repaire.
 local function letters()
 	local res = R.ForMe()
 	local keys = {}
 	for key in pairs(res.send) do keys[#keys + 1] = key end
 	table.sort(keys)
 	local out = {}
+	local fto, fstacks, fwhat = R.FetchSend()
+	if fto then
+		local cur
+		for _, st in ipairs(fstacks) do
+			if not cur or #cur.stacks >= PER_LETTER then
+				cur = { to = fto, c = Hydre.db.chars[fto], fetch = fwhat or "?", stacks = {} }
+				out[#out + 1] = cur
+			end
+			cur.stacks[#cur.stacks + 1] = st
+		end
+	end
 	for _, key in ipairs(keys) do
 		local g = res.send[key]
 		local cur
@@ -76,11 +95,86 @@ end
 ---------------------------------------------------------------------------
 -- Envoi, lettre par lettre
 ---------------------------------------------------------------------------
-function UI:Send(auto)
-	if busy or not open or (_G.InCombatLockdown and _G.InCombatLockdown()) then return end
+-- Une case vide des sacs, hors de celles déjà prises (taken["sac:case"]), ou nil.
+local function freeBagSlot(taken)
+	local C = _G.C_Container
+	for _, bag in ipairs(Hydre.Inventory:BagContainers()) do
+		local okS, slots = call(C and C.GetContainerNumSlots, bag)
+		for slot = 1, (okS and safe(slots) or 0) do
+			local okI, raw = call(C.GetContainerItemInfo, bag, slot)
+			if okI and raw == nil and not taken[bag .. ":" .. slot] then return bag, slot end
+		end
+	end
+end
+
+-- Piles à couper (trajet d'une récupération) : le jeu joint la pile ENTIÈRE si on joint une pile tout juste coupée
+-- (60 envoyés au lieu de 56, 0.7.21). On coupe donc d'abord chaque pile dans une case libre des sacs, une à une,
+-- puis on relit les sacs : les piles ont alors le bon nombre et partent entières. Rend false s'il n'y a pas de place.
+local function prepareSplits(splits, done)
+	local C, taken = _G.C_Container, {}
+	local function step(i)
+		if i > #splits or not open then return done() end
+		local st = splits[i]
+		local bag, slot = freeBagSlot(taken)
+		if not bag then
+			busy = false
+			Hydre:Print(L.REP_MAIL_SPLIT_ROOM)
+			UI:Refresh()
+			return
+		end
+		taken[bag .. ":" .. slot] = true
+		call(_G.ClearCursor)
+		call(C.SplitContainerItem, st.bag, st.slot, st.count)
+		call(C.PickupContainerItem, bag, slot)
+		call(_G.ClearCursor)
+		Hydre:After(0.4, function() step(i + 1) end)
+	end
+	step(1)
+end
+
+-- only = { id, to, fetch } : un seul objet pour un seul perso (clic gauche sur sa ligne, 0.7.22), sans tri des sacs.
+function UI:Send(auto, tries, only)
+	if busy or R.InboxUI:Busy() or not open or (_G.InCombatLockdown and _G.InCombatLockdown()) then return end
 	local list = letters()
+	if only then
+		local mine = {}
+		for _, lt in ipairs(list) do
+			if lt.to == only.to and (lt.fetch ~= nil) == only.fetch then
+				local stacks = {}
+				for _, st in ipairs(lt.stacks) do
+					if st.id == only.id then stacks[#stacks + 1] = st end
+				end
+				if #stacks > 0 then
+					mine[#mine + 1] = { to = lt.to, c = lt.c, profs = lt.profs, hv = lt.hv, fetch = lt.fetch, stacks = stacks }
+				end
+			end
+		end
+		list = mine
+	end
 	if #list == 0 then
 		if not auto then Hydre:Print(L.REP_MAIL_NOTHING) end
+		return
+	end
+	local splits = {}
+	for _, lt in ipairs(list) do
+		for _, st in ipairs(lt.stacks) do
+			if st.split then splits[#splits + 1] = st end
+		end
+	end
+	if #splits > 0 then
+		if (tries or 0) >= 2 then
+			Hydre:Print(L.REP_MAIL_SPLIT_FAILED)
+			return
+		end
+		busy = true
+		UI:Refresh()
+		prepareSplits(splits, function()
+			-- le temps que le jeu range les piles coupées, puis l'envoi avec les sacs relus
+			Hydre:After(0.8, function()
+				busy = false
+				UI:Send(auto, (tries or 0) + 1, only)
+			end)
+		end)
 		return
 	end
 	local fees = 0
@@ -97,6 +191,10 @@ function UI:Send(auto)
 			-- la raison donnée par le jeu (message rouge) et la lettre refusée
 			Hydre:Print(L.REP_MAIL_FAILED_WHY, sent, current and current.name or "?", current and current.n or 0,
 				lastError or L.REP_MAIL_NO_REASON)
+		elseif only then
+			Hydre:Print(L.REP_MAIL_ONE_DONE, sent)
+			Hydre:After(0.5, function() UI:Refresh() end)
+			return
 		else
 			Hydre:Print(L.REP_MAIL_DONE, sent)
 		end
@@ -104,6 +202,10 @@ function UI:Send(auto)
 			if C and C.SortBags then pcall(C.SortBags) end
 			UI:Refresh()
 		end)
+		if thenTake then
+			thenTake = false
+			Hydre:After(2.5, function() R.InboxUI:TakeAll(true) end)
+		end
 	end
 	local function step(i)
 		if i > #list or not open then return finish(false) end
@@ -163,15 +265,21 @@ local function line(i)
 	r:SetScript("OnEnter", function(self)
 		if self.id then
 			Widgets:ShowGameTip(self, "item", self.id, { "TOPLEFT", panel, "TOPRIGHT", 6, 0 },
-				{ { L.REP_MAIL_KEEP_TIP, "text2" } })
+				{ { self.fetch and L.REP_MAIL_FETCH_ITEM_TIP or L.REP_MAIL_KEEP_TIP, "text2" } })
 		end
 	end)
-	-- clic droit : gardé sur moi, plus envoyé (même liste que le panneau de la banque, où un clic droit le rend)
+	-- clic droit : gardé sur moi, plus envoyé (même liste que le panneau de la banque, partie « Gardés sur moi ») ;
+	-- clic gauche : envoyer seulement cet objet, tout de suite (0.7.22, demande du joueur)
 	r:SetScript("OnMouseUp", function(self, button)
-		if button ~= "RightButton" or not self.id or busy then return end
-		module.db.keep[self.id] = true
+		if not self.id or busy then return end
 		Widgets:HideGameTip(self)
-		UI:Show()
+		if button == "RightButton" then
+			if self.fetch then return end -- composants d'une récupération : réservés au trajet
+			module.db.keep[self.id] = true
+			UI:Show()
+		elseif button == "LeftButton" and self.to then
+			UI:Send(false, nil, { id = self.id, to = self.to, fetch = self.fetch })
+		end
 	end)
 	r:SetScript("OnLeave", function(self) Widgets:HideGameTip(self) end)
 	panel.rows[i] = r
@@ -180,7 +288,7 @@ end
 
 local function build()
 	panel = CreateFrame("Frame", "HydreMailPanel", _G.UIParent)
-	panel:SetSize(W, 540)
+	panel:SetSize(W, 540 + TABS)
 	panel:SetFrameStrata("HIGH")
 	panel:SetClampedToScreen(true)
 	local bg = panel:CreateTexture(nil, "BACKGROUND")
@@ -201,14 +309,48 @@ local function build()
 		UI:Hide()
 	end)
 	Widgets:SetTooltip(close, L.REP_MAIL_CLOSE, L.REP_MAIL_CLOSE_TIP)
-	panel.who = Widgets:Text(panel, "text", "text")
+	-- onglets : « Relever les composants » (seulement s'il y a des lettres à relever), « Envoyer aux persos »
+	panel.tabs = {}
+	for _, t in ipairs({ { "take", L.REP_TAB_TAKE, L.REP_TAB_TAKE_TIP }, { "send", L.REP_TAB_SEND, L.REP_TAB_SEND_TIP } }) do
+		local b = CreateFrame("Button", nil, panel)
+		b.text = Widgets:Text(b, "text", "text2", t[2])
+		b.text:SetPoint("LEFT")
+		b.n = Widgets:Text(b, "small", "text3")
+		b.n:SetPoint("LEFT", b.text, "RIGHT", 5, 0)
+		b.line = Widgets:Line(b, "text", "ARTWORK")
+		b.line:SetPoint("BOTTOMLEFT", b.text, "BOTTOMLEFT", 0, -4)
+		b.line:SetPoint("BOTTOMRIGHT", b.text, "BOTTOMRIGHT", 0, -4)
+		b:SetHeight(18)
+		b.key, b.label = t[1], t[2]
+		b:SetScript("OnClick", function(self)
+			panel.tab = self.key
+			UI:Refresh()
+		end)
+		Widgets:SetTooltip(b, t[2], t[3])
+		panel.tabs[t[1]] = b
+	end
+	local lt = Widgets:Line(panel, "line")
+	lt:SetPoint("TOPLEFT", 14, -(TABS + 34))
+	lt:SetPoint("TOPRIGHT", -14, -(TABS + 34))
+	panel.tabLine = lt
+	panel.tab = "send"
+	-- contenu de chaque onglet, sous la barre
+	local sendBox = CreateFrame("Frame", nil, panel)
+	sendBox:SetPoint("TOPLEFT", 0, -TABS)
+	sendBox:SetPoint("BOTTOMRIGHT", 0, 0)
+	panel.sendBox = sendBox
+	panel.takeBox = CreateFrame("Frame", nil, panel)
+	panel.takeBox:SetPoint("TOPLEFT", 0, -TABS)
+	panel.takeBox:SetPoint("BOTTOMRIGHT", 0, 0)
+	R.InboxUI:Build(panel.takeBox)
+	panel.who = Widgets:Text(sendBox, "text", "text")
 	panel.who:SetPoint("TOPLEFT", 14, -46)
-	panel.count = Widgets:Text(panel, "small", "text2")
+	panel.count = Widgets:Text(sendBox, "small", "text2")
 	panel.count:SetPoint("TOPRIGHT", -14, -47)
-	local l1 = Widgets:Line(panel, "line")
+	local l1 = Widgets:Line(sendBox, "line")
 	l1:SetPoint("TOPLEFT", 14, -66)
 	l1:SetPoint("TOPRIGHT", -14, -66)
-	panel.list = CreateFrame("Frame", nil, panel)
+	panel.list = CreateFrame("Frame", nil, sendBox)
 	panel.list:SetPoint("TOPLEFT", 14, -74)
 	panel.list:SetPoint("BOTTOMRIGHT", -14, 150)
 	panel.list:EnableMouseWheel(true)
@@ -217,18 +359,18 @@ local function build()
 		UI:Refresh()
 	end)
 	panel.rows, panel.offset = {}, 0
-	local l2 = Widgets:Line(panel, "line")
+	local l2 = Widgets:Line(sendBox, "line")
 	l2:SetPoint("BOTTOMLEFT", 14, 140)
 	l2:SetPoint("BOTTOMRIGHT", -14, 140)
-	panel.feeLabel = Widgets:Label(panel, L.REP_MAIL_FEES)
+	panel.feeLabel = Widgets:Label(sendBox, L.REP_MAIL_FEES)
 	panel.feeLabel:SetPoint("BOTTOMLEFT", 14, 116)
-	panel.fee = Widgets:Text(panel, "text", "text")
+	panel.fee = Widgets:Text(sendBox, "text", "text")
 	panel.fee:SetPoint("BOTTOMRIGHT", -14, 114)
-	panel.goldLabel = Widgets:Label(panel, L.REP_MAIL_GOLD)
+	panel.goldLabel = Widgets:Label(sendBox, L.REP_MAIL_GOLD)
 	panel.goldLabel:SetPoint("BOTTOMLEFT", 14, 94)
-	panel.gold = Widgets:Text(panel, "text", "text2")
+	panel.gold = Widgets:Text(sendBox, "text", "text2")
 	panel.gold:SetPoint("BOTTOMRIGHT", -14, 92)
-	panel.btn = Widgets:Button(panel, L.REP_MAIL_BTN, true, function() UI:Send(false) end)
+	panel.btn = Widgets:Button(sendBox, L.REP_MAIL_BTN, true, function() UI:Send(false) end)
 	panel.btn:SetHeight(28)
 	panel.btn:SetPoint("BOTTOMLEFT", 14, 50)
 	panel.btn:SetPoint("BOTTOMRIGHT", -14, 50)
@@ -236,9 +378,9 @@ local function build()
 		Widgets:ShowTooltip(self, L.REP_MAIL_BTN_TITLE, self.why or L.REP_MAIL_BTN_TIP)
 	end)
 	panel.btn:HookScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
-	local al = Widgets:Text(panel, "small", "text2", L.REP_MAIL_AUTO)
+	local al = Widgets:Text(sendBox, "small", "text2", L.REP_MAIL_AUTO)
 	al:SetPoint("BOTTOMLEFT", 14, 18)
-	panel.auto = Widgets:Switch(panel, function(checked) module.db.autoMail = checked end)
+	panel.auto = Widgets:Switch(sendBox, function(checked) module.db.autoMail = checked end)
 	panel.auto:SetPoint("BOTTOMRIGHT", -14, 14)
 end
 
@@ -256,9 +398,36 @@ function UI:Refresh(reset)
 	panel.who:SetText(Data:DisplayName(c))
 	panel.who:SetTextColor(T:RGB(c.class or "text"))
 	local list = letters()
-	-- plus rien à envoyer (tout est parti) : le panneau s'en va (demande du joueur)
-	if #list == 0 and not busy then
+	local inbox, others = R.InboxUI:Letters()
+	-- plus rien à envoyer ni à relever : le panneau s'en va (demande du joueur)
+	if #list == 0 and #inbox == 0 and not busy and not R.InboxUI:Busy() then
 		panel:Hide()
+		return
+	end
+	-- onglet affiché : « Relever » seulement s'il y a des lettres à relever (ou un relevé en cours)
+	local canTake = #inbox > 0 or R.InboxUI:Busy()
+	if panel.tab == "take" and not canTake then panel.tab = "send" end
+	if panel.tab == "send" and #list == 0 and not busy and canTake then panel.tab = "take" end
+	local tt, ts = panel.tabs.take, panel.tabs.send
+	tt:SetShown(canTake)
+	tt.n:SetText(#inbox)
+	tt.n:SetTextColor(T:RGB("accent"))
+	ts.n:SetText(#list)
+	tt:ClearAllPoints()
+	ts:ClearAllPoints()
+	tt:SetPoint("TOPLEFT", 14, -44)
+	ts:SetPoint("TOPLEFT", canTake and tt or panel, canTake and "TOPRIGHT" or "TOPLEFT", canTake and 22 or 14,
+		canTake and 0 or -44)
+	for _, b in pairs(panel.tabs) do
+		local on = b.key == panel.tab
+		b:SetWidth(math.ceil(b.text:GetStringWidth() + 5 + b.n:GetStringWidth()) + 2)
+		b.text:SetTextColor(T:RGB(on and "white" or "text2"))
+		b.line:SetShown(on)
+	end
+	panel.takeBox:SetShown(panel.tab == "take")
+	panel.sendBox:SetShown(panel.tab == "send")
+	if panel.tab == "take" then
+		R.InboxUI:Refresh(inbox, others)
 		return
 	end
 	panel.count:SetText(L.REP_MAIL_LETTERS:format(#list))
@@ -266,11 +435,12 @@ function UI:Refresh(reset)
 	local entries, fees = {}, 0
 	local byTo, order = {}, {}
 	for _, lt in ipairs(list) do
-		if not byTo[lt.to] then
-			byTo[lt.to] = { c = lt.c, profs = lt.profs, hv = lt.hv, n = 0, stacks = {} }
-			order[#order + 1] = lt.to
+		local gk = lt.fetch and (lt.to .. "#fetch") or lt.to -- le trajet : un titre à part
+		if not byTo[gk] then
+			byTo[gk] = { to = lt.to, c = lt.c, profs = lt.profs, hv = lt.hv, fetch = lt.fetch, n = 0, stacks = {} }
+			order[#order + 1] = gk
 		end
-		local g = byTo[lt.to]
+		local g = byTo[gk]
 		g.n = g.n + 1
 		for _, st in ipairs(lt.stacks) do g.stacks[#g.stacks + 1] = st end
 		fees = fees + FEE * #lt.stacks
@@ -279,8 +449,11 @@ function UI:Refresh(reset)
 		local g = byTo[key]
 		local why = table.concat(g.profs or {}, ", ")
 		if g.hv then why = why ~= "" and (why .. ", " .. L.REP_STASH_HV) or L.REP_STASH_HV end
+		if g.fetch then why = L.REP_MAIL_FETCH:format(g.fetch) end
 		entries[#entries + 1] = { who = g.c, sub = L.REP_MAIL_WHO_SUB:format(why, g.n) }
-		for _, it in ipairs(R.GroupStacks(g.stacks)) do entries[#entries + 1] = { id = it.id, n = it.count } end
+		for _, it in ipairs(R.GroupStacks(g.stacks)) do
+			entries[#entries + 1] = { id = it.id, n = it.count, to = g.to, fetch = g.fetch ~= nil }
+		end
 	end
 	if #entries == 0 then entries[1] = { text = L.REP_MAIL_NOTHING } end
 	for _, r in ipairs(panel.rows) do r:Hide() end
@@ -289,7 +462,7 @@ function UI:Refresh(reset)
 	for i = 1, math.min(fit, #entries - panel.offset) do
 		local e = entries[panel.offset + i]
 		local r = line(i)
-		r.id = e.id
+		r.id, r.to, r.fetch = e.id, e.to, e.fetch
 		for _, w in ipairs({ r.icon, r.name, r.n, r.who, r.sub }) do w:Hide() end
 		if e.who then
 			r.who:SetText(Data:DisplayName(e.who))
@@ -326,6 +499,8 @@ function UI:Refresh(reset)
 		why = L.REP_MAIL_NO_GOLD
 	elseif busy then
 		why = L.REP_MAIL_BUSY
+	elseif R.InboxUI:Busy() then
+		why = L.REP_INBOX_BUSY
 	end
 	panel.btn.why = why
 	panel.btn.label:SetText(#list > 0 and L.REP_MAIL_BTN_N:format(#list) or L.REP_MAIL_BTN)
@@ -338,8 +513,14 @@ end
 function UI:Show()
 	local f = mailFrame()
 	if not (module and f) then return end
-	if #letters() == 0 then return self:Hide() end
+	local inbox = R.InboxUI:Letters()
+	if #letters() == 0 and #inbox == 0 and not busy and not R.InboxUI:Busy() then return self:Hide() end
 	if not panel then build() end
+	if fresh then
+		-- ouverture de la boîte : sur « Relever les composants » quand il y a des lettres à relever
+		panel.tab = #inbox > 0 and "take" or "send"
+		fresh = false
+	end
 	panel:ClearAllPoints()
 	panel:SetPoint("TOPLEFT", f, "TOPRIGHT", 8, 0)
 	panel:Show()
@@ -356,23 +537,37 @@ end
 -- Évènements (branchés par Repaire.lua)
 ---------------------------------------------------------------------------
 function UI:MailOpened()
-	open, closed = true, false
+	open, closed, fresh = true, false, true
 	Hydre:After(0.3, function()
 		if not open then return end
 		UI:Show()
-		-- envoi tout seul : un instant après, que la boîte aux lettres soit prête
-		if module.db.autoMail then Hydre:After(1, function() UI:Send(true) end) end
+		-- tout seul : un instant après, que la boîte aux lettres soit prête ; envoyer d'abord (place dans les sacs),
+		-- puis relever les composants
+		if module.db.autoMail then
+			Hydre:After(1, function()
+				thenTake = module.db.autoTake and true or false
+				UI:Send(true)
+				if not busy and thenTake then
+					thenTake = false
+					R.InboxUI:TakeAll(true)
+				end
+			end)
+		elseif module.db.autoTake then
+			Hydre:After(1, function() R.InboxUI:TakeAll(true) end)
+		end
 	end)
 end
 
 function UI:MailClosed()
-	open, busy, waiting = false, false, nil
+	open, busy, waiting, thenTake = false, false, nil, false
+	R.InboxUI:Stop()
 	self:Hide()
 end
 
--- Module coupé : tout s'arrête (envoi en cours compris).
+-- Module coupé : tout s'arrête (envoi et relevé en cours compris).
 function UI:Stop()
-	open, busy, waiting = false, false, nil
+	open, busy, waiting, thenTake = false, false, nil, false
+	R.InboxUI:Stop()
 	self:Hide()
 end
 
@@ -388,4 +583,9 @@ end
 -- Sacs changés, boîte ouverte : le panneau se met à jour, s'en va (plus rien) ou revient (un objet à envoyer arrive).
 function UI:BagsChanged()
 	if open and not busy and not closed then self:Show() end
+end
+
+-- Boîte relue par le jeu (MAIL_INBOX_UPDATE) : l'onglet « Relever » suit (lettre vidée, nouvelle lettre).
+function UI:InboxChanged()
+	if open and not closed and not busy then self:Show() end
 end

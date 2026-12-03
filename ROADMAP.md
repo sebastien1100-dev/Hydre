@@ -79,7 +79,8 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    jeu).
    Récupérer (maquettes validées le 03/12/2026 : docs/maquette-metiers-recuperer.png, maquette-metiers-trajet.png) :
    R1 icône et trajet dans le noyau (Core/Fetch.lua) : 0.7.17 ; R2 panneau « à récupérer » collé à la banque : 0.7.18 ;
-   R3 envoi par courrier (panneau de Repaire) ; R4 fenêtre libre du trajet, gardée d'un perso à l'autre : 0.7.20 (avant R3, demande du joueur).
+   R3 envoi par courrier (panneau de Repaire) : 0.7.21 ; R4 fenêtre libre du trajet, gardée d'un perso à l'autre : 0.7.20 (avant R3, demande du joueur) ;
+   R5 relever le courrier (onglet « Relever les composants » du panneau courrier) : 0.7.22.
    Idée du joueur (30/11/2026) : dans le panneau « monter le métier », une icône à côté de « Déjà sur le compte »
    pour récupérer ces composants (banque du perso, autres persos par courrier). Repaire fera le travail ; les deux
    modules ne dépendent pas l'un de l'autre : passer par le noyau (une « liste à récupérer » commune), et l'icône

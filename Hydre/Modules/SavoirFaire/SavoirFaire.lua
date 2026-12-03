@@ -935,6 +935,20 @@ module = Hydre:RegisterModule({
 			end
 			return idx[id]
 		end)
+		-- pour Repaire : métier de récolte d'un objet (minerais, herbes, cuirs de la table de récolte), nom du jeu
+		local gatherOf
+		Hydre:SetGatherSource("savoirfaire", function(id)
+			if not gatherOf then
+				gatherOf = {}
+				local names = {}
+				for w in (L.SF_GATHER or ""):gmatch("[^,]+") do names[#names + 1] = w end
+				local GD = P.GatherData or {}
+				for _, it in ipairs(GD.mining or {}) do gatherOf[it[1]] = names[1] end
+				for _, it in ipairs(GD.herb or {}) do gatherOf[it[1]] = names[2] end
+				for _, id2 in ipairs(GD.leather or {}) do gatherOf[id2] = names[3] end
+			end
+			return gatherOf[id]
+		end)
 		-- pour Repaire : ce que le plan de montée d'un perso demande encore d'un composant (jusqu'à 300)
 		local needs = {}
 		Hydre:SetReagentNeed("savoirfaire", function(key, prof, id)
@@ -996,6 +1010,7 @@ module = Hydre:RegisterModule({
 	end,
 	OnDisable = function()
 		Hydre:SetReagentSource("savoirfaire", nil)
+		Hydre:SetGatherSource("savoirfaire", nil)
 		Hydre:SetReagentNeed("savoirfaire", nil)
 		P.LevelUI:Hide()
 		P.DisenchantUI:Hide()

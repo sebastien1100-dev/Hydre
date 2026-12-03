@@ -73,3 +73,60 @@
 5. Banque d'un perso sans récupération, ou rien à sortir : pas de panneau. Fermer la banque : le panneau se ferme.
 6. Clic droit sur l'icône « récupérer » (annuler), banque ouverte : le panneau disparaît.
 7. Aucune erreur Lua, pas d'« action bloquée ».
+
+## 5.5 Récupérer : envoi par courrier (0.7.21)
+
+/reload suffit.
+
+1. Préparer une récupération où un autre perso doit envoyer des composants (fenêtre du trajet : son bloc « Envoyer
+   à X »). Se connecter sur ce perso.
+2. Composants dans sa banque : à la banque, panneau « À RÉCUPÉRER » à droite, « À envoyer à X (Travail du cuir) » ;
+   « Tout sortir » ne sort que ce qu'il faut envoyer. La ligne « Sortir de la banque » de la fenêtre se coche.
+3. À la boîte aux lettres : panneau d'envoi, un titre « X · récupérer pour Travail du cuir · 1 lettre(s) » avec les
+   objets et leur nombre exact. « Envoyer » : une pile plus grosse que ce qu'il faut est d'abord coupée dans une case
+   libre des sacs (on la voit apparaître), puis la lettre part avec le nombre EXACT (56, pas 60) ; le reste reste
+   dans les sacs. Sans case libre : message, rien ne part. La ligne « Envoyer à X » de la fenêtre se coche.
+4. « Ranger, puis trier » sur ce perso avant l'envoi : ces composants restent dans les sacs ; ils ne partent pas non
+   plus vers un autre perso dans les lettres de Repaire.
+5. Sur le perso qui reçoit : relever le courrier, la ligne se coche.
+6. Aucune erreur Lua, pas d'« action bloquée », pas d'objet resté collé au curseur.
+7. Fenêtre du trajet : une étape faite passe en vert (rond coché, « fait » à droite), message « Récupération :
+   « Envoyer à X » fait (...). » dans le chat ; le bloc du perso qui a tout envoyé : « FAIT » en vert.
+8. Sur un perso de la récupération, relever un courrier qui contient des composants : le trajet se refait dans la
+   seconde (ce perso envoie davantage si besoin, un autre qui n'a plus rien à faire passe à « FAIT » ou disparaît) ;
+   les étapes déjà faites restent cochées, sans nouveau message dans le chat.
+9. Ouvrir ses sacs (touche B ou un sac seul) sur un perso de la récupération : le trajet se refait aussi, une seule
+   fois ; pas d'erreur, pas d'« action bloquée », même en combat.
+10. Ouvrir la banque sur un perso de la récupération : le trajet se refait une fois, juste après l'ouverture (pas
+    à chaque objet sorti) ; « Tout sortir » va jusqu'au bout.
+
+## 5.6 Récupérer : relever le courrier (0.7.22)
+
+Redémarrer le jeu (nouveau fichier).
+
+1. Récupération en cours, des persos ont envoyé des composants. Sur le perso qui reçoit, ouvrir la boîte aux lettres :
+   panneau « Hydre · courrier » à droite, ouvert sur l'onglet « Relever les composants N » (chiffre turquoise).
+2. Une ligne par lettre qui contient des composants : expéditeur en couleur de classe, composants ; « et N autre(s)
+   objet(s), laissé(s) dans la lettre » si la lettre contient autre chose. « Pas touchées : N autre(s) lettre(s) ».
+3. « Relever » sur une ligne : seuls ses composants arrivent dans les sacs, l'autre objet reste dans la lettre. La
+   ligne disparaît ; la fenêtre du trajet se recalcule et coche « Relever le courrier ».
+4. « Relever les N lettres » : tout est pris, une pièce jointe à la fois ; message « N composant(s) relevé(s) » ;
+   l'onglet disparaît, le panneau passe sur « Envoyer aux persos » (ou se ferme s'il n'y a rien à envoyer).
+5. Sacs pleins : message, le relevé s'arrête, rien n'est perdu. Lettre contre remboursement : jamais ouverte.
+6. Pendant un envoi, les boutons « Relever » sont grisés, et l'inverse.
+7. Interrupteur « Relever tout seul à l'ouverture » : à la prochaine ouverture, les composants sont pris sans clic.
+   Avec « Envoyer tout seul » aussi : l'envoi d'abord, puis le relevé.
+8. Sur un perso sans récupération : seulement l'onglet « Envoyer aux persos », comme avant.
+9. Aucune erreur Lua, pas d'« action bloquée ».
+10. À la banque, panneau « à récupérer » : après « Tout sortir », la banque se trie toute seule (message « ... ;
+    banque triée. »). Sacs pleins : la banque est triée aussi, avec ce qui est sorti.
+11. Compte sans alchimiste, un herboriste : sur un autre perso, les herbes (Sang-royal, Mage royal, Chardonnier...)
+    partent à l'herboriste (panneau d'envoi, ligne « Herboristerie » de l'onglet « À recevoir ») ; sur l'herboriste,
+    « Ranger » les met dans sa banque. Pareil pour le minerai (au mineur, sans forgeron ni ingénieur) et le cuir (au
+    dépeceur, sans travailleur du cuir).
+12. Panneau « ranger en banque » : clic gauche sur un objet de « En banque » : ses piles seulement sont rangées
+    (message « N pile(s) rangée(s) en banque. »), sans tri. Clic droit : l'objet passe dans « Gardés sur moi » (en
+    bas, avec son nombre dans les sacs) ; clic droit dessus : il revient (à ranger ou à envoyer).
+13. Boîte aux lettres, onglet « Envoyer aux persos » : clic gauche sur un objet : une lettre part avec cet objet
+    seulement (message « 1 lettre(s) envoyée(s). »), le reste attend. Composant d'une récupération : le nombre exact.
+    Clic droit : gardé sur moi (pas sur un composant de récupération) ; il apparaît dans « Gardés sur moi » à la banque.

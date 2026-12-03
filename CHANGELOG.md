@@ -2,6 +2,45 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.22 · 03/12/2026
+
+- Le panneau d'Hydre à côté de la boîte aux lettres devient « Hydre · courrier », avec des onglets. Nouvel onglet
+  « Relever les composants », seulement sur le perso qui reçoit une récupération, quand des lettres en contiennent :
+  une ligne par lettre avec son bouton « Relever », et « Relever les N lettres ». Seuls les composants sont pris : le
+  reste de la lettre et les autres lettres ne sont pas touchés ; une lettre contre remboursement n'est jamais ouverte.
+- L'autre onglet, « Envoyer aux persos », est l'envoi de Repaire, comme avant.
+- Nouvel interrupteur « Relever tout seul à l'ouverture » (coupé au départ). Avec « Envoyer tout seul », Hydre envoie
+  d'abord (de la place dans les sacs), puis relève. Une seule action à la fois.
+- Repaire : un composant de récolte dont personne ne se sert sur le compte part au récolteur : les herbes sans
+  alchimiste à l'herboriste, les minerais sans forgeron ni ingénieur au mineur, les cuirs sans travailleur du cuir au
+  dépeceur (avant, ils restaient où ils étaient). Les herbes, minerais et cuirs sont reconnus d'après la table de
+  récolte de Savoir-faire (Sang-royal, Mage royal, Chardonnier... n'étaient pas reconnus).
+  Une herbe qui sert surtout à l'Alchimie (Mage royal : 10 recettes) part à l'herboriste même si un autre métier du
+  compte en prend pour une recette (Cuisine, Enchantement, Secourisme...), au lieu de partir à ce métier.
+- Panneau « ranger en banque » : clic gauche sur un objet à ranger, il est rangé tout de suite ; clic droit, il
+  est gardé sur soi (jamais rangé ni envoyé). Les objets gardés sont listés en bas (« Gardés sur moi ») : clic droit
+  pour annuler (avant, un objet gardé disparaissait du panneau, sans moyen de revenir en arrière).
+- Panneau du courrier, onglet « Envoyer aux persos » : clic gauche sur un objet, il part seul tout de suite (au
+  nombre exact pour une récupération) ; clic droit, il est gardé sur soi, comme avant.
+- Panneau « à récupérer » de la banque : après « Tout sortir », la banque est triée (les trous laissés par les piles
+  sorties disparaissent).
+
+## 0.7.21 · 03/12/2026
+
+- Récupérer les composants, étape 3 : sur un perso qui doit envoyer des composants, le panneau d'envoi de Repaire
+  (à la boîte aux lettres) les ajoute tout seul, dans une lettre à part « récupérer pour Travail du cuir » ; « Envoyer »
+  ne joint que ce qu'il faut : une pile trop grosse est d'abord coupée dans une case libre des sacs, puis la lettre
+  part avec le nombre exact (le jeu joignait sinon la pile entière : 60 au lieu de 56). La fenêtre du trajet se
+  coche.
+- Si ces composants sont dans sa banque, le panneau « à récupérer » s'ouvre aussi à sa banque (« À envoyer à X ») :
+  « Tout sortir », puis la boîte aux lettres.
+- Repaire ne range plus en banque et n'envoie plus ailleurs les composants qu'un perso doit envoyer pour une
+  récupération.
+- Fenêtre du trajet : une étape faite se voit bien (rond vert coché, texte vert, « fait » à droite), un perso qui a
+  tout fait est marqué « FAIT » en vert, et un message dans le chat annonce chaque étape au moment où elle se coche.
+- Le trajet se recalcule dès qu'on ouvre ses sacs ou sa banque, ou qu'on relève un courrier qui contient des composants : un perso qui en a reçu
+  beaucoup peut tout envoyer seul, les autres n'ont plus rien à faire. Les étapes déjà faites restent cochées.
+
 ## 0.7.20 · 03/12/2026
 
 - Récupérer les composants : le clic sur l'icône « récupérer » ouvre tout de suite la fenêtre du trajet, une fenêtre
