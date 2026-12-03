@@ -89,6 +89,13 @@ local function build(root)
 		x = x + tb:GetWidth() + 24
 	end
 	root.tab = "place"
+	-- ranger tout le compte (0.7.27, docs/maquette-rangement-trajet.png) : à gauche, au-dessus des deux onglets
+	root.tidy = Widgets:Button(root, L.REP_TIDY_BTN, true, function() R.TidyUI:Start() end)
+	root.tidy:SetPoint("TOPLEFT", 0, 4)
+	root.tidy:HookScript("OnEnter", function(self) Widgets:ShowTooltip(self, L.REP_TIDY_BTN, L.REP_TIDY_TIP) end)
+	root.tidy:HookScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+	root.tidyN = Widgets:Text(root, "small", "text2")
+	root.tidyN:SetPoint("LEFT", root.tidy, "RIGHT", 12, 0)
 	local frame = CreateFrame("Frame", nil, root)
 	frame:SetPoint("TOPLEFT", 0, -30)
 	frame:SetPoint("BOTTOMRIGHT")
@@ -503,6 +510,8 @@ function R.Refresh()
 	end
 	page.place:SetShown(page.tab == "place")
 	page.recv:SetShown(page.tab == "recv")
+	local steps, nChars = R.TidyUI:Count()
+	page.tidyN:SetText(steps > 0 and L.REP_TIDY_COUNT:format(steps, nChars) or L.REP_TIDY_NONE)
 	if page.tab == "recv" then return refreshRecv() end
 	local now = time()
 	local sum = Stock:Summary(Hydre.db.chars, now)
@@ -592,6 +601,7 @@ module = Hydre:RegisterModule({
 		hvSurplus = 0,      -- au-delà de ce nombre d'un objet d'artisanat sur le compte : au perso HV (0 : jamais)
 		hvAuto = true,      -- panneau « à vendre » ouvert avec l'hôtel des ventes, sur le perso HV (AuctionUI.lua)
 		sellQty = {},       -- [n° d'objet] = quantité mise en vente d'un coup, retenue (AuctionUI.lua)
+		-- tidy = { at, plan } : ranger tout le compte en cours (TidyUI.lua) ; tidyPos : place de sa fenêtre, tidyMin : réduite
 		-- keep : ancienne liste « gardé sur moi », reprise dans le noyau (HydreDB.itemDest) en 0.7.25
 	},
 	pages = {
@@ -619,12 +629,15 @@ module = Hydre:RegisterModule({
 			R.StashUI:BagsChanged()
 			R.MailUI:BagsChanged()
 			R.AuctionUI:Changed()
+			R.TidyUI:Changed()
 		end)
 		R.StashUI:SetModule(self)
 		R.MailUI:SetModule(self)
 		R.InboxUI:SetModule(self)
 		R.FetchUI:SetModule(self)
 		R.AuctionUI:SetModule(self)
+		R.TidyUI:SetModule(self)
+		R.TidyUI:Login()
 		-- hôtel des ventes (0.7.26) : panneau « à vendre » du perso HV
 		local util = _G.C_EventUtils
 		local function on(event, fn)
@@ -669,7 +682,10 @@ module = Hydre:RegisterModule({
 		end)
 		self:On("PLAYER_REGEN_DISABLED", function() R.Refresh() end)
 		self:On("PLAYER_REGEN_ENABLED", function() R.Refresh() end)
-		self:On("HYDRE_DATA_CHANGED", function() R.Refresh() end)
+		self:On("HYDRE_DATA_CHANGED", function()
+			R.Refresh()
+			R.TidyUI:Changed()
+		end)
 		self:On("HYDRE_WINDOW_SHOWN", function() R.Refresh() end)
 	end,
 	OnDisable = function()
@@ -678,5 +694,6 @@ module = Hydre:RegisterModule({
 		R.MailUI:Stop()
 		R.FetchUI:Stop()
 		R.AuctionUI:Stop()
+		R.TidyUI:Stop()
 	end,
 })

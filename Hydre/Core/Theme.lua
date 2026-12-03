@@ -101,6 +101,7 @@ T.tex = {
 	glow        = MEDIA .. "Textures\\Glow128",
 	close       = MEDIA .. "Textures\\Close32",
 	reload      = MEDIA .. "Textures\\Reload32",
+	cancel      = MEDIA .. "Textures\\Cancel32", -- cercle barré : annuler le rangement du compte
 	search      = MEDIA .. "Textures\\Search32", -- loupe du champ de recherche
 	cart        = MEDIA .. "Textures\\Cart32",
 	fetch       = MEDIA .. "Textures\\Fetch32",  -- sac et flèche : récupérer des composants (Savoir-faire)   -- panier : liste d'achat (Savoir-faire)

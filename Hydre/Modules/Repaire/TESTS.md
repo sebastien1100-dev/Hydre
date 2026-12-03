@@ -171,3 +171,30 @@ Redémarrer le jeu (nouveau fichier).
 9. Couper « Ouvrir avec l'hôtel des ventes », rouvrir l'HV : pas de panneau ; clic droit sur un objet de ses sacs
    (il va dans la case de vente du jeu) : le panneau s'ouvre.
 10. Aucune erreur Lua.
+
+## 5.9 Ranger tout le compte (0.7.27)
+
+1. Rangement : en haut à gauche, « Ranger tout le compte » et « N étapes sur M persos » (ou « Tout est rangé. »),
+   sur les deux onglets ; rien ne chevauche les onglets.
+2. Clic : fenêtre « Hydre · ranger le compte », déplaçable ; le perso en jeu en premier (« En jeu », fond clair),
+   les autres « À connecter » ; le perso Banque et le perso HV à la fin. Survol d'une ligne : tous ses objets.
+3. Sur le perso en jeu, à la banque : le panneau « ranger » montre « Sortir de la banque » ; « Ranger, puis
+   trier » sort ces piles, puis range le reste. Les lignes « Sortir » et « Ranger en banque » se cochent (vert),
+   avec un message dans le chat.
+4. Boîte aux lettres : envoyer avec le panneau du courrier ; chaque ligne « Envoyer à ... » se coche.
+5. /reload puis changement de perso : la fenêtre revient, à la même place ; le bloc du nouveau perso est
+   « En jeu ». Relever le courrier (bouton du jeu) : « Relever le courrier » se coche, puis ranger à la banque.
+6. Croix : la fenêtre se ferme et ne revient pas à la connexion ; le bouton la refait.
+7. Tout fait : message « Compte rangé » et la fenêtre se ferme.
+7b. Ordre : un perso qui reçoit passe après tous ceux qui lui envoient ; le perso en jeu qui attend des envois a
+   un second bloc « revient » en fin de trajet. En haut : « connecter : X » ou « ensuite : X ».
+7g. Une étape faite disparaît de la fenêtre (message dans la discussion) ; un perso fini disparaît, le suivant
+   remonte ; « x / y faites » continue de compter.
+7f. Trait en haut à droite : la fenêtre se réduit au titre et à l'avancement ; un second clic la rouvre ; reste
+   réduite après /reload.
+7e. Objet lié (équipement porté une fois) dans les sacs : jamais dans un « Envoyer à », ni dans la ligne
+   « à désenchanter » d'un perso qui n'est pas enchanteur.
+7d. Croix, puis reconnexion (ou autre perso) : la fenêtre revient. Cercle barré : « Rangement du compte annulé »,
+   la fenêtre ne revient plus à la connexion.
+7c. Survol d'une ligne « Relever » ou « Ranger » : chaque objet avec son origine (courrier, sacs, de tel perso).
+8. Aucune erreur Lua.

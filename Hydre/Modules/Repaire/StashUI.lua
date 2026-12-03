@@ -83,29 +83,43 @@ end
 function R.Allocation()
 	local db = module.db
 	local holdings, places, ids, seen = {}, {}, {}, {}
-	local trade, gear, herb = {}, {}, {}
+	local trade, gear, herb, boundType = {}, {}, {}, {}
 	local CI = _G.C_Item
 	for key, c in pairs(Hydre.db.chars) do
 		local inv = c.inv or {}
+		local bound = inv.bound or {}
 		holdings[key], places[key] = {}, {}
 		for _, place in ipairs({ "bags", "bank", "mail" }) do
 			for id, n in pairs(inv[place] or {}) do
-				holdings[key][id] = (holdings[key][id] or 0) + n
-				places[key][id] = places[key][id] or {}
-				places[key][id][place] = (places[key][id][place] or 0) + n
-				if not seen[id] then
-					seen[id] = true
-					ids[#ids + 1] = id
-					local okT, _, _, _, _, _, classID, subclassID = call(CI and CI.GetItemInfoInstant, id)
-					trade[id] = okT and classID == 7
-					herb[id] = trade[id] and subclassID == 9 -- artisanat · herbe
-					-- arme ou armure verte, bleue, violette, pas liée quand ramassée : à désenchanter (0.5.24) ; aussi les
-					-- autres objets désenchantables (Effigie en cire rudimentaire..., 0.5.31)
-					if okT and (classID == 2 or classID == 4 or Hydre:OtherDisenchantable(id)) then
-						local okQ, q = call(CI.GetItemQualityByID, id)
-						local okB, _, _, _, _, _, _, _, _, _, _, _, _, _, bind = call(CI.GetItemInfo, id)
-						q, bind = okQ and safe(q), okB and safe(bind)
-						gear[id] = type(q) == "number" and q >= 2 and q <= 4 and bind ~= nil and bind ~= 1
+				-- un objet lié ne s'envoie pas : ni compté, ni réparti (relevé des sacs et de la banque, et objets liés
+				-- quand ramassés ou de quête, d'après le jeu ; 0.7.27)
+				n = n - ((bound[place] or {})[id] or 0)
+				if place ~= "mail" and n > 0 then
+					if boundType[id] == nil then
+						local okB, _, _, _, _, _, _, _, _, _, _, _, _, _, bind = call(CI and CI.GetItemInfo, id)
+						bind = okB and safe(bind)
+						boundType[id] = bind == 1 or bind == 4
+					end
+					if boundType[id] then n = 0 end
+				end
+				if n > 0 then
+					holdings[key][id] = (holdings[key][id] or 0) + n
+					places[key][id] = places[key][id] or {}
+					places[key][id][place] = (places[key][id][place] or 0) + n
+					if not seen[id] then
+						seen[id] = true
+						ids[#ids + 1] = id
+						local okT, _, _, _, _, _, classID, subclassID = call(CI and CI.GetItemInfoInstant, id)
+						trade[id] = okT and classID == 7
+						herb[id] = trade[id] and subclassID == 9 -- artisanat · herbe
+						-- arme ou armure verte, bleue, violette, pas liée quand ramassée : à désenchanter (0.5.24) ; aussi les
+						-- autres objets désenchantables (Effigie en cire rudimentaire..., 0.5.31)
+						if okT and (classID == 2 or classID == 4 or Hydre:OtherDisenchantable(id)) then
+							local okQ, q = call(CI.GetItemQualityByID, id)
+							local okB, _, _, _, _, _, _, _, _, _, _, _, _, _, bind = call(CI.GetItemInfo, id)
+							q, bind = okQ and safe(q), okB and safe(bind)
+							gear[id] = type(q) == "number" and q >= 2 and q <= 4 and bind ~= nil and bind ~= 1
+						end
 					end
 				end
 			end
@@ -223,12 +237,45 @@ local function group(list)
 	return out
 end
 
+-- Ranger tout le compte en cours (0.7.27) : ce qui part de chez ce perso et dort dans sa banque, à sortir avant
+-- d'envoyer : { { id, n } } (ce qui part, moins ce que les sacs ont déjà).
+local function bankOut()
+	if not (module.db.tidy and module.db.tidy.plan) then return {} end
+	local me = Data:Key()
+	local moves = R.Allocation()
+	local leaving, inBags = {}, {}
+	for _, m in ipairs(moves) do
+		if m.from == me then leaving[m.id] = (leaving[m.id] or 0) + m.n end
+	end
+	for _, it in ipairs(readBags()) do inBags[it.id] = (inBags[it.id] or 0) + it.count end
+	local out = {}
+	for id, n in pairs(leaving) do
+		local want = n - (inBags[id] or 0)
+		if want > 0 then out[#out + 1] = { id = id, n = want } end
+	end
+	table.sort(out, function(a, b) return a.id < b.id end)
+	return out
+end
+
 ---------------------------------------------------------------------------
 -- Ranger, puis trier
 ---------------------------------------------------------------------------
 -- onlyId : un seul objet (clic gauche sur sa ligne, 0.7.22) : ses piles seulement, sans tri.
-function UI:Deposit(auto, onlyId)
+function UI:Deposit(auto, onlyId, outDone)
 	if busy or not open or (_G.InCombatLockdown and _G.InCombatLockdown()) then return end
+	-- ranger tout le compte : d'abord sortir ce qui part (puis l'envoyer à la boîte aux lettres)
+	if not onlyId and not outDone and R.BankStacks and R.Withdraw then
+		local take = Hydre.Fetch:Withdrawals(R.BankStacks(), bankOut())
+		if #take > 0 then
+			busy = true
+			R.Withdraw(take, function(n, full)
+				busy = false
+				Hydre:Print(full and L.REP_FETCH_FULL or L.REP_TIDY_OUT_DONE, n)
+				Hydre:After(0.8, function() UI:Deposit(auto, nil, true) end)
+			end)
+			return
+		end
+	end
 	local list = classify().bank
 	if onlyId then
 		local mine = {}
@@ -423,6 +470,12 @@ function UI:Refresh(reset)
 			for _, it in ipairs(group(g.items)) do add({ id = it.id, n = it.count, kind = "send" }) end
 		end
 	end
+	-- ranger tout le compte : ce qui part et dort dans la banque, sorti avant de ranger (0.7.27)
+	local out = bankOut()
+	if #out > 0 then
+		add({ label = L.REP_TIDY_OUT, right = L.REP_STASH_MAIL })
+		for _, it in ipairs(out) do add({ id = it.id, n = it.n, kind = "out" }) end
+	end
 	-- gardés sur moi : clic droit pour ne plus les garder (avant, un objet gardé disparaissait du panneau)
 	local kept, inBags = {}, {}
 	for _, it in ipairs(readBags()) do inBags[it.id] = (inBags[it.id] or 0) + it.count end
@@ -475,7 +528,7 @@ function UI:Refresh(reset)
 		r:SetPoint("TOPRIGHT", 0, -((i - 1) * ROW))
 		r:Show()
 	end
-	local n = #res.bank
+	local n = #res.bank + #out
 	local why
 	if n == 0 then why = L.REP_STASH_NOTHING elseif busy then why = L.REP_STASH_BUSY end
 	panel.btn.why = why

@@ -86,7 +86,8 @@ local function readBags()
 					local okL, ilvl = call(CI and CI.GetDetailedItemLevelInfo, link or id)
 					local okP, _, _, _, _, _, _, _, _, _, _, sell = call(CI and CI.GetItemInfo, id)
 					out[#out + 1] = { bag = bag, slot = slot, id = id, link = link, quality = q,
-						ilvl = okL and safe(ilvl) or 1, weapon = classID == 2, price = okP and safe(sell) or 0 }
+						ilvl = okL and safe(ilvl) or 1, weapon = classID == 2, price = okP and safe(sell) or 0,
+						bound = safe(info.isBound) }
 				end
 			end
 		end
@@ -307,7 +308,8 @@ local function summary()
 	local list = DE:List(readBags(), nil, module.db.deKeep, module.db.deRare)
 	local n = 0
 	for _, it in ipairs(list) do
-		if not it.kept then n = n + 1 end
+		-- un objet lié ne s'envoie pas à l'enchanteur (0.7.27)
+		if not it.kept and not it.bound then n = n + 1 end
 	end
 	return n, DE:BestEnchanter(Hydre.db.chars, L.SF_ENCHANTING, key), c
 end

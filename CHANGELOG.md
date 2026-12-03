@@ -2,6 +2,29 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.27 · 03/12/2026
+
+- Rangement : nouveau bouton « Ranger tout le compte », avec à côté le nombre d'étapes et de persos. Il ouvre une
+  fenêtre libre avec le trajet perso par perso : le perso en jeu d'abord, puis ceux qui envoient, ceux qui
+  reçoivent, et le perso Banque et le perso HV en dernier.
+- Dans chaque bloc : relever le courrier, sortir de la banque ce qui part, ranger en banque, envoyer (une ligne
+  par perso). Chaque ligne se coche toute seule, avec un message dans le chat. La fenêtre revient d'un perso à
+  l'autre jusqu'à ce que tout soit fait, ou qu'on la ferme.
+- Le trajet est fait pour le moins de connexions : chaque perso passe après ceux qui lui envoient et fait tout en
+  une fois. Le perso en jeu commence par ce qu'il peut faire tout de suite (sortir, envoyer). S'il attend des
+  envois, il revient en fin de trajet (« revient ») pour relever et ranger. En haut, le prochain perso à connecter.
+- Un objet lié (porté une fois, lié quand ramassé, de quête) n'est plus proposé à l'envoi : ni dans le trajet, ni
+  dans le rangement, ni dans la ligne « à désenchanter » sous les sacs. Hydre l'apprend à la connexion de chaque perso
+  (et pour la banque, à son ouverture).
+- La fenêtre du trajet ne montre que la suite : les étapes faites et les persos finis disparaissent (l'avancement
+  en haut les compte toujours).
+- La fenêtre du trajet revient à chaque connexion tant que le rangement n'est pas fini. La croix la cache
+  jusqu'à la prochaine connexion ; le trait la réduit à son titre et à l'avancement ;
+  le cercle barré annule le rangement.
+- Survol d'une ligne : chaque objet dit d'où il vient (« Malachite 6 : 4 dans le courrier, 1 de ... »).
+- Pendant ce rangement, « Ranger, puis trier » à la banque sort d'abord ce qui doit partir (partie « Sortir de la
+  banque » du panneau), puis range le reste ; il n'y a plus qu'à l'envoyer à la boîte aux lettres.
+
 ## 0.7.26 · 03/12/2026
 
 - Rangement, onglet « À recevoir », ligne « Perso HV » : ses règles au-dessus de « Lui partira ». « Équipement que

@@ -315,3 +315,311 @@ function Stash:ForMe(me, stacks, moves, keepers)
 	end
 	return out
 end
+
+---------------------------------------------------------------------------
+-- Ranger tout le compte (0.7.27, docs/maquette-rangement-trajet.png) : le trajet perso par perso, d'après la
+-- répartition (Allocate). Testé hors du jeu.
+---------------------------------------------------------------------------
+local function add(t, id, n)
+	if n and n > 0 then t[id] = (t[id] or 0) + n end
+end
+
+local function list(map)
+	local out = {}
+	for id, n in pairs(map) do out[#out + 1] = { id = id, n = n } end
+	table.sort(out, function(a, b) return a.id < b.id end)
+	return out
+end
+
+local function at(places, key, id, place)
+	local p = places[key] and places[key][id]
+	return p and p[place] or 0
+end
+
+-- Trajet : moves, keepers (Allocate), places[clé][objet] = { bags, bank, mail }, me = perso en jeu, roles = { bank,
+-- hv } (clés des persos Banque et HV). Lignes d'un perso, dans l'ordre :
+--   "mail" (relever le courrier : ce qui lui arrive, ce qui l'attend déjà), "out" (sortir de la banque ce qui part),
+--   "stash" (ranger en banque ce qu'il garde), "send" (envoyer à to ; une ligne par perso).
+-- Objets des lignes mail et stash : { id, n, from = { mail = n, bags = n, [clé d'un perso] = n } } (d'où ils viennent).
+-- Ordre (le moins de connexions possible, demande du joueur) : chaque perso passe après tous ceux qui lui envoient,
+-- et fait tout en une fois. Le perso en jeu commence par ce qu'il peut faire tout de suite (sortir, envoyer) ; s'il
+-- attend des envois, il revient plus loin pour relever et ranger. Parmi les persos prêts : celui qui débloque le plus
+-- d'autres d'abord, les persos Banque et HV en dernier. Envois croisés (A envoie à B, B à A) : celui qui attend le
+-- moins passe d'abord pour envoyer, et revient pour relever et ranger.
+-- Rend { blocks = { { key, part = "all" | "send" | "recv", tags = { "send", "recv", "stash", "bank", "hv" },
+--                     lines = { { kind, to, items } } } } }.
+function Stash:TidyPlan(moves, keepers, places, me, roles)
+	roles = roles or {}
+	local sends, incoming, outBank, moved, fromWho = {}, {}, {}, {}, {}
+	for _, m in ipairs(moves) do
+		sends[m.from] = sends[m.from] or {}
+		sends[m.from][m.to] = sends[m.from][m.to] or {}
+		add(sends[m.from][m.to], m.id, m.n)
+		incoming[m.to] = incoming[m.to] or {}
+		add(incoming[m.to], m.id, m.n)
+		moved[m.from] = moved[m.from] or {}
+		add(moved[m.from], m.id, m.n)
+		fromWho[m.to] = fromWho[m.to] or {}
+		fromWho[m.to][m.id] = fromWho[m.to][m.id] or {}
+		add(fromWho[m.to][m.id], m.from, m.n)
+	end
+	-- ce qui part de la banque : ce qui part, moins ce que les sacs et le courrier ont déjà
+	for key, ids in pairs(moved) do
+		for id, n in pairs(ids) do
+			local fromBank = math.min(at(places, key, id, "bank"),
+				n - at(places, key, id, "bags") - at(places, key, id, "mail"))
+			if fromBank > 0 then
+				outBank[key] = outBank[key] or {}
+				outBank[key][id] = fromBank
+			end
+		end
+	end
+	local function withFrom(map, key, src)
+		local out = list(map)
+		for _, it in ipairs(out) do it.from = src[it.id] end
+		return out
+	end
+	-- les deux parties de chaque perso : recevoir (relever, ranger), envoyer (sortir, envoyer)
+	local recvPart, sendPart, keys, seen = {}, {}, {}, {}
+	local function note(k) if k and not seen[k] then seen[k] = true; keys[#keys + 1] = k end end
+	for k in pairs(sends) do note(k) end
+	for k in pairs(incoming) do note(k) end
+	for k in pairs(places) do note(k) end
+	table.sort(keys)
+	for _, key in ipairs(keys) do
+		local mail, mailFrom = {}, {}
+		for id, n in pairs(incoming[key] or {}) do
+			add(mail, id, n)
+			mailFrom[id] = {}
+			for who, m in pairs(fromWho[key][id]) do mailFrom[id][who] = m end
+		end
+		for id, p in pairs(places[key] or {}) do
+			if (p.mail or 0) > 0 and keepers[id] and keepers[id][key] then
+				add(mail, id, p.mail)
+				mailFrom[id] = mailFrom[id] or {}
+				mailFrom[id].mail = p.mail
+			end
+		end
+		-- ranger : ce qu'il garde dans sa banque et qui est dans ses sacs, son courrier, ou lui arrive
+		local stash, stashFrom = {}, {}
+		for id, k in pairs(keepers) do
+			if k[key] then
+				local bags, ml = at(places, key, id, "bags"), at(places, key, id, "mail")
+				local leaving = moved[key] and moved[key][id] or 0
+				local src = {}
+				-- ce qui part est pris d'abord dans les sacs, puis le courrier
+				local b2 = math.max(0, bags - leaving)
+				local m2 = math.max(0, ml - math.max(0, leaving - bags))
+				if b2 > 0 then src.bags = b2 end
+				if m2 > 0 then src.mail = m2 end
+				local n = b2 + m2
+				for who, m in pairs(fromWho[key] and fromWho[key][id] or {}) do
+					src[who] = m
+					n = n + m
+				end
+				if n > 0 then
+					stash[id] = n
+					stashFrom[id] = src
+				end
+			end
+		end
+		local r, sp = {}, {}
+		if next(mail) then r[#r + 1] = { kind = "mail", items = withFrom(mail, key, mailFrom) } end
+		-- ce qui part et attend dans son courrier : à relever avant d'envoyer (sans attendre les autres)
+		local leaveMail = {}
+		for id, n in pairs(moved[key] or {}) do
+			local m = math.min(at(places, key, id, "mail"), math.max(0, n - at(places, key, id, "bags")))
+			if m > 0 then leaveMail[id] = m end
+		end
+		if next(leaveMail) then sp[#sp + 1] = { kind = "mail", early = true, items = list(leaveMail) } end
+		if outBank[key] then sp[#sp + 1] = { kind = "out", items = list(outBank[key]) } end
+		if next(stash) then r[#r + 1] = { kind = "stash", items = withFrom(stash, key, stashFrom) } end
+		local dests = {}
+		for to in pairs(sends[key] or {}) do dests[#dests + 1] = to end
+		table.sort(dests)
+		for _, to in ipairs(dests) do sp[#sp + 1] = { kind = "send", to = to, items = list(sends[key][to]) } end
+		recvPart[key], sendPart[key] = r, sp
+	end
+	-- qui envoie à qui
+	local senders, outDeg = {}, {}
+	for from, dests in pairs(sends) do
+		for to in pairs(dests) do
+			if to ~= from then
+				senders[to] = senders[to] or {}
+				senders[to][from] = true
+				outDeg[from] = (outDeg[from] or 0) + 1
+			end
+		end
+	end
+	local sent, finished, blocks = {}, {}, {}
+	local function pending(k)
+		local n = 0
+		for from in pairs(senders[k] or {}) do
+			if not sent[from] then n = n + 1 end
+		end
+		return n
+	end
+	local function emit(k, part)
+		-- dans l'ordre : relever, sortir, ranger, envoyer (un seul « relever » quand il fait tout en une fois)
+		local byKind, sendL = {}, {}
+		local function take(l)
+			if l.kind == "send" then
+				sendL[#sendL + 1] = l
+			elseif byKind[l.kind] then
+				local merged = {}
+				for _, it in ipairs(byKind[l.kind].items) do merged[it.id] = it end
+				for _, it in ipairs(l.items) do
+					local e = merged[it.id]
+					if e then
+						e.n = e.n + it.n
+						e.from = e.from or {}
+						e.from.mail = (e.from.mail or 0) + it.n
+					else
+						merged[it.id] = it
+					end
+				end
+				local items = {}
+				for _, it in pairs(merged) do items[#items + 1] = it end
+				table.sort(items, function(a, b) return a.id < b.id end)
+				byKind[l.kind] = { kind = l.kind, items = items }
+			else
+				byKind[l.kind] = l
+			end
+		end
+		if part ~= "send" then for _, l in ipairs(recvPart[k]) do take(l) end end
+		if part ~= "recv" then for _, l in ipairs(sendPart[k]) do take(l) end end
+		local lines = {}
+		for _, kind in ipairs({ "mail", "out", "stash" }) do
+			if byKind[kind] then lines[#lines + 1] = byKind[kind] end
+		end
+		for _, l in ipairs(sendL) do lines[#lines + 1] = l end
+		if #lines > 0 then blocks[#blocks + 1] = { key = k, part = part, lines = lines } end
+		if part ~= "recv" then sent[k] = true end
+		if part ~= "send" then finished[k] = true end
+	end
+	local function hasWork(k) return #recvPart[k] > 0 or #sendPart[k] > 0 end
+	-- le perso en jeu : ce qu'il peut faire tout de suite
+	if me and recvPart[me] and hasWork(me) then
+		if pending(me) == 0 then emit(me, "all") else emit(me, "send") end
+	end
+	local function isRole(k) return k == roles.bank or k == roles.hv end
+	local function better(a, b)
+		if isRole(a) ~= isRole(b) then return not isRole(a) end
+		-- ceux qui ont encore à envoyer d'abord (ils débloquent les autres)
+		local oa, ob = not sent[a] and outDeg[a] or 0, not sent[b] and outDeg[b] or 0
+		if oa ~= ob then return oa > ob end
+		return a < b
+	end
+	while true do
+		local best, bestPart
+		for _, k in ipairs(keys) do
+			if not finished[k] and hasWork(k) and pending(k) == 0 then
+				if not best or better(k, best) then best, bestPart = k, sent[k] and "recv" or "all" end
+			end
+		end
+		if not best then
+			-- envois croisés : celui qui attend le moins envoie d'abord, et reviendra
+			local bestN
+			for _, k in ipairs(keys) do
+				if not finished[k] and not sent[k] and hasWork(k) then
+					local n = pending(k)
+					if not best or n < bestN or (n == bestN and better(k, best)) then best, bestN = k, n end
+				end
+			end
+			bestPart = "send"
+		end
+		if not best then break end
+		emit(best, bestPart)
+	end
+	-- étiquettes
+	for _, b in ipairs(blocks) do
+		local tags, has = {}, {}
+		for _, l in ipairs(b.lines) do has[l.kind] = true end
+		if b.key == roles.bank then tags[#tags + 1] = "bank" end
+		if b.key == roles.hv then tags[#tags + 1] = "hv" end
+		if b.part == "recv" then tags[#tags + 1] = "back" end
+		if #tags == 0 or (#tags == 1 and tags[1] == "back") then
+			if has.send then tags[#tags + 1] = "send" end
+			if has.mail then tags[#tags + 1] = "recv" end
+			if has.stash then tags[#tags + 1] = "stash" end
+		end
+		b.tags = tags
+	end
+	return { blocks = blocks }
+end
+
+-- Avancement du trajet, d'après la répartition et les relevés du moment (mêmes entrées que TidyPlan). Chaque ligne
+-- reçoit done ; state = "done", "now" (première à faire sur le perso en jeu), "todo". Rend total, done.
+function Stash:TidyProgress(plan, moves, keepers, places, me)
+	local left = {} -- [de][vers][objet] : ce qui doit encore partir
+	local leftFrom = {}
+	for _, m in ipairs(moves) do
+		left[m.from] = left[m.from] or {}
+		left[m.from][m.to] = left[m.from][m.to] or {}
+		left[m.from][m.to][m.id] = true
+		leftFrom[m.from] = leftFrom[m.from] or {}
+		leftFrom[m.from][m.id] = true
+	end
+	local sentTo = {} -- [vers] = tous les envois du trajet vers lui sont faits
+	for _, b in ipairs(plan.blocks) do
+		for _, l in ipairs(b.lines) do
+			if l.kind == "send" then
+				l.done = true
+				for _, it in ipairs(l.items) do
+					if left[b.key] and left[b.key][l.to] and left[b.key][l.to][it.id] then l.done = false end
+				end
+				if not l.done then sentTo[l.to] = false elseif sentTo[l.to] == nil then sentTo[l.to] = true end
+			end
+		end
+	end
+	local total, done = 0, 0
+	local meNow = false
+	for _, b in ipairs(plan.blocks) do
+		local k = b.key
+		for _, l in ipairs(b.lines) do
+			if l.kind == "out" then
+				l.done = true
+				for _, it in ipairs(l.items) do
+					if at(places, k, it.id, "bank") > 0 and leftFrom[k] and leftFrom[k][it.id] then l.done = false end
+				end
+			elseif l.kind == "mail" then
+				-- relever avant d'envoyer (early) : sans attendre les envois des autres
+				l.done = l.early or sentTo[k] ~= false
+				for _, it in ipairs(l.items) do
+					if at(places, k, it.id, "mail") > 0 then l.done = false end
+				end
+			elseif l.kind == "stash" then
+				l.done = true
+				for _, it in ipairs(l.items) do
+					local keep = keepers[it.id] and keepers[it.id][k]
+					local leaving = leftFrom[k] and leftFrom[k][it.id]
+					if keep and not leaving and (at(places, k, it.id, "bags") > 0 or at(places, k, it.id, "mail") > 0) then
+						l.done = false
+					end
+				end
+				-- ce qui doit encore lui arriver n'est pas rangé
+				if sentTo[k] == false then l.done = false end
+			end
+		end
+		b.done = true
+		local nowSet = false
+		for _, l in ipairs(b.lines) do
+			if not l.done then b.done = false end
+		end
+		-- en jeu : le premier bloc pas fini du perso connecté (il peut en avoir deux : envoyer, puis recevoir)
+		b.ingame = k == me and not meNow
+		if b.ingame and not b.done then meNow = true end
+		b.done = true
+		for _, l in ipairs(b.lines) do
+			total = total + 1
+			if l.done then
+				done = done + 1
+				l.state = "done"
+			else
+				b.done = false
+				if b.ingame and not nowSet then l.state, nowSet = "now", true else l.state = "todo" end
+			end
+		end
+	end
+	return total, done
+end

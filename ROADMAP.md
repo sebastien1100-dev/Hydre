@@ -126,7 +126,7 @@ Idées notées pendant le travail, pas encore commencées.
 - (fait en 0.2.0) Retirer le module « Essai » (outil de test de l'écran Modules).
 - Idées du joueur et de Claude (03/12/2026), ordre proposé : 2, 3, puis 1, puis 4 et 5 (un module à part, qu'on
   peut couper). Maquette avant chacune.
-  1. Tri de tout le compte avec une route de persos : la répartition de Rangement donne le trajet (fenêtre libre du
+  1. (fait en 0.7.27, maquette docs/maquette-rangement-trajet.png) Tri de tout le compte avec une route de persos : la répartition de Rangement donne le trajet (fenêtre libre du
      noyau, Core/Fetch.lua) ; bouton « Tout ranger sur le compte », puis « connecte X, envoie ceci ; puis Y, relève
      et range ».
   2. (maquettes validées le 03/12/2026 : docs/maquette-rangement-roles.png, maquette-inventaire-destination.png ;
@@ -158,6 +158,11 @@ Idées notées pendant le travail, pas encore commencées.
       lisant les prix d'Auctionator s'il est installé (lu en jeu, jamais copié, comme QuestieDB). À discuter le moment
       venu. Il servira à la règle « vaut plus de X po : au perso HV » (Rangement, maquette-rangement-roles.png), au
       désenchantement (« mieux vaut le vendre / le désenchanter ») et aux prix d'achat des composants (Métiers).
+
+  12. Barre d'XP personnalisable (Leveling, demande du joueur, 03/12/2026) : une barre d'expérience d'Hydre, aux
+      couleurs de l'addon, qu'on règle soi-même (place, largeur, hauteur, textes affichés : niveau, %, XP restante,
+      repos, XP/heure, temps avant le niveau, quêtes finies à rendre). La barre du jeu n'est jamais modifiée ni
+      cachée. Maquette d'abord.
 
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

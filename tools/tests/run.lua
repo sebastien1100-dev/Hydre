@@ -231,6 +231,18 @@ end)
 ---------------------------------------------------------------------------
 -- 1.2 Sacs, banque, porté
 ---------------------------------------------------------------------------
+test("objets liés relevés à part (ils ne s'envoient pas)", function()
+	W.bags[0][1] = { 2589, 12, "Étoffe de lin" }
+	W.bags[0][2] = { 15000, 1, "Branche simple", true }
+	W.bags[0][3] = { 2589, 3, "Étoffe de lin", true }
+	local H = load()
+	W.Flush()
+	local c = H.Data:Current()
+	eq(c.inv.bags[2589], 15, "toute l'étoffe dans les sacs")
+	eq(c.inv.bound.bags[15000], 1, "objet lié")
+	eq(c.inv.bound.bags[2589], 3, "seulement la pile liée")
+end)
+
 test("sacs, porté et places libres", function()
 	W.bags[0][1] = { 6948, 1, "Pierre de foyer" }
 	W.bags[0][2] = { 2589, 12, "Étoffe de lin" }
@@ -1473,6 +1485,86 @@ test("rangement : prix à 1 pc sous la vente la moins chère (0.7.26)", function
 	eq(S:Undercut({ { price = 12050 } }, 100), 12000, "sans cuivre : à l'argent en dessous")
 	eq(S:Undercut({ { price = 1 } }, 1), 1, "jamais sous 1 pc")
 	eq(S:Undercut({}, 1), nil, "aucune vente : pas de prix")
+end)
+
+test("rangement : ranger tout le compte, trajet (0.7.27)", function()
+	local H = load()
+	local S = H.Repaire.Stash
+	-- sa (en jeu) envoie du tissu à li (sacs 20, banque 11) ; ga envoie à ba (perso Banque) ; sa garde son cuir
+	local moves = {
+		{ id = 2589, from = "sa", to = "li", n = 31, prof = "Couture" },
+		{ id = 1206, from = "ga", to = "ba", n = 6, role = "bank" },
+	}
+	local keepers = { [2589] = { li = true }, [1206] = { ba = true }, [2318] = { sa = true } }
+	local places = {
+		sa = { [2589] = { bags = 20, bank = 11 }, [2318] = { bags = 40 } },
+		ga = { [1206] = { bags = 6 } },
+		li = {}, ba = {},
+	}
+	local plan = S:TidyPlan(moves, keepers, places, "sa", { bank = "ba" })
+	local order = {}
+	for i, b in ipairs(plan.blocks) do order[i] = b.key end
+	eq(table.concat(order, ","), "sa,ga,li,ba", "ordre : en jeu, envoie, reçoit, perso Banque")
+	local kinds = {}
+	for i, l in ipairs(plan.blocks[1].lines) do kinds[i] = l.kind .. (l.to and (">" .. l.to) or "") end
+	eq(table.concat(kinds, ","), "out,stash,send>li", "sa : sortir, ranger, envoyer")
+	eq(plan.blocks[1].lines[1].items[1].n, 11, "sortir de la banque : 11")
+	local liKinds = {}
+	for i, l in ipairs(plan.blocks[3].lines) do liKinds[i] = l.kind end
+	eq(table.concat(liKinds, ","), "mail,stash", "li : relever, ranger")
+	eq(plan.blocks[4].tags[1], "bank", "ba : perso Banque")
+	local total, done = S:TidyProgress(plan, moves, keepers, places, "sa")
+	eq(total, 8, "8 étapes")
+	eq(done, 0, "rien de fait")
+	eq(plan.blocks[1].lines[1].state, "now", "première étape du perso en jeu")
+	-- sa a tout sorti, rangé son cuir et envoyé : le tissu est dans le courrier de li
+	places.sa = { [2318] = { bank = 40 } }
+	places.li = { [2589] = { mail = 31 } }
+	moves = { { id = 1206, from = "ga", to = "ba", n = 6, role = "bank" } }
+	total, done = S:TidyProgress(plan, moves, keepers, places, "sa")
+	eq(done, 3, "sa : 3 étapes faites")
+	eq(plan.blocks[3].lines[1].done, false, "li : courrier pas encore relevé")
+	-- li relève et range
+	places.li = { [2589] = { bank = 31 } }
+	S:TidyProgress(plan, moves, keepers, places, "li")
+	eq(plan.blocks[3].lines[1].done and plan.blocks[3].lines[2].done, true, "li : relevé et rangé")
+	eq(plan.blocks[4].lines[1].done, false, "ba : attend encore l'envoi de ga")
+end)
+
+test("rangement : trajet malin, le moins de connexions (0.7.27)", function()
+	local H = load()
+	local S = H.Repaire.Stash
+	-- me (en jeu) envoie à bb et attend de fz ; fz envoie à me et à bb ; bb ne fait que recevoir
+	local moves = {
+		{ id = 1, from = "me", to = "bb", n = 2 },
+		{ id = 2, from = "fz", to = "me", n = 3 },
+		{ id = 3, from = "fz", to = "bb", n = 1 },
+	}
+	local keepers = { [1] = { bb = true }, [2] = { me = true }, [3] = { bb = true } }
+	local places = { me = { [1] = { bags = 2 } }, fz = { [2] = { bags = 3 }, [3] = { mail = 1 } }, bb = { [3] = { mail = 4 } } }
+	local plan = S:TidyPlan(moves, keepers, places, "me", {})
+	local order = {}
+	for i, b in ipairs(plan.blocks) do order[i] = b.key .. ":" .. b.part end
+	eq(table.concat(order, ","), "me:send,fz:all,bb:all,me:recv", "en jeu : envoie d'abord, revient après fz ; bb une seule fois")
+	local fzKinds = {}
+	for i, l in ipairs(plan.blocks[2].lines) do fzKinds[i] = l.kind end
+	eq(table.concat(fzKinds, ","), "mail,send,send", "fz : relever ce qui part (dans son courrier), puis envoyer")
+	local bbMail = plan.blocks[3].lines[1]
+	eq(bbMail.kind, "mail", "bb : relever")
+	local m3
+	for _, it in ipairs(bbMail.items) do if it.id == 3 then m3 = it end end
+	eq(m3 and m3.n, 5, "bb : 4 déjà au courrier + 1 de fz")
+	eq(m3 and m3.from.mail, 4, "origine : courrier")
+	eq(m3 and m3.from.fz, 1, "origine : fz")
+	eq(plan.blocks[4].tags[1], "back", "me revient")
+	-- envois croisés : a envoie à b, b à a » l'un passe deux fois, pas les deux
+	moves = { { id = 1, from = "a", to = "b", n = 1 }, { id = 2, from = "b", to = "a", n = 1 } }
+	keepers = { [1] = { b = true }, [2] = { a = true } }
+	places = { a = { [1] = { bags = 1 } }, b = { [2] = { bags = 1 } } }
+	plan = S:TidyPlan(moves, keepers, places, "zz", {})
+	order = {}
+	for i, b in ipairs(plan.blocks) do order[i] = b.key .. ":" .. b.part end
+	eq(table.concat(order, ","), "a:send,b:all,a:recv", "envois croisés : trois passages")
 end)
 
 test("quêtes : race et classe, couleur, zones, état", function()

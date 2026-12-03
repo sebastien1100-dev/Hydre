@@ -140,7 +140,7 @@ _G.C_Container = {
 		local c = container(bag)
 		local item = c and c[slot]
 		if not item then return nil end
-		return { itemID = item[1], stackCount = item[2] or 1, hyperlink = link(item[1], item[3]) }
+		return { itemID = item[1], stackCount = item[2] or 1, hyperlink = link(item[1], item[3]), isBound = item[4] }
 	end,
 	ContainerIDToInventoryID = function(bag) return 19 + bag end, -- sacs 1 à 4 : emplacements 20 à 23
 }

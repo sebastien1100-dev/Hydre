@@ -225,6 +225,17 @@ def close_icon(size):
     return white_shape(size, draw)
 
 
+def cancel_icon(size):
+    """Cercle fin barré en diagonale (annuler : sens interdit)."""
+    def draw(d, b):
+        w, c, r = b * STROKE, b / 2, b * 0.30
+        d.ellipse((c - r - w / 2, c - r - w / 2, c + r + w / 2, c + r + w / 2), fill=255)
+        d.ellipse((c - r + w / 2, c - r + w / 2, c + r - w / 2, c + r - w / 2), fill=0)
+        k = r * 0.707
+        _round_line(d, (c - k, c - k), (c + k, c + k), w)
+    return white_shape(size, draw)
+
+
 def reload_icon(size):
     """Flèche circulaire (sens des aiguilles d'une montre), ouverte en haut."""
     def draw(d, b):
@@ -418,6 +429,7 @@ def textures():
         # icônes du coin de la fenêtre
         "Close32": close_icon(32),
         "Reload32": reload_icon(32),
+        "Cancel32": cancel_icon(32),  # annuler le rangement du compte (Repaire)
         # loupe du champ de recherche (Inventaire)
         "Search32": search_icon(32),
         "Cart32": cart_icon(32),

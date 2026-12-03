@@ -114,30 +114,15 @@ end
 ---------------------------------------------------------------------------
 -- Tout sortir
 ---------------------------------------------------------------------------
-function UI:TakeAll()
-	if busy or not open or (_G.InCombatLockdown and _G.InCombatLockdown()) then return end
-	local list = Hydre.Fetch:Withdrawals(bankStacks(), toTake())
-	if #list == 0 then
-		Hydre:Print(L.REP_FETCH_NOTHING)
-		return
-	end
-	busy = true
-	self:Refresh()
+-- Sortir de la banque ouverte, pile par pile : list = Fetch:Withdrawals(...) ; onEnd(done, full) à la fin.
+-- Aussi pour « ranger tout le compte » (StashUI.lua : ce qui part, sorti avant de ranger).
+function R.Withdraw(list, onEnd)
 	local C = _G.C_Container
 	local done, full = 0, false
 	local function step(i)
 		if i > #list or not open or full then
-			busy = false
 			call(_G.ClearCursor)
-			Hydre:Print(full and L.REP_FETCH_FULL or L.REP_FETCH_DONE, done)
-			-- puis trier la banque (tri du jeu ; demande du joueur, 0.7.22)
-			Hydre:After(0.5, function()
-				if done > 0 and open and not (_G.InCombatLockdown and _G.InCombatLockdown()) and C and C.SortBankBags then
-					pcall(C.SortBankBags)
-				end
-				UI:Refresh()
-			end)
-			return
+			return onEnd(done, full)
 		end
 		local w = list[i]
 		local st = w.stack
@@ -162,6 +147,31 @@ function UI:TakeAll()
 		Hydre:After(0.3, function() step(i + 1) end)
 	end
 	step(1)
+end
+
+R.BankStacks = bankStacks
+
+function UI:TakeAll()
+	if busy or not open or (_G.InCombatLockdown and _G.InCombatLockdown()) then return end
+	local list = Hydre.Fetch:Withdrawals(bankStacks(), toTake())
+	if #list == 0 then
+		Hydre:Print(L.REP_FETCH_NOTHING)
+		return
+	end
+	busy = true
+	self:Refresh()
+	local C = _G.C_Container
+	R.Withdraw(list, function(done, full)
+		busy = false
+		Hydre:Print(full and L.REP_FETCH_FULL or L.REP_FETCH_DONE, done)
+		-- puis trier la banque (tri du jeu ; demande du joueur, 0.7.22)
+		Hydre:After(0.5, function()
+			if done > 0 and open and not (_G.InCombatLockdown and _G.InCombatLockdown()) and C and C.SortBankBags then
+				pcall(C.SortBankBags)
+			end
+			UI:Refresh()
+		end)
+	end)
 end
 
 ---------------------------------------------------------------------------

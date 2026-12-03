@@ -88,8 +88,9 @@ local function add(counts, id, n)
 	if id and n and n > 0 then counts[id] = (counts[id] or 0) + n end
 end
 
--- Contenu d'un conteneur ajouté à counts ; rend (places libres, places en tout).
-local function readContainer(bag, counts)
+-- Contenu d'un conteneur ajouté à counts (et les objets liés à bound, s'il est donné) ; rend (places libres,
+-- places en tout).
+local function readContainer(bag, counts, bound)
 	local total = safe(C_Container.GetContainerNumSlots(bag)) or 0
 	local free = 0
 	for slot = 1, total do
@@ -98,6 +99,7 @@ local function readContainer(bag, counts)
 		local id = info and safe(info.itemID)
 		if info and id then
 			add(counts, id, safe(info.stackCount) or 1)
+			if bound and safe(info.isBound) then add(bound, id, safe(info.stackCount) or 1) end
 			rememberName(id, safe(info.hyperlink))
 		else
 			free = free + 1
@@ -130,13 +132,16 @@ function Inv:ScanBags()
 	local c = Data:Current()
 	if not c then return end
 	ensure(c)
-	local counts, free, total = {}, 0, 0
+	local counts, bound, free, total = {}, {}, 0, 0
 	for _, bag in ipairs(BAGS) do
-		local f, t = readContainer(bag, counts)
+		local f, t = readContainer(bag, counts, bound)
 		free, total = free + f, total + t
 	end
 	if total == 0 then return end -- sacs pas encore chargés : on garde l'ancien relevé
 	c.inv.bags = counts
+	-- objets liés (ne s'envoient pas) : bound = { bags = {[id] = n}, bank = {...} } (0.7.27)
+	c.inv.bound = c.inv.bound or {}
+	c.inv.bound.bags = bound
 	c.slots.bags = { free = free, total = total }
 	changed("bags")
 end
@@ -163,22 +168,24 @@ function Inv:ScanBank()
 	local c = Data:Current()
 	if not c then return end
 	ensure(c)
-	local counts = {}
+	local counts, bound = {}, {}
 	-- avec des onglets (Forever), la banque n'est faite que d'eux : le premier onglet est la banque de base ; le
 	-- conteneur -1 (32 cases) que le jeu annonce encore n'existe plus (vérifié par le joueur, 0.5.20)
 	local free, total = 0, 0
-	if #BANK_TABS == 0 then free, total = readContainer(BANK, counts) end
+	if #BANK_TABS == 0 then free, total = readContainer(BANK, counts, bound) end
 	for _, bag in ipairs(BANK_BAGS) do
-		local f, t = readContainer(bag, counts)
+		local f, t = readContainer(bag, counts, bound)
 		free, total = free + f, total + t
 		readBagItem(bag, counts)
 	end
 	for _, tab in ipairs(BANK_TABS) do
-		local f, t = readContainer(tab, counts)
+		local f, t = readContainer(tab, counts, bound)
 		free, total = free + f, total + t
 	end
 	if total == 0 then return end -- banque pas lisible : on garde l'ancien relevé
 	c.inv.bank = counts
+	c.inv.bound = c.inv.bound or {}
+	c.inv.bound.bank = bound
 	c.slots.bank = { free = free, total = total }
 	c.bankAt = time()
 	changed("bank")

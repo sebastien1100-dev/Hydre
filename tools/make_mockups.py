@@ -4019,6 +4019,131 @@ def mockup_hv_panel():
     return cv.img
 
 
+def mockup_account_route():
+    """Idée 1 de la ROADMAP (demande du joueur, 03/12/2026) : ranger tout le compte. Dans Rangement, un bouton
+    « Ranger tout le compte » (à gauche des onglets) calcule, d'après la répartition de Rangement (À recevoir, perso
+    Banque, perso HV), le trajet perso par perso, dans la fenêtre libre du noyau (celle de « réunir les composants » :
+    déplaçable, gardée d'un perso à l'autre jusqu'à la fin ou la croix). Ordre : le perso en jeu d'abord, puis ceux
+    qui envoient, ceux qui reçoivent en dernier ; un perso qui envoie et reçoit passe une seule fois si possible
+    (après ceux qui lui envoient). Dans chaque bloc : relever le courrier, sortir de la banque ce qui part, envoyer
+    (un perso par ligne), ranger en banque ; chaque ligne se coche toute seule (relevés d'Hydre, panneaux banque et
+    courrier de Rangement). Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Rangement", footer="8 persos",
+          ingame=("HUNTER", "Sauge Vivace", "niv. 31 · Darnassus · depuis 12 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "38", "+4 po", "gain"),
+              (1640, "Cette semaine", "9 h 10", "de jeu, 8 perso(s)", "text2"),
+              (1940, "Repos plein", "2 / 8", "Basile dans 1 j 4 h", "accent"),
+          ],
+          spark=[0.3, 0.35, 0.4, 0.38, 0.5, 0.55, 0.6],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True)]])
+    cv.label((150, 158), "v0.7.26", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    # onglets à droite, bouton à gauche
+    px = CX1
+    for name, on in reversed([("Place", False), ("À recevoir", True)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 270), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 286, "text")
+        px -= w + 36
+    bw = cv.width("Ranger tout le compte", 22) + 56
+    cv.button(CX0 + bw, 262, "Ranger tout le compte")
+    cv.text((CX0 + bw + 24, 270), "10 étapes sur 5 persos", 19, "text2")
+    # liste « À recevoir » (comme d'habitude), en partie sous la fenêtre
+    L0, L1 = CX0, CX0 + 900
+    cv.label((L0, 340), "Métier")
+    cv.label((L0 + 330, 340), "Reçu par")
+    cv.label((L1, 340), "À recevoir", right=True)
+    cv.hline(L0, L1, 358)
+    y = 410
+    for prof, cls, who, n in (("Travail du cuir", "HUNTER", "Sauge Vivace", "3 objets · 40"),
+                              ("Couture", "PRIEST", "Lise Clairval", "2 objets · 31"),
+                              ("Enchantement", "PRIEST", "Lise Clairval", "1 objet · 6"),
+                              ("Minage", "WARRIOR", "Gaspard Rouille", "1 objet · 24"),
+                              ("Perso Banque", "MAGE", "Basile Givre", "6 objets · 23"),
+                              ("Perso HV", "WARLOCK", "Octave Cendre", "4 objets · 71")):
+        cv.text((L0, y + 8), prof, 22, "text")
+        cv.text((L0 + 346, y + 8), who, 20, cls)
+        cv.text((L1, y + 8), n, 19, "text", anchor="rs")
+        y += 70
+
+    # fenêtre libre du trajet, par-dessus
+    PW = 860
+    X0, Y0 = CX1 - PW + 30, 312
+    X1, Y1 = X0 + PW, H - 30
+    cv.d.rectangle((X0 + 10, Y0 + 12, X1 + 10, Y1 + 12), fill=rgb("outer"))
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 28, Y0 + 26, 40)
+    cv.label((X0 + 84, Y0 + 54), "Hydre · ranger le compte", 17)
+    cv.icon("Close32", X1 - 52, Y0 + 32, 22, "accent")
+    cv.icon("Dash32", X1 - 88, Y0 + 32, 22, "accent")  # réduire
+    cv.icon("Cancel32", X1 - 124, Y0 + 32, 22, "accent")  # annuler le rangement
+    y = Y0 + 116
+    cv.text((X0 + 28, y), "5 persos · 1 / 10 faites", 18, "text2")
+    cv.rrect((X0 + 28, y + 18, X1 - 28, y + 22), 2, "line2")
+    cv.rrect((X0 + 28, y + 18, int(X0 + 28 + (X1 - X0 - 56) * 1 / 10), y + 22), 2, "accent")
+    y += 52
+
+    def check(cx, cy, state):
+        if state == "done":
+            cv.dot(cx, cy, 10, "line2")
+            cv.icon("Check32", cx - 7, cy - 7, 14, "text2")
+        elif state == "now":
+            cv.dot(cx, cy, 10, "accent")
+        else:
+            cv.shape((cx - 10, cy - 10, cx + 11, cy + 11),
+                     lambda d, w, h: d.ellipse((1, 1, w - 2, h - 2), outline=255, width=3), "label")
+
+    def block(y, n, cls, name, tag, lines, state="todo"):
+        ingame = state == "now"
+        if ingame:
+            cv.d.rectangle((X0 + 14, y - 10, X1 - 14, y + 50 + 42 * len(lines)), fill=rgb("hover"))
+        cv.text((X0 + 28, y + 26), str(n), 20, "white" if ingame else "text3", anchor="ls")
+        cv.rrect((X0 + 58, y, X0 + 96, y + 38), 9, "tile")
+        cv.rrect((X0 + 58, y, X0 + 96, y + 38), 9, cls, width=2.5)
+        cv.text((X0 + 112, y + 18), name, 20, cls)
+        cv.text((X0 + 112 + cv.width(name, 20) + 12, y + 18), tag, 16, "text3")
+        lab = {"now": ("En jeu", "accent"), "todo": ("À connecter", "text2"), "done": ("Fait", "text3")}[state]
+        cv.label((X1 - 28, y + 26), lab[0], color=lab[1], right=True)
+        y += 62
+        for st, what, items, where in lines:
+            check(X0 + 124, y - 6, st)
+            tc = {"done": "text3", "now": "white", "todo": "text"}[st]
+            cv.text((X0 + 148, y + 1), what, 18, tc, weight="Medium" if st == "now" else "Regular")
+            cv.text((X1 - 28, y + 1), where, 16, "text3" if st == "done" else "text2", anchor="rs")
+            cv.text((X0 + 148 + cv.width(what, 18) + 14, y + 1), items, 16, "text3" if st == "done" else "text2")
+            y += 42
+        cv.hline(X0 + 28, X1 - 28, y - 8, "line")
+        return y + 22
+
+    y = block(y, 1, "HUNTER", "Sauge Vivace", "envoie · range", [
+        ("done", "Ranger en banque", "Cuir léger 40", "banque"),
+        ("now", "Envoyer à Lise Clairval", "Étoffe de laine 31", "boîte aux lettres"),
+        ("todo", "Envoyer à Octave Cendre", "2 objets (à vendre)", "boîte aux lettres"),
+    ], state="now")
+    y = block(y, 2, "WARRIOR", "Gaspard Rouille", "envoie · range", [
+        ("todo", "Ranger en banque", "Minerai de cuivre 24", "banque"),
+        ("todo", "Envoyer à Basile Givre", "6 objets (perso Banque)", "boîte aux lettres"),
+    ])
+    y = block(y, 3, "PRIEST", "Lise Clairval", "reçoit", [
+        ("todo", "Relever le courrier", "Étoffe de laine 31 · Poussière étrange 6", "boîte aux lettres"),
+        ("todo", "Ranger en banque", "3 objets", "banque"),
+    ])
+    y = block(y, 4, "MAGE", "Basile Givre", "perso Banque", [
+        ("todo", "Relever le courrier", "6 objets", "boîte aux lettres"),
+        ("todo", "Ranger en banque", "6 objets", "banque"),
+    ])
+    y = block(y, 5, "WARLOCK", "Octave Cendre", "perso HV", [
+        ("todo", "Relever le courrier", "4 objets : à vendre, dans ses sacs", "boîte aux lettres"),
+    ])
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -4058,7 +4183,8 @@ def main() -> int:
                      ("maquette-metiers-relever.png", mockup_fetch_inbox),
                      ("maquette-rangement-roles.png", mockup_bank_roles),
                      ("maquette-inventaire-destination.png", mockup_inventory_dest),
-                     ("maquette-rangement-hv.png", mockup_hv_panel)):
+                     ("maquette-rangement-hv.png", mockup_hv_panel),
+                     ("maquette-rangement-trajet.png", mockup_account_route)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0
