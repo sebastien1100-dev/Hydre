@@ -15,6 +15,7 @@ local FILES = {
 	"Hydre/Core/DataInventory.lua",
 	"Hydre/Core/DataMail.lua",
 	"Hydre/Core/DataProfessions.lua",
+	"Hydre/Core/Fetch.lua",
 	"Hydre/Core/Slash.lua",
 	"Hydre/Modules/Personnages/Calc.lua", -- calculs du module Personnages (sans interface)
 	"Hydre/Modules/Progression/Talents.lua", -- talents du module Progression (calculs sans interface)
@@ -1032,6 +1033,46 @@ test("savoir-faire : désenchantement (résultats, niveau requis, liste)", funct
 	local best = D:BestEnchanter({ a = { professions = { Enchantement = { rank = 120 } } },
 		b = { professions = {} } }, "Enchantement", "b")
 	eq(best and best.key, "a", "meilleur enchanteur du compte")
+end)
+
+test("récupérer : trajet perso par perso (sacs, courrier, banque, autres persos)", function()
+	local H = load()
+	local F = H.Fetch
+	local chars = {
+		["Ronce-R"] = { name = "Ronce", inv = { bags = { [1] = 46, [3] = 4 }, bank = { [1] = 41 }, mail = { [2] = 2 } } },
+		["Sauge-R"] = { name = "Sauge", inv = { bags = {}, bank = { [2] = 10 } } },
+		["Basile-R"] = { name = "Basile", inv = { bags = { [2] = 5, [4] = 1 }, bank = { [2] = 1 }, worn = { [2] = 9 } } },
+	}
+	-- 1 : cuir léger (sacs puis banque), 2 : cuir moyen (courrier, puis Sauge, puis Basile), 3 : dans les sacs,
+	-- 4 : un seul chez Basile, il en manque 2
+	local r = F:Route("Ronce-R", { { id = 1, n = 87 }, { id = 2, n = 20 }, { id = 3, n = 4 }, { id = 4, n = 3 } }, chars)
+	eq(#r.receiver.bank, 1, "une chose à sortir de sa banque")
+	eq(r.receiver.bank[1].id == 1 and r.receiver.bank[1].n, 41, "cuir léger : 41 de la banque")
+	eq(r.receiver.mail[1].n, 2, "cuir moyen : 2 au courrier")
+	eq(#r.senders, 2, "deux persos envoient")
+	eq(r.senders[1].key, "Sauge-R", "celui qui en a le plus d'abord")
+	eq(r.senders[1].bank[1].n, 10, "Sauge sort 10 de sa banque")
+	eq(r.senders[1].send[1].n, 10, "et les envoie")
+	local b = r.senders[2]
+	eq(b.key, "Basile-R", "puis Basile")
+	eq(b.send[1].id == 2 and b.send[1].n, 6, "Basile envoie 6 cuirs moyens : 5 des sacs, 1 de la banque")
+	eq(b.bank[1].n, 1, "dont 1 sorti de sa banque (les objets portés ne comptent pas)")
+	eq(b.send[2].id == 4 and b.send[2].n, 1, "et l'objet 4")
+	eq(#r.receiver.incoming, 2, "deux objets arrivent par courrier")
+	eq(#r.missing, 2, "deux objets manquent")
+	eq(r.missing[1].id == 2 and r.missing[1].n, 2, "cuir moyen : 2 + 10 + 6 sur 20, il en manque 2")
+	eq(r.missing[2].id == 4 and r.missing[2].n, 2, "objet 4 : il en manque 2")
+	eq(F:HasWork(r), true, "quelque chose à faire")
+	local none = F:Route("Ronce-R", { { id = 3, n = 4 } }, chars)
+	eq(F:HasWork(none), false, "tout est déjà dans les sacs : rien à faire")
+	H.db.chars = chars
+	eq(F:Set("Ronce-R", "Travail du cuir", 75, { { id = 3, n = 4 } }), nil, "rien à faire : rien de gardé")
+	eq(F:Get(), nil, "pas de trajet")
+	local kept = F:Set("Ronce-R", "Travail du cuir", 75, { { id = 2, n = 20 } })
+	eq(H.db.fetch.route == kept and H.db.fetch.to, "Ronce-R", "trajet gardé dans les sauvegardes du compte")
+	eq(F:Names(kept), "Sauge, Basile, puis Ronce", "persos du trajet dans l'ordre")
+	F:Clear()
+	eq(F:Get(), nil, "annulé")
 end)
 
 test("infobulles : couleurs du jeu ramenées à la palette", function()

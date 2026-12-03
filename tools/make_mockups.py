@@ -3445,6 +3445,203 @@ def mockup_tooltips():
     return cv.img.crop((0, 0, W, 1000))
 
 
+# --------------------------------------------------------------------------- Savoir-faire : réunir les composants
+def fetch_icon(cv, x, y, size, color):
+    """Récupérer : petit sac, flèche qui y entre."""
+    s = size
+    cv.rrect((x + s * 0.12, y + s * 0.38, x + s * 0.88, y + s * 0.95), s * 0.14, color, width=max(2, s * 0.08))
+    cv.d.line((x + s * 0.5, y + s * 0.02, x + s * 0.5, y + s * 0.66), fill=rgb(color), width=max(2, int(s * 0.09)))
+    cv.d.line((x + s * 0.3, y + s * 0.46, x + s * 0.5, y + s * 0.68), fill=rgb(color), width=max(2, int(s * 0.09)))
+    cv.d.line((x + s * 0.7, y + s * 0.46, x + s * 0.5, y + s * 0.68), fill=rgb(color), width=max(2, int(s * 0.09)))
+
+
+def _sf_panel(cv, X0, Y0, PW, Y1, tabs, tab, title="Hydre · monter le métier"):
+    X1 = X0 + PW
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 28, Y0 + 26, 40)
+    cv.label((X0 + 84, Y0 + 54), title, 17)
+    cv.text((X0 + 28, Y0 + 116), "Ronce Sauvage", 22, "DRUID")
+    cv.text((X1 - 28, Y0 + 116), "54 / 75", 22, "text", anchor="rs")
+    bx0, bx1 = X0 + 28, X1 - 28
+    cv.rrect((bx0, Y0 + 136, bx1, Y0 + 142), 3, "line2")
+    cv.rrect((bx0, Y0 + 136, int(bx0 + (bx1 - bx0) * 54 / 75), Y0 + 142), 3, "DRUID")
+    cv.text((X0 + 28, Y0 + 180), "Prochain but : 75, maximum du palier", 18, "text2")
+    cv.text((X1 - 28, Y0 + 180), "21", 18, "text2", anchor="rs")
+    x = X0 + 28
+    for name in tabs:
+        on = name == tab
+        w = cv.width(name, 21)
+        cv.text((x, Y0 + 246), name, 21, "white" if on else "text2")
+        if on:
+            cv.hline(int(x), int(x + w), Y0 + 258, "text")
+        x += w + 34
+    cv.hline(X0 + 28, X1 - 28, Y0 + 272)
+    return X1
+
+
+def _sf_item(cv, X0, X1, y, name, right, color="text", right_color="text", sub=None, border="Q1", sub_color="text3"):
+    cv.rrect((X0 + 28, y - 14, X0 + 56, y + 14), 6, "tile")
+    cv.rrect((X0 + 28, y - 14, X0 + 56, y + 14), 6, border, width=2)
+    cv.text((X0 + 70, y + 7), name, 18, color)
+    cv.text((X1 - 28, y + 7), right, 18, right_color, anchor="rs")
+    if sub:
+        cv.text((X0 + 70, y + 34), sub, 16, sub_color)
+        return y + 70
+    return y + 44
+
+
+def mockup_fetch_a():
+    """Idée du joueur (30/11/2026) : dans l'onglet Composants, une icône « récupérer » à côté de « Déjà sur le
+    compte ». Chaque composant dit où il est (banque du perso, chez un autre perso). Un clic met ces composants dans
+    la liste à récupérer du noyau ; Repaire (s'il est activé, sinon pas d'icône) fait le reste : à la banque du
+    perso, un panneau « à récupérer » collé à la banque sort tout ; sur l'autre perso, à la boîte aux lettres, le
+    panneau d'envoi de Repaire les ajoute (« pour Ronce Sauvage »). Persos inventés."""
+    cv = Canvas()
+    PW, GAP = 760, 40
+    img_w, img_h = 40 + PW + GAP + 300 + 20 + PW + 40, 1180
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    # panneau du métier, onglet Composants
+    X0, Y0 = 40, 60
+    X1 = _sf_panel(cv, X0, Y0, PW, 1120, ("Étapes", "Fabrication", "Composants"), "Composants")
+    y = Y0 + 310
+    cv.label((X0 + 28, y), "À acheter")
+    money_text(cv, X1 - 28, y + 2, [("1", "silver"), ("20", "copper")], size=19)
+    cv.hline(X0 + 28, X1 - 28, y + 18)
+    y += 56
+    y = _sf_item(cv, X0, X1, y, "Bobine de fil grossier", "×21", "gain")
+    y += 26
+    cv.label((X0 + 28, y), "Déjà sur le compte")
+    lw = cv.width("DÉJÀ SUR LE COMPTE", 17) + 17 * 0.32 * 17 + 20
+    ix = int(X0 + 28 + lw)
+    cv.rrect((ix - 6, y - 30, ix + 34, y + 8), 8, "tile")
+    fetch_icon(cv, ix, y - 26, 28, "accent")
+    cv.hline(X0 + 28, X1 - 28, y + 18)
+    # infobulle de l'icône
+    tx, ty = ix - 20, y - 150
+    cv.rrect((tx, ty, tx + 470, ty + 110), 8, "tile")
+    cv.rrect((tx, ty, tx + 470, ty + 110), 8, "label", width=2)
+    cv.text((tx + 18, ty + 34), "Récupérer ces composants", 19, "text")
+    cv.text((tx + 18, ty + 64), "Banque : sortis à la prochaine visite.", 16, "text2")
+    cv.text((tx + 18, ty + 90), "Autres persos : envoyés à leur boîte aux lettres.", 16, "text2")
+    y += 56
+    y = _sf_item(cv, X0, X1, y, "Cuir léger", "×87", sub="46 dans vos sacs · 41 en banque", sub_color="text2")
+    y = _sf_item(cv, X0, X1, y, "Cuir moyen", "×14", sub="chez Sauge Vivace (banque)", sub_color="gold")
+    y = _sf_item(cv, X0, X1, y, "Teinture grise", "×4", sub="dans vos sacs", sub_color="text2")
+    y += 20
+    cv.text((X0 + 28, y + 8), "Après un clic : l'icône devient « 2 envois en attente ».", 16, "text3")
+
+    # fenêtre de la banque (jeu) + panneau d'Hydre collé
+    bx = X1 + GAP
+    cv.d.rectangle((bx, 60, bx + 300, 760), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((bx + 150, 120), "Banque", 26, "#c8b48a", anchor="ms")
+    cv.text((bx + 150, 160), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+    PX0 = bx + 320
+    PX1 = PX0 + PW
+    cv.d.rectangle((PX0, 60, PX1, 760), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(PX0 + 28, 86, 40)
+    cv.label((PX0 + 84, 114), "Hydre · à récupérer", 17)
+    cv.text((PX0 + 28, 176), "Pour Travail du cuir (monter à 75)", 20, "text")
+    cv.hline(PX0 + 28, PX1 - 28, 200)
+    y = 250
+    y = _sf_item(cv, PX0, PX1, y, "Cuir léger", "×41")
+    y += 10
+    cv.label((PX0 + 28, y + 10), "Ailleurs")
+    cv.hline(PX0 + 28, PX1 - 28, y + 28)
+    y += 66
+    y = _sf_item(cv, PX0, PX1, y, "Cuir moyen", "×14", "text2", "text2",
+                 sub="Sauge Vivace l'enverra (boîte aux lettres)")
+    cv.text((PX0 + 28, y + 10), "Place dans les sacs : 3 cases à prendre · 9 libres", 18, "text2")
+    by = y + 90
+    cv.rrect((PX0 + 28, by - 28, PX1 - 28, by + 28), 10, "accent", width=2)
+    cv.text(((PX0 + PX1) / 2, by), "Tout sortir", 21, "accent", anchor="mm")
+    cv.text((PX0 + 28, 900), "Sur Sauge Vivace, à la boîte aux lettres : le panneau d'envoi de Repaire", 17, "text3")
+    cv.text((PX0 + 28, 930), "montre « Cuir moyen ×14 pour Ronce Sauvage » ; « Envoyer » comme aujourd'hui.", 17,
+            "text3")
+    return cv.img
+
+
+def mockup_fetch_route():
+    """Après le clic sur « récupérer » (maquette A) : fenêtre libre d'Hydre (déplaçable, pas collée à une fenêtre du
+    jeu), le trajet perso par perso pour tout faire arriver chez celui qui monte le métier. Un bloc par perso, dans
+    l'ordre : ceux qui envoient d'abord, celui qui fabrique en dernier. Dans chaque bloc, ce qu'il y a à faire sur ce
+    perso (sortir de la banque, envoyer par courrier, relever le courrier). Le perso EN JEU est mis en avant ; chaque
+    ligne se coche toute seule (relevés d'Hydre). Le trajet est gardé dans les sauvegardes du compte : la fenêtre
+    reste affichée d'un perso à l'autre (reconnexion, /reload), à la même place, quel que soit le perso connecté,
+    jusqu'à ce que tout soit arrivé ou qu'on la ferme (demande du joueur, 03/12/2026). Persos inventés."""
+    cv = Canvas()
+    PW = 840
+    img_w, img_h = 40 + PW + 40, 1150
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    X0, Y0, X1, Y1 = 40, 60, 40 + PW, 1090
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 28, Y0 + 26, 40)
+    cv.label((X0 + 84, Y0 + 54), "Hydre · réunir les composants", 17)
+    cv.icon("Close32", X1 - 52, Y0 + 32, 22, "accent")
+    cv.text((X0 + 28, Y0 + 118), "Travail du cuir de ", 21, "text")
+    cv.text((X0 + 28 + cv.width("Travail du cuir de ", 21), Y0 + 118), "Ronce Sauvage", 21, "DRUID")
+    cv.text((X1 - 28, Y0 + 118), "monter à 75", 19, "text2", anchor="rs")
+    y = Y0 + 160
+    cv.text((X0 + 28, y), "3 persos · 2 / 6 faites", 18, "text2")
+    cv.rrect((X0 + 28, y + 18, X1 - 28, y + 22), 2, "line2")
+    cv.rrect((X0 + 28, y + 18, int(X0 + 28 + (X1 - X0 - 56) * 2 / 6), y + 22), 2, "accent")
+    y += 70
+
+    def check(cx, cy, state):
+        if state == "done":
+            cv.dot(cx, cy, 11, "line2")
+            cv.icon("Check32", cx - 8, cy - 8, 16, "text2")
+        elif state == "now":
+            cv.dot(cx, cy, 11, "accent")
+        else:
+            cv.shape((cx - 11, cy - 11, cx + 12, cy + 12),
+                     lambda d, w, h: d.ellipse((1, 1, w - 2, h - 2), outline=255, width=3), "label")
+
+    def block(y, n, cls, name, tag, lines, ingame=False, done=False):
+        # tête du bloc : numéro, icône de classe, nom, « EN JEU » / « à connecter » / « fait »
+        if ingame:
+            cv.d.rectangle((X0 + 14, y - 14, X1 - 14, y + 64 + 56 * len(lines)), fill=rgb("hover"))
+        cv.text((X0 + 28, y + 30), str(n), 22, "white" if ingame else "text3", anchor="ls")
+        cv.rrect((X0 + 60, y, X0 + 104, y + 44), 10, "tile")
+        cv.rrect((X0 + 60, y, X0 + 104, y + 44), 10, cls, width=2.5)
+        cv.text((X0 + 122, y + 22), name, 22, "text3" if done else cls)
+        cv.text((X0 + 122, y + 46), tag, 16, "text3")
+        if ingame:
+            cv.label((X1 - 28, y + 30), "En jeu", color="accent", right=True)
+        elif done:
+            cv.label((X1 - 28, y + 30), "Fait", color="text3", right=True)
+        else:
+            cv.label((X1 - 28, y + 30), "À connecter", color="text2", right=True)
+        y += 82
+        for state, what, items, where in lines:
+            check(X0 + 136, y - 6, state)
+            tc = {"done": "text3", "now": "white", "todo": "text"}[state]
+            cv.text((X0 + 162, y + 1), what, 19, tc, weight="Medium" if state == "now" else "Regular")
+            cv.text((X1 - 28, y + 1), where, 17, "text3" if state == "done" else "text2", anchor="rs")
+            cv.text((X0 + 162, y + 28), items, 16, "text3" if state == "done" else "text2")
+            y += 56
+        cv.hline(X0 + 28, X1 - 28, y - 4, "line")
+        return y + 34
+
+    y = block(y, 1, "HUNTER", "Sauge Vivace", "Chasseur · niv. 31", [
+        ("done", "Sortir de la banque", "Cuir moyen 14", "banque"),
+        ("done", "Envoyer à Ronce Sauvage", "Cuir moyen 14", "boîte aux lettres"),
+    ], done=True)
+    y = block(y, 2, "MAGE", "Basile Givre", "Mage · niv. 22", [
+        ("now", "Envoyer à Ronce Sauvage", "Teinture grise 4 · dans vos sacs", "boîte aux lettres"),
+    ], ingame=True)
+    y = block(y, 3, "DRUID", "Ronce Sauvage", "Druide · niv. 26 · fabrique", [
+        ("todo", "Relever le courrier", "Cuir moyen 14 · Teinture grise 4", "boîte aux lettres"),
+        ("todo", "Sortir de la banque", "Cuir léger 41", "banque"),
+        ("todo", "Monter le métier", "tout est là : onglet Fabrication", "métier"),
+    ])
+    cv.label((X0 + 28, y + 6), "Encore à acheter ou trouver")
+    cv.text((X0 + 28, y + 44), "Bobine de fil grossier 21 (acheter) · Cuir moyen 6 (trouver)", 17, "text2")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -3478,7 +3675,9 @@ def main() -> int:
                      ("maquette-client-questiedb.png", mockup_client_questie),
                      ("maquette-site.png", mockup_site_a),
                      ("maquette-site-b.png", mockup_site_b),
-                     ("maquette-infobulles.png", mockup_tooltips)):
+                     ("maquette-infobulles.png", mockup_tooltips),
+                     ("maquette-metiers-recuperer.png", mockup_fetch_a),
+                     ("maquette-metiers-trajet.png", mockup_fetch_route)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

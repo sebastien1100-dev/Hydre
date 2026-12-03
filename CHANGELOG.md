@@ -2,6 +2,15 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.17 · 03/12/2026
+
+- Monter le métier, onglet Composants : sous chaque composant « déjà sur le compte », où il est (« 46 dans vos sacs
+  · 41 en banque », « chez Sauge (banque) » en or).
+- Nouvelle icône « récupérer » à côté de « Déjà sur le compte » (si Repaire est activé) : Hydre prépare le trajet
+  perso par perso pour faire venir ces composants dans les sacs du perso (sa banque, son courrier, les autres persos
+  qui en ont), le garde d'un perso à l'autre et le résume dans le chat. Clic droit : l'annuler. Première étape :
+  le panneau de la banque, l'envoi par courrier et la fenêtre du trajet suivent.
+
 ## 0.7.16 · 03/12/2026
 
 - Infobulle d'un objet : son contour prend la couleur de sa qualité (vert inhabituel, bleu rare...), comme son nom et

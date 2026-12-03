@@ -313,6 +313,19 @@ def cart_icon(size):
     return white_shape(size, draw)
 
 
+def fetch_icon(size):
+    """Récupérer : petit sac au trait, flèche qui y entre par le haut."""
+    def draw(d, b):
+        w = b * STROKE
+        d.rounded_rectangle((b * 0.12, b * 0.40, b * 0.88, b * 0.92), b * 0.12, fill=255)
+        d.rounded_rectangle((b * 0.12 + w, b * 0.40 + w, b * 0.88 - w, b * 0.92 - w), b * 0.06, fill=0)
+        d.rectangle((b * 0.34, b * 0.40, b * 0.66, b * 0.40 + w + 1), fill=0)  # ouverture du sac
+        _round_line(d, (b * 0.5, b * 0.06), (b * 0.5, b * 0.68), w)
+        _round_line(d, (b * 0.30, b * 0.48), (b * 0.5, b * 0.68), w)
+        _round_line(d, (b * 0.70, b * 0.48), (b * 0.5, b * 0.68), w)
+    return white_shape(size, draw)
+
+
 def pill(w, h):
     """Piste d'interrupteur : rectangle aux bouts entièrement arrondis (w x h)."""
     big = (w * SS, h * SS)
@@ -408,6 +421,7 @@ def textures():
         # loupe du champ de recherche (Inventaire)
         "Search32": search_icon(32),
         "Cart32": cart_icon(32),
+        "Fetch32": fetch_icon(32),
         "Gear32": gear_icon(32),
         "Puzzle32": puzzle_icon(32),
         # interrupteur : piste, coche (activé), trait (coupé) ; le bouton rond est Dot32

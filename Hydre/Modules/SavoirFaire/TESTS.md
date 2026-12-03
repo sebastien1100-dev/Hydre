@@ -156,3 +156,16 @@
 7. Dernier objet désenchanté : le panneau disparaît. Il revient dès qu'un objet désenchantable arrive (sacs ouverts).
 8. Pas enchanteur : la ligne discrète sous les sacs ; « voir » : le même panneau, avec à qui envoyer, « replier ».
 9. Fermer les sacs : tout se ferme. Aucune erreur Lua.
+
+## 4.7 Récupérer les composants, étape 1 (0.7.17)
+
+**Redémarrer le jeu** (nouveau fichier Core/Fetch.lua, nouvelle texture), pas seulement /reload.
+
+1. Ouvrir un métier, onglet Composants : sous chaque objet « Déjà sur le compte », où il est (« N dans vos sacs ·
+   N en banque », « N au courrier ») ; s'il en manque chez ce perso, « chez X (banque) » en or.
+2. Repaire activé : icône turquoise (sac et flèche) à côté de « DÉJÀ SUR LE COMPTE », infobulle « Récupérer ces
+   composants ». Repaire coupé : pas d'icône.
+3. Clic : message « Récupérer pour Travail du cuir : X, Y, puis ce perso. » (ou « Rien à faire venir » si tout est
+   dans les sacs) ; « trajet en cours » s'écrit à droite de l'étiquette. /reload ou autre perso : toujours là.
+4. Clic droit : « Récupération annulée. », « trajet en cours » disparaît.
+5. Aucune erreur Lua.

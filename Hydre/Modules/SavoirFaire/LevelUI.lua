@@ -247,6 +247,24 @@ local function build()
 		if panel.buyList then P.ShopUI:MakeList(state.key, state.prof, panel.buyList) end
 	end)
 	Widgets:SetTooltip(panel.cart, L.SF_SHOP_CART, L.SF_SHOP_CART_TIP)
+	-- récupérer les composants déjà sur le compte (docs/maquette-metiers-recuperer.png) : le noyau fait le trajet,
+	-- Repaire le travail ; sans Repaire, pas d'icône
+	panel.fetch = Widgets:IconButton(panel.comp, T.tex.fetch, 16, "accent")
+	panel.fetch:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	panel.fetch:SetScript("OnClick", function(_, button)
+		local F = Hydre.Fetch
+		if button == "RightButton" then
+			if F:Get() then
+				F:Clear()
+				Hydre:Print(L.FETCH_CLEARED)
+			end
+		elseif panel.fetchItems then
+			local route = F:Set(state.key, state.prof, state.target, panel.fetchItems)
+			Hydre:Print(route and L.FETCH_READY:format(state.prof, F:Names(route)) or L.FETCH_NOTHING)
+		end
+		UI:Refresh()
+	end)
+	Widgets:SetTooltip(panel.fetch, L.SF_FETCH, L.SF_FETCH_TIP)
 end
 
 ---------------------------------------------------------------------------
@@ -504,6 +522,42 @@ local function vendorPrice(id)
 end
 
 -- Onglet Composants : à acheter (marchands, maître), par un autre perso, à trouver, déjà sur le compte.
+-- Où est un composant « déjà sur le compte » : « 46 dans vos sacs · 41 en banque », puis, s'il en manque chez ce
+-- perso, « chez Sauge Vivace (banque) » en or (le perso qui en a le plus).
+local OWN_PLACES = { { "bags", "SF_WHERE_BAGS" }, { "bank", "SF_WHERE_BANK" }, { "mail", "SF_WHERE_MAIL" } }
+local OTHER_PLACES = { { "bags", "SF_PLACE_BAGS" }, { "bank", "SF_PLACE_BANK" } }
+
+local function wherePlaces(c, a)
+	local Inv = Hydre.Inventory
+	local _, by = Inv:Count(c, a.id)
+	local parts, own = {}, 0
+	for _, p in ipairs(OWN_PLACES) do
+		local n = by[p[1]]
+		if n and n > 0 then
+			parts[#parts + 1] = L[p[2]]:format(n)
+			own = own + n
+		end
+	end
+	if own < a.n then
+		local best, bestN, bestBy = nil, 0, nil
+		for key, cc in pairs(Hydre.db.chars) do
+			if key ~= state.key then
+				local _, b = Inv:Count(cc, a.id)
+				local n = (b.bags or 0) + (b.bank or 0)
+				if n > bestN then best, bestN, bestBy = cc, n, b end
+			end
+		end
+		if best and bestBy then
+			local where = {}
+			for _, p in ipairs(OTHER_PLACES) do
+				if (bestBy[p[1]] or 0) > 0 then where[#where + 1] = L[p[2]] end
+			end
+			parts[#parts + 1] = T:Wrap(L.SF_WHERE_OTHER:format(Data:DisplayName(best), table.concat(where, ", ")), "gold")
+		end
+	end
+	return #parts > 0 and table.concat(parts, " · ") or nil
+end
+
 local function showComponents(plan, stock)
 	local comp = Plan:Components(plan, { price = vendorPrice, maker = makerOf, stock = stock })
 	local c = state.c
@@ -537,27 +591,18 @@ local function showComponents(plan, stock)
 				sub = have > 0 and L.SF_COMP_HAVE:format(have) or nil })
 		end
 	end
+	panel.fetchItems = #comp.account > 0 and comp.account or nil
 	if #comp.account > 0 then
-		add({ label = L.SF_COMP_ACCOUNT })
-		for _, a in ipairs(comp.account) do
-			local own = Hydre.Inventory:Count(c, a.id)
-			local right, rc = "×" .. a.n, "text"
-			if own < a.n then
-				-- chez qui : le perso qui en a le plus, hors celui-ci
-				local best, bestN = nil, 0
-				for key, cc in pairs(Hydre.db.chars) do
-					local n = key ~= state.key and Hydre.Inventory:Count(cc, a.id) or 0
-					if n > bestN then best, bestN = cc, n end
-				end
-				if best then right, rc = L.SF_COMP_AT:format(a.n, Data:DisplayName(best)), "gold" end
-			end
-			add({ id = a.id, right = right, rightColor = rc })
-		end
+		local F = Hydre.Fetch:Get()
+		local on = F and F.to == state.key and F.what == state.prof
+		add({ label = L.SF_COMP_ACCOUNT, fetch = true, right = on and L.SF_FETCH_ON or nil })
+		for _, a in ipairs(comp.account) do add({ id = a.id, right = "×" .. a.n, sub = wherePlaces(c, a) }) end
 	end
 	if #entries == 0 then add({ label = L.SF_COMP_NONE }) end
 
 	for _, r in ipairs(panel.compRows) do r:Hide() end
 	panel.cart:Hide()
+	panel.fetch:Hide()
 	local avail = panel.comp:GetHeight() or 300
 	panel.compOffset = math.max(0, math.min(panel.compOffset or 0, #entries - 1))
 	local y, shown = 0, 0
@@ -573,8 +618,8 @@ local function showComponents(plan, stock)
 			r.icon:Hide()
 			r.name:Hide()
 			r.sub:Hide()
-			r.right:SetText(e.money and Hydre:FormatMoney(e.money) or "")
-			r.right:SetTextColor(T:RGB("text"))
+			r.right:SetText(e.money and Hydre:FormatMoney(e.money) or e.right or "")
+			r.right:SetTextColor(T:RGB(e.money and "text" or "text2"))
 			r.right:ClearAllPoints()
 			r.right:SetPoint("TOPRIGHT", 0, -6)
 			r.right:Show()
@@ -582,6 +627,12 @@ local function showComponents(plan, stock)
 				panel.cart:ClearAllPoints()
 				panel.cart:SetPoint("LEFT", r.label, "RIGHT", 8, 0)
 				panel.cart:Show()
+			end
+			local repaire = Hydre.Modules and Hydre.Modules:Get("repaire")
+			if e.fetch and repaire and repaire.running then
+				panel.fetch:ClearAllPoints()
+				panel.fetch:SetPoint("LEFT", r.label, "RIGHT", 8, 0)
+				panel.fetch:Show()
 			end
 			h = 30
 		else
@@ -670,6 +721,7 @@ function UI:Refresh(reset)
 	panel.level:SetText(("%d / %d"):format(rank, max))
 	panel.bar:SetValue(max > 0 and rank / max or 0, c.class or "text")
 	local target, kind = Plan:Target(rank, max)
+	state.target = target
 	local tiers = {}
 	for w in (L.SF_TIERS or ""):gmatch("[^,]+") do tiers[#tiers + 1] = w end
 	local nextTier = tiers[P.Recipes:Tier(max) + 1] or ""

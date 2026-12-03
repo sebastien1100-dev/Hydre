@@ -77,6 +77,9 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    « envoyer tout seul, puis trier les sacs » ; essai 0.5.21 réussi ; maquette docs/maquette-repaire-courrier.png ;
    fait, 0.5.22 à 0.5.26 (équipement à désenchanter envoyé à l'enchanteur ; panneaux fermés avec la fenêtre du
    jeu).
+   Récupérer (maquettes validées le 03/12/2026 : docs/maquette-metiers-recuperer.png, maquette-metiers-trajet.png) :
+   R1 icône et trajet dans le noyau (Core/Fetch.lua) : 0.7.17 ; R2 panneau « à récupérer » collé à la banque ;
+   R3 envoi par courrier (panneau de Repaire) ; R4 fenêtre libre du trajet, gardée d'un perso à l'autre.
    Idée du joueur (30/11/2026) : dans le panneau « monter le métier », une icône à côté de « Déjà sur le compte »
    pour récupérer ces composants (banque du perso, autres persos par courrier). Repaire fera le travail ; les deux
    modules ne dépendent pas l'un de l'autre : passer par le noyau (une « liste à récupérer » commune), et l'icône
