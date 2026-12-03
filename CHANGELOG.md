@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.16 · 03/12/2026
+
+- Infobulle d'un objet : son contour prend la couleur de sa qualité (vert inhabituel, bleu rare...), comme son nom et
+  le liseré de son icône. Sorts et talents gardent le contour gris.
+
 ## 0.7.15 · 03/12/2026
 
 - Hydre s'ouvre toujours sur Personnages : après un lancement du jeu, après un /reload, et quand on la ferme puis la

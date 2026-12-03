@@ -100,3 +100,5 @@ Maquette : `docs/maquette-personnages.png`.
 17. Même carte ailleurs (maître de classe, Repaire, Savoir-faire) : en-tête avec icône, lignes d'Hydre sous un trait.
 18. Ouvrir Trésor ou une autre rubrique, fermer Hydre (croix, Échap, /hydre, bouton de minicarte) puis la rouvrir :
     on arrive sur Personnages (0.7.15). Pareil après un /reload.
+19. Survoler des objets de qualités différentes (blanc, vert, bleu) : le contour de la carte a la couleur adoucie
+    de la qualité (0.7.16). Un talent (Progression) : contour gris.

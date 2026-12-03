@@ -931,6 +931,7 @@ local function getGameTip()
 	edge:SetPoint("TOPLEFT", -1, 1)
 	edge:SetPoint("BOTTOMRIGHT", 1, -1)
 	edge:SetColorTexture(T:RGB("label"))
+	gameTip.edge = edge
 	local bg = gameTip:CreateTexture(nil, "BACKGROUND", nil, -7)
 	bg:SetAllPoints()
 	bg:SetColorTexture(T:RGB("tile"))
@@ -1113,6 +1114,8 @@ function Widgets:ShowGameTip(owner, kind, id, anchor, extra, retry)
 	end
 	t.name:SetWidth(GT_PAD + GT_W - x - (pipW > 0 and pipW + 6 or 0))
 	t.name:SetText(name)
+	-- contour : couleur de qualité pour un objet (demande du joueur, 0.7.16), gris sinon
+	t.edge:SetColorTexture(T:RGB(kind == "item" and head.color or "label"))
 	if kind == "item" and head.color then
 		t.name:SetTextColor(T:RGB(head.color))
 	elseif nr then
