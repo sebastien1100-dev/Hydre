@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.23 · 03/12/2026
+
+- Trois rubriques changent de nom, plus parlantes : Progression devient « Leveling », Savoir-faire devient
+  « Métiers », Repaire devient « Rangement » (menu, écran Modules, infobulles, messages ; en anglais : Leveling,
+  Professions, Storage). Les réglages sont gardés. La page de présentation suit.
+
 ## 0.7.22 · 03/12/2026
 
 - Le panneau d'Hydre à côté de la boîte aux lettres devient « Hydre · courrier », avec des onglets. Nouvel onglet

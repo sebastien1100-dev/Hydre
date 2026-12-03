@@ -12,9 +12,9 @@
     modules_sub: "Each module can be turned off in the Modules screen; once off, it leaves the menu.",
     m1: "Characters", m1d: "All your characters at a glance: level, gold, rest, professions, where they are and since when.",
     m2: "Treasure and inventory", m2d: "The account's gold over 7 days, and searching an item across every bag, bank and mailbox.",
-    m3: "Progression", m3d: "Spells and talents to learn, what the class trainer still has for you, the account's XP and rest.",
-    m4: "Know-how", m4d: "Level a profession step by step, what to buy, what the account already owns, disenchanting.",
-    m5: "Lair", m5d: "Tidy your bags and bank, and mail each item to the right character.",
+    m3: "Leveling", m3d: "Spells and talents to learn, what the class trainer still has for you, the account's XP and rest.",
+    m4: "Professions", m4d: "Level a profession step by step, what to buy, what the account already owns, disenchanting.",
+    m5: "Storage", m5d: "Tidy your bags and bank, and mail each item to the right character.",
     m6: "Quests", m6d: "Every quest of the game on the zone map, done or not, for each character. Needs the QuestieDB addon (free), which the PC client installs for you.",
     install_title: "Install in three steps",
     s1: "Download the PC client", s1d: "Hydre-Client.exe, on the releases page. Free, no account.",
@@ -24,12 +24,12 @@
     card_title: "Already installed?", card_text: "The client tells you when a version is out, and whether a /reload or a restart is needed.",
     foot1: "Hydre · addon for World of Warcraft (WoW Forever server), made by a player. The characters in the screenshots are made up.",
     foot2: "Hydre is not made or endorsed by Blizzard Entertainment.", foot3: "Open source on GitHub",
-    alt_chars: "Hydre, Characters screen", alt_quests: "Hydre, Quests screen", alt_profs: "Hydre, Know-how screen", alt_treasure: "Hydre, Treasure screen",
-    alt_inv: "Hydre, Inventory screen", alt_prog: "Hydre, Progression screen", alt_lair: "Hydre, Lair screen"
+    alt_chars: "Hydre, Characters screen", alt_quests: "Hydre, Quests screen", alt_profs: "Hydre, Professions screen", alt_treasure: "Hydre, Treasure screen",
+    alt_inv: "Hydre, Inventory screen", alt_prog: "Hydre, Leveling screen", alt_lair: "Hydre, Storage screen"
   };
-  var ALT_FR = { alt_chars: "Hydre, écran Personnages", alt_quests: "Hydre, écran Quêtes", alt_profs: "Hydre, écran Savoir-faire",
+  var ALT_FR = { alt_chars: "Hydre, écran Personnages", alt_quests: "Hydre, écran Quêtes", alt_profs: "Hydre, écran Métiers",
                  alt_treasure: "Hydre, écran Trésor",
-                 alt_inv: "Hydre, écran Inventaire", alt_prog: "Hydre, écran Progression", alt_lair: "Hydre, écran Repaire" };
+                 alt_inv: "Hydre, écran Inventaire", alt_prog: "Hydre, écran Leveling", alt_lair: "Hydre, écran Rangement" };
   var FR = {};
   document.querySelectorAll("[data-i18n]").forEach(function (el) { FR[el.dataset.i18n] = el.textContent; });
   var version = "";

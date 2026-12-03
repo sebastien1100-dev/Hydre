@@ -54,8 +54,9 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
 - **Curseur** : piste fine grise, partie remplie turquoise, bouton rond blanc ; valeur dans une case encadrée à droite (fond `#252629`),
   où l'on peut aussi taper la valeur (remise dans les bornes).
 - Vocabulaire du menu (à confirmer à chaque module) : Personnages, Trésor, Inventaire (recherche d'objets sur le
-  compte, module Personnages), Repaire (sacs, banques, tri), Progression (leveling),
-  Savoir-faire (métiers), Quêtes (toutes les quêtes, dans sa propre section du menu, demande du joueur 02/12/2026), Chaque jour (journalières) ; l'infobulle donne toujours le mot clair.
+  compte, module Personnages), Leveling, Métiers, Rangement (sacs, banques, courrier, tri ; noms affichés depuis
+  0.7.23, demande du joueur 03/12/2026 : avant Progression, Savoir-faire, Repaire ; noms internes inchangés : dossiers
+  `Progression`, `SavoirFaire`, `Repaire`, clés des modules), Quêtes (toutes les quêtes, dans sa propre section du menu, demande du joueur 02/12/2026), Chaque jour (journalières) ; l'infobulle donne toujours le mot clair.
   Un module peut déclarer plusieurs rubriques (Trésor est une rubrique du module Personnages). Un module coupé
   disparaît du menu. Modules et Réglages : deux icônes en bas du menu, à droite du nombre de persos (pièce de puzzle,
   roue dentée ; validé le 01/12/2026, `docs/maquette-menu-icones.png`).
@@ -112,9 +113,9 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
 1. Données du compte (dans le noyau).
 2. **Personnages** : liste des persos (icône, nom, classe, niveau, Progression), or du compte et évolution, inventaire du compte
    avec recherche, repos, métiers ; bandeau du haut.
-3. **Progression** (leveling).
-4. **Savoir-faire** (métiers).
-5. **Repaire** : tri automatique des sacs et des banques.
+3. **Progression** (leveling ; affiché « Leveling »).
+4. **Savoir-faire** (métiers ; affiché « Métiers »).
+5. **Repaire** : tri automatique des sacs et des banques (affiché « Rangement »).
 6. **Quêtes** : toutes les quêtes du jeu, faites ou non, par perso (nouvelle section du menu).
 7. **Chaque jour** : quêtes journalières.
 

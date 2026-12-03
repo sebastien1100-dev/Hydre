@@ -124,5 +124,33 @@ Idées notées pendant le travail, pas encore commencées.
   30/11/2026). Repenser la mise en page avec une maquette, par exemple une seule carte (icône et nom en tête,
   caractéristiques, puis « Chez qui » sous un trait) au lieu de deux infobulles côte à côte.
 - (fait en 0.2.0) Retirer le module « Essai » (outil de test de l'écran Modules).
+- Idées du joueur et de Claude (03/12/2026), ordre proposé : 2, 3, puis 1, puis 4 et 5 (un module à part, qu'on
+  peut couper). Maquette avant chacune.
+  1. Tri de tout le compte avec une route de persos : la répartition de Rangement donne le trajet (fenêtre libre du
+     noyau, Core/Fetch.lua) ; bouton « Tout ranger sur le compte », puis « connecte X, envoie ceci ; puis Y, relève
+     et range ».
+  2. Perso Banque et perso HV séparés (aujourd'hui un seul rôle « banque / HV ») : Banque = ce que personne
+     n'utilise mais qu'on garde ; HV = ce qui est à vendre (équipement que personne ne porte, surplus au-delà d'un
+     seuil). Choisis dans l'onglet « À recevoir ».
+  3. Perso qui centralise l'or : chaque perso garde une réserve réglable, le reste part par courrier (onglet
+     « Envoyer aux persos ») ; et l'inverse : « il manque 12 po à X pour son maître / son métier », le perso central
+     lui en envoie. Le Trésor montre ce qui a été centralisé.
+  4. QoL de classes : fragments d'âme (démoniste), munitions et nourriture du familier (chasseur), poisons (voleur),
+     composants de sorts (mage, prêtre, druide, chaman), avec rappel quand il en reste peu.
+  5. Réassort chez le marchand, par perso : « toujours avoir 200 flèches », Hydre achète le complément.
+  6. Vendre les objets gris (et ceux marqués « à vendre ») à l'ouverture d'un marchand ; total gagné au Trésor.
+  7. Rappels du compte dans le bandeau : courrier qui expire, sacs presque pleins, repos plein, talent à placer,
+     métier qui peut monter.
+  8. Réparations : coût relevé par perso, le plus abîmé signalé.
+  9. Résumé à la connexion d'un perso : ce qui l'attend au courrier, ce qu'il peut apprendre, ce qu'il doit envoyer.
+  10. Buffs à la volée (demande du joueur) : bouton protégé flottant (touche attachable) qui propose le buff absent
+      ou qui expire, sur la cible, puis soi, puis le groupe (Marque du fauve, Robustesse, Esprit divin, Intelligence
+      des arcanes, Bénédictions...), meilleur rang que la cible peut recevoir ; un clic = le sort (jamais lancé tout
+      seul, rien changé en combat). Paladin : plan des bénédictions par classe (et familiers), parcours du groupe ;
+      plus tard, plusieurs paladins. À lire en temps voulu : WarbandKeeper le faisait (idées seulement, en
+      simplifiant). Essai d'abord (/hydre buff : effets de la cible lus, meilleur rang, bouton protégé), puis
+      maquette. Questions ouvertes : portée (cible seule ou aussi soi et le groupe) ; réglages dans Leveling ou une
+      rubrique « Classes » (avec les QoL de classes, idée 4).
+
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.
