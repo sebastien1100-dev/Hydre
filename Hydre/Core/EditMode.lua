@@ -27,6 +27,7 @@ local Widgets = Hydre.Widgets
 local CreateFrame = _G.CreateFrame
 local InCombatLockdown = _G.InCombatLockdown
 local GetCursorPosition = _G.GetCursorPosition
+local IsShiftKeyDown = _G.IsShiftKeyDown
 
 local E = {}
 Hydre.Edit = E
@@ -362,8 +363,69 @@ local function resizeUpdate(m, corner)
 	refreshPanel()
 end
 
+-- Déplacer au pixel (0.7.39, docs/maquette-mode-edition-pixel.png, proposition C) : quatre petites flèches au milieu
+-- des bords de l'élément choisi ; clic = 1 pixel, Maj-clic = 10 ; les flèches du clavier font pareil.
+local nudgers = {}
+local NUDGE = { -- direction, rotation de la flèche (pointe vers le haut), point du cadre, décalage
+	{ dx = 0, dy = 1, rot = 0, at = "TOP", ox = 0, oy = 14 },
+	{ dx = 0, dy = -1, rot = math.pi, at = "BOTTOM", ox = 0, oy = -14 },
+	{ dx = -1, dy = 0, rot = math.pi / 2, at = "LEFT", ox = -14, oy = 0 },
+	{ dx = 1, dy = 0, rot = -math.pi / 2, at = "RIGHT", ox = 14, oy = 0 },
+}
+local KEYS = { UP = NUDGE[1], DOWN = NUDGE[2], LEFT = NUDGE[3], RIGHT = NUDGE[4] }
+
+local function nudge(n)
+	local m = selected
+	if not (m and m:IsShown()) then return end
+	local step = IsShiftKeyDown() and 10 or 1
+	setMover(m, m.x + n.dx * step, m.y + n.dy * step, m.w, m.h)
+	commit(m)
+	refreshPanel()
+end
+
+local function nudger(n)
+	local b = CreateFrame("Button", nil, overlay)
+	b:SetSize(20, 20)
+	b:SetClampedToScreen(true) -- élément collé à un bord : la flèche reste à l'écran (elle passe sur le cadre)
+	local bg = b:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("tile"))
+	Widgets:Border(b, "line2")
+	b.icon = b:CreateTexture(nil, "ARTWORK")
+	b.icon:SetTexture(T.tex.nudge)
+	b.icon:SetSize(14, 14)
+	b.icon:SetPoint("CENTER")
+	b.icon:SetRotation(n.rot)
+	b.icon:SetVertexColor(T:RGB("accent"))
+	b:SetScript("OnClick", function() nudge(n) end)
+	b:SetScript("OnEnter", function(self)
+		self.icon:SetVertexColor(T:RGB("white"))
+		Widgets:ShowTooltip(self, L.EDIT_NUDGE, L.EDIT_NUDGE_TIP)
+	end)
+	b:SetScript("OnLeave", function(self)
+		self.icon:SetVertexColor(T:RGB("accent"))
+		Widgets:HideTooltip(self)
+	end)
+	b:Hide()
+	return b
+end
+
+local function placeNudgers(m)
+	for i, n in ipairs(NUDGE) do
+		nudgers[i] = nudgers[i] or nudger(n)
+		local b = nudgers[i]
+		if m then
+			b:ClearAllPoints()
+			b:SetPoint("CENTER", m, n.at, n.ox, n.oy)
+			b:SetFrameLevel(m:GetFrameLevel() + 4)
+		end
+		b:SetShown(m ~= nil)
+	end
+end
+
 local function choose(m)
 	selected = m
+	placeNudgers(m)
 	for _, o in pairs(movers) do
 		o:SetBorderColor(o == m and "white" or (o.ghost and "text2" or "accent"))
 		for _, c in ipairs(o.corners) do c:SetShown(o == m and o.def.resize ~= nil) end
@@ -878,6 +940,10 @@ local function build()
 		if key == "ESCAPE" then
 			self:SetPropagateKeyboardInput(false)
 			E:Exit()
+		elseif KEYS[key] and selected and selected:IsShown() then
+			-- flèches du clavier : l'élément choisi bouge (1 pixel, Maj : 10) ; sans élément choisi, elles vont au jeu
+			self:SetPropagateKeyboardInput(false)
+			nudge(KEYS[key])
 		else
 			self:SetPropagateKeyboardInput(true)
 		end

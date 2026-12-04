@@ -2,6 +2,28 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.40 · 04/12/2026
+
+- Micro-menu : l'heure garde vraiment sa taille (juste après la connexion, elle restait parfois petite).
+- Micro-menu : le nombre d'amis et de membres de guilde en ligne est dans une petite pastille verte.
+
+## 0.7.39 · 04/12/2026
+
+- Mode édition : quatre petites flèches autour de l'élément choisi pour le déplacer au pixel près (Maj-clic : 10
+  pixels). Les flèches du clavier font pareil tant qu'un élément est choisi.
+
+## 0.7.38 · 04/12/2026
+
+- Micro-menu : les nombres sur les icônes (amis, guilde, sacs) sont plus lisibles : un peu plus grands, plus gras,
+  avec une légère ombre.
+
+## 0.7.37 · 04/12/2026
+
+- Leveling, Maître : un sort n'apparaît plus deux fois au même niveau avec deux rangs (ex. « Totem de Peau de
+  pierre » 1 et 2 au niveau 14 alors que le rang 1 était déjà appris). Un rang mal deviné lors d'une ancienne visite
+  du maître est retiré tout seul. Vérifié pour toutes les classes : le même défaut touchait aussi le prêtre, le
+  druide, le mage, le chasseur et le maître des familiers ; tout est corrigé de la même façon.
+
 ## 0.7.36 · 04/12/2026
 
 - Micro-menu : le raccourci Hydre reprend le dessin du logo (les trois têtes) au lieu des trois cous seuls, qui

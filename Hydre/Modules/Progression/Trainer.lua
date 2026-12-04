@@ -29,7 +29,7 @@ end
 -- Sorts connus d'une classe : relevé du joueur chez le maître, sinon ceux fournis avec l'addon (TrainerData.lua).
 local shipped = {}
 function Trainer:Catalog(db, class)
-	if db.trainer[class] then return db.trainer[class] end
+	if db.trainer[class] then return self:Dedupe(db.trainer[class]) end
 	if shipped[class] then return shipped[class] end
 	local data = P.TrainerData and P.TrainerData[class]
 	if not data then return nil end
@@ -37,7 +37,25 @@ function Trainer:Catalog(db, class)
 	for _, s in ipairs(data.spells or {}) do
 		cat.spells[self:Key(s[1], s[2])] = { name = s[1], rank = s[2], level = s[3], cost = s[4], icon = s[5], tip = s[6] }
 	end
-	shipped[class] = cat
+	shipped[class] = self:Dedupe(cat) -- les données livrées ont les mêmes rangs devinés en double
+	return cat
+end
+
+-- Deux rangs d'un même sort ne s'apprennent jamais au même niveau : un tel doublon vient d'un rang deviné par
+-- FixRanks (maître sans rang, rang précédent déjà appris donc pas listé), puis relu pour de vrai à une autre visite.
+-- On garde le plus haut (0.7.37 : « Totem de Peau de pierre » rang 1 et 2 au niveau 14 ; vu aussi chez le prêtre, le
+-- druide, le mage, le chasseur et au maître des familiers, relevés du joueur et données livrées).
+function Trainer:Dedupe(cat)
+	local top = {}
+	for _, s in pairs(cat.spells) do
+		if s.rank > 0 then
+			local id = s.name .. "@" .. (s.level or 0)
+			top[id] = math.max(top[id] or 0, s.rank)
+		end
+	end
+	for k, s in pairs(cat.spells) do
+		if s.rank > 0 and s.rank < top[s.name .. "@" .. (s.level or 0)] then cat.spells[k] = nil end
+	end
 	return cat
 end
 

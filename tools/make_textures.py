@@ -458,6 +458,16 @@ def check_icon(size):
     return white_shape(size, draw)
 
 
+def nudge_icon(size):
+    """Petite flèche pleine vers le haut, coins adoucis (mode édition : déplacer au pixel ; tournée en jeu)."""
+    def draw(d, b):
+        pts = [(b * 0.5, b * 0.24), (b * 0.82, b * 0.70), (b * 0.18, b * 0.70)]
+        d.polygon(pts, fill=255)
+        w = b * 0.08
+        d.line(pts + [pts[0]], fill=255, width=round(w), joint="curve")
+    return white_shape(size, draw)
+
+
 def dash_icon(size):
     """Petit trait (interrupteur coupé)."""
     def draw(d, b):
@@ -673,6 +683,7 @@ def textures():
         # interrupteur : piste, coche (activé), trait (coupé) ; le bouton rond est Dot32
         "Pill64": pill(64, 32),
         "Check32": check_icon(32),
+        "Nudge32": nudge_icon(32),
         "Dash32": dash_icon(32),
         # or envoyé / reçu (onglet « Or » de Rangement, 0.7.35)
         "Send32": send_icon(32),

@@ -5465,6 +5465,157 @@ def mockup_treasure_gold():
     return cv.img
 
 
+# --------------------------------------------------------------------------- mode édition : déplacer au pixel
+def _tri(cv, cx, cy, r, direction, color):
+    """Petite flèche pleine (triangle) : up, down, left, right."""
+    pts = {"up": ((cx, cy - r), (cx + r, cy + r * 0.6), (cx - r, cy + r * 0.6)),
+           "down": ((cx, cy + r), (cx + r, cy - r * 0.6), (cx - r, cy - r * 0.6)),
+           "left": ((cx - r, cy), (cx + r * 0.6, cy - r), (cx + r * 0.6, cy + r)),
+           "right": ((cx + r, cy), (cx - r * 0.6, cy - r), (cx - r * 0.6, cy + r))}[direction]
+    cv.shape((cx - r - 2, cy - r - 2, cx + r + 3, cy + r + 3),
+             lambda d, w, h: d.polygon([((x - (cx - r - 2)) * SS, (y - (cy - r - 2)) * SS) for x, y in pts], fill=255),
+             color)
+
+
+def _nudge_btn(cv, cx, cy, direction, s=44, hover=False):
+    cv.rrect((cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2), 8, "tile")
+    cv.rrect((cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2), 8, "label" if hover else "line2", width=2)
+    _tri(cv, cx, cy, 8, direction, "white" if hover else "accent")
+
+
+def _nudge_scene(cv, x0, y0, title, desc):
+    """Fond de jeu assombri, grille, le micro-menu choisi (cadre turquoise, coins)."""
+    W_, H_ = 700, 1000
+    cv.rrect((x0, y0, x0 + W_, y0 + H_), 14, "#282e28")
+    for x in range(x0 + 20, x0 + W_, 48):
+        cv.d.line((x, y0 + 4, x, y0 + H_ - 4), fill=(50, 56, 50), width=1)
+    for y in range(y0 + 20, y0 + H_, 48):
+        cv.d.line((x0 + 4, y, x0 + W_ - 4, y), fill=(50, 56, 50), width=1)
+    cv.text((x0, y0 - 64), title, 26, "white", "Medium")
+    cv.text((x0, y0 - 30), desc, 19, "text2")
+    # l'élément choisi : le micro-menu
+    ex0, ey0, ex1, ey1 = x0 + 90, y0 + 90, x0 + 610, y0 + 170
+    cv.rrect((ex0, ey0, ex1, ey1), 8, "bg", alpha=225)
+    for i, kind in enumerate(("char", "book", "talents", "quests")):
+        _mm_icon2(cv, kind, ex0 + 50 + i * 56, ey0 + 46, 13, "text2")
+    cv.text((ex0 + 330, ey0 + 56), "16:11", 26, "text", "Medium")
+    for i, kind in enumerate(("mail", "hearth", "reload")):
+        _mm_icon2(cv, kind, ex0 + 420 + i * 46, ey0 + 46, 13, "text2")
+    cv.rrect((ex0, ey0, ex1, ey1), 8, "accent", width=3)
+    for cx, cy in ((ex0, ey0), (ex1, ey0), (ex0, ey1), (ex1, ey1)):
+        cv.dot(cx, cy, 7, "white")
+    cv.label((ex0 + 14, ey0 + 22), "Micro-menu", 14, "accent")
+    return (ex0, ey0, ex1, ey1)
+
+
+def _nudge_panel(cv, x0, y0, h, body):
+    """Panneau de l'élément choisi (comme en jeu) ; body(y) dessine le milieu et rend le y suivant."""
+    x1 = x0 + 420
+    cv.rrect((x0, y0, x1, y0 + h), 10, "bg")
+    cv.rrect((x0, y0, x1, y0 + h), 10, "edge", width=2)
+    cv.text((x0 + 24, y0 + 44), "Micro-menu", 22, "text")
+    cv.text((x0 + 24, y0 + 72), "module Interface", 17, "text2")
+    cv.hline(x0 + 24, x1 - 24, y0 + 92)
+    y = body(y0 + 128)
+    cv.hline(x0 + 24, x1 - 24, y)
+    for i, (lab, col) in enumerate((("Remettre à sa place", "text2"), ("Ses réglages", "accent"))):
+        by = y + 22 + i * 62
+        cv.rrect((x0 + 24, by, x0 + 250, by + 46), 6, "bg")
+        cv.rrect((x0 + 24, by, x0 + 250, by + 46), 6, "accent" if col == "accent" else "line2", width=2)
+        cv.text((x0 + 137, by + 30), lab, 18, col, anchor="ms")
+
+
+def _pos_boxes(cv, x, y, arrows=False):
+    """Cases X et Y ; arrows : une petite flèche de chaque côté de la valeur."""
+    for i, (lab, val, dirs) in enumerate((("X", "0", ("left", "right")), ("Y", "720", ("down", "up")))):
+        bx = x + i * 190 if not arrows else x
+        by = y if not arrows else y + i * 60
+        cv.text((bx, by + 30), lab, 19, "text2")
+        if arrows:
+            _nudge_btn(cv, bx + 56, by + 22, dirs[0], s=40)
+            cv.rrect((bx + 84, by, bx + 214, by + 44), 8, "tile")
+            cv.rrect((bx + 84, by, bx + 214, by + 44), 8, "line2", width=2)
+            cv.text((bx + 196, by + 30), val, 20, "text", anchor="rs")
+            _nudge_btn(cv, bx + 242, by + 22, dirs[1], s=40, hover=(i == 0))
+        else:
+            cv.rrect((bx + 30, by, bx + 150, by + 44), 8, "tile")
+            cv.rrect((bx + 30, by, bx + 150, by + 44), 8, "line2", width=2)
+            cv.text((bx + 132, by + 30), val, 20, "text", anchor="rs")
+
+
+def _nudge_tip(cv, x, y, lines):
+    w, h = 300, 30 + 28 * len(lines)
+    cv.rrect((x, y, x + w, y + h), 8, "tip")
+    cv.rrect((x, y, x + w, y + h), 8, "label", width=2)
+    for i, (t, col) in enumerate(lines):
+        cv.text((x + 18, y + 38 + i * 28), t, 17, col)
+
+
+NUDGE_TIP = [("Déplacer de 1 pixel", "text"), ("Maj-clic : 10 pixels", "text2"),
+             ("Flèches du clavier : pareil", "text2")]
+
+
+def mockup_edit_nudge():
+    """Mode édition : déplacer l'élément choisi au pixel (demande du joueur, 04/12/2026). Trois propositions ; dans
+    toutes, les flèches du clavier déplacent aussi l'élément choisi (1 pixel, Maj : 10), tant que le mode édition est
+    ouvert (le clavier est rendu au jeu en sortant, et en combat)."""
+    cv = Canvas()
+    cv.text((90, 90), "Mode édition · déplacer au pixel", 40, "text", "Light")
+    cv.text((90, 128), "Trois propositions. Dans les trois : flèches du clavier sur l'élément choisi (1 px, Maj : 10 px).",
+            21, "text2")
+    Y0 = 260
+    # A : pavé de quatre flèches dans le panneau, sous la position
+    xa = 70
+    _nudge_scene(cv, xa, Y0, "A · Pavé de flèches dans le panneau", "sous la position, comme une croix")
+
+    def body_a(y):
+        cv.label((xa + 164, y), "Position", 15)
+        _pos_boxes(cv, xa + 164, y + 14)
+        cy = y + 150
+        cx = xa + 164 + 210
+        _nudge_btn(cv, cx, cy - 50, "up")
+        _nudge_btn(cv, cx - 50, cy, "left")
+        _nudge_btn(cv, cx + 50, cy, "right", hover=True)
+        _nudge_btn(cv, cx, cy + 50, "down")
+        cv.dot(cx, cy, 4, "label")
+        cv.text((xa + 188, cy - 6), "au pixel", 17, "text2")
+        cv.text((xa + 188, cy + 20), "Maj : 10 px", 17, "text3")
+        return y + 240
+    _nudge_panel(cv, xa + 140, Y0 + 280, 560, body_a)
+    _nudge_tip(cv, xa + 380, Y0 + 610, NUDGE_TIP)
+
+    # B : une flèche de chaque côté des cases X et Y
+    xb = 790
+    _nudge_scene(cv, xb, Y0, "B · Flèches autour des valeurs", "X : gauche / droite ; Y : bas / haut")
+
+    def body_b(y):
+        cv.label((xb + 164, y), "Position", 15)
+        _pos_boxes(cv, xb + 164, y + 14, arrows=True)
+        cv.text((xb + 164, y + 156), "au centre, en haut de l'écran", 17, "text3")
+        return y + 186
+    _nudge_panel(cv, xb + 140, Y0 + 280, 500, body_b)
+    _nudge_tip(cv, xb + 380, Y0 + 476, NUDGE_TIP)
+
+    # C : quatre flèches collées au cadre de l'élément choisi
+    xc = 1510
+    box = _nudge_scene(cv, xc, Y0, "C · Flèches sur le cadre", "au milieu de chaque bord de l'élément choisi")
+    ex0, ey0, ex1, ey1 = box
+    mx, my = (ex0 + ex1) / 2, (ey0 + ey1) / 2
+    _nudge_btn(cv, mx, ey0 - 30, "up", s=36)
+    _nudge_btn(cv, mx, ey1 + 30, "down", s=36, hover=True)
+    _nudge_btn(cv, ex0 - 30, my, "left", s=36)
+    _nudge_btn(cv, ex1 + 30, my, "right", s=36)
+
+    def body_c(y):
+        cv.label((xc + 164, y), "Position", 15)
+        _pos_boxes(cv, xc + 164, y + 14)
+        cv.text((xc + 164, y + 96), "au centre, en haut de l'écran", 17, "text3")
+        return y + 126
+    _nudge_panel(cv, xc + 140, Y0 + 380, 440, body_c)
+    _nudge_tip(cv, xc + 370, Y0 + 230, NUDGE_TIP)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -5517,7 +5668,8 @@ def main() -> int:
                      ("maquette-rangement-or-besoins.png", mockup_gold_needs),
                      ("maquette-tresor-centralise.png", mockup_treasure_gold),
                      ("maquette-rangement-or-niveau-a.png", mockup_gold_levels_a),
-                     ("maquette-rangement-or-niveau-b.png", mockup_gold_levels_b)):
+                     ("maquette-rangement-or-niveau-b.png", mockup_gold_levels_b),
+                     ("maquette-mode-edition-pixel.png", mockup_edit_nudge)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

@@ -653,6 +653,34 @@ test("progression : arbres, journal des talents, plan", function()
 	eq(Tal:Planned(plan)[4], 5, "points prévus par nœud")
 end)
 
+test("progression : maître, un rang deviné en double est retiré (même sort, même niveau)", function()
+	local H = load()
+	local Tr = H.Progression.Trainer
+	local db = { trainer = { SHAMAN = { spells = {
+		["Totem de Peau de pierre#1"] = { name = "Totem de Peau de pierre", rank = 1, level = 14, cost = 900 },
+		["Totem de Peau de pierre#2"] = { name = "Totem de Peau de pierre", rank = 2, level = 14, cost = 900 },
+		["Totem de Peau de pierre#3"] = { name = "Totem de Peau de pierre", rank = 3, level = 24, cost = 3400 },
+		["Totem de Séisme#0"] = { name = "Totem de Séisme", rank = 0, level = 18, cost = 2000 },
+	} } }, trainerChars = {}, skips = {} }
+	local sum = Tr:Summary(db, "SHAMAN", "nestor", 10)
+	local names = {}
+	for _, row in ipairs(sum.levels) do
+		for _, sp in ipairs(row.spells) do names[#names + 1] = sp.key end
+	end
+	eq(table.concat(names, ","), "Totem de Peau de pierre#2,Totem de Séisme#0,Totem de Peau de pierre#3",
+		"le faux rang 1 du niveau 14 a disparu")
+	eq(db.trainer.SHAMAN.spells["Totem de Peau de pierre#1"], nil, "retiré du relevé")
+	-- données livrées avec l'addon : même nettoyage
+	H.Progression.TrainerData = { HUNTER = { at = 1, spells = {
+		{ "Aspect du faucon", 1, 28, 100, 0 }, { "Aspect du faucon", 3, 28, 100, 0 },
+		{ "Aspect du faucon", 2, 38, 200, 0 }, { "Aspect du faucon", 4, 38, 200, 0 } } } }
+	local cat = Tr:Catalog({ trainer = {}, trainerChars = {}, skips = {} }, "HUNTER")
+	local keys = {}
+	for k in pairs(cat.spells) do keys[#keys + 1] = k end
+	table.sort(keys)
+	eq(table.concat(keys, ","), "Aspect du faucon#3,Aspect du faucon#4", "données livrées nettoyées")
+end)
+
 test("progression : maître de classe (relevé, sorts sautés, coûts, achats)", function()
 	local H = load()
 	local Tr = H.Progression.Trainer

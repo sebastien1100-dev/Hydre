@@ -119,6 +119,7 @@ T.tex = {
 	send        = MEDIA .. "Textures\\Send32",    -- or envoyé (Rangement, 0.7.35)
 	receive     = MEDIA .. "Textures\\Receive32", -- or reçu
 	dash        = MEDIA .. "Textures\\Dash32",
+	nudge       = MEDIA .. "Textures\\Nudge32",  -- petite flèche pleine vers le haut : déplacer au pixel (mode édition)
 }
 -- icônes au trait du micro-menu (module Interface) : T.tex.microChar, microBook...
 for _, n in ipairs({ "Char", "Book", "Talents", "Quests", "Map", "Mail", "Hearth", "Social", "Guild", "Bags", "Menu",
@@ -151,6 +152,7 @@ T.roles = {
 	big    = { font = "light",   k = 2.0,  color = "text" },  -- grands chiffres
 	bigStrong = { font = "medium", k = 2.0, color = "text" }, -- grands chiffres en gras (bandeau)
 	strong = { font = "medium",  k = 1,    color = "text" },
+	badge  = { font = "medium",  k = 0.9,  color = "text2" }, -- petit nombre sur une icône (micro-menu : amis, guilde)
 }
 
 function T:BaseSize()

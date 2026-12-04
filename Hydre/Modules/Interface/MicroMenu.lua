@@ -278,7 +278,7 @@ SC = {
 		bind = "TOGGLESOCIAL",
 		mark = function()
 			local n = #friends()
-			return n > 0 and { tostring(n), "gain" } or nil
+			return n > 0 and { tostring(n), "gain", true } or nil -- true : en pastille (0.7.40)
 		end,
 		list = function()
 			local l = friends()
@@ -288,7 +288,7 @@ SC = {
 		bind = "TOGGLEGUILDTAB",
 		mark = function()
 			local g = guild()
-			return g and #g > 0 and { tostring(#g), "gain" } or nil
+			return g and #g > 0 and { tostring(#g), "gain", true } or nil
 		end,
 		list = function()
 			local g = guild()
@@ -470,7 +470,15 @@ local function makeButton(key)
 	b.dot:SetSize(5, 5)
 	b.dot:SetPoint("CENTER", b, "CENTER", 7, 6)
 	b.dot:Hide()
-	b.count = Widgets:Text(b, "label", "text2")
+	-- nombre (sacs, quêtes) : police Medium et ombre sombre, lisible sur l'icône (0.7.38) ; amis et guilde : dans une
+	-- pastille de leur couleur, chiffre sombre (0.7.40, demande du joueur)
+	b.pill = b:CreateTexture(nil, "OVERLAY", nil, 1)
+	b.pill:SetTexture(T.tex.pill)
+	b.pill:Hide()
+	b.count = Widgets:Text(b, "badge", "text2")
+	b.count:SetDrawLayer("OVERLAY", 7)
+	b.count:SetShadowColor(0, 0, 0, 1)
+	b.count:SetShadowOffset(1, -1)
 	b.count:SetPoint("BOTTOMLEFT", b, "CENTER", 5, 3)
 	b:HookScript("OnEnter", function(self)
 		self.hover:Show()
@@ -529,6 +537,18 @@ local function build()
 	end
 end
 
+-- Chiffres de l'heure à la taille voulue (clock.want). Juste après la connexion, le jeu peut refuser la police tant
+-- qu'elle n'est pas chargée (SetFont rend faux) : l'heure gardait alors sa petite taille. Vérifiée et reprise à
+-- chaque tic de l'horloge (0.7.40).
+local function applyClockFont()
+	if not (clock and clock.want) then return end
+	local _, h = clock.text:GetFont()
+	if h and math.abs(h - clock.want) < 0.5 then return end
+	if not clock.text:SetFont(T.fonts.medium, clock.want, "") then
+		clock.text:SetFont(_G.STANDARD_TEXT_FONT, clock.want, "")
+	end
+end
+
 -- Place les raccourcis de chaque côté de l'heure (hors combat).
 local function layout()
 	if combat() then
@@ -550,7 +570,10 @@ local function layout()
 		b:SetSize(step, step)
 		b.icon:SetSize(icon, icon)
 		b.dot:SetPoint("CENTER", b, "CENTER", icon / 2 - 1, icon / 2 - 2)
-		b.count:SetPoint("BOTTOMLEFT", b, "CENTER", icon / 2 - 3, icon / 2 - 5)
+		b.count:SetPoint("BOTTOMLEFT", b, "CENTER", icon / 2 - 2, icon / 2 - 6)
+		b.pill:ClearAllPoints()
+		b.pill:SetPoint("CENTER", b, "CENTER", icon / 2 + 2, icon / 2 - 1)
+		b.badgeAt = icon
 	end
 	-- l'heure suit la taille des raccourcis (case, texte), pour une barre homogène
 	local k = step / H
@@ -558,8 +581,8 @@ local function layout()
 	clock:SetSize(clockW, step)
 	-- chiffres à la taille de la case : un peu plus de la moitié de sa hauteur, sans déborder en largeur. Calculée,
 	-- pas mesurée : la mesure du jeu varie (police pas encore chargée, barre cachée) et rapetissait l'heure (0.7.35).
-	local font = clock.text:GetFont()
-	if font then clock.text:SetFont(font, C:ClockFont(step, clockW), "") end
+	clock.want = C:ClockFont(step, clockW)
+	applyClockFont()
 	root:SetHeight(step)
 	local widths = {}
 	for _, side in ipairs({ "left", "right" }) do
@@ -605,6 +628,7 @@ local function refreshClock()
 		t = C:Clock(ok and num(h), ok and num(m))
 	end
 	clock.text:SetText(t or date("%H:%M"))
+	applyClockFont()
 end
 
 local function refreshMarks()
@@ -616,8 +640,26 @@ local function refreshMarks()
 		m = ok and m or nil
 		b.dot:SetShown(m and m[1] == "dot" or false)
 		if m and m[1] == "dot" then b.dot:SetVertexColor(T:RGB(m[2])) end
-		b.count:SetText(m and m[1] ~= "dot" and m[1] or "")
-		if m and m[1] ~= "dot" then b.count:SetTextColor(T:RGB(m[2])) end
+		local n = m and m[1] ~= "dot" and m[1] or ""
+		b.count:SetText(n)
+		local pill = n ~= "" and m[3] == true
+		b.pill:SetShown(pill)
+		b.count:ClearAllPoints()
+		if pill then
+			-- pastille : hauteur du chiffre + 4, largeur selon le nombre de chiffres (calculée : la mesure du jeu
+			-- vaut 0 tant que la police n'est pas chargée)
+			local fh = T:Size("badge")
+			b.pill:SetSize(math.max(fh + 5, math.floor(#n * fh * 0.62 + 9)), fh + 5)
+			b.pill:SetVertexColor(T:RGB(m[2]))
+			b.count:SetPoint("CENTER", b.pill, "CENTER", 0, 0)
+			b.count:SetTextColor(T:RGB("bg"))
+			b.count:SetShadowOffset(0, 0)
+		else
+			local icon = b.badgeAt or ICON
+			b.count:SetPoint("BOTTOMLEFT", b, "CENTER", icon / 2 - 2, icon / 2 - 6)
+			b.count:SetShadowOffset(1, -1)
+			if m and m[1] ~= "dot" then b.count:SetTextColor(T:RGB(m[2])) end
+		end
 	end
 end
 

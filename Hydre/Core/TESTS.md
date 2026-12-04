@@ -198,3 +198,14 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 8. Ouvrir les sacs (perso pas enchanteur ou enchanteur) : le panneau Désenchanter est collé à gauche des sacs et ne
    se déplace plus.
 9. Aucune erreur Lua.
+
+## Mode édition : déplacer au pixel (0.7.39)
+
+1. Cliquer un élément : quatre petites flèches turquoise au milieu de ses bords ; au survol, la flèche devient
+   blanche, infobulle « Déplacer de 1 pixel ».
+2. Clic sur une flèche : l'élément bouge de 1 (X ou Y du panneau change de 1) ; Maj-clic : de 10.
+3. Flèches du clavier : pareil (Maj : 10) ; le perso ne bouge pas. Clic dans le vide (rien de choisi) : les flèches
+   du clavier refont avancer le perso.
+4. Élément collé en haut de l'écran (micro-menu) : la flèche du haut reste visible, sur le cadre.
+5. Glisser l'élément : les flèches le suivent. Terminer puis /reload : la place est gardée.
+6. Aucune erreur Lua.
