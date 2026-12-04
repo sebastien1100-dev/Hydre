@@ -2,6 +2,20 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.42 · 04/12/2026
+
+- Nouveau module « Marchand » (rubrique sous Rangement), étape 1 : onglet « Réassort ». Pour chaque perso, les
+  objets qu'il doit toujours avoir sur lui : ce qu'il a dans ses sacs, combien garder, ce qui manque.
+- Section « Suggéré » : Hydre lit les sorts que le perso connaît et propose leurs composants (Symbole de divinité,
+  Symbole des rois, Poudre des arcanes, Ankh...), avec une quantité de départ. « Ajouter » ou « Non ».
+- « Ajouter un objet » : par son nom, ou en glissant un objet des sacs sur la liste.
+- Les achats chez le marchand viendront à l'étape suivante.
+
+## 0.7.41 · 04/12/2026
+
+- Essai pour le futur module Marchand : /hydre composants liste les sorts connus du perso qui demandent un
+  composant, et vérifie les objets que le réassort proposera (nom dans le jeu, combien le perso en a).
+
 ## 0.7.40 · 04/12/2026
 
 - Micro-menu : l'heure garde vraiment sa taille (juste après la connexion, elle restait parfois petite).

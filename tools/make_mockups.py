@@ -5616,6 +5616,278 @@ def mockup_edit_nudge():
     return cv.img
 
 
+# --------------------------------------------------------------------------- module Marchand (proposition, 04/12/2026)
+MERCHANT_MENU = [[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                 [("Leveling", True), ("Métiers", True), ("Rangement", True), ("Marchand", True)],
+                 [("Quêtes", True)], [("Micro-menu", True)]]
+
+
+def _item(cv, x, cy, q, size=36):
+    """Icône d'objet habillée : tuile sombre, liseré de la couleur de qualité adoucie."""
+    cv.rrect((x, cy - size / 2, x + size, cy + size / 2), 8, "tile")
+    cv.rrect((x, cy - size / 2, x + size, cy + size / 2), 8, q, width=2)
+
+
+def _merchant_frame(cv, tab):
+    cv.coins = True
+    frame(cv, "Marchand", footer="6 persos",
+          ingame=("HUNTER", "Sauge Vivace", "niv. 27 · Les Carmines · depuis 40 min"),
+          stats=[(1300, "Trésor · 7 j", "164", "+18 po", "gain"),
+                 (1640, "Cette semaine", "11 h 05", "de jeu, 6 perso(s)", "text2"),
+                 (1940, "Repos plein", "2 / 6", "Lise dans 6 h", "accent")],
+          spark=[0.3, 0.32, 0.4, 0.45, 0.5, 0.62, 0.7], menu=MERCHANT_MENU)
+    cv.label((150, 158), "v0.7.41", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    px = CX1
+    for name in reversed(["Réassort", "Vente"]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 270), name, 22, "white" if name == tab else "text2")
+        if name == tab:
+            cv.hline(int(px - w), int(px), 286, "text")
+        px -= w + 36
+
+
+def mockup_merchant_restock():
+    """Module Marchand, onglet « Réassort » (idée 5 de la ROADMAP) : pour chaque perso, les objets qu'il doit toujours
+    avoir sur lui (« toujours 200 flèches ») ; chez un marchand qui les vend, Hydre achète le complément (tout seul ou
+    par le bouton du panneau collé au marchand). À gauche les persos (nombre d'objets suivis, ce qui manque) ; à droite
+    la liste du perso choisi : objet, ce qu'il a (sacs), quantité à garder (case, molette ou clavier), ce qui sera
+    acheté et son prix. Ajouter : chercher un objet, ou le glisser sur la liste.
+    Section « Suggéré » (demande du joueur, 04/12/2026) : les composants des sorts que le perso connaît (Symbole des
+    rois pour les bénédictions supérieures, Poudre des arcanes, Ankh...), au rang connu, avec une quantité de départ ;
+    « Ajouter » le met dans la liste, « Non » le retire des suggestions (« refusées » : les revoir). Persos inventés."""
+    cv = Canvas()
+    _merchant_frame(cv, "Réassort")
+    L0, L1 = CX0, CX0 + 440
+    cv.label((L0, 342), "Personnage")
+    cv.label((L1, 342), "Manque", right=True)
+    cv.hline(L0, L1, 360)
+    persos = [("PALADIN", "Aube Clémente", "2 objets · 1 suggéré", ("3 Symboles", "gold"), True),
+              ("HUNTER", "Sauge Vivace", "3 objets", ("154 Flèches", "gold"), False),
+              ("WARLOCK", "Octave Cendre", "2 objets", ("ok", "text3"), False),
+              ("ROGUE", "Lune Furtive", "2 objets · 1 suggéré", ("12 Poudre", "gold"), False),
+              ("MAGE", "Basile Givre", "1 objet · 2 suggérés", ("ok", "text3"), False),
+              ("PRIEST", "Lise Clairval", "aucun · 2 suggérés", ("", "text3"), False)]
+    y = 410
+    for cls, name, n, (miss, mc), sel in persos:
+        if sel:
+            cv.d.rectangle((L0 - 14, y - 32, L1 + 10, y + 32), fill=rgb("hover"))
+        cv.rrect((L0, y - 18, L0 + 36, y + 18), 8, "tile")
+        cv.rrect((L0, y - 18, L0 + 36, y + 18), 8, cls, width=2)
+        cv.text((L0 + 52, y + 2), name, 21, cls)
+        cv.text((L0 + 52, y + 26), n, 16, "text3")
+        cv.text((L1, y + 8), miss, 18, mc, anchor="rs")
+        cv.hline(L0, L1, y + 36, "line")
+        y += 74
+
+    R0, R1 = L1 + 90, CX1
+    cv.text((R0, 342), "Aube Clémente", 24, "PALADIN")
+    cv.text((R0 + cv.width("Aube Clémente", 24) + 14, 342), "paladin · niv. 54", 18, "text2")
+    y0 = 410
+    cols = {"has": R0 + 690, "keep": R0 + 880, "buy": R0 + 1040, "price": R1}
+    cv.label((R0, y0), "Objet")
+    cv.label((cols["has"], y0), "A", right=True)
+    cv.label((cols["keep"], y0), "Garder", right=True)
+    cv.label((cols["buy"], y0), "Acheter", right=True)
+    cv.label((cols["price"], y0), "Prix", right=True)
+    cv.hline(R0, R1, y0 + 18)
+
+    def keep_box(y, val, dim=False):
+        bx1 = cols["keep"]
+        cv.rrect((bx1 - 96, y - 20, bx1, y + 20), 8, "tile")
+        cv.rrect((bx1 - 96, y - 20, bx1, y + 20), 8, "line2", width=2)
+        cv.text((bx1 - 14, y + 8), val, 20, "text2" if dim else "text", anchor="rs")
+
+    rows = [("Q1", "Symbole de divinité", "Intervention divine", "2", "5", "3", [("75", "silver")]),
+            ("Q1", "Eau de source glacée", "Aubergiste", "20", "40", "20", [("5", "silver")])]
+    y = y0 + 70
+    for q, name, who, has, keep, buy, price in rows:
+        _item(cv, R0, y, q)
+        cv.text((R0 + 52, y + 2), name, 21, "text")
+        cv.text((R0 + 52, y + 26), who, 16, "text3")
+        cv.text((cols["has"], y + 8), has, 20, "text2", anchor="rs")
+        keep_box(y, keep)
+        cv.text((cols["buy"], y + 8), buy, 20, "gold", anchor="rs")
+        money_text(cv, cols["price"], y + 8, price, size=20)
+        cv.hline(R0, R1, y + 38, "line")
+        y += 80
+    cv.rrect((R0, y - 22, R0 + 560, y + 22), 8, "line2", width=2)
+    cv.icon("Search32", R0 + 14, y - 11, 22, "text3")
+    cv.text((R0 + 48, y + 7), "Ajouter un objet", 19, "text3")
+
+    # suggéré : composants des sorts connus du perso
+    y += 84
+    cv.label((R0, y), "Suggéré · paladin")
+    cv.text((R1, y + 2), "1 refusée · revoir", 17, "text3", anchor="rs")
+    cv.hline(R0, R1, y + 18)
+    y += 70
+    _item(cv, R0, y, "Q1")
+    cv.text((R0 + 52, y + 2), "Symbole des rois", 21, "text2")
+    cv.text((R0 + 52, y + 26), "Bénédictions supérieures · connues depuis le niv. 52", 16, "text3")
+    cv.text((cols["has"], y + 8), "0", 20, "text3", anchor="rs")
+    keep_box(y, "100", dim=True)
+    # Ajouter (accent) et Non
+    ax1 = cols["price"]
+    cv.rrect((ax1 - 250, y - 22, ax1 - 120, y + 22), 8, "accent", width=2)
+    cv.text((ax1 - 185, y + 7), "Ajouter", 19, "accent", anchor="ms")
+    cv.rrect((ax1 - 104, y - 22, ax1, y + 22), 8, "line2", width=2)
+    cv.text((ax1 - 52, y + 7), "Non", 19, "text2", anchor="ms")
+    cv.hline(R0, R1, y + 38, "line")
+
+    y += 90
+    cv.label((R0, y + 8), "Total à acheter")
+    money_text(cv, R1, y + 10, [("3", "gold"), ("25", "silver")], size=21, color="gold")
+
+    # réglages
+    ys = 1120
+    cv.hline(R0, R1, ys - 40)
+    for i, (t, sub, on) in enumerate((("Acheter tout seul à l'ouverture d'un marchand", "sinon : bouton « Acheter » du panneau", True),
+                                      ("Ne jamais dépenser plus de", "par passage chez un marchand", None))):
+        y = ys + i * 84
+        cv.text((R0, y), t, 21, "text")
+        cv.text((R0, y + 28), sub, 16, "text3")
+        if on is not None:
+            cv.switch(R1, y - 6, on)
+        else:
+            cv.slider(R1 - 520, R1 - 150, y - 4, 0.2, "5 po")
+    return cv.img
+
+
+def mockup_merchant_sell():
+    """Module Marchand, onglet « Vente » (idée 6 de la ROADMAP) : vendre les objets gris et ceux marqués « à vendre »
+    (clic droit dans l'Inventaire d'Hydre, ou glissés ici), sauf ceux de la liste « à garder ». Le total gagné est
+    noté et repris au Trésor. Persos inventés."""
+    cv = Canvas()
+    _merchant_frame(cv, "Vente")
+    L0, L1 = CX0, CX0 + 760
+    toggles = [("Vendre les objets gris", "qualité médiocre, à l'ouverture d'un marchand", True),
+               ("Vendre aussi les objets marqués « à vendre »", "liste à droite", True),
+               ("Vendre tout seul", "sinon : bouton « Vendre » du panneau", True)]
+    y = 352
+    for t, sub, on in toggles:
+        cv.text((L0, y), t, 21, "text")
+        cv.text((L0, y + 28), sub, 16, "text3")
+        cv.switch(L1, y - 6, on)
+        cv.hline(L0, L1, y + 50, "line")
+        y += 92
+    # gagné
+    y += 40
+    cv.label((L0, y), "Gagné · 30 j")
+    cv.text((L0, y + 62), "+14", 44, "gain", "Light")
+    gx = int(L0 + cv.width("+14", 44, "Light") + 12)
+    cv.coin(gx + 14, int(y + 62 - 44 * 0.33), 11, "gold")
+    cv.text((L0, y + 96), "312 objets vendus · repris au Trésor", 18, "text2")
+    # par perso
+    y += 160
+    cv.label((L0, y), "Personnage")
+    cv.label((L1, y), "30 j", right=True)
+    cv.hline(L0, L1, y + 18)
+    y += 62
+    for cls, name, parts in (("HUNTER", "Sauge Vivace", [("6", "gold"), ("12", "silver")]),
+                             ("ROGUE", "Lune Furtive", [("4", "gold"), ("80", "silver")]),
+                             ("MAGE", "Basile Givre", [("3", "gold"), ("8", "silver")])):
+        cv.rrect((L0, y - 16, L0 + 32, y + 16), 7, "tile")
+        cv.rrect((L0, y - 16, L0 + 32, y + 16), 7, cls, width=2)
+        cv.text((L0 + 48, y + 8), name, 20, cls)
+        money_text(cv, L1, y + 8, parts, size=20, color="gain")
+        y += 56
+
+    # listes : à vendre, à garder
+    R0, R1 = L1 + 110, CX1
+    for title, count, items, y in (("À vendre", "4 objets", [("Q2", "Bottes de la Main noire", "équipement que personne ne porte"),
+                                                             ("Q1", "Écaille de murloc", "plus de 20 sur le compte"),
+                                                             ("Q1", "Gelée de limon", ""),
+                                                             ("Q2", "Anneau de l'aube", "")], 342),
+                                   ("Jamais vendre", "2 objets", [("Q0", "Os de raptor fêlé", "gris, mais gardé (quête)"),
+                                                                  ("Q1", "Lin brut", "")], 862)):
+        cv.label((R0, y), title)
+        cv.text((R1, y + 2), count, 18, "text3", anchor="rs")
+        cv.hline(R0, R1, y + 18)
+        yy = y + 66
+        for q, name, why in items:
+            _item(cv, R0, yy, q, 32)
+            cv.text((R0 + 48, yy + 8 if not why else yy + 1), name, 20, q)
+            if why:
+                cv.text((R0 + 48, yy + 25), why, 15, "text3")
+            cv.text((R1, yy + 7), "retirer", 16, "text3", anchor="rs")
+            cv.hline(R0, R1, yy + 30, "line")
+            yy += 64
+        cv.rrect((R0, yy - 18, R0 + 400, yy + 20), 8, "line2", width=2)
+        cv.icon("Search32", R0 + 12, yy - 10, 20, "text3")
+        cv.text((R0 + 42, yy + 7), "Ajouter un objet", 18, "text3")
+    return cv.img
+
+
+def mockup_merchant_panel():
+    """Module Marchand : panneau d'Hydre collé à la fenêtre du marchand du jeu (jamais modifiée), fermé avec elle.
+    En haut ce qui sera vendu (gris, objets « à vendre »), puis ce qui sera acheté (réassort du perso, seulement ce
+    que ce marchand vend ; le reste : chez qui le trouver), le bilan et les deux boutons (réglés « tout seuls » : fait
+    à l'ouverture, le panneau montre ce qui a été fait). Persos inventés."""
+    cv = Canvas()
+    img_w, img_h = 1320, 1060
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.d.rectangle((20, 60, 460, 1000), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((240, 120), "Marchand", 26, "#c8b48a", anchor="ms")
+    cv.text((240, 160), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+    X0, Y0, X1, Y1 = 480, 60, 1280, 1000
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 28, Y0 + 26, 40)
+    cv.label((X0 + 84, Y0 + 54), "Hydre · chez ce marchand", 17)
+    cv.text((X0 + 28, Y0 + 116), "Sauge Vivace", 22, "HUNTER")
+    cv.text((X1 - 28, Y0 + 116), "Fournitures générales", 18, "text2", anchor="rs")
+    cv.hline(X0 + 28, X1 - 28, Y0 + 140)
+
+    def row(y, q, name, cnt, parts, color="text", sub=None, money_color="text"):
+        _item(cv, X0 + 28, y, q, 32)
+        cv.text((X0 + 76, y + (1 if sub else 8)), name, 20, color)
+        if sub:
+            cv.text((X0 + 76, y + 25), sub, 15, "text3")
+        cv.text((X0 + 560, y + 8), cnt, 20, "text2", anchor="rs")
+        if parts:
+            money_text(cv, X1 - 28, y + 8, parts, size=20, color=money_color)
+
+    y = Y0 + 196
+    cv.label((X0 + 28, y), "À vendre")
+    cv.text((X1 - 28, y + 2), "7 objets", 17, "text3", anchor="rs")
+    cv.hline(X0 + 28, X1 - 28, y + 18)
+    y += 64
+    for q, name, cnt, parts, sub in (("Q0", "Peau de loup déchirée", "×5", [("45", "copper")], None),
+                                     ("Q0", "Croc ébréché", "×2", [("18", "copper")], None),
+                                     ("Q2", "Bottes de la Main noire", "×1", [("1", "gold"), ("2", "silver")], "marqué « à vendre »")):
+        row(y, q, name, cnt, parts, color=q, sub=sub, money_color="gain")
+        y += 56
+    y += 20
+    cv.label((X0 + 28, y), "À acheter")
+    cv.text((X1 - 28, y + 2), "réassort", 17, "text3", anchor="rs")
+    cv.hline(X0 + 28, X1 - 28, y + 18)
+    y += 64
+    row(y, "Q1", "Flèche acérée", "×154", [("15", "silver"), ("40", "copper")], sub="46 sur 200")
+    y += 70
+    cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "tile")
+    cv.rrect((X0 + 28, y - 16, X0 + 60, y + 16), 7, "line2", width=2)
+    cv.text((X0 + 76, y + 1), "Viande de sanglier épicée", 20, "text3")
+    cv.text((X0 + 76, y + 25), "pas ici · vendue par l'aubergiste (Refuge de l'Ornière)", 15, "text3")
+    cv.text((X0 + 560, y + 8), "×12", 20, "text3", anchor="rs")
+    y += 66
+    cv.hline(X0 + 28, X1 - 28, y)
+    cv.label((X0 + 28, y + 44), "Vente")
+    money_text(cv, X1 - 28, y + 46, [("1", "gold"), ("2", "silver"), ("63", "copper")], size=21, color="gain")
+    cv.label((X0 + 28, y + 88), "Achat")
+    money_text(cv, X1 - 28, y + 90, [("15", "silver"), ("40", "copper")], size=21, color="loss")
+    cv.label((X0 + 28, y + 132), "Place dans les sacs")
+    cv.text((X1 - 28, y + 134), "7 cases libérées · 1 à prendre", 21, "text2", anchor="rs")
+    by = y + 210
+    mid = (X0 + X1) / 2
+    cv.rrect((X0 + 28, by - 30, mid - 10, by + 30), 10, "accent", width=2)
+    cv.text(((X0 + 28 + mid - 10) / 2, by), "Vendre", 22, "accent", anchor="mm")
+    cv.rrect((mid + 10, by - 30, X1 - 28, by + 30), 10, "accent", width=2)
+    cv.text(((mid + 10 + X1 - 28) / 2, by), "Acheter", 22, "accent", anchor="mm")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -5669,7 +5941,10 @@ def main() -> int:
                      ("maquette-tresor-centralise.png", mockup_treasure_gold),
                      ("maquette-rangement-or-niveau-a.png", mockup_gold_levels_a),
                      ("maquette-rangement-or-niveau-b.png", mockup_gold_levels_b),
-                     ("maquette-mode-edition-pixel.png", mockup_edit_nudge)):
+                     ("maquette-mode-edition-pixel.png", mockup_edit_nudge),
+                     ("maquette-marchand-reassort.png", mockup_merchant_restock),
+                     ("maquette-marchand-vente.png", mockup_merchant_sell),
+                     ("maquette-marchand-panneau.png", mockup_merchant_panel)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

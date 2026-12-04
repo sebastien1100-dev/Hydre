@@ -143,7 +143,11 @@ Idées notées pendant le travail, pas encore commencées.
      lui en envoie. Le Trésor montre ce qui a été centralisé.
   4. QoL de classes : fragments d'âme (démoniste), munitions et nourriture du familier (chasseur), poisons (voleur),
      composants de sorts (mage, prêtre, druide, chaman), avec rappel quand il en reste peu.
-  5. Réassort chez le marchand, par perso : « toujours avoir 200 flèches », Hydre achète le complément.
+  5. Réassort chez le marchand, par perso : « toujours avoir 200 flèches », Hydre achète le complément. Module
+     « Marchand » (maquettes validées le 04/12/2026 : docs/maquette-marchand-reassort.png, -vente.png, -panneau.png ;
+     essai /hydre composants réussi : composants lus dans l'infobulle des sorts) : M1 onglet Réassort et section
+     « Suggéré » : 0.7.42 ; M2 panneau collé au marchand, achats (tout seul ou bouton, plafond de dépense, prix
+     relevés) ; M3 onglet Vente (idée 6). Plus tard dans « Suggéré » : poisons du voleur, munitions du chasseur.
   6. Vendre les objets gris (et ceux marqués « à vendre ») à l'ouverture d'un marchand ; total gagné au Trésor.
   7. Rappels du compte dans le bandeau : courrier qui expire, sacs presque pleins, repos plein, talent à placer,
      métier qui peut monter.

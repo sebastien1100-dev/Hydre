@@ -1474,6 +1474,146 @@ function Dev:ProbeDaily()
 end
 
 ---------------------------------------------------------------------------
+-- /hydre composants : essai pour le module Marchand (réassort, section « Suggéré », maquette
+-- docs/maquette-marchand-reassort.png). Pour le perso en jeu : chaque sort connu du grimoire dont l'infobulle a une
+-- ligne « Composants », et ce qu'elle dit ; puis les objets que Hydre pense proposer (numéros de Classic), leur vrai
+-- nom sur Forever et combien le perso en a. Les noms d'objets pas encore connus du client sont relus 2 s plus tard.
+---------------------------------------------------------------------------
+local REAGENT_ITEMS = {
+	{ 17033, "Symbole de divinité (paladin)" }, { 21177, "Symbole des rois (paladin)" },
+	{ 17028, "Chandelle sacrée (prêtre)" }, { 17029, "Chandelle bénie (prêtre)" }, { 17056, "Plume légère (prêtre, mage)" },
+	{ 17020, "Poudre des arcanes (mage)" }, { 17031, "Rune de téléportation (mage)" }, { 17032, "Rune de portail (mage)" },
+	{ 17021, "Baies sauvages (druide)" }, { 17026, "Épineracine (druide)" }, { 17034, "Graine d'érable (druide)" },
+	{ 17035, "Graine de Strangleronce (druide)" }, { 17036, "Graine de frêne (druide)" }, { 17037, "Graine de charme (druide)" },
+	{ 17038, "Graine de bois de fer (druide)" }, { 17030, "Ankh (chaman)" },
+	{ 5140, "Poudre éclipsante (voleur)" }, { 5530, "Poudre aveuglante (voleur)" }, { 3371, "Fiole vide (voleur)" },
+	{ 3372, "Fiole plombée (voleur)" }, { 8925, "Fiole de cristal (voleur)" }, { 2928, "Poudre de décomposition (voleur)" },
+	{ 8923, "Essence d'agonie (voleur)" }, { 8924, "Poudre de détérioration (voleur)" }, { 5173, "Mortèle (voleur)" },
+	{ 2930, "Essence de douleur (voleur)" },
+	{ 5565, "Pierre infernale (démoniste)" }, { 16583, "Figurine démoniaque (démoniste)" }, { 6265, "Fragment d'âme (démoniste)" },
+	{ 2512, "Flèche brute (chasseur)" }, { 2515, "Flèche aiguisée (chasseur)" }, { 3030, "Flèche rasoir (chasseur)" },
+	{ 2516, "Balle légère (chasseur)" }, { 2519, "Balle lourde (chasseur)" }, { 3033, "Balle pleine (chasseur)" },
+}
+
+-- Sorts à composants de Classic (numéro, nom attendu, classe) : leur infobulle est lue même s'ils ne sont pas appris.
+local REAGENT_SPELLS = {
+	{ 19752, "Intervention divine", "PALADIN" }, { 25898, "Bénédiction des rois supérieure", "PALADIN" },
+	{ 25782, "Bénédiction de puissance supérieure", "PALADIN" },
+	{ 21562, "Prière de robustesse", "PRIEST" }, { 1706, "Lévitation", "PRIEST" },
+	{ 23028, "Illumination des arcanes", "MAGE" }, { 3561, "Téléportation : Hurlevent", "MAGE" }, { 10059, "Portail : Hurlevent", "MAGE" },
+	{ 21849, "Don du fauve", "DRUID" }, { 20484, "Renaissance", "DRUID" },
+	{ 20608, "Réincarnation", "SHAMAN" },
+	{ 1856, "Disparition", "ROGUE" }, { 2094, "Cécité", "ROGUE" },
+	{ 1122, "Inferno", "WARLOCK" }, { 18540, "Rituel funeste", "WARLOCK" }, { 698, "Rituel d'invocation", "WARLOCK" },
+}
+
+-- Ligne « Composants » d'une infobulle de sort (préfixe du jeu SPELL_REAGENTS, sinon le mot).
+local function reagentLine(spellID)
+	local TI = _G.C_TooltipInfo
+	local ok, data = call(TI and TI.GetSpellByID, spellID)
+	if not (ok and type(data) == "table" and type(data.lines) == "table") then return nil end
+	local prefix = type(_G.SPELL_REAGENTS) == "string" and _G.SPELL_REAGENTS:gsub("|c%x%x%x%x%x%x%x%x", "")
+		:gsub("|r", ""):gsub("%%s", ""):gsub("%s+$", "") or nil
+	for _, line in ipairs(data.lines) do
+		local t = line.leftText
+		if type(t) == "string" and not (_G.issecretvalue and _G.issecretvalue(t)) then
+			local plain = t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+			if (prefix and prefix ~= "" and plain:find(prefix, 1, true)) or plain:find("Composant") or plain:find("Reagent") then
+				return plain
+			end
+		end
+	end
+end
+
+function Dev:ProbeReagents()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.reagents = lines
+	Hydre:Print(L.PROBE_REAGENTS)
+	local _, class = _G.UnitClass("player")
+	out(lines, ("perso : %s · %s · niv. %s · SPELL_REAGENTS = %s"):format(show(_G.GetUnitName("player", true)),
+		show(class), show(_G.UnitLevel("player")), show(_G.SPELL_REAGENTS)))
+	local SB, S = _G.C_SpellBook, _G.C_Spell
+	local bank = _G.Enum and _G.Enum.SpellBookSpellBank and _G.Enum.SpellBookSpellBank.Player or 0
+	local types = {}
+	for k, v in pairs(_G.Enum and _G.Enum.SpellBookItemType or {}) do types[v] = k end
+	local seen, nSpells, nReag = {}, 0, 0
+	local okL, nLines = call(SB and SB.GetNumSpellBookSkillLines)
+	for i = 1, okL and type(nLines) == "number" and nLines or 0 do
+		local okI, info = call(SB.GetSpellBookSkillLineInfo, i)
+		if okI and type(info) == "table" then
+			local offset, count = info.itemIndexOffset or 0, info.numSpellBookItems or 0
+			for idx = offset + 1, offset + count do
+				local okB, item = call(SB.GetSpellBookItemInfo, idx, bank)
+				if okB and type(item) == "table" and item.spellID and types[item.itemType] == "Spell"
+					and not seen[item.spellID] then
+					seen[item.spellID] = true
+					nSpells = nSpells + 1
+					local r = reagentLine(item.spellID)
+					if r then
+						nReag = nReag + 1
+						local okR, rank = call(S and S.GetSpellSubtext, item.spellID)
+						out(lines, ("  %s %s (sort %d) » %s"):format(show(item.name), okR and show(rank) or "",
+							item.spellID, r))
+					end
+				end
+			end
+		end
+	end
+	-- ancien système, si le nouveau n'a rien rendu
+	if nSpells == 0 then
+		local okT, tabs = call(_G.GetNumSpellTabs)
+		for t = 1, okT and type(tabs) == "number" and tabs or 0 do
+			local okA, _, _, offset, count = call(_G.GetSpellTabInfo, t)
+			for idx = (okA and offset or 0) + 1, (okA and offset or 0) + (okA and count or 0) do
+				local okB, kind, id = call(_G.GetSpellBookItemInfo, idx, "spell")
+				if okB and kind == "SPELL" and id and not seen[id] then
+					seen[id] = true
+					nSpells = nSpells + 1
+					local r = reagentLine(id)
+					if r then
+						nReag = nReag + 1
+						local okN, sname, srank = call(_G.GetSpellBookItemName, idx, "spell")
+						out(lines, ("  %s %s (sort %d, ancien) » %s"):format(show(okN and sname), okN and show(srank) or "", id, r))
+					end
+				end
+			end
+		end
+	end
+	out(lines, ("grimoire : %d sort(s) connu(s) lu(s), %d avec composants"):format(nSpells, nReag))
+	-- sorts à composants de Classic, connus ou non : nom, connu, et toutes les lignes de l'infobulle (sauvegarde)
+	local TI = _G.C_TooltipInfo
+	for _, sp in ipairs(REAGENT_SPELLS) do
+		local okK, known = call(SB and SB.IsSpellKnown, sp[1])
+		local okI, si = call(S and S.GetSpellInfo, sp[1])
+		local r = reagentLine(sp[1])
+		local msg = ("sort %d (%s) · jeu : %s · connu %s · composants : %s"):format(sp[1], sp[2],
+			show(okI and type(si) == "table" and si.name), show(okK and known), show(r))
+		if sp[3] == class then out(lines, msg) else lines[#lines + 1] = msg end
+		local okT, data = call(TI and TI.GetSpellByID, sp[1])
+		for i, line in ipairs(okT and type(data) == "table" and type(data.lines) == "table" and data.lines or {}) do
+			lines[#lines + 1] = ("    ligne %d : %s | %s"):format(i, show(line.leftText), show(line.rightText))
+		end
+	end
+	-- objets connus de Classic : vrai nom sur Forever, combien le perso en a (sacs ; banque comprise)
+	local I = _G.C_Item
+	for _, it in ipairs(REAGENT_ITEMS) do call(I and I.RequestLoadItemDataByID, it[1]) end
+	_G.C_Timer.After(2, function()
+		local have = 0
+		for _, it in ipairs(REAGENT_ITEMS) do
+			local okN, name = call(I and I.GetItemNameByID, it[1])
+			local okC, n = call(I and I.GetItemCount, it[1], true)
+			n = okC and tonumber(n) or 0
+			if n > 0 then have = have + 1 end
+			lines[#lines + 1] = ("objet %d · attendu %s · jeu : %s · a %d"):format(it[1], it[2], show(okN and name), n)
+		end
+		out(lines, ("%d objet(s) de la liste relus (détail dans la sauvegarde), %d présent(s) sur ce perso"):format(
+			#REAGENT_ITEMS, have))
+		Hydre:Print(L.PROBE_SAVED)
+	end)
+end
+
+---------------------------------------------------------------------------
 -- /hydre captures : mode « captures » (persos inventés), puis chaque rubrique du menu ouverte à son tour et prise en
 -- capture d'écran (Screenshot, fichier du jeu dans _forever_\Screenshots, format TGA le temps de la série, rendu
 -- ensuite). Le cadre de la fenêtre, en pixels de l'écran, est gardé dans HydreDB.shots : après un /reload,

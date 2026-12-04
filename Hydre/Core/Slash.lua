@@ -93,6 +93,9 @@ local COMMANDS = {
 	journalieres = function()
 		Hydre.Dev:ProbeDaily()
 	end,
+	composants = function()
+		Hydre.Dev:ProbeReagents()
+	end,
 	familier = function()
 		Hydre.Dev:ProbePet()
 	end,

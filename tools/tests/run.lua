@@ -33,6 +33,7 @@ local FILES = {
 	"Hydre/Modules/Repaire/Gold.lua", -- centraliser l'or (calculs sans interface)
 	"Hydre/Modules/Quetes/Quests.lua", -- quêtes du compte (calculs sans interface)
 	"Hydre/Modules/Interface/Calc.lua", -- micro-menu (calculs sans interface)
+	"Hydre/Modules/Marchand/Calc.lua", -- réassort (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -1850,6 +1851,38 @@ test("quêtes : race et classe, couleur, zones, état", function()
 	eq(Q:SideRaces(0, "AH"), 0, "donneur des deux camps : toutes les races")
 	eq(Q:SideRaces(77, "H"), 77, "races déjà données : gardées")
 	eq(Q:Allowed({ races = Q:SideRaces(0, "H") }, c), false, "humain : pas la version Horde")
+end)
+
+test("marchand : composants lus dans l'infobulle, suggestions, ce qui manque", function()
+	local H = load()
+	local M = H.Marchand.Calc
+	-- ligne du jeu (essai /hydre composants, 04/12/2026)
+	local names = M:ReagentNames("Composants : |n|cffff2020Symbole de divinité|r")
+	eq(#names, 1, "un composant")
+	eq(names[1], "Symbole de divinité", "nom sans couleur ni préfixe")
+	names = M:ReagentNames("Composants : Poudre des arcanes (2), Bougie sacrée")
+	eq(#names, 2, "deux composants")
+	eq(names[1], "Poudre des arcanes", "quantité retirée")
+	eq(names[2], "Bougie sacrée", "second composant")
+	eq(#M:ReagentNames(nil), 0, "rien")
+	-- suggestions : moins ce qui est suivi ou refusé, quantité de départ
+	local found = { [21177] = "Bénédiction des rois supérieure", [17033] = "Intervention divine", [17030] = "Réincarnation" }
+	local sug = M:Suggestions(found, { [17033] = { keep = 5 } }, { [17030] = true })
+	eq(#sug, 1, "une suggestion (une suivie, une refusée)")
+	eq(sug[1].id, 21177, "Symbole des rois")
+	eq(sug[1].keep, 100, "100 proposés")
+	-- ce qui manque : garder 200, il en a 46 » 154 ; prix connu » coût
+	local rows, total, missing = M:Plan({ [2515] = { keep = 200 }, [17033] = { keep = 5 } },
+		function(id) return id == 2515 and 46 or 5 end, { [2515] = 10 })
+	eq(#rows, 2, "deux objets suivis")
+	eq(missing, 1, "un seul manque")
+	local arrows
+	for _, r in ipairs(rows) do if r.id == 2515 then arrows = r end end
+	eq(arrows.buy, 154, "154 à acheter")
+	eq(arrows.cost, 1540, "coût")
+	eq(total, 1540, "total (prix connus)")
+	eq(M:Keep("0"), nil, "0 : plus suivi")
+	eq(M:Keep(5000), 1000, "1000 au plus")
 end)
 
 ---------------------------------------------------------------------------
