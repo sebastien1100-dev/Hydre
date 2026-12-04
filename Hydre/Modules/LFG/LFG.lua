@@ -191,7 +191,7 @@ local function dungeonRow(i)
 	r.sel:SetColorTexture(T:RGB("tile"))
 	r.name = Widgets:Text(r, "text", "text")
 	r.name:SetPoint("LEFT", 6, 0)
-	fit(r.name, 136)
+	fit(r.name, 126) -- un vrai écart avant les niveaux (nom entier dans l'infobulle)
 	r.lv = Widgets:Text(r, "small", "text3")
 	r.lv:SetPoint("RIGHT", -34, 0)
 	r.lv:SetJustifyH("RIGHT")
@@ -433,7 +433,7 @@ local function fillCard(c, r, roles, dim, requests)
 		else
 			nt = nt + 1
 			f = tile(c, nt)
-			f:SetClass(not dim and p.member and p.member.class or nil)
+			f:SetClass(p.member and p.member.class or nil) -- aussi dans les groupes grisés (demande du joueur)
 		end
 		f:ClearAllPoints()
 		f:SetPoint("TOPLEFT", x, -29)
@@ -778,7 +778,9 @@ local function refresh()
 		setRole(b.icon, b.role, on and "white" or "text3")
 		b:SetAlpha(can and 1 or 0.45)
 	end
-	page.cat:SetValue(cat, cat and S:CategoryName(cat) or L.LFG_NO_CAT)
+	local catName = cat and S:CategoryName(cat)
+	page.cat:SetValue(cat, catName or L.LFG_NO_CAT)
+	page.leftTitle:SetText(T:SmallCaps(catName or L.LFG_DUNGEONS))
 	local n = 0
 	for _ in pairs(cat and chosen(cat) or {}) do n = n + 1 end
 	page.refine.label:SetText(n > 0 and L.LFG_REFINE_N:format(n) or L.LFG_REFINE)
@@ -806,8 +808,10 @@ local function build(root)
 	root.dungeons, root.ladderLabels, root.heads, root.cards, root.solos = {}, {}, {}, {}, {}
 	buildTop(root)
 	-- colonne de gauche
-	local dl = Widgets:Label(root, L.LFG_DUNGEONS)
-	dl:SetPoint("TOPLEFT", 0, -COL_Y)
+	-- titre de la colonne : la catégorie cherchée (« Donjons », « Quêtes et zones »...)
+	root.leftTitle = Widgets:Label(root, L.LFG_DUNGEONS)
+	root.leftTitle:SetPoint("TOPLEFT", 0, -COL_Y)
+	fit(root.leftTitle, LW - 70)
 	local gl = Widgets:Label(root, L.LFG_GROUPS)
 	gl:SetPoint("TOPRIGHT", root, "TOPLEFT", LW, -COL_Y)
 	local ll = Widgets:Line(root, "line")

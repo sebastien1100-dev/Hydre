@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.48 · 04/12/2026
+
+- LFG : les groupes sans place pour toi (grisés) montrent aussi les icônes de classe de leurs membres.
+- LFG : la colonne de gauche porte le nom de la catégorie cherchée (« Quêtes et zones »...), plus seulement
+  « Donjons » ; les noms trop longs s'arrêtent plus tôt, sans toucher les niveaux.
+
 ## 0.7.47 · 04/12/2026
 
 - Nouveau module « LFG » (rubrique sous Quêtes) : la recherche de groupe du jeu vue depuis le perso en jeu.
