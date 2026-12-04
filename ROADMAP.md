@@ -135,8 +135,10 @@ Idées notées pendant le travail, pas encore commencées.
      n'utilise mais qu'on garde ; HV = ce qui est à vendre (équipement que personne ne porte, surplus au-delà d'un
      seuil). Choisis dans l'onglet « À recevoir ».
   3. (maquettes validées le 03/12/2026 : docs/maquette-rangement-or.png, maquette-rangement-or-courrier.png ;
-     étape 1, onglet « Or » de Rangement et envoi au courrier : 0.7.34 ; étape 2 : les besoins des persos, déclarés
-     au noyau par Leveling et Métiers, couverts par le perso central ; puis le Trésor) Perso qui centralise l'or : chaque perso garde une réserve réglable, le reste part par courrier (onglet
+     étape 1, onglet « Or » de Rangement et envoi au courrier : 0.7.34 ; étape 2 (docs/maquette-rangement-or-besoins.png,
+     maquette-tresor-centralise.png) : les besoins des persos, déclarés au noyau par Leveling et Métiers, couverts
+     par le perso central, jusqu'au niveau choisi (docs/maquette-rangement-or-niveau-b.png), et le repère
+     « Centralisé » du Trésor : 0.7.35) Perso qui centralise l'or : chaque perso garde une réserve réglable, le reste part par courrier (onglet
      « Envoyer aux persos ») ; et l'inverse : « il manque 12 po à X pour son maître / son métier », le perso central
      lui en envoie. Le Trésor montre ce qui a été centralisé.
   4. QoL de classes : fragments d'âme (démoniste), munitions et nourriture du familier (chasseur), poisons (voleur),

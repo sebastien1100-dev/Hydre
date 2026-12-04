@@ -556,18 +556,10 @@ local function layout()
 	local k = step / H
 	local clockW = math.floor(CLOCK_W * k + 0.5)
 	clock:SetSize(clockW, step)
-	-- chiffres à la taille de la case : un peu plus de la moitié de sa hauteur, réduits s'ils débordent en largeur
+	-- chiffres à la taille de la case : un peu plus de la moitié de sa hauteur, sans déborder en largeur. Calculée,
+	-- pas mesurée : la mesure du jeu varie (police pas encore chargée, barre cachée) et rapetissait l'heure (0.7.35).
 	local font = clock.text:GetFont()
-	if font then
-		local size = math.max(8, math.floor(step * 0.56 + 0.5))
-		clock.text:SetFont(font, size, "")
-		local shown = clock.text:GetText()
-		clock.text:SetText("00:00")
-		local w = clock.text.GetUnboundedStringWidth and clock.text:GetUnboundedStringWidth() or clock.text:GetStringWidth()
-		local room = clockW - 12
-		if w and w > room then clock.text:SetFont(font, math.max(8, math.floor(size * room / w)), "") end
-		clock.text:SetText(shown or "")
-	end
+	if font then clock.text:SetFont(font, C:ClockFont(step, clockW), "") end
 	root:SetHeight(step)
 	local widths = {}
 	for _, side in ipairs({ "left", "right" }) do

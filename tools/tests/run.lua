@@ -831,6 +831,9 @@ test("interface : micro-menu (côtés, raccourcis possibles, latence, heure)", f
 	eq(C:Size(10), 20, "taille minimale")
 	eq(C:Size(100), 50, "taille maximale")
 	eq(C:IconSize(26), 16, "icône d'une case de 26")
+	eq(C:ClockFont(26, 54), 15, "heure : case de 26")
+	eq(C:ClockFont(50, 104), 28, "heure : case de 50, même proportion")
+	eq(C:ClockFont(26, 30), 8, "heure : jamais sous 8")
 	local fr = C:SortFriends({ { name = "zoé" }, { name = "Lu", wow = true }, { name = "arkane" }, { name = "Fael", wow = true } })
 	eq(fr[1].name .. "," .. fr[2].name .. "," .. fr[3].name .. "," .. fr[4].name, "Fael,Lu,arkane,zoé", "amis : WoW d'abord")
 	eq(C:FpsColor(60), "gain", "images fluides")
@@ -1356,12 +1359,101 @@ test("repaire : centraliser l'or (réserve, envoi, journal)", function()
 	eq(#rows, 4, "l'autre faction n'est pas comptée")
 	eq(n, 2, "deux persos envoient (Octave, Sauge)")
 	eq(total, 181170 + 47970, "total à centraliser")
+	G:Log(db, "sa", "ba", 47970, 30 * 86400) -- 70 jours plus tôt : oublié au prochain envoi
 	G:Log(db, "oc", "ba", 181170, 100 * 86400)
-	G:Log(db, "sa", "ba", 47970, 30 * 86400) -- 70 jours plus tôt : oublié
 	local sum, letters = G:Received(db, "ba", 100 * 86400, 30)
 	eq(sum, 181170, "reçu sur 30 jours")
 	eq(letters, 1, "une lettre")
 	eq(#db.goldLog, 1, "journal : 60 jours gardés")
+end)
+
+test("repaire : besoins des persos (or renvoyé par le perso central)", function()
+	local H = load()
+	local G = H.Repaire.Gold
+	local chars = {
+		ba = { name = "Basile", money = 1184000 },
+		oc = { name = "Octave", money = 231200 },
+		li = { name = "Lise", money = 23000 },
+		ro = { name = "Ronce", money = 37500, mail = { money = 10000 } },
+	}
+	local db = { goldChar = "ba" }
+	eq(G:Missing(87000, 23000, 50000), 114000, "sous sa réserve : réserve complétée, plus le besoin")
+	eq(G:Missing(24500, 37500 + 10000, 50000), 27000, "or au courrier compté")
+	eq(G:Missing(24500, 90000, 50000), nil, "a de quoi")
+	eq(G:Missing(0, 0, 50000), nil, "sans besoin : rien")
+	local needs = { oc = 41000, li = 87000, ro = 24500, ba = 500000 }
+	local rows, total, n, give, ng = G:Plan(chars, db, needs)
+	local by = {}
+	for _, r in ipairs(rows) do by[r.key] = r end
+	eq(by.oc.send, 231200 - 50000 - 41000 - 30, "le besoin s'ajoute à la réserve")
+	eq(by.li.get, 114000, "Lise reçoit de quoi avoir sa réserve et son besoin")
+	eq(by.ro.get, 27000, "Ronce : l'or au courrier compté")
+	eq(by.ba.need, 0, "le perso central n'a pas de besoin compté")
+	eq(n, 1, "un perso envoie")
+	eq(total, by.oc.send, "total à centraliser")
+	eq(give, 114000 + 27000, "or renvoyé pour les besoins")
+	eq(ng, 2, "deux persos reçoivent")
+	-- l'or déjà envoyé attend au courrier : pas renvoyé
+	chars.li.mail = { money = 114000 }
+	rows, total, n, give, ng = G:Plan(chars, db, needs)
+	eq(ng, 1, "or déjà envoyé à Lise : plus rien à lui envoyer")
+	db.goldCover = false
+	rows, total, n, give, ng = G:Plan(chars, db, needs)
+	eq(give + ng, 0, "couvrir les besoins coupé : rien de renvoyé")
+	G:Log(db, "oc", "ba", 140000, 100 * 86400)
+	G:Log(db, "ba", "li", 87000, 100 * 86400)
+	local sum, letters, back = G:Received(db, "ba", 100 * 86400, 30)
+	eq(sum, 140000, "reçu")
+	eq(letters, 1, "une lettre reçue")
+	eq(back, 87000, "renvoyé aux persos")
+	-- besoins déclarés par les modules, par le noyau
+	H:SetGoldNeedSource("b", function(key) return key == "li" and { { title = "liste", n = 2500 } } or nil end)
+	H:SetGoldNeedSource("a", function(key, opts)
+		return { { title = opts.next and "palier" or "maintenant", n = key == "li" and 6000 or 0 } }
+	end)
+	local list, n2 = H:GoldNeeds("li", { next = true })
+	eq(#list, 2, "deux besoins (montant nul ignoré)")
+	eq(list[1].title, "palier", "dans l'ordre des modules")
+	eq(n2, 8500, "total des besoins")
+	local t = G:Needs(chars, db)
+	eq(t.li, 8500, "besoins de chaque perso")
+	eq(t.oc, nil, "sans besoin : absent")
+	-- jusqu'où couvrir : réglage de tous, niveau propre à un perso oublié quand il l'atteint
+	eq(G:Ahead({}), 2, "d'avance : 2 niveaux par défaut")
+	eq(G:Ahead({ goldNext = false }), 0, "ancien réglage « prochain palier » coupé : 0")
+	local d2 = { goldAhead = 4, goldUpTo = { li = 34, ro = 30 } }
+	eq(G:UpTo(d2, "oc", 28), 32, "niveau + 4")
+	eq(G:UpTo(d2, "oc", 58), 60, "jamais au-delà de 60")
+	local up, own = G:UpTo(d2, "li", 28)
+	eq(up, 34, "niveau propre")
+	eq(own, true, "signalé comme propre")
+	up, own = G:UpTo(d2, "ro", 30)
+	eq(up .. tostring(own), "34false", "atteint : revient au réglage de tous")
+	eq(d2.goldUpTo.ro, nil, "niveau atteint oublié")
+	H:SetGoldNeedSource("a", nil)
+	eq(select(2, H:GoldNeeds("li")), 2500, "source enlevée")
+end)
+
+test("progression : besoins d'or chez le maître (maintenant, prochain palier)", function()
+	local H = load()
+	local Tr = H.Progression.Trainer
+	local summary = { levels = {
+		{ spells = { { name = "Soins", rank = 2, cost = 1000, level = 28, state = "buy" },
+			{ name = "Bouclier", rank = 5, cost = 1400, level = 28, state = "skip" } } },
+		{ spells = { { name = "Renvoi", rank = 2, cost = 10000, level = 30, state = "buy" },
+			{ name = "Prière", rank = 2, cost = 12000, level = 30, state = "buy" } } },
+		{ spells = { { name = "Dissipation", rank = 2, cost = 8000, level = 32, state = "buy" } } },
+	} }
+	local now, ahead = Tr:GoldNeed(summary, 29, 31)
+	eq(now.cost, 1000, "sorts de maintenant (sauté : pas compté)")
+	eq(ahead.from .. "-" .. ahead.to, "30-30", "palier suivant")
+	eq(ahead.cost, 22000, "coût du palier")
+	eq(ahead.spells[1].name, "Prière", "triés par nom")
+	now, ahead = Tr:GoldNeed(summary, 29, 34)
+	eq(ahead.from .. "-" .. ahead.to, "30-32", "paliers regroupés jusqu'au niveau choisi")
+	eq(ahead.cost, 30000, "coût des paliers")
+	now, ahead = Tr:GoldNeed(summary, 29, 29)
+	eq(ahead, nil, "rien d'avance")
 end)
 
 test("repaire : place des sacs et banques du compte", function()

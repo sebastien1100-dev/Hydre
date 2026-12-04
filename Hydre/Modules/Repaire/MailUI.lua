@@ -59,30 +59,62 @@ local function mailFrame()
 	end
 end
 
+-- Lettre (ou nouvelle lettre, sans objet) à un perso pour y poser de l'or : la première qui lui part, hors trajet.
+local function letterTo(out, to, c)
+	for _, lt in ipairs(out) do
+		if lt.to == to and not lt.fetch then return lt, false end
+	end
+	local lt = { to = to, c = c, stacks = {} }
+	out[#out + 1] = lt
+	return lt, true
+end
+
+local function allFees(out)
+	local fees = 0
+	for _, lt in ipairs(out) do fees = fees + FEE * math.max(1, #lt.stacks) end
+	return fees
+end
+
 -- Or à envoyer au perso central (0.7.34, Gold.lua) : posé sur la première lettre qui lui part, sinon une lettre à
--- lui, sans objet. Montant : l'or de ce perso au-delà de sa réserve, tous les frais de port payés.
+-- lui, sans objet. Montant : l'or de ce perso au-delà de sa réserve et de ses besoins (0.7.35), frais payés.
+-- Sur le perso central (0.7.35) : ce qui manque aux persos pour leurs besoins, une lettre à chacun, tant que son or
+-- le permet.
 local function addGold(out)
 	local db, chars, me = module.db, Hydre.db.chars, Data:Key()
 	local to = db.goldChar
 	local c, mine = to and chars[to], me and chars[me]
-	if not (c and me and to ~= me) then return end
-	if c.faction and mine and mine.faction and c.faction ~= mine.faction then return end
+	if not (c and me) then return end
 	local G = R.Gold
-	local mail
-	for _, lt in ipairs(out) do
-		if lt.to == to and not lt.fetch then
-			mail = lt
-			break
+	if to == me then
+		if db.goldCover == false then return end
+		local rows = select(1, G:Plan(chars, db, (G:Needs(chars, db))))
+		local left = (_G.GetMoney and _G.GetMoney() or 0) - allFees(out)
+		for _, row in ipairs(rows) do
+			if row.get then
+				local has
+				for _, lt in ipairs(out) do
+					if lt.to == row.key and not lt.fetch then has = true end
+				end
+				local cost = row.get + (has and 0 or G.FEE)
+				if cost <= left then
+					local lt = letterTo(out, row.key, row.c)
+					lt.money, lt.need = row.get, true
+					left = left - cost
+				end
+			end
 		end
+		return
 	end
-	local fees = mail and 0 or G.FEE
-	for _, lt in ipairs(out) do fees = fees + FEE * #lt.stacks end
-	local x = G:Excess(_G.GetMoney and _G.GetMoney() or 0, G:Reserve(db, me), fees)
+	if c.faction and mine and mine.faction and c.faction ~= mine.faction then return end
+	local has
+	for _, lt in ipairs(out) do
+		if lt.to == to and not lt.fetch then has = true end
+	end
+	local fees = allFees(out) + (has and 0 or G.FEE)
+	local _, need = Hydre:GoldNeeds(me, { upTo = (G:UpTo(db, me, mine and mine.level)) })
+	local x = G:Excess(_G.GetMoney and _G.GetMoney() or 0, G:Reserve(db, me) + (need or 0), fees)
 	if not x then return end
-	if not mail then
-		mail = { to = to, c = c, stacks = {} }
-		out[#out + 1] = mail
-	end
+	local mail = letterTo(out, to, c)
 	mail.money = x
 end
 
@@ -171,7 +203,7 @@ function UI:Send(auto, tries, only)
 	if only and only.gold then
 		local mine = {}
 		for _, lt in ipairs(list) do
-			if lt.money then mine[1] = { to = lt.to, c = lt.c, money = lt.money, stacks = {} } end
+			if lt.money then mine[#mine + 1] = { to = lt.to, c = lt.c, money = lt.money, need = lt.need, stacks = {} } end
 		end
 		list = mine
 	elseif only then
@@ -493,6 +525,7 @@ function UI:Refresh(reset)
 		g.n = g.n + 1
 		for _, st in ipairs(lt.stacks) do g.stacks[#g.stacks + 1] = st end
 		g.money = lt.money or g.money
+		g.need = lt.need or g.need
 		fees = fees + fee(lt)
 		gold = gold + (lt.money or 0)
 	end
@@ -501,9 +534,10 @@ function UI:Refresh(reset)
 		local why = table.concat(g.profs or {}, ", ")
 		if g.hv then why = why ~= "" and (why .. ", " .. g.hv) or g.hv end
 		if g.central then why = why ~= "" and (L.REP_GOLD_KEEPS .. ", " .. why) or L.REP_GOLD_KEEPS end
+		if g.need then why = why ~= "" and (why .. ", " .. L.REP_MAIL_GOLD_NEED) or L.REP_MAIL_GOLD_NEED end
 		if g.fetch then why = L.REP_MAIL_FETCH:format(g.fetch) end
 		entries[#entries + 1] = { who = g.c, sub = L.REP_MAIL_WHO_SUB:format(why, g.n) }
-		if g.money then entries[#entries + 1] = { gold = g.money } end
+		if g.money then entries[#entries + 1] = { gold = g.money, need = g.need } end
 		for _, it in ipairs(R.GroupStacks(g.stacks)) do
 			entries[#entries + 1] = { id = it.id, n = it.count, to = g.to, fetch = g.fetch ~= nil }
 		end
@@ -528,8 +562,9 @@ function UI:Refresh(reset)
 			-- or au perso central : pièce, « Or » et la réserve gardée, le montant à droite
 			r.icon:SetItem(nil, "gold")
 			r.coin:Show()
-			r.name:SetText(T:Wrap(L.REP_MAIL_GOLD_LINE, "gold") .. "  "
-				.. T:Wrap(L.REP_MAIL_GOLD_SUB:format(Hydre:FormatMoney(R.Gold:Reserve(module.db, Data:Key()))), "text3"))
+			local sub = e.need and L.REP_MAIL_GOLD_NEED
+				or L.REP_MAIL_GOLD_SUB:format(Hydre:FormatMoney(R.Gold:Reserve(module.db, Data:Key())))
+			r.name:SetText(T:Wrap(L.REP_MAIL_GOLD_LINE, "gold") .. "  " .. T:Wrap(sub, "text3"))
 			r.n:SetText(Hydre:FormatMoney(e.gold))
 			r.icon:Show()
 			r.name:Show()

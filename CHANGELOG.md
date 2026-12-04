@@ -2,6 +2,26 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.35 · 03/12/2026
+
+- Rangement, onglet « Or » : à droite, les besoins de chaque perso. Leveling y met les sorts à acheter chez le
+  maître de classe (maintenant et, si on veut, au prochain palier) et les grimoires du démoniste ; Métiers y met la
+  liste d'achat. Au survol d'un besoin : le détail, sort par sort ou objet par objet, avec les prix.
+- Un perso garde de quoi payer ses besoins en plus de sa réserve. S'il n'a pas assez, le perso central lui envoie
+  ce qu'il faut (réserve complétée) : « reçoit N » en or dans la liste, total « Besoins » en bas.
+- Jusqu'où couvrir : curseur « Couvrir d'avance » (0 à 10 niveaux au-delà du niveau de chaque perso ; 2 par défaut,
+  le prochain palier) et, pour un perso, colonne « Jusqu'au » dans la liste (clic : niveau choisi, ou « Comme les
+  autres » ; un petit point le signale ; oublié quand il l'atteint). Les paliers couverts sont regroupés sur une ligne
+  (« Maître, niveaux 30 à 34 »).
+- Interrupteurs : couvrir les besoins depuis le perso central, envoyer l'or tout seul au courrier.
+- Colonne « Mouvement » : une petite flèche au lieu de « envoie » (verte, vers le haut) et « reçoit » (or, vers
+  le bas) ; le mot et le montant exact au survol de la ligne.
+- Boîte aux lettres, sur le perso central : une lettre d'or à chaque perso qui en a besoin (« pour ses besoins »),
+  tant que son or le permet. L'or déjà envoyé, qui attend au courrier, n'est pas renvoyé.
+- Trésor : nouveau repère « Centralisé » sur la période choisie (reçu par le perso central, et ce qu'il a renvoyé
+  aux persos). Il remplace « Centralisé · 30 j » de l'onglet « Or ».
+- Micro-menu : l'heure garde sa taille, proportionnée à celle des raccourcis (elle rapetissait parfois).
+
 ## 0.7.34 · 03/12/2026
 
 - Rangement, nouvel onglet « Or » : un perso garde l'or du compte ; chacun des autres garde une réserve (5 po par

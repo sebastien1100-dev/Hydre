@@ -465,6 +465,26 @@ def dash_icon(size):
     return white_shape(size, draw)
 
 
+def send_icon(size):
+    """Flèche qui part, vers le haut à droite (or envoyé, Rangement)."""
+    def draw(d, b):
+        w = b * 0.11
+        _round_line(d, (b * 0.27, b * 0.73), (b * 0.71, b * 0.29), w)
+        _round_line(d, (b * 0.36, b * 0.27), (b * 0.73, b * 0.27), w)
+        _round_line(d, (b * 0.73, b * 0.27), (b * 0.73, b * 0.64), w)
+    return white_shape(size, draw)
+
+
+def receive_icon(size):
+    """Flèche qui arrive, vers le bas à gauche (or reçu, Rangement)."""
+    def draw(d, b):
+        w = b * 0.11
+        _round_line(d, (b * 0.73, b * 0.27), (b * 0.29, b * 0.71), w)
+        _round_line(d, (b * 0.27, b * 0.36), (b * 0.27, b * 0.73), w)
+        _round_line(d, (b * 0.27, b * 0.73), (b * 0.64, b * 0.73), w)
+    return white_shape(size, draw)
+
+
 def glow(size):
     """Lueur douce : disque blanc dont l'opacité retombe en cloche vers les bords."""
     img = Image.new("RGBA", (size, size), (255, 255, 255, 0))
@@ -635,6 +655,9 @@ def textures():
         "Pill64": pill(64, 32),
         "Check32": check_icon(32),
         "Dash32": dash_icon(32),
+        # or envoyé / reçu (onglet « Or » de Rangement, 0.7.35)
+        "Send32": send_icon(32),
+        "Receive32": receive_icon(32),
         # icônes du micro-menu (module Interface, docs/maquette-micro-menu.png)
         **{"Micro" + k.capitalize() + "32": white_shape(32, micro_icon(k)) for k in
            ("char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags",

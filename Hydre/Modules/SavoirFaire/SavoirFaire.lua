@@ -999,6 +999,11 @@ module = Hydre:RegisterModule({
 			needs = {}
 		end)
 		P.ShopUI:SetModule(self)
+		-- pour Rangement (centraliser l'or, 0.7.35) : ce que coûte la liste d'achat du perso
+		Hydre:SetGoldNeedSource("savoirfaire", function(key)
+			local e = P.ShopUI:GoldNeed(key)
+			return e and { e } or nil
+		end)
 		on(self, "MERCHANT_SHOW", function() P.ShopUI:MerchantShown() end)
 		on(self, "LOOT_OPENED", readLoot)
 		-- fabrication lancée par le bouton « Fabriquer la suite » (ou le jeu) : début, fin
@@ -1040,6 +1045,7 @@ module = Hydre:RegisterModule({
 		Hydre:SetGatherSource("savoirfaire", nil)
 		Hydre:SetToolSource("savoirfaire", nil)
 		Hydre:SetReagentNeed("savoirfaire", nil)
+		Hydre:SetGoldNeedSource("savoirfaire", nil)
 		P.LevelUI:Hide()
 		P.DisenchantUI:Hide()
 		P.ShopUI:MerchantClosed()

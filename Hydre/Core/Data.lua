@@ -656,3 +656,50 @@ function Hydre:ReagentNeed(key, prof, id)
 	local ok, n = pcall(needSource.fn, key, prof, id)
 	return ok and n or nil
 end
+
+-- Besoins d'or d'un perso (0.7.35, centraliser l'or, Rangement) : chaque module dit ce que ses plans coûtent encore
+-- (Leveling : maître de classe, grimoires ; Métiers : liste d'achat). Hydre:SetGoldNeedSource(propriétaire,
+-- function(clé, opts) » { { source = "LEVELING", title = texte, n = cuivre, tipTitle = texte, tipNote = texte,
+-- detail = { { nom, cuivre } } } }) ; nil pour l'enlever (module coupé). opts.upTo : niveau jusqu'où couvrir.
+local goldNeedSources = {}
+function Hydre:SetGoldNeedSource(owner, fn)
+	goldNeedSources[owner] = fn
+	self:Fire("HYDRE_GOLDNEEDS_CHANGED", owner)
+end
+
+-- Besoins d'un perso : liste (dans l'ordre des propriétaires) et total en cuivre.
+function Hydre:GoldNeeds(key, opts)
+	local owners = {}
+	for owner in pairs(goldNeedSources) do owners[#owners + 1] = owner end
+	table.sort(owners)
+	local list, total = {}, 0
+	for _, owner in ipairs(owners) do
+		local ok, out = pcall(goldNeedSources[owner], key, opts or {})
+		if ok and type(out) == "table" then
+			for _, e in ipairs(out) do
+				if (e.n or 0) > 0 then
+					list[#list + 1] = e
+					total = total + e.n
+				end
+			end
+		end
+	end
+	return list, total
+end
+
+-- Or centralisé, pour le Trésor (module Personnages) : Hydre:SetGoldSummary(propriétaire, function(jours)
+-- » { got = cuivre reçu, back = cuivre renvoyé aux persos, central = clé } ou nil) ; nil pour l'enlever.
+local goldSummary
+function Hydre:SetGoldSummary(owner, fn)
+	if fn then
+		goldSummary = { owner = owner, fn = fn }
+	elseif goldSummary and goldSummary.owner == owner then
+		goldSummary = nil
+	end
+end
+
+function Hydre:GoldSummary(days)
+	if not goldSummary then return nil end
+	local ok, out = pcall(goldSummary.fn, days)
+	return ok and out or nil
+end

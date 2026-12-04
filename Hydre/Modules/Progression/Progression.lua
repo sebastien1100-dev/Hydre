@@ -533,6 +533,37 @@ module = Hydre:RegisterModule({
 			self.db.trainer.HUNTER_PET = nil
 		end
 		Trainer:SplitPetSkills(self.db) -- anciens relevés du chasseur : techniques du familier rangées à part
+		-- pour Rangement (centraliser l'or, 0.7.35) : ce que coûtent les sorts à acheter chez le maître, les grimoires
+		Hydre:SetGoldNeedSource("progression", function(key, opts)
+			local c = Hydre.db.chars[key]
+			if not (c and c.class and c.level) then return nil end
+			local out = {}
+			local function spellName(s)
+				return (s.rank or 0) > 0 and L.PROG_GOLD_SPELL:format(s.name, s.rank) or s.name
+			end
+			local function add(part, data, title, tipTitle)
+				if not (data and data.cost > 0) then return end
+				local detail = {}
+				for _, s in ipairs(data.spells) do detail[#detail + 1] = { spellName(s), s.cost } end
+				out[#out + 1] = { source = part == "demons" and L.PROG_GOLD_SOURCE_DEMON or L.PROG_GOLD_SOURCE, title = title, n = data.cost, tipTitle = tipTitle,
+					tipNote = L.PROG_GOLD_NOTE, detail = detail, part = part }
+			end
+			local modes = { "class" }
+			if c.class == "WARLOCK" and self.db.demonKnown and self.db.demonKnown[key] then modes[2] = "demons" end
+			for _, mode in ipairs(modes) do
+				local now, ahead = Trainer:GoldNeed(TrainerUI:Summary(key, c, mode), c.level, opts.upTo)
+				local demons = mode == "demons"
+				add(mode, now, (demons and L.PROG_GOLD_DEMON_NOW or L.PROG_GOLD_NOW):format(#now.spells),
+					demons and L.PROG_GOLD_DEMON_TIP_NOW or L.PROG_GOLD_TIP_NOW)
+				if ahead then
+					local at = ahead.from == ahead.to and L.PROG_GOLD_AT:format(ahead.from)
+						or L.PROG_GOLD_RANGE:format(ahead.from, ahead.to)
+					add(mode, ahead, (demons and L.PROG_GOLD_DEMON_NEXT or L.PROG_GOLD_NEXT):format(at, #ahead.spells),
+						(demons and L.PROG_GOLD_DEMON_TIP_NEXT or L.PROG_GOLD_TIP_NEXT):format(at))
+				end
+			end
+			return out
+		end)
 		for _, event in ipairs({ "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "PLAYER_TALENT_UPDATE",
 			"CHARACTER_POINTS_CHANGED" }) do
 			on(self, event, function() request(false) end)
@@ -593,6 +624,7 @@ module = Hydre:RegisterModule({
 		Hydre:After(3, function() request(false) end)
 	end,
 	OnDisable = function()
+		Hydre:SetGoldNeedSource("progression", nil)
 		P.XPBarUI:Stop()
 		P.TalentsPanel:Stop()
 		UI:OnDisable()

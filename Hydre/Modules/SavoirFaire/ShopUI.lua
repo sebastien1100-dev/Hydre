@@ -111,6 +111,30 @@ function UI:MakeList(key, prof, buy)
 	self:Refresh()
 end
 
+-- Besoin d'or de la liste d'achat (0.7.35, centraliser l'or de Rangement) : ce qu'elle coûte chez les marchands
+-- relevés, pour le perso à qui elle est. Rend une entrée de Hydre:GoldNeeds ou nil.
+function UI:GoldNeed(key)
+	local shop = module and module.db.shop
+	if not (shop and shop.items and shop.key == key) then return nil end
+	local list, cost = {}, 0
+	for id, n in pairs(shop.items) do
+		local v = P.Plan:Vendor(module.db, id)
+		if v and v.price then
+			local price = math.ceil(v.price * n - 1e-6)
+			list[#list + 1] = { L.SF_GOLD_ITEM:format(itemName(id), n), price, name = itemName(id) }
+			cost = cost + price
+		end
+	end
+	if cost <= 0 then return nil end
+	table.sort(list, function(a, b) return a.name < b.name end)
+	local names = {}
+	for i = 1, math.min(2, #list) do names[i] = list[i].name end
+	local title = (shop.prof or "?") .. " : " .. table.concat(names, ", ")
+	if #list > 2 then title = title .. " " .. L.SF_GOLD_MORE:format(#list - 2) end
+	return { source = L.SF_GOLD_SOURCE, title = title, n = cost, tipTitle = L.SF_GOLD_TIP:format(shop.prof or "?"),
+		tipNote = L.SF_GOLD_NOTE, detail = list }
+end
+
 local function freeSlots()
 	local free = 0
 	for bag = 0, 4 do

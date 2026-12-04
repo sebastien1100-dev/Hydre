@@ -5189,6 +5189,282 @@ def mockup_gold_mail():
     return cv.img
 
 
+def mockup_gold_needs(tip=True):
+    """Centraliser l'or, étape 2 : les besoins des persos. Onglet « Or » de Rangement, colonne de droite : par perso, ce
+    qu'il lui faudra (LEVELING : maître de classe, maintenant ou au prochain palier ; MÉTIERS : composants à acheter
+    au marchand), déclaré au noyau par ces modules (aucun module ne dépend d'un autre). Un besoin s'ajoute à la
+    réserve : si le perso a déjà de quoi, rien ne part ; sinon le perso central envoie la différence. Infobulle d'un
+    besoin : le détail (sorts et prix). Persos inventés."""
+    cv = Canvas()
+    cv.img = mockup_gold()
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    R0 = CX0 + 1100
+    cv.d.rectangle((R0 - 20, 310, CX1 + 4, 1300), fill=rgb("bg"))
+    # Octave a de quoi pour ses grimoires : il garde 4 po 10 pa de plus, n'envoie que le reste
+    cv.d.rectangle((CX0 + 210, 1004, CX0 + 760, 1046), fill=rgb("bg"))
+    cv.text((CX0 + 220, 1036), "19 po 87 pa · 3 persos", 20, "gain")
+
+    cv.label((R0, 340), "Besoins des persos")
+    money_text(cv, CX1, 342, [("11", "gold"), ("15", "silver")], size=19, color="gold")
+    cv.hline(R0, CX1, 358)
+
+    def group(y, cls, name, state, state_color, total):
+        cv.rrect((R0, y - 16, R0 + 32, y + 16), 7, "tile")
+        cv.rrect((R0, y - 16, R0 + 32, y + 16), 7, cls, width=2)
+        cv.text((R0 + 46, y + 7), name, 20, cls)
+        cv.text((R0 + 46 + cv.width(name, 20) + 12, y + 7), state, 16, state_color)
+        if total:
+            money_text(cv, CX1, y + 7, total, size=19)
+        return y + 44
+
+    def need(y, source, what, amount, hover=False):
+        if hover:
+            cv.d.rectangle((R0 + 34, y - 20, CX1 + 8, y + 18), fill=rgb("tile"))
+        cv.label((R0 + 46, y + 5), source, 14, "text3")
+        cv.text((R0 + 46 + 128, y + 6), what, 18, "white" if hover else "text")
+        money_text(cv, CX1, y + 6, amount, size=17, color="text2")
+        return y + 40
+
+    y = 412
+    y = group(y, "PRIEST", "Lise Clairval", "reçoit 8 po 70 pa", "gold", None)
+    y = need(y, "Leveling", "Maître de classe au niveau 30 · 5 sorts", [("6", "gold"), ("20", "silver")], hover=True)
+    hover_y = y - 40
+    y = need(y, "Métiers", "Couture : fil fin, teinture grise", [("2", "gold"), ("50", "silver")])
+    y += 16
+    y = group(y, "DRUID", "Ronce Sauvage", "reçoit 2 po 45 pa", "gold", None)
+    y = need(y, "Leveling", "Maître de classe, maintenant · 3 sorts", [("2", "gold"), ("45", "silver")])
+    y += 16
+    y = group(y, "WARLOCK", "Octave Cendre", "a de quoi", "text3", None)
+    y = need(y, "Leveling", "Grimoires au niveau 30 · 2", [("4", "gold"), ("10", "silver")])
+    y += 30
+
+    cv.hline(R0, CX1, y)
+    y += 50
+    cv.text((R0, y), "Couvrir les besoins depuis Basile", 20, "text")
+    cv.text((R0, y + 28), "coupé : seulement centraliser", 16, "text3")
+    cv.switch(CX1, y - 6, True, state_text=False)
+    y += 82
+    cv.text((R0, y), "Compter le prochain palier du maître", 20, "text")
+    cv.text((R0, y + 28), "les sorts du niveau suivant, pas seulement ceux de maintenant", 16, "text3")
+    cv.switch(CX1, y - 6, True, state_text=False)
+    y += 82
+    cv.text((R0, y), "Envoyer l'or tout seul au courrier", 20, "text")
+    cv.text((R0, y + 28), "à l'ouverture de la boîte aux lettres", 16, "text3")
+    cv.switch(CX1, y - 6, True, state_text=False)
+
+    if not tip:
+        return cv.img
+    # infobulle du besoin survolé : le détail, relevé chez le maître de classe
+    tx, ty, tw = R0 - 560, hover_y - 30, 520
+    rows = [("Soins supérieurs (rang 2)", "", "text", "text"),
+            ("Mot de pouvoir : Bouclier (rang 5)", "", "text", "text"),
+            ("Renvoi des morts-vivants (rang 2)", "", "text", "text"),
+            ("Prière de soins (rang 2)", "", "text", "text"),
+            ("Dissipation de la magie (rang 2)", "", "text", "text")]
+    prices = [[("1", "gold"), ("80", "silver")], [("1", "gold"), ("40", "silver")], [("1", "gold")],
+              [("1", "gold"), ("20", "silver")], [("80", "silver")]]
+    h = _mm_tip(cv, tx, ty, tw, ("Maître de classe · niveau 30", "Lise"), rows,
+                foot="prix relevés chez le maître ; réduction de réputation comprise")
+    yy = ty + 74
+    for pr in prices:
+        money_text(cv, tx + tw - 20, yy, pr, size=17, color="text2")
+        yy += 30
+    return cv.img
+
+
+def _gold_level_popup(cv, x0, y0, who, cls, value, frac, default):
+    """Petite fenêtre « couvrir jusqu'au niveau » d'un perso : curseur et « Comme les autres »."""
+    w, h = 600, 208
+    cv.rrect((x0, y0, x0 + w, y0 + h), 8, "bg")
+    cv.rrect((x0, y0, x0 + w, y0 + h), 8, "label", width=2)
+    t = cv.label((x0 + 24, y0 + 40), "Couvrir jusqu'au · ")
+    cv.label((x0 + 24 + t + 6, y0 + 40), who, color=cls)
+    cv.hline(x0 + 24, x0 + w - 24, y0 + 56, "line")
+    cv.slider(x0 + 34, x0 + w - 24 - 150, y0 + 100, frac, value)
+    cv.rrect((x0 + 24, y0 + 136, x0 + w - 24, y0 + 186), 10, "line2", width=2)
+    cv.text((x0 + w / 2, y0 + 161), f"Comme les autres ({default})", 20, "text2", anchor="mm")
+
+
+def _gold_needs_column(cv, R0, chips, lines_lise):
+    """Colonne des besoins (étape 2), paliers regroupés ; chips = texte de la puce de niveau de chaque perso, ou None."""
+    cv.d.rectangle((R0 - 20, 310, CX1 + 4, 1300), fill=rgb("bg"))
+    cv.label((R0, 340), "Besoins des persos")
+    money_text(cv, CX1, 342, [("23", "gold"), ("75", "silver")], size=19, color="gold")
+    cv.hline(R0, CX1, 358)
+    chip_pos = {}
+
+    def group(y, cls, name, state, state_color):
+        cv.rrect((R0, y - 16, R0 + 32, y + 16), 7, "tile")
+        cv.rrect((R0, y - 16, R0 + 32, y + 16), 7, cls, width=2)
+        cv.text((R0 + 46, y + 7), name, 20, cls)
+        cv.text((R0 + 46 + cv.width(name, 20) + 12, y + 7), state, 16, state_color)
+        chip = chips and chips.get(name)
+        if chip:
+            text, custom, hover = chip
+            tw = cv.width(text, 16)
+            x1 = CX1
+            x0 = x1 - tw - (40 if custom else 28)
+            cv.rrect((x0, y - 15, x1, y + 15), 15, "tile")
+            cv.rrect((x0, y - 15, x1, y + 15), 15, "text2" if hover else "line2", width=2)
+            cv.text((x0 + 14, y + 6), text, 16, "white" if hover else ("text" if custom else "text2"))
+            if custom:
+                cv.dot(x1 - 16, y, 3, "text2")
+            chip_pos[name] = (x0, x1, y)
+        return y + 44
+
+    def need(y, source, what, amount):
+        cv.label((R0 + 46, y + 5), source, 14, "text3")
+        cv.text((R0 + 46 + 128, y + 6), what, 18, "text")
+        money_text(cv, CX1, y + 6, amount, size=17, color="text2")
+        return y + 40
+
+    y = 412
+    y = group(y, "PRIEST", "Lise Clairval", "reçoit 19 po 80 pa", "gold")
+    for src, what, amount in lines_lise:
+        y = need(y, src, what, amount)
+    y += 16
+    y = group(y, "DRUID", "Ronce Sauvage", "reçoit 5 po 65 pa", "gold")
+    y = need(y, "Leveling", "Maître, maintenant · 3 sorts", [("2", "gold"), ("45", "silver")])
+    y = need(y, "Leveling", "Maître, niveau 32 · 4 sorts", [("3", "gold"), ("20", "silver")])
+    y += 16
+    y = group(y, "WARLOCK", "Octave Cendre", "a de quoi", "text3")
+    y = need(y, "Leveling", "Grimoires, niveau 30 · 2", [("4", "gold"), ("10", "silver")])
+    return y + 30, chip_pos
+
+
+def _gold_settings(cv, R0, y, level_sub):
+    cv.hline(R0, CX1, y)
+    y += 50
+    cv.text((R0, y), "Couvrir les besoins depuis Basile", 20, "text")
+    cv.text((R0, y + 28), "coupé : seulement centraliser", 16, "text3")
+    cv.switch(CX1, y - 6, True, state_text=False)
+    y += 82
+    # remplace l'interrupteur « Compter le prochain palier du maître »
+    cv.text((R0, y), "Couvrir d'avance", 20, "text")
+    cv.text((R0, y + 28), level_sub, 16, "text3")
+    cv.slider(CX1 - 150 - 32 - 230, CX1 - 150 - 32, y - 6, 0.2, "+2 niv.")
+    y += 82
+    cv.text((R0, y), "Envoyer l'or tout seul au courrier", 20, "text")
+    cv.text((R0, y + 28), "à l'ouverture de la boîte aux lettres", 16, "text3")
+    cv.switch(CX1, y - 6, True, state_text=False)
+
+
+LISE_LINES = [("Leveling", "Maître, niveaux 30 à 34 · 12 sorts", [("14", "gold"), ("60", "silver")]),
+              ("Métiers", "Couture : fil fin, teinture grise", [("2", "gold"), ("50", "silver")])]
+
+
+def _gold_left(cv, level):
+    """Liste de gauche de l'onglet « Or » avec les besoins jusqu'au niveau ; level : colonne « Jusqu'au »."""
+    L0, L1 = CX0, CX0 + 1000
+    xo, xr, xl = (430, 580, 730) if level else (520, 700, None)
+    # liste de gauche redessinée avec la colonne « Jusqu'au »
+    y0 = 540
+    cv.d.rectangle((L0 - 20, y0 - 30, L1 + 40, 1300), fill=rgb("bg"))
+    cv.label((L0, y0), "Personnage")
+    cv.label((L0 + xo, y0), "Or", right=True)
+    cv.label((L0 + xr, y0), "Réserve", right=True)
+    if level:
+        cv.label((L0 + 730, y0), "Jusqu'au", right=True)
+    cv.label((L1, y0), "Mouvement", right=True)
+    cv.hline(L0, L1, y0 + 18)
+    rows = [("MAGE", "Basile Givre", [("118", "gold"), ("40", "silver")], None, None, ("garde l'or", "text2"), True),
+            ("WARLOCK", "Octave Cendre", [("23", "gold"), ("12", "silver")], None, ("niv. 31", False), ("envoie 13 po 2 pa", "gain"), False),
+            ("HUNTER", "Sauge Vivace", [("14", "gold"), ("80", "silver")], ("10 po", True), ("niv. 37", False), ("envoie 4 po 80 pa", "gain"), False),
+            ("WARRIOR", "Gaspard Rouille", [("6", "gold"), ("05", "silver")], None, ("niv. 24", False), ("envoie 1 po 5 pa", "gain"), False),
+            ("PRIEST", "Lise Clairval", [("2", "gold"), ("30", "silver")], None, ("niv. 34", True), ("reçoit 19 po 80 pa", "gold"), False),
+            ("DRUID", "Ronce Sauvage", [("3", "gold"), ("75", "silver")], None, ("niv. 33", False), ("reçoit 5 po 65 pa", "gold"), False)]
+    y = y0 + 64
+    lise_y = None
+    for cls, name, gold, res, lvl, (mv, mvc), central in rows:
+        if central:
+            cv.d.rectangle((L0 - 14, y - 30, L1 + 10, y + 30), fill=rgb("tile"))
+        cv.rrect((L0, y - 18, L0 + 36, y + 18), 8, "tile")
+        cv.rrect((L0, y - 18, L0 + 36, y + 18), 8, cls, width=2)
+        cv.text((L0 + 52, y + 8), name, 21, cls)
+        money_text(cv, L0 + xo, y + 8, gold, size=20)
+        if central:
+            cv.text((L0 + xr, y + 8), "-", 19, "text3", anchor="rs")
+            if level:
+                cv.text((L0 + 730, y + 8), "-", 19, "text3", anchor="rs")
+        else:
+            if res:
+                cv.text((L0 + xr, y + 8), res[0], 19, "text", anchor="rs")
+                cv.dot(L0 + xr + 12, y + 1, 3, "text2")
+            else:
+                cv.text((L0 + xr, y + 8), "5 po", 19, "text3", anchor="rs")
+            hover = name == "Lise Clairval"
+            if level:
+                cv.text((L0 + 730, y + 8), lvl[0], 19, "white" if hover else ("text" if lvl[1] else "text3"),
+                        anchor="rs")
+                if lvl[1]:
+                    cv.dot(L0 + 742, y + 1, 3, "text2")
+            if hover:
+                lise_y = y
+        cv.text((L1, y + 8), mv, 19, mvc, anchor="rs")
+        cv.hline(L0, L1, y + 34, "line")
+        y += 68
+    cv.label((L0, y + 22), "À centraliser")
+    cv.text((L0 + 220, y + 24), "18 po 87 pa · 3 persos", 20, "gain")
+    cv.label((L1 - 300, y + 22), "Besoins")
+    cv.text((L1, y + 24), "25 po 45 pa", 20, "gold", anchor="rs")
+
+    return lise_y
+
+
+def mockup_gold_levels_a():
+    """Couvrir jusqu'à un niveau, proposition A (04/12/2026) : un réglage pour tous, « Couvrir d'avance » (+N niveaux,
+    0 : seulement maintenant), à la place de l'interrupteur « prochain palier » ; pour un perso, une puce « jusqu'au
+    niv. 34 » sur sa ligne dans les besoins, clic : petite fenêtre avec un curseur du niveau (son niveau à 60) et
+    « Comme les autres ». Les paliers couverts sont regroupés sur une ligne. Persos inventés."""
+    cv = Canvas()
+    cv.img = mockup_gold_needs(tip=False)
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    _gold_left(cv, False)
+    R0 = CX0 + 1100
+    chips = {"Lise Clairval": ("jusqu'au niv. 34", True, True), "Ronce Sauvage": ("jusqu'au niv. 33", False, False),
+             "Octave Cendre": ("jusqu'au niv. 31", False, False)}
+    y, pos = _gold_needs_column(cv, R0, chips, LISE_LINES)
+    _gold_settings(cv, R0, y, "au-delà du niveau de chaque perso")
+    x0, x1, cy = pos["Lise Clairval"]
+    _gold_level_popup(cv, x1 - 600, cy + 22, "Lise Clairval", "PRIEST", "niv. 34", 0.19, "+2 niv.")
+    return cv.img
+
+
+def mockup_gold_levels_b():
+    """Couvrir jusqu'à un niveau, proposition B (04/12/2026) : même réglage pour tous (« Couvrir d'avance ») ; pour un
+    perso, une colonne « Jusqu'au » dans la liste de gauche, à côté de sa réserve, réglée de la même façon (clic :
+    petite fenêtre, curseur du niveau, « Comme les autres » ; un petit point quand elle est la sienne). Les besoins à
+    droite restent sans puce. Persos inventés."""
+    cv = Canvas()
+    cv.img = mockup_gold_needs(tip=False)
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    lise_y = _gold_left(cv, True)
+    R0 = CX0 + 1100
+    y, _ = _gold_needs_column(cv, R0, None, LISE_LINES)
+    _gold_settings(cv, R0, y, "au-delà du niveau de chaque perso")
+    _gold_level_popup(cv, CX0 + 760 - 600, lise_y + 30, "Lise Clairval", "PRIEST", "niv. 34", 0.19, "+2 niv.")
+    return cv.img
+
+
+def mockup_treasure_gold():
+    """Centraliser l'or, étape 2 : le Trésor reprend ce qui a été centralisé (quatrième repère en haut : reçu par le
+    perso central sur la période, renvoyé pour les besoins). Persos inventés."""
+    cv = Canvas()
+    cv.img = mockup_treasure()
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    x = CX0 + 1190
+    cv.label((x, 286), "Centralisé")
+    cv.text((x, 346), "+86", 44, "gain", "Light")
+    gx = int(x + cv.width("+86", 44, "Light") + 12)
+    cv.coin(gx + 14, int(346 - 44 * 0.33), 11, "gold")
+    cv.text((x, 380), "chez Basile · 31 renvoyés", 20, "text2")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -5237,7 +5513,11 @@ def main() -> int:
                      ("maquette-micro-menu.png", mockup_micro_menu),
                      ("maquette-micro-menu-reglages.png", mockup_micro_menu_settings),
                      ("maquette-rangement-or.png", mockup_gold),
-                     ("maquette-rangement-or-courrier.png", mockup_gold_mail)):
+                     ("maquette-rangement-or-courrier.png", mockup_gold_mail),
+                     ("maquette-rangement-or-besoins.png", mockup_gold_needs),
+                     ("maquette-tresor-centralise.png", mockup_treasure_gold),
+                     ("maquette-rangement-or-niveau-a.png", mockup_gold_levels_a),
+                     ("maquette-rangement-or-niveau-b.png", mockup_gold_levels_b)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

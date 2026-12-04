@@ -102,3 +102,6 @@ Maquette : `docs/maquette-personnages.png`.
     on arrive sur Personnages (0.7.15). Pareil après un /reload.
 19. Survoler des objets de qualités différentes (blanc, vert, bleu) : le contour de la carte a la couleur adoucie
     de la qualité (0.7.16). Un talent (Progression) : contour gris.
+20. Trésor, avec un perso qui garde l'or (Rangement) : 4e repère « Centralisé » (+ montant reçu sur la période,
+    « chez X · N renvoyés ») ; il suit la période (7 j, 30 j, 60 j) ; absent sans perso central ou Rangement coupé
+    (0.7.35).

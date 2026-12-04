@@ -81,6 +81,14 @@ function C:IconSize(size)
 	return math.floor(self:Size(size) * 0.62 + 0.5)
 end
 
+-- Taille des chiffres de l'heure : un peu plus de la moitié de la case, sans dépasser sa largeur (« 00:00 » fait
+-- environ 2,8 fois la taille de la police, marges de 6 px de chaque côté).
+function C:ClockFont(step, width)
+	local size = math.floor(step * 0.56 + 0.5)
+	size = math.min(size, math.floor(((width or 0) - 12) / 2.8))
+	return math.max(8, size)
+end
+
 -- Amis : d'abord ceux qui jouent à WoW, puis les autres ; chacun par nom.
 function C:SortFriends(list)
 	table.sort(list, function(a, b)

@@ -607,6 +607,8 @@ module = Hydre:RegisterModule({
 		sellQty = {},       -- [n° d'objet] = quantité mise en vente d'un coup, retenue (AuctionUI.lua)
 		goldReserve = 50000, -- or : réserve gardée par chaque perso, en cuivre (Gold.lua) ; goldChar : perso central
 		goldAuto = false,   -- or : envoyer tout seul à l'ouverture de la boîte aux lettres (MailUI.lua)
+		goldCover = true,   -- or : le perso central envoie aux persos ce qui manque pour leurs besoins (0.7.35)
+		-- goldAhead : niveaux couverts d'avance pour tous (Gold.lua, 2 par défaut) ; goldUpTo[clé] : niveau d'un perso
 		-- goldReserveBy[clé] = réserve propre à un perso ; goldLog = envois réussis (60 jours)
 		-- tidy = { at, plan } : ranger tout le compte en cours (TidyUI.lua) ; tidyMin : réduite (place : mode édition)
 		-- keep : ancienne liste « gardé sur moi », reprise dans le noyau (HydreDB.itemDest) en 0.7.25
@@ -654,6 +656,18 @@ module = Hydre:RegisterModule({
 			end,
 		})
 		R.TidyUI:Login()
+		-- pour le Trésor (module Personnages, par le noyau) : or centralisé sur la période, renvoyé aux persos
+		Hydre:SetGoldSummary("repaire", function(days)
+			local central = db.goldChar
+			if not (central and Hydre.db.chars[central]) then return nil end
+			local got, letters, back = R.Gold:Received(db, central, _G.time(), days)
+			return { got = got, letters = letters, back = back, central = central }
+		end)
+		-- besoins des persos déclarés ou changés par un autre module (liste d'achat...) : l'onglet « Or » suit
+		self:On("HYDRE_GOLDNEEDS_CHANGED", function()
+			R.Refresh()
+			R.MailUI:BagsChanged()
+		end)
 		-- hôtel des ventes (0.7.26) : panneau « à vendre » du perso HV
 		local util = _G.C_EventUtils
 		local function on(event, fn)
@@ -707,6 +721,7 @@ module = Hydre:RegisterModule({
 	OnDisable = function()
 		Hydre:SetRoleSource("repaire", nil)
 		Hydre:SetShortcut("tidy", nil)
+		Hydre:SetGoldSummary("repaire", nil)
 		R.StashUI:Stop()
 		R.MailUI:Stop()
 		R.FetchUI:Stop()

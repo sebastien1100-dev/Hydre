@@ -213,5 +213,23 @@ Redémarrer le jeu (nouveau fichier).
    part dans la même lettre. « Envoyer » : la lettre arrive avec l'or, la réserve reste sur le perso.
 5. Interrupteur « Envoyer l'or tout seul au courrier » : à l'ouverture de la boîte aux lettres, seule la lettre d'or
    part (les objets restent, sauf si « Envoyer tout seul » des objets est activé : tout part).
-6. Sur le perso central : rien d'or à envoyer ; « Centralisé · 30 j » montre le total reçu et le nombre de lettres.
+6. Sur le perso central : rien d'or à envoyer (le total reçu est dans le Trésor, repère « Centralisé », 0.7.35).
 7. Moins d'1 po au-delà de la réserve : pas de ligne « Or ». Aucune erreur Lua.
+
+## Besoins des persos (0.7.35, docs/maquette-rangement-or-besoins.png)
+
+1. Onglet « Or », à droite : « Besoins des persos » et leur total (en or). Chaque perso qui a un besoin : son nom,
+   « reçoit N » (or) ou « a de quoi » ; sous lui, ses besoins (LEVELING : « Maître de classe, maintenant · N
+   sort(s) » ou « au niveau X » ; MÉTIERS : la liste d'achat). Sans perso central : « choisir d'abord... ».
+2. Survoler un besoin : la ligne s'éclaire, l'infobulle à gauche donne le détail (sorts et rangs, ou objets ×N) avec
+   les prix.
+3. « Couvrir d'avance » à 0 : seulement « Maître, maintenant » ; à 6 : « Maître, niveaux X à Y », les montants suivent.
+   Colonne « Jusqu'au » (docs/maquette-rangement-or-niveau-b.png) : clic, petite fenêtre (curseur de son niveau + 1
+   à 60, « Comme les autres (+2 niv.) ») ; un niveau propre a un petit point et compte pour ce perso seulement.
+4. Un perso avec un besoin et assez d'or : il envoie moins (sa réserve plus son besoin restent). Un perso pauvre :
+   « reçoit N » en or dans la colonne Mouvement ; en bas, « Besoins » donne le total renvoyé.
+5. Sur le perso central, à la boîte aux lettres : une lettre « Or · pour ses besoins » par perso qui reçoit ;
+   « Envoyer » : l'or part. Rouvrir l'onglet « Or » : ce perso n'est plus à envoyer (l'or l'attend au courrier).
+6. « Couvrir les besoins depuis... » coupé : plus de « reçoit », plus de lettre d'or du perso central.
+7. Démoniste (démons relevés chez le maître) : ligne « Grimoires ». Leveling ou Métiers coupé : ses besoins
+   disparaissent. Aucune erreur Lua.

@@ -116,6 +116,8 @@ T.tex = {
 	puzzle      = MEDIA .. "Textures\\Puzzle32",   -- pièce de puzzle : Modules (bas du menu)
 	pill        = MEDIA .. "Textures\\Pill64",   -- 64 x 32 : piste d'interrupteur
 	check       = MEDIA .. "Textures\\Check32",
+	send        = MEDIA .. "Textures\\Send32",    -- or envoyé (Rangement, 0.7.35)
+	receive     = MEDIA .. "Textures\\Receive32", -- or reçu
 	dash        = MEDIA .. "Textures\\Dash32",
 }
 -- icônes au trait du micro-menu (module Interface) : T.tex.microChar, microBook...

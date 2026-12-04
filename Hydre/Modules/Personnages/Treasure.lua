@@ -1,6 +1,7 @@
 -- Hydre, module Personnages : rubrique « Trésor » (2.2). Maquette validée : docs/maquette-tresor.png.
 -- Or du compte, écart sur la période (7, 30 ou 60 jours), or au courrier ; courbe de l'or du compte jour par jour
 -- (survol : le jour, l'or, l'écart sur la veille) ; part de chaque perso. Ne lit que les fiches du noyau.
+-- Or centralisé (0.7.35) : donné par le noyau (Hydre:GoldSummary, déclaré par Rangement), caché sans perso central.
 local Hydre = _G.Hydre
 local L = Hydre.L
 local T = Hydre.Theme
@@ -19,7 +20,7 @@ P.Treasure = Treasure
 local DAY = 86400
 local PERIODS = { 7, 30, 60 }
 -- mise en page (maquette / 2, depuis le haut à gauche de la rubrique)
-local STAT_X = { 0, 235, 430 }
+local STAT_X = { 0, 235, 430, 595 } -- 4e : or centralisé (0.7.35, docs/maquette-tresor-centralise.png)
 local CH_L, CH_T, CH_H = 55, 107, 160   -- courbe : bord gauche, haut, hauteur
 local LIST_LABEL, LIST_TOP, ROW_H = 322, 333, 37
 local COL_NAME, COL_SHARE, SHARE_W, COL_PCT, COL_DELTA = 33, 410, 140, 560, 760
@@ -324,6 +325,7 @@ function Treasure:Build(frame, mod)
 	frame.total = stat(frame, STAT_X[1], L.TREASURE_TOTAL)
 	frame.period = stat(frame, STAT_X[2], L.TREASURE_PERIOD:format(30))
 	frame.mail = stat(frame, STAT_X[3], L.TREASURE_MAIL)
+	frame.gold = stat(frame, STAT_X[4], L.TREASURE_GOLD)
 	frame.picker = periodPicker(frame)
 	frame.chart = buildChart(frame)
 
@@ -388,6 +390,16 @@ function Treasure:Refresh()
 	local mail, n = Calc:MailMoney(chars)
 	page.mail.coins:SetAmount(mail, false, mail > 0 and "text" or "text2")
 	page.mail.sub:SetText(mail > 0 and L.TREASURE_MAIL_SUB:format(n) or L.TREASURE_MAIL_NONE)
+
+	local sum = Hydre:GoldSummary(days)
+	local central = sum and chars[sum.central]
+	page.gold:SetShown(central ~= nil)
+	if central then
+		page.gold.coins:SetAmount(sum.got, sum.got > 0, sum.got > 0 and "gain" or "text2")
+		local sub = L.TREASURE_GOLD_SUB:format(Hydre.Data:DisplayName(central))
+		if sum.back > 0 then sub = sub .. " · " .. L.TREASURE_GOLD_BACK:format(Calc:MoneyShort(sum.back)) end
+		page.gold.sub:SetText(sub)
+	end
 
 	self:RefreshPicker()
 	page.deltaLabel:SetText(T:SmallCaps(L.TREASURE_COL_DELTA:format(days)))

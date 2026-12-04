@@ -867,7 +867,7 @@ end
 -- Widgets:ShowDetail(owner, { title, titleColor, subtitle, rows = { { label, value, color } }, footer })
 -- Une ligne sans étiquette prolonge la précédente (liste des métiers). label = false : trait de séparation.
 -- Facultatif : labelW (largeur de la colonne des étiquettes, élargie si une étiquette est plus longue),
--- anchor = "ABOVE" (au-dessus du cadre, à droite), "BELOW", "ABOVE_CENTER" / "BELOW_CENTER" (centrée sur le cadre),
+-- anchor = "ABOVE" (au-dessus du cadre, à droite), "BELOW", "LEFT" (à gauche du cadre), "ABOVE_CENTER" / "BELOW_CENTER" (centrée sur le cadre),
 -- center = true (titre et sous-titre centrés), titleRole (rôle du titre, "name" par défaut), valuesRight = true
 -- (valeurs alignées à droite), preW (colonne étroite avant la valeur, texte aligné à droite : r.pre, couleur r.preColor ;
 -- listes de persos : le niveau). Par ligne : r.right (texte au bord droit, couleur r.rightColor) ; avec d.rightCol, ces textes forment une colonne
@@ -1030,6 +1030,8 @@ function Widgets:ShowDetail(owner, d)
 		t:SetPoint("TOP", owner, "BOTTOM", 0, -(d.y or 6))
 	elseif d.anchor == "BELOW" then
 		t:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", d.x or 0, -4)
+	elseif d.anchor == "LEFT" then
+		t:SetPoint("TOPRIGHT", owner, "TOPLEFT", -8, 0)
 	else
 		t:SetPoint("TOPLEFT", owner, "TOPRIGHT", 8, 0)
 	end

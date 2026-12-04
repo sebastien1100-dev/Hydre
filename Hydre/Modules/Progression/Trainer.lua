@@ -201,6 +201,40 @@ function Trainer:Summary(db, class, charKey, charLevel, talents, opts)
 	return out
 end
 
+-- Besoins d'or d'un perso (0.7.35, centraliser l'or de Rangement) : sorts à acheter dès maintenant (niveau atteint)
+-- et ceux des paliers suivants jusqu'au niveau upTo. summary : Trainer:Summary. Rend now = { cost, spells } et
+-- ahead = { from, to, cost, spells } (ou nil) ; spells : { { name, rank, cost, level } } par niveau puis par nom.
+function Trainer:GoldNeed(summary, charLevel, upTo)
+	charLevel = charLevel or 0
+	local now, ahead = { cost = 0, spells = {} }, nil
+	local all = {}
+	for _, row in ipairs(summary and summary.levels or {}) do
+		for _, s in ipairs(row.spells) do
+			if s.state == "buy" and (s.cost or 0) > 0 then all[#all + 1] = s end
+		end
+	end
+	table.sort(all, function(a, b)
+		if a.level ~= b.level then return a.level < b.level end
+		if a.name ~= b.name then return a.name < b.name end
+		return (a.rank or 0) < (b.rank or 0)
+	end)
+	for _, s in ipairs(all) do
+		local into
+		if s.level <= charLevel then
+			into = now
+		elseif upTo and s.level <= upTo then
+			ahead = ahead or { from = s.level, cost = 0, spells = {} }
+			ahead.to = s.level
+			into = ahead
+		end
+		if into then
+			into.cost = into.cost + s.cost
+			into.spells[#into.spells + 1] = { name = s.name, rank = s.rank, cost = s.cost, level = s.level }
+		end
+	end
+	return now, ahead
+end
+
 ---------------------------------------------------------------------------
 -- Maître des familiers (chasseur) et grimoires des démons (démoniste) : 3.2b
 ---------------------------------------------------------------------------
