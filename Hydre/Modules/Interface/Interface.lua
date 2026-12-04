@@ -363,6 +363,8 @@ module = Hydre:RegisterModule({
 		cursorSize = 48,       -- diamètre, en pixels
 		cursorThick = 4,       -- épaisseur du trait
 		cursorAlpha = 80,      -- opacité, en %
+		cursorTrail = "none",  -- traînée : none, dots, line, sparks, comet (0.7.46)
+		cursorTrailLen = 10,   -- longueur de la traînée (4 à 20)
 		-- left, right : raccourcis de chaque côté de l'heure (créés à la première fois : Calc.lua)
 	},
 	pages = {

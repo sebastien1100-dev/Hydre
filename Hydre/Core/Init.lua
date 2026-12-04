@@ -142,12 +142,14 @@ Hydre:On("ADDON_LOADED", "Hydre", function(name)
 	if name ~= ADDON then return end
 	Hydre:Off("ADDON_LOADED", "Hydre")
 	Hydre.DB:Init()
+	if Hydre.Theme and Hydre.Theme.ApplyAccent then Hydre.Theme:ApplyAccent(Hydre.db.settings.accentClass) end
 	Hydre:Fire("HYDRE_LOADED")
 end)
 
 Hydre:On("PLAYER_LOGIN", "Hydre", function()
 	Hydre:Off("PLAYER_LOGIN", "Hydre")
 	Hydre.ready = true
+	if Hydre.Theme and Hydre.Theme.ApplyAccent then Hydre.Theme:ApplyAccent(Hydre.db.settings.accentClass) end -- classe sûre ici
 	-- fiche du perso connecté, avant le démarrage des modules (une erreur ici ne les bloque pas)
 	local ok, err = pcall(Hydre.Data.Init, Hydre.Data)
 	if not ok then CallErrorHandler(err) end

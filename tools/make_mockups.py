@@ -5918,7 +5918,22 @@ def _arrow(cv, x, y, s=1.0):
     cv.d.line(poly + [poly[0]], fill=(20, 20, 20), width=2)
 
 
-def mockup_cursor_ring():
+def _trail(cv, cx, cy, color, style, n=10):
+    """Traînée : petits ronds qui s'estompent et rétrécissent derrière le cercle (la souris vient du bas à gauche)."""
+    import math as _m
+    for i in range(n, 0, -1):
+        t = i / n
+        x = cx - 210 * t
+        y = cy + 40 * _m.sin(t * 3.1) + 30 * t
+        a = int(210 * (1 - t) ** 1.3) + 20
+        r = 5 + 9 * (1 - t)
+        if style == "halo":
+            _ring(cv, x, y, r * 1.8, 2, color, alpha=a, style="halo")
+        else:
+            _ring(cv, x, y, r * 0.55, r * 0.55, color, alpha=a, style="dot")
+
+
+def mockup_cursor_ring(trail=False):
     """Idée 13 (04/12/2026) : cercle autour du curseur pour ne plus perdre la souris. Rubrique « Curseur » du module
     Interface, sous Micro-menu. Couleur de classe par défaut ; turquoise d'Hydre proposé (demande du joueur). Persos inventés."""
     cv = Canvas()
@@ -5956,6 +5971,8 @@ def mockup_cursor_ring():
     w = (CX1 - CX0) / 3
     for i, (st, name, chosen) in enumerate(styles):
         cx, cy = CX0 + w * i + w / 2, 512
+        if trail:
+            _trail(cv, cx, cy, "PALADIN", st)
         _ring(cv, cx, cy, 44, 4, "PALADIN", alpha=200, style=st)
         _arrow(cv, cx, cy)
         if chosen:
@@ -5969,6 +5986,8 @@ def mockup_cursor_ring():
             ("Seulement en combat", "coupé : toujours", False),
             ("Grossir quand on secoue la souris", "pour la retrouver d'un coup d'œil", True),
             ("Cacher pendant qu'on tourne la caméra", "clic droit maintenu", True)]
+    if trail:
+        rows.append(("Traînée", "petits ronds qui s'estompent derrière le cercle", True))
     y = 738
     for title, sub, on in rows:
         if sub:
@@ -5995,11 +6014,155 @@ def mockup_cursor_ring():
         x += 82
     cv.hline(RX0, CX1, 888)
     sl = [("Taille", "48 px", 0.4), ("Épaisseur", "4 px", 0.3), ("Opacité", "80 %", 0.8)]
+    if trail:
+        sl.append(("Longueur de la traînée", "10 ronds", 0.45))
     y = 888
     for title, value, frac in sl:
         cv.text((RX0, y + 58), title, 22, "text")
         cv.slider(RX0 + 260, CX1 - 150, y + 50, frac, value)
         y += 100
+        cv.hline(RX0, CX1, y)
+    return cv.img
+
+
+def _trail_kind(cv, cx, cy, color, kind, length=200):
+    """Types de traînée : dots (ronds), line (trait qui s'affine), sparks (étincelles), comet (comète floue)."""
+    import math as _m
+    import random as _r
+    rnd = _r.Random(7)
+
+    def path(t):
+        return cx - length * t, cy + 22 * _m.sin(t * 3.1) + 6 * t
+    if kind == "dots":
+        for i in range(10, 0, -1):
+            t = i / 10
+            x, y = path(t)
+            r = 5 + 9 * (1 - t)
+            _ring(cv, x, y, r * 0.55, r * 0.55, color, alpha=int(210 * (1 - t) ** 1.3) + 20, style="dot")
+    elif kind == "line":
+        for i in range(80, 0, -1):
+            t = i / 80
+            x, y = path(t)
+            w = 1 + 5 * (1 - t)
+            _ring(cv, x, y, w * 0.5, w * 0.5, color, alpha=int(200 * (1 - t) ** 1.2) + 10, style="dot")
+    elif kind == "sparks":
+        for i in range(26, 0, -1):
+            t = i / 26
+            x, y = path(t)
+            x += rnd.uniform(-14, 14)
+            y += rnd.uniform(-16, 16)
+            r = rnd.uniform(1.5, 4) * (1.2 - t)
+            _ring(cv, x, y, r, r, "white" if i % 4 == 0 else color, alpha=int(230 * (1 - t)) + 25, style="dot")
+    elif kind == "comet":
+        for i in range(14, 0, -1):
+            t = i / 14
+            x, y = path(t)
+            _ring(cv, x, y, 10 + 18 * (1 - t), 2, color, alpha=int(160 * (1 - t)) + 15, style="halo")
+
+
+def _scene_box(cv, y0, y1):
+    cv.rrect((CX0, y0, CX1, y1), 12, "#282e28")
+    for x in range(CX0 + 20, CX1, 48):
+        cv.d.line((x, y0 + 4, x, y1 - 4), fill=(50, 56, 50), width=1)
+    for y in range(y0 + 20, y1, 48):
+        cv.d.line((CX0 + 4, y, CX1 - 4, y), fill=(50, 56, 50), width=1)
+
+
+def mockup_cursor_trails():
+    """Traînée du curseur (demande du joueur, 04/12/2026) : plusieurs types au choix, sous les styles du cercle."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Curseur", footer="9 persos",
+          ingame=("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 42 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "22", "+1 po 40 pa", "gain"),
+              (1640, "Cette semaine", "7 h 45", "de jeu, 4 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 4", "Bière dans 5 j 7 h", "accent"),
+          ],
+          spark=[0.1, 0.15, 0.15, 0.3, 0.45, 0.5, 0.6],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True), ("Marchand", True)],
+                [("Quêtes", True)],
+                [("Micro-menu", True), ("Curseur", True)]])
+    cv.label((150, 158), "v0.7.46", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    cv.text((CX0, 296), "Curseur", 26, "text")
+    cv.text((CX0 + cv.width("Curseur", 26) + 16, 296), "un cercle autour de la souris, pour ne plus la perdre", 20,
+            "text2")
+    # cercle : trois styles
+    cv.label((CX0, 360), "Cercle")
+    cv.label((CX1, 360), "suit la souris · au-dessus de tout", right=True)
+    cv.hline(CX0, CX1, 378)
+    y0, y1 = 394, 554
+    _scene_box(cv, y0, y1)
+    w = (CX1 - CX0) / 3
+    for i, (st, name, chosen) in enumerate([("ring", "Anneau", True), ("dot", "Anneau et point", False),
+                                            ("halo", "Halo doux", False)]):
+        cx, cy = CX0 + w * i + w / 2, 452
+        _ring(cv, cx, cy, 34, 4, "PALADIN", alpha=200, style=st)
+        _arrow(cv, cx, cy)
+        if chosen:
+            cv.rrect((cx - 150, y0 + 12, cx + 150, y1 - 12), 12, "text", width=2)
+        cv.text((cx, y1 - 26), name, 20, "white" if chosen else "text2", anchor="ms")
+    # traînée : cinq choix (aucune comprise), montrés avec le cercle choisi
+    cv.label((CX0, 600), "Traînée")
+    cv.label((CX1, 600), "quand la souris bouge · s'efface en une demi-seconde", right=True)
+    cv.hline(CX0, CX1, 618)
+    y0, y1 = 634, 794
+    _scene_box(cv, y0, y1)
+    kinds = [("none", "Aucune", False), ("dots", "Ronds", True), ("line", "Trait", False),
+             ("sparks", "Étincelles", False), ("comet", "Comète", False)]
+    w = (CX1 - CX0) / 5
+    for i, (kind, name, chosen) in enumerate(kinds):
+        cx, cy = CX0 + w * i + w / 2 + 70, 682
+        if kind != "none":
+            _trail_kind(cv, cx, cy, "PALADIN", kind, length=180)
+        _ring(cv, cx, cy, 26, 3, "PALADIN", alpha=200, style="ring")
+        _arrow(cv, cx, cy, 0.75)
+        bx = CX0 + w * i + w / 2
+        if chosen:
+            cv.rrect((bx - 160, y0 + 12, bx + 160, y1 - 12), 12, "text", width=2)
+        cv.text((bx, y1 - 26), name, 20, "white" if chosen else "text2", anchor="ms")
+    # affichage
+    LX1 = CX0 + 760
+    cv.label((CX0, 850), "Affichage")
+    cv.hline(CX0, LX1, 868)
+    rows = [("Afficher le cercle", None, True),
+            ("Seulement en combat", "coupé : toujours", False),
+            ("Grossir quand on secoue la souris", "pour la retrouver d'un coup d'œil", True),
+            ("Cacher pendant qu'on tourne la caméra", "clic droit maintenu", True)]
+    y = 868
+    for title, sub, on in rows:
+        if sub:
+            cv.text((CX0, y + 42), title, 22, "text")
+            cv.text((CX0, y + 70), sub, 18, "text2")
+        else:
+            cv.text((CX0, y + 54), title, 22, "text")
+        cv.switch(LX1, y + 46, on)
+        y += 92
+        cv.hline(CX0, LX1, y)
+    # apparence
+    RX0 = CX0 + 940
+    cv.label((RX0, 850), "Apparence")
+    cv.hline(RX0, CX1, 868)
+    cv.text((RX0, 918), "Couleur", 22, "text")
+    swatches = [("PALADIN", "classe", True), ("accent", "Hydre", False), ("white", "blanc", False),
+                ("gold", "or", False), ("gain", "vert", False), ("loss", "rouge", False), ("WARLOCK", "violet", False)]
+    x = CX1 - 7 * 82 + 30
+    for color, name, chosen in swatches:
+        cv.dot(int(x), 910, 20, color)
+        if chosen:
+            cv.d.ellipse((x - 28, 882, x + 28, 938), outline=rgb("white"), width=3)
+        cv.text((x, 966), name, 16, "text" if chosen else "text3", anchor="ms")
+        x += 82
+    cv.hline(RX0, CX1, 988)
+    y = 988
+    for title, value, frac in [("Taille", "48 px", 0.4), ("Épaisseur", "4 px", 0.3), ("Opacité", "80 %", 0.8),
+                               ("Longueur de la traînée", "10 ronds", 0.45)]:
+        cv.text((RX0, y + 52), title, 22, "text")
+        cv.slider(RX0 + 300, CX1 - 150, y + 44, frac, value)
+        y += 80
         cv.hline(RX0, CX1, y)
     return cv.img
 
@@ -6061,7 +6224,8 @@ def main() -> int:
                      ("maquette-marchand-reassort.png", mockup_merchant_restock),
                      ("maquette-marchand-vente.png", mockup_merchant_sell),
                      ("maquette-marchand-panneau.png", mockup_merchant_panel),
-                     ("maquette-curseur.png", mockup_cursor_ring)):
+                     ("maquette-curseur.png", mockup_cursor_ring),
+                     ("maquette-curseur-trainee.png", mockup_cursor_trails)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

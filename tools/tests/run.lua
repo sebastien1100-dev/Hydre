@@ -1976,6 +1976,26 @@ test("curseur : texture d'anneau, secousse de la souris", function()
 	eq(shook, false, "tremblement")
 end)
 
+test("curseur : traînée (historique, points, souris immobile)", function()
+	local H = load()
+	local C = H.Interface.Calc
+	eq(math.floor(C:TrailLife(10) * 100 + 0.5), 60, "10 : 0,6 s")
+	local hist = {}
+	for i = 0, 40 do C:TrailPush(hist, i * 10, 0, i * 0.02, 0.6) end -- 500 px/s vers la droite
+	local x = C:TrailAt(hist, 0.8, 0.1)
+	eq(math.floor(x + 0.5), 350, "il y a 0,1 s : 50 px plus tôt")
+	eq(C:TrailAt(hist, 0.8, 5), nil, "trop vieux")
+	local pts = C:TrailPoints(hist, 0.8, "dots", 10, 400, 0)
+	eq(#pts, 10, "dix ronds")
+	eq(pts[1].t < pts[10].t, true, "du curseur vers le bout")
+	eq(#C:TrailPoints(hist, 0.8, "line", 10, 400, 0), 30, "trait : trois fois plus de points")
+	eq(#C:TrailPoints(hist, 0.8, "none", 10, 400, 0), 0, "aucune")
+	-- souris immobile : rien
+	hist = {}
+	for i = 0, 40 do C:TrailPush(hist, 100, 100, i * 0.02, 0.6) end
+	eq(#C:TrailPoints(hist, 0.8, "dots", 10, 100, 100), 0, "immobile")
+end)
+
 ---------------------------------------------------------------------------
 -- Lancement
 ---------------------------------------------------------------------------

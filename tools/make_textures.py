@@ -299,6 +299,22 @@ def cursor_ring(size, ratio):
 CURSOR_RATIOS = (0.015, 0.025, 0.035, 0.05, 0.065, 0.085, 0.11, 0.14, 0.18, 0.23)
 
 
+def spark(size):
+    """Étincelle à quatre branches, centre lumineux (traînée « Étincelles » du curseur, 0.7.46)."""
+    img = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    px = img.load()
+    c = (size - 1) / 2
+    for y in range(size):
+        for x in range(size):
+            dx, dy = abs(x - c) / c, abs(y - c) / c
+            r = math.hypot(dx, dy)
+            star = max(0.0, 1 - (dx ** 0.5 + dy ** 0.5) / 1.05)  # branches fines
+            core = max(0.0, 1 - r * 2.2)
+            a = min(1.0, star * 1.6 + core)
+            px[x, y] = (255, 255, 255, round(255 * a))
+    return img
+
+
 def grid_icon(size):
     """Grille : trois traits dans chaque sens (mode édition)."""
     def draw(d, b):
@@ -700,6 +716,7 @@ def textures():
         "Nudge32": nudge_icon(32),
         # anneaux du curseur (module Interface, 0.7.45)
         **{f"CursorRing{i + 1}": cursor_ring(128, r) for i, r in enumerate(CURSOR_RATIOS)},
+        "Spark64": spark(64),  # étincelle de la traînée du curseur (0.7.46)
         "Dash32": dash_icon(32),
         # or envoyé / reçu (onglet « Or » de Rangement, 0.7.35)
         "Send32": send_icon(32),

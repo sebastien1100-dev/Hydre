@@ -178,7 +178,8 @@ Idées notées pendant le travail, pas encore commencées.
       perdre de vue (couleur, taille, transparence réglables ; seulement en combat, ou toujours). Probablement dans le
       module Interface. Maquette validée le 04/12/2026 (docs/maquette-curseur.png). Fait en 0.7.45.
       Ensuite (demande du joueur, 04/12/2026) : une traînée derrière le cercle (petits ronds qui s'estompent ;
-      longueur réglable, coupée au départ). Maquette à faire.
+      longueur réglable, coupée au départ). Plusieurs types (ronds, trait, étincelles, comète) : maquette validée
+      le 04/12/2026 (docs/maquette-curseur-trainee.png), fait en 0.7.46.
 
   14. Recherche de groupe (LFG, demande du joueur, 04/12/2026) : idées à reprendre de WarbandKeeper (Modules/LFG.lua,
       en simplifiant, jamais copié). S'appuie sur la recherche de groupe du jeu (C_LFGList) : recherche lancée

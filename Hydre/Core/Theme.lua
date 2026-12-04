@@ -25,6 +25,7 @@ local PALETTE = {
 	text3   = "7a7c83",
 	label   = "696b72", -- étiquettes en petites capitales
 	accent  = "8fdcd2", -- turquoise d'eau
+	hydre   = "8fdcd2", -- le même, jamais remplacé par la couleur de classe (pastille « Hydre » du curseur)
 	gold    = "f3d98b",
 	silver  = "d5d9df",
 	copper  = "e6b596",
@@ -70,6 +71,17 @@ end
 T.colors, T.classColors = {}, {}
 for name, hex in pairs(PALETTE) do T.colors[name] = toColor(hex) end
 for class, hex in pairs(CLASS) do T.classColors[class] = toColor(hex) end
+
+-- Couleur d'Hydre : turquoise, ou couleur de classe du perso en jeu (Réglages, demande du joueur, 0.7.46). Appliquée
+-- au chargement, avant que les cadres soient créés (changer le réglage demande un /reload).
+function T:ApplyAccent(byClass)
+	local c
+	if byClass then
+		local ok, _, cls = pcall(_G.UnitClass, "player")
+		c = ok and type(cls) == "string" and self.classColors[cls]
+	end
+	self.colors.accent = toColor(c and c.hex or PALETTE.accent)
+end
 
 -- Couleur par nom de la palette ou nom de classe ; texte normal si inconnue.
 function T:Color(name)
@@ -119,7 +131,8 @@ T.tex = {
 	send        = MEDIA .. "Textures\\Send32",    -- or envoyé (Rangement, 0.7.35)
 	receive     = MEDIA .. "Textures\\Receive32", -- or reçu
 	dash        = MEDIA .. "Textures\\Dash32",
-	nudge       = MEDIA .. "Textures\\Nudge32",  -- petite flèche pleine vers le haut : déplacer au pixel (mode édition)
+	nudge       = MEDIA .. "Textures\\Nudge32",
+	spark       = MEDIA .. "Textures\\Spark64",  -- étincelle à quatre branches : traînée du curseur (0.7.46)  -- petite flèche pleine vers le haut : déplacer au pixel (mode édition)
 }
 -- anneaux du cercle autour du curseur (module Interface, 0.7.45) : T.tex.cursorRing1..10, trait de plus en plus épais
 for i = 1, 10 do T.tex["cursorRing" .. i] = MEDIA .. "Textures\\CursorRing" .. i end

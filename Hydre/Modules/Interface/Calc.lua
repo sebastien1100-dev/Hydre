@@ -155,3 +155,49 @@ function C:Shake(st, x, y, now)
 	end
 	return path >= self.SHAKE_PATH and turns >= self.SHAKE_TURNS
 end
+
+-- Traînée du curseur (0.7.46, docs/maquette-curseur-trainee.png) : aucune, ronds, trait, étincelles, comète.
+C.TRAIL_KINDS = { "none", "dots", "line", "sparks", "comet" }
+C.TRAIL_LEN = { min = 4, max = 30, step = 1 }
+
+-- Durée de la traînée (s) selon sa longueur : 10 » 0,6 s ; 30 » 1,8 s (plus longue à la demande du joueur).
+function C:TrailLife(len) return 0.06 * (len or 10) end
+
+-- Historique des positions (la plus récente en dernier), gardé sur life secondes.
+function C:TrailPush(hist, x, y, now, life)
+	hist[#hist + 1] = { x = x, y = y, t = now }
+	while #hist > 2 and now - hist[2].t > life do table.remove(hist, 1) end
+end
+
+-- Position de la souris il y a age secondes (entre deux relevés) ; nil si l'historique ne remonte pas si loin.
+function C:TrailAt(hist, now, age)
+	local when = now - age
+	for i = #hist, 2, -1 do
+		local a, b = hist[i - 1], hist[i]
+		if a.t <= when then
+			local k = b.t > a.t and (when - a.t) / (b.t - a.t) or 0
+			return a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k
+		end
+	end
+	return nil
+end
+
+-- Points à dessiner : { x, y, t (0 près du curseur » 1 au bout), i } ; rien là où la souris n'a pas bougé.
+function C:TrailPoints(hist, now, kind, len, cx, cy)
+	local out = {}
+	if kind == "none" or not kind then return out end
+	local life = self:TrailLife(len)
+	local n = (kind == "line" and len * 3) or (kind == "sparks" and len * 2) or len
+	for i = 1, n do
+		local t = i / n
+		local x, y = self:TrailAt(hist, now, life * t)
+		if not x then break end
+		if kind == "sparks" then -- éparpillées autour du chemin, de plus en plus loin vers le bout
+			local jx, jy = ((i * 7919) % 97) / 97 - 0.5, ((i * 104729) % 89) / 89 - 0.5
+			x, y = x + jx * 44 * t, y + jy * 44 * t
+		end
+		local dx, dy = x - cx, y - cy
+		if dx * dx + dy * dy > 9 then out[#out + 1] = { x = x, y = y, t = t, i = i } end
+	end
+	return out
+end

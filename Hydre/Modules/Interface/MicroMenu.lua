@@ -482,7 +482,8 @@ local function makeButton(key)
 	b.count:SetPoint("BOTTOMLEFT", b, "CENTER", 5, 3)
 	b:HookScript("OnEnter", function(self)
 		self.hover:Show()
-		if SC[self.key].color ~= false then self.icon:SetVertexColor(T:RGB("white")) end
+		-- survol à la couleur d'Hydre (demande du joueur, 0.7.46)
+		if SC[self.key].color ~= false then self.icon:SetVertexColor(T:RGB("accent")) end
 		hoverIn()
 		showTip(self)
 	end)

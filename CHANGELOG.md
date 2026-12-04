@@ -2,6 +2,17 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.46 · 04/12/2026
+
+- Curseur : traînée derrière le cercle quand la souris bouge, au choix : aucune (au départ), ronds, trait,
+  étincelles, comète. Elle prend la couleur et l'opacité du cercle et s'efface derrière la souris. Chaque type a
+  son allure : ronds nets, trait continu qui s'affine, étoiles scintillantes, comète lumineuse.
+- Micro-menu : l'icône survolée passe au turquoise d'Hydre (avant : blanc).
+- Leveling, onglet Maître : l'onglet « Familier » (ou « Démons ») choisi est souligné comme les autres.
+- Réglages : « Couleur d'Hydre : couleur de classe » remplace le turquoise par la couleur de classe du perso en jeu
+  (boutons, rubrique active, interrupteurs, curseurs...), après un /reload. Le logo garde son turquoise.
+- Nouveau réglage « Longueur de la traînée » (de 4 à 30 : 0,6 s à 10, près de 2 s à 30). L'aperçu montre maintenant deux bandes : « Cercle » et « Traînée ».
+
 ## 0.7.45 · 04/12/2026
 
 - Nouvelle rubrique « Curseur » (module Interface, sous Micro-menu) : un cercle autour de la souris, pour ne plus la

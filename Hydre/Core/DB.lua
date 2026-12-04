@@ -16,6 +16,7 @@ local ACCOUNT_DEFAULTS = {
 		scale = 1,         -- échelle de la fenêtre
 		locked = false,    -- position verrouillée
 		minimap = { show = true, angle = 200 },
+		accentClass = false, -- couleur d'Hydre remplacée par la couleur de classe du perso en jeu (0.7.46)
 		editGrid = true,   -- mode édition : grille montrée,
 		editGridSize = 16, -- sa taille (de 2 en 2),
 		editSnap = true,   -- magnétisme

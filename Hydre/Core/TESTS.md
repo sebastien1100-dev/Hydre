@@ -209,3 +209,12 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 4. Élément collé en haut de l'écran (micro-menu) : la flèche du haut reste visible, sur le cadre.
 5. Glisser l'élément : les flèches le suivent. Terminer puis /reload : la place est gardée.
 6. Aucune erreur Lua.
+
+## Couleur d'Hydre : couleur de classe (0.7.46)
+
+1. Réglages : ligne « Couleur d'Hydre : couleur de classe » (Désactivé). L'activer : point turquoise sur la flèche de
+   rechargement ; /reload.
+2. Après le /reload : rubrique active, boutons principaux, interrupteurs, curseurs, survol du micro-menu dans la
+   couleur de classe du perso en jeu ; le logo reste turquoise.
+3. Se connecter avec un perso d'une autre classe : sa couleur à lui.
+4. Couper le réglage, /reload : tout redevient turquoise. Aucune erreur Lua.

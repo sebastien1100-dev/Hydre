@@ -198,6 +198,8 @@ function UI:Build(root, mod)
 		b.line:SetPoint("BOTTOMLEFT", 0, -1)
 		b.line:SetPoint("BOTTOMRIGHT", 0, -1)
 		b.mode = mode
+		-- au-dessus du panneau Familier / Démons (son fond cachait le trait sous l'onglet, 0.7.46)
+		b:SetFrameLevel(b:GetFrameLevel() + 40)
 		b:SetScript("OnClick", function(self)
 			view.sub = self.mode
 			view.offset = 0

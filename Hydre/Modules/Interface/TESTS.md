@@ -44,3 +44,16 @@
 7. Clic droit maintenu pour tourner la caméra : le cercle disparaît, revient au relâchement.
 8. « Afficher le cercle » coupé : plus de cercle. /reload : tous les réglages restent.
 9. Couper le module Interface : le cercle disparaît. Aucune erreur Lua.
+
+## Traînée du curseur (0.7.46, docs/maquette-curseur-trainee.png)
+
+1. Redémarrer le jeu (nouvelle texture : étincelle). Rubrique Curseur : bandes « Cercle » et « Traînée » ; « Aucune » est choisie, pas de traînée à l'écran.
+2. Dans la bande Traînée, chaque case montre son exemple (ronds, trait, étincelles, comète) avec le cercle choisi ;
+   changer la couleur ou le style du cercle : les exemples suivent.
+3. Choisir « Ronds » : en bougeant la souris, des ronds suivent le cercle et s'effacent ; souris immobile : rien.
+   « Trait » : une ligne continue qui s'affine ; « Étincelles » : petites étoiles (une sur trois blanche),
+   éparpillées ; « Comète » : queue lumineuse. Les quatre se distinguent nettement.
+4. « Longueur de la traînée » de 4 à 30 : la traînée raccourcit ou s'allonge (0,6 s à 10, près de 2 s à 30).
+5. Opacité du cercle baissée : la traînée pâlit aussi. Caméra tournée (clic droit) ou « Seulement en combat » hors
+   combat : pas de traînée.
+6. Pas de baisse d'images par seconde visible en bougeant la souris vite. /reload : le choix reste. Aucune erreur Lua.

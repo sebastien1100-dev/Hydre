@@ -66,6 +66,14 @@ local function build(frame)
 	})
 	row(L.SET_SCALE, L.SET_SCALE_DESC, scale)
 
+	-- couleur d'Hydre (0.7.46) : turquoise ou couleur de classe ; prise en compte après un /reload
+	local accent = Widgets:Switch(frame, function(checked)
+		s.accentClass = checked
+		Hydre.Window:SetReloadPending(true)
+	end)
+	accent:SetChecked(s.accentClass)
+	row(L.SET_ACCENT, L.SET_ACCENT_DESC, accent)
+
 	-- Fenêtre
 	gap()
 	section(L.SET_WINDOW)
@@ -87,7 +95,7 @@ local function build(frame)
 	row(L.SET_MINIMAP_BTN, L.SET_MINIMAP_DESC, minimap)
 
 
-	frame.textSize, frame.scale, frame.lock, frame.minimap = textSize, scale, lock, minimap
+	frame.textSize, frame.scale, frame.lock, frame.minimap, frame.accent = textSize, scale, lock, minimap, accent
 end
 
 -- Remet les réglages affichés à jour (ils ont pu changer ailleurs, par exemple en glissant le bouton de minicarte).
@@ -97,6 +105,7 @@ local function onShow(frame)
 	frame.scale:SetValue(math.floor((s.scale or 1) * 100 + 0.5))
 	frame.lock:SetChecked(s.locked)
 	frame.minimap:SetChecked(s.minimap.show)
+	frame.accent:SetChecked(s.accentClass)
 end
 
 Hydre.Window:AddPage({
