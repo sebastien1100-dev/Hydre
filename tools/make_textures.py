@@ -285,6 +285,20 @@ def ring(size):
     return white_shape(size, draw)
 
 
+def cursor_ring(size, ratio):
+    """Anneau du curseur (module Interface, docs/maquette-curseur.png) : trait = ratio du diamètre."""
+    def draw(d, b):
+        w = max(1.0, b * ratio)
+        d.ellipse((0, 0, b - 1, b - 1), fill=255)
+        d.ellipse((w, w, b - 1 - w, b - 1 - w), fill=0)
+    return white_shape(size, draw)
+
+
+# épaisseurs des anneaux du curseur (part du diamètre) : la plus proche de « épaisseur / taille » est choisie en jeu
+# (même liste dans Hydre/Modules/Interface/Calc.lua, C.RING_RATIOS)
+CURSOR_RATIOS = (0.015, 0.025, 0.035, 0.05, 0.065, 0.085, 0.11, 0.14, 0.18, 0.23)
+
+
 def grid_icon(size):
     """Grille : trois traits dans chaque sens (mode édition)."""
     def draw(d, b):
@@ -684,6 +698,8 @@ def textures():
         "Pill64": pill(64, 32),
         "Check32": check_icon(32),
         "Nudge32": nudge_icon(32),
+        # anneaux du curseur (module Interface, 0.7.45)
+        **{f"CursorRing{i + 1}": cursor_ring(128, r) for i, r in enumerate(CURSOR_RATIOS)},
         "Dash32": dash_icon(32),
         # or envoyé / reçu (onglet « Or » de Rangement, 0.7.35)
         "Send32": send_icon(32),

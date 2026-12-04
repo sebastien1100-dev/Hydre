@@ -5888,6 +5888,122 @@ def mockup_merchant_panel():
     return cv.img
 
 
+# --------------------------------------------------------------------------- cercle autour du curseur (idée 13)
+def _ring(cv, cx, cy, r, width, color, alpha=255, style="ring"):
+    """Cercle autour du curseur, dessiné en transparence ; style : ring (anneau), dot (anneau + point), halo."""
+    k = 4
+    size = int((r + width + 30) * 2)
+    layer = Image.new("L", (size * k, size * k), 0)
+    d = ImageDraw.Draw(layer)
+    c = size * k / 2
+    if style == "halo":
+        for i in range(24, 0, -1):
+            rr = r * k * i / 24
+            d.ellipse((c - rr, c - rr, c + rr, c + rr), fill=int(alpha * (1 - i / 24) ** 0.6 * 0.9))
+    else:
+        R, w = r * k, width * k
+        d.ellipse((c - R, c - R, c + R, c + R), outline=alpha, width=int(w))
+        if style == "dot":
+            rr = width * 1.3 * k
+            d.ellipse((c - rr, c - rr, c + rr, c + rr), fill=alpha)
+    layer = layer.resize((size, size), Image.LANCZOS)
+    cv.img.paste(Image.new("RGB", (size, size), rgb(color)), (int(cx - size / 2), int(cy - size / 2)), layer)
+
+
+def _arrow(cv, x, y, s=1.0):
+    """Flèche de souris (pointe en x, y)."""
+    pts = [(0, 0), (0, 34), (9, 26), (15, 40), (21, 37), (15, 24), (27, 24)]
+    poly = [(x + px * s, y + py * s) for px, py in pts]
+    cv.d.polygon(poly, fill=rgb("white"), outline=(20, 20, 20))
+    cv.d.line(poly + [poly[0]], fill=(20, 20, 20), width=2)
+
+
+def mockup_cursor_ring():
+    """Idée 13 (04/12/2026) : cercle autour du curseur pour ne plus perdre la souris. Rubrique « Curseur » du module
+    Interface, sous Micro-menu. Couleur de classe par défaut ; turquoise d'Hydre proposé (demande du joueur). Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Curseur", footer="9 persos",
+          ingame=("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 42 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "22", "+1 po 40 pa", "gain"),
+              (1640, "Cette semaine", "7 h 45", "de jeu, 4 perso(s)", "text2"),
+              (1940, "Repos plein", "1 / 4", "Bière dans 5 j 7 h", "accent"),
+          ],
+          spark=[0.1, 0.15, 0.15, 0.3, 0.45, 0.5, 0.6],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True), ("Marchand", True)],
+                [("Quêtes", True)],
+                [("Micro-menu", True), ("Curseur", True)]])
+    cv.label((150, 158), "v0.7.45", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    cv.text((CX0, 296), "Curseur", 26, "text")
+    cv.text((CX0 + cv.width("Curseur", 26) + 16, 296), "un cercle autour de la souris, pour ne plus la perdre", 20,
+            "text2")
+    # aperçu : un bout de jeu, la souris et son cercle (couleur de classe du perso en jeu : paladin)
+    cv.label((CX0, 370), "Aperçu")
+    cv.label((CX1, 370), "suit la souris · au-dessus de tout", right=True)
+    cv.hline(CX0, CX1, 388)
+    y0, y1 = 410, 640
+    cv.rrect((CX0, y0, CX1, y1), 12, "#282e28")
+    for x in range(CX0 + 20, CX1, 48):
+        cv.d.line((x, y0 + 4, x, y1 - 4), fill=(50, 56, 50), width=1)
+    for y in range(y0 + 20, y1, 48):
+        cv.d.line((CX0 + 4, y, CX1 - 4, y), fill=(50, 56, 50), width=1)
+    # trois styles, côte à côte ; le choisi est encadré
+    styles = [("ring", "Anneau", True), ("dot", "Anneau et point", False), ("halo", "Halo doux", False)]
+    w = (CX1 - CX0) / 3
+    for i, (st, name, chosen) in enumerate(styles):
+        cx, cy = CX0 + w * i + w / 2, 512
+        _ring(cv, cx, cy, 44, 4, "PALADIN", alpha=200, style=st)
+        _arrow(cv, cx, cy)
+        if chosen:
+            cv.rrect((cx - 150, y0 + 16, cx + 150, y1 - 16), 12, "text", width=2)
+        cv.text((cx, y1 - 34), name, 20, "white" if chosen else "text2", anchor="ms")
+    # affichage
+    LX1 = CX0 + 760
+    cv.label((CX0, 720), "Affichage")
+    cv.hline(CX0, LX1, 738)
+    rows = [("Afficher le cercle", None, True),
+            ("Seulement en combat", "coupé : toujours", False),
+            ("Grossir quand on secoue la souris", "pour la retrouver d'un coup d'œil", True),
+            ("Cacher pendant qu'on tourne la caméra", "clic droit maintenu", True)]
+    y = 738
+    for title, sub, on in rows:
+        if sub:
+            cv.text((CX0, y + 46), title, 22, "text")
+            cv.text((CX0, y + 76), sub, 18, "text2")
+        else:
+            cv.text((CX0, y + 58), title, 22, "text")
+        cv.switch(LX1, y + 50, on)
+        y += 100
+        cv.hline(CX0, LX1, y)
+    # apparence
+    RX0 = CX0 + 940
+    cv.label((RX0, 720), "Apparence")
+    cv.hline(RX0, CX1, 738)
+    cv.text((RX0, 800), "Couleur", 22, "text")
+    swatches = [("PALADIN", "classe", True), ("accent", "Hydre", False), ("white", "blanc", False), ("gold", "or", False), ("gain", "vert", False),
+                ("loss", "rouge", False), ("WARLOCK", "violet", False)]
+    x = CX1 - 7 * 82 + 30
+    for color, name, chosen in swatches:
+        cv.dot(int(x), 792, 22, color)
+        if chosen:
+            cv.d.ellipse((x - 30, 762, x + 30, 822), outline=rgb("white"), width=3)
+        cv.text((x, 852), name, 16, "text" if chosen else "text3", anchor="ms")
+        x += 82
+    cv.hline(RX0, CX1, 888)
+    sl = [("Taille", "48 px", 0.4), ("Épaisseur", "4 px", 0.3), ("Opacité", "80 %", 0.8)]
+    y = 888
+    for title, value, frac in sl:
+        cv.text((RX0, y + 58), title, 22, "text")
+        cv.slider(RX0 + 260, CX1 - 150, y + 50, frac, value)
+        y += 100
+        cv.hline(RX0, CX1, y)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -5944,7 +6060,8 @@ def main() -> int:
                      ("maquette-mode-edition-pixel.png", mockup_edit_nudge),
                      ("maquette-marchand-reassort.png", mockup_merchant_restock),
                      ("maquette-marchand-vente.png", mockup_merchant_sell),
-                     ("maquette-marchand-panneau.png", mockup_merchant_panel)):
+                     ("maquette-marchand-panneau.png", mockup_merchant_panel),
+                     ("maquette-curseur.png", mockup_cursor_ring)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

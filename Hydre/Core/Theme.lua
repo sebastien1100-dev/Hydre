@@ -121,6 +121,8 @@ T.tex = {
 	dash        = MEDIA .. "Textures\\Dash32",
 	nudge       = MEDIA .. "Textures\\Nudge32",  -- petite flèche pleine vers le haut : déplacer au pixel (mode édition)
 }
+-- anneaux du cercle autour du curseur (module Interface, 0.7.45) : T.tex.cursorRing1..10, trait de plus en plus épais
+for i = 1, 10 do T.tex["cursorRing" .. i] = MEDIA .. "Textures\\CursorRing" .. i end
 -- icônes au trait du micro-menu (module Interface) : T.tex.microChar, microBook...
 for _, n in ipairs({ "Char", "Book", "Talents", "Quests", "Map", "Mail", "Hearth", "Social", "Guild", "Bags", "Menu",
 	"Prof", "Help", "Tidy", "Hydre" }) do

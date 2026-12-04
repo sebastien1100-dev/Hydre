@@ -29,3 +29,18 @@
 9. Mode édition : cadre « Micro-menu » ; le glisser, la place est gardée après /reload ; « Réglages » ouvre la
    rubrique Micro-menu.
 10. Modules : couper « Interface » : la barre et la rubrique disparaissent. Aucune erreur Lua.
+
+## Cercle autour du curseur (0.7.45, docs/maquette-curseur.png)
+
+1. Redémarrer le jeu (nouveau fichier, nouvelles textures). Un anneau de la couleur de classe suit la souris, au-dessus
+   de tout (fenêtres, infobulles), sans gêner les clics.
+2. Rubrique « Curseur » sous « Micro-menu » : aperçu des trois styles ; clic sur « Anneau et point » puis « Halo doux » :
+   le choix s'encadre, le cercle à l'écran change tout de suite.
+3. Couleurs : chaque pastille change le cercle et l'aperçu (Hydre = turquoise) ; la choisie est entourée.
+4. Taille, Épaisseur, Opacité : le cercle suit le curseur ; taper une valeur dans la case marche aussi.
+5. « Seulement en combat » : le cercle disparaît hors combat, revient en combat.
+6. Secouer la souris vite de gauche à droite : le cercle grossit un instant puis revient (aussi hors combat si
+   « Seulement en combat » est activé). Couper « Grossir... » : plus rien.
+7. Clic droit maintenu pour tourner la caméra : le cercle disparaît, revient au relâchement.
+8. « Afficher le cercle » coupé : plus de cercle. /reload : tous les réglages restent.
+9. Couper le module Interface : le cercle disparaît. Aucune erreur Lua.

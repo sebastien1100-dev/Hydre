@@ -111,3 +111,47 @@ function C:Clock(h, m)
 	if not (h and m) then return nil end
 	return ("%02d:%02d"):format(h, m)
 end
+
+---------------------------------------------------------------------------
+-- Cercle autour du curseur (0.7.45, docs/maquette-curseur.png)
+---------------------------------------------------------------------------
+-- Épaisseurs des textures CursorRing1..10 (part du diamètre ; même liste dans tools/make_textures.py).
+C.RING_RATIOS = { 0.015, 0.025, 0.035, 0.05, 0.065, 0.085, 0.11, 0.14, 0.18, 0.23 }
+C.CURSOR_SIZE = { min = 24, max = 128, step = 4 }
+C.CURSOR_THICK = { min = 1, max = 10, step = 1 }
+C.CURSOR_ALPHA = { min = 10, max = 100, step = 5 }
+-- Couleurs proposées, dans l'ordre de la maquette ; « class » = couleur de classe du perso en jeu.
+C.CURSOR_COLORS = { "class", "accent", "white", "gold", "gain", "loss", "WARLOCK" }
+
+-- Numéro de la texture d'anneau dont le trait est le plus proche de « épaisseur » pour cette taille.
+function C:RingIndex(size, thick)
+	local want = (thick or 4) / math.max(1, size or 48)
+	local best, gap = 1, math.huge
+	for i, r in ipairs(self.RING_RATIOS) do
+		local g = math.abs(r - want)
+		if g < gap then best, gap = i, g end
+	end
+	return best
+end
+
+-- Secousse de la souris : chemin parcouru et demi-tours horizontaux sur la dernière fraction de seconde.
+-- st : état gardé d'une image à l'autre ; x, y : position ; now : temps (s). Rend true pendant une secousse.
+C.SHAKE_WINDOW, C.SHAKE_PATH, C.SHAKE_TURNS = 0.4, 900, 3
+
+function C:Shake(st, x, y, now)
+	st.pts = st.pts or {}
+	local pts = st.pts
+	pts[#pts + 1] = { x = x, y = y, t = now }
+	while #pts > 1 and now - pts[1].t > self.SHAKE_WINDOW do table.remove(pts, 1) end
+	local path, turns, dir = 0, 0, 0
+	for i = 2, #pts do
+		local dx, dy = pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y
+		path = path + math.sqrt(dx * dx + dy * dy)
+		if math.abs(dx) > 2 then
+			local d = dx > 0 and 1 or -1
+			if dir ~= 0 and d ~= dir then turns = turns + 1 end
+			dir = d
+		end
+	end
+	return path >= self.SHAKE_PATH and turns >= self.SHAKE_TURNS
+end

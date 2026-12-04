@@ -1,6 +1,7 @@
 -- Hydre, module Interface (0.7.32) : nouvelle section du menu de gauche. Rubrique « Micro-menu » (maquette validée :
 -- docs/maquette-micro-menu-reglages.png) : raccourcis rangés par glisser-déposer (la barre telle qu'à l'écran, la
--- ligne des raccourcis possibles dessous), affichage et repères. Ne dépend que du noyau.
+-- ligne des raccourcis possibles dessous), affichage et repères. Rubrique « Curseur » (0.7.45, Cursor.lua,
+-- docs/maquette-curseur.png) : cercle autour de la souris. Ne dépend que du noyau.
 local Hydre = _G.Hydre
 local L = Hydre.L
 local T = Hydre.Theme
@@ -11,6 +12,7 @@ local GetCursorPosition = _G.GetCursorPosition
 local date = _G.date
 
 local MM = Hydre.Interface.MicroMenu
+local CU = Hydre.Interface.Cursor
 local C = Hydre.Interface.Calc
 
 local module
@@ -351,6 +353,16 @@ module = Hydre:RegisterModule({
 		perf = true,    -- images par seconde et latence au survol de l'heure
 		lists = true,   -- amis et guilde en ligne au survol de leur icône
 		btn = 26,       -- taille des raccourcis, en pixels (20 à 50)
+		-- cercle autour du curseur (Cursor.lua)
+		cursorShow = true,     -- afficher le cercle
+		cursorCombat = false,  -- seulement en combat
+		cursorShake = true,    -- grossir quand on secoue la souris
+		cursorLook = true,     -- caché pendant qu'on tourne la caméra (clic droit maintenu)
+		cursorStyle = "ring",  -- ring, dot (anneau et point), halo
+		cursorColor = "class", -- class, accent, white, gold, gain, loss, WARLOCK (violet)
+		cursorSize = 48,       -- diamètre, en pixels
+		cursorThick = 4,       -- épaisseur du trait
+		cursorAlpha = 80,      -- opacité, en %
 		-- left, right : raccourcis de chaque côté de l'heure (créés à la première fois : Calc.lua)
 	},
 	pages = {
@@ -363,7 +375,22 @@ module = Hydre:RegisterModule({
 			build = build,
 			onShow = onShow,
 		},
+		{
+			key = "curseur",
+			label = L.PAGE_CURSOR,
+			tooltip = L.PAGE_CURSOR_TIP,
+			group = 4,
+			order = 2,
+			build = function(frame) CU:BuildPage(frame) end,
+			onShow = function(frame) CU:ShowPage(frame) end,
+		},
 	},
-	OnEnable = function(self) MM:Start(self) end,
-	OnDisable = function() MM:Stop() end,
+	OnEnable = function(self)
+		MM:Start(self)
+		CU:Start(self)
+	end,
+	OnDisable = function()
+		MM:Stop()
+		CU:Stop()
+	end,
 })

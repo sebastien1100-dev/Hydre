@@ -1956,6 +1956,26 @@ test("marchand : vente (gris, liste à vendre, jamais vendre) et gains sur 30 jo
 	eq(#log, 2, "vieille vente retirée")
 end)
 
+test("curseur : texture d'anneau, secousse de la souris", function()
+	local H = load()
+	local C = H.Interface.Calc
+	eq(C.RING_RATIOS[C:RingIndex(48, 4)], 0.085, "4 px sur 48 : trait de 0.085")
+	eq(C:RingIndex(128, 1), 1, "très fin")
+	eq(C:RingIndex(24, 10), #C.RING_RATIOS, "très épais : le dernier")
+	-- souris qui avance tout droit : pas de secousse
+	local st, shook = {}, false
+	for i = 0, 20 do shook = C:Shake(st, i * 60, 0, i * 0.016) or shook end
+	eq(shook, false, "ligne droite")
+	-- va-et-vient rapide : secousse
+	st, shook = {}, false
+	for i = 0, 20 do shook = C:Shake(st, (i % 2 == 0) and 0 or 150, 0, 1 + i * 0.016) or shook end
+	eq(shook, true, "va-et-vient")
+	-- petits tremblements : pas assez de chemin
+	st, shook = {}, false
+	for i = 0, 20 do shook = C:Shake(st, (i % 2 == 0) and 0 or 5, 0, 2 + i * 0.016) or shook end
+	eq(shook, false, "tremblement")
+end)
+
 ---------------------------------------------------------------------------
 -- Lancement
 ---------------------------------------------------------------------------

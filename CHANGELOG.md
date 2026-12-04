@@ -2,6 +2,13 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.45 · 04/12/2026
+
+- Nouvelle rubrique « Curseur » (module Interface, sous Micro-menu) : un cercle autour de la souris, pour ne plus la
+  perdre. Trois styles (anneau, anneau et point, halo doux), à choisir d'un clic dans l'aperçu.
+- Toujours ou seulement en combat ; grossit quand on secoue la souris ; caché pendant qu'on tourne la caméra.
+- Couleur (classe du perso en jeu, turquoise d'Hydre, blanc, or, vert, rouge, violet), taille, épaisseur, opacité.
+
 ## 0.7.44 · 04/12/2026
 
 - Marchand, étape 3 : onglet « Vente » à côté de « Réassort ». Réglages : vendre les objets gris, vendre aussi les

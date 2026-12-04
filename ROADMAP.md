@@ -176,7 +176,19 @@ Idées notées pendant le travail, pas encore commencées.
 
   13. Cercle autour du curseur (demande du joueur, 04/12/2026) : un cercle discret qui suit la souris, pour ne plus la
       perdre de vue (couleur, taille, transparence réglables ; seulement en combat, ou toujours). Probablement dans le
-      module Interface. Maquette à faire avant le code.
+      module Interface. Maquette validée le 04/12/2026 (docs/maquette-curseur.png). Fait en 0.7.45.
+      Ensuite (demande du joueur, 04/12/2026) : une traînée derrière le cercle (petits ronds qui s'estompent ;
+      longueur réglable, coupée au départ). Maquette à faire.
+
+  14. Recherche de groupe (LFG, demande du joueur, 04/12/2026) : idées à reprendre de WarbandKeeper (Modules/LFG.lua,
+      en simplifiant, jamais copié). S'appuie sur la recherche de groupe du jeu (C_LFGList) : recherche lancée
+      seulement par un clic du joueur (C_LFGList.Search est protégée, jamais différée), résultats par évènement,
+      valeurs « secrètes » lues avec prudence (une valeur illisible ne cache jamais un groupe). Ce qu'il y avait :
+      catégories et activités (donjons, raids, zones), filtres (classes, niveau, style de jeu, langue), rôle que je
+      prendrais dans chaque groupe, buffs présents / manquants d'après les classes, nombre de groupes par donjon,
+      demander à rejoindre avec un message préparé en anglais (classe, niveau, rôle, donjon ; noms anglais des
+      donjons), inviter un joueur seul, « Mes demandes » gardées 3 h, réponses des chefs (chuchotements), joueurs
+      croisés en groupe et notes de 1 à 3 étoiles. Probablement un module à part, nouvelle rubrique. Maquette à faire.
 
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.
