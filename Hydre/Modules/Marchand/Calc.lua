@@ -99,3 +99,54 @@ function M:Keep(n)
 	if n <= 0 then return nil end
 	return math.min(1000, n)
 end
+
+-- Étape 2 (0.7.43, docs/maquette-marchand-panneau.png) : ce qu'on achète chez le marchand ouvert.
+-- rows : M:Plan du perso en jeu ; offers[id] = { index, lot (prix d'un lot, en cuivre), stack (vendu par lot de) } ;
+-- budget : ce qu'on peut encore dépenser (plafond du passage, or du perso : le plus petit) ; capByMoney : true si
+-- c'est l'or du perso qui limite (sinon le plafond) ; maxStack(id) : taille d'une pile dans les sacs.
+-- Rend { here = { { id, index, stack, lot, want, qty, cost, have, keep, cut, calls } }, other = { { id, buy, have,
+-- keep } }, cost, slots, cut } ; calls = quantités à passer à BuyMerchantItem, un appel chacune (objet vendu par lot :
+-- un lot par appel ; sinon une pile au plus) ; cut = « plafond » ou « or » si tout ne peut pas être acheté.
+function M:BuyPlan(rows, offers, budget, capByMoney, maxStack)
+	local out = { here = {}, other = {}, cost = 0, slots = 0 }
+	local left = math.max(0, math.floor(budget or 0))
+	for _, r in ipairs(rows or {}) do
+		if r.buy > 0 then
+			local o = offers and offers[r.id]
+			if o then
+				local stack = math.max(1, o.stack or 1)
+				local lots = math.ceil(r.buy / stack)
+				local lot = math.max(1, o.lot or 1)
+				local can = math.floor(left / lot)
+				local it = { id = r.id, index = o.index, stack = stack, lot = lot, want = r.buy, have = r.have,
+					keep = r.keep, calls = {} }
+				if can < lots then
+					lots = can
+					it.cut = capByMoney and "money" or "cap"
+					out.cut = out.cut or it.cut
+				end
+				it.qty = lots * stack
+				it.cost = lots * lot
+				left = left - it.cost
+				out.cost = out.cost + it.cost
+				local ms = math.max(1, (maxStack and maxStack(r.id)) or 20)
+				local have = r.have or 0
+				out.slots = out.slots + math.ceil((have + it.qty) / ms) - math.ceil(have / ms)
+				if stack > 1 then
+					for _ = 1, lots do it.calls[#it.calls + 1] = 1 end
+				else
+					local q = it.qty
+					while q > 0 do
+						local n = math.min(q, ms)
+						it.calls[#it.calls + 1] = n
+						q = q - n
+					end
+				end
+				out.here[#out.here + 1] = it
+			else
+				out.other[#out.other + 1] = { id = r.id, buy = r.buy, have = r.have, keep = r.keep }
+			end
+		end
+	end
+	return out
+end

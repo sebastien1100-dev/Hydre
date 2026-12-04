@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.43 · 04/12/2026
+
+- Marchand, étape 2 : chez un marchand, un panneau « Hydre · chez ce marchand » se colle à droite de sa fenêtre
+  quand ce marchand vend au moins un objet qui manque au perso en jeu. Ce que ce marchand vend (quantité, prix), ce qu'il ne vend pas (et
+  qui le vend, si Hydre l'a déjà vu), le prix de l'achat et la place dans les sacs. Bouton « Acheter ».
+- En bas de l'onglet Réassort : « Acheter tout seul à l'ouverture d'un marchand » (coupé au départ) et « Ne jamais
+  dépenser plus de » (5 po par passage au départ, de 1 à 100 po).
+- Hydre retient les prix des marchands : la colonne « Prix » de l'onglet Réassort se remplit.
+- Les objets vendus par lot (flèches, balles...) s'achètent par lots entiers.
+
 ## 0.7.42 · 04/12/2026
 
 - Nouveau module « Marchand » (rubrique sous Rangement), étape 1 : onglet « Réassort ». Pour chaque perso, les

@@ -23,3 +23,26 @@
    d'âme. Un perso sans sort à composant : pas de section « Suggéré ».
 10. Beaucoup d'objets : la molette fait défiler la liste de droite.
 11. Aucune erreur Lua.
+
+## Étape 2 · panneau chez le marchand et achats (0.7.43, docs/maquette-marchand-panneau.png)
+
+1. Redémarrer le jeu (nouveau fichier). En bas de l'onglet Réassort : « Acheter tout seul à l'ouverture d'un
+   marchand » (Désactivé) et « Ne jamais dépenser plus de » (5 po) ; changer le curseur, /reload : la valeur reste.
+2. Perso avec un objet suivi qui manque (ex. Symbole de divinité, garder 5, en avoir 2), chez un marchand qui le
+   vend : le panneau se colle à droite de la fenêtre du marchand. Nom du perso en couleur de classe, nom du
+   marchand à droite ; ligne « Symbole de divinité · 2 sur 5 · ×3 » et son prix ; « Achat » en rouge ; « Place dans
+   les sacs : N cases libres · M à prendre ».
+3. Un objet suivi que ce marchand ne vend pas : ligne grisée « pas ici » (ou « pas ici · vendu par X (zone) » si
+   Hydre a déjà vu un marchand qui le vend).
+4. « Acheter » : les objets arrivent dans les sacs, message « Réassort acheté : ... » ; le panneau se met à jour
+   (ou se ferme s'il ne manque plus rien).
+5. Plafond à 1 po et un réassort plus cher : seule une partie est achetée, « plafond atteint » sous la ligne ;
+   bouton grisé ensuite, son infobulle le dit. Fermer et rouvrir le marchand : le plafond repart de zéro.
+6. Objet vendu par lot (flèches par 200) : achat par lots entiers.
+7. Sacs pleins : bouton grisé, infobulle « Il manque N case(s) dans les sacs ».
+8. « Acheter tout seul » activé : en ouvrant le marchand, l'achat se fait sans clic (dans le plafond).
+9. Onglet Réassort : la colonne « Prix » montre le prix des objets vus chez un marchand.
+10. Fermer la fenêtre du marchand : le panneau se ferme. Chez un marchand où rien ne manque, ou qui ne
+    vend aucun des objets qui manquent : pas de panneau.
+11. Liste d'achat du module Métiers en même temps : les deux panneaux côte à côte, sans se chevaucher.
+12. Aucune erreur Lua.

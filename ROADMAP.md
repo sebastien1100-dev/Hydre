@@ -147,7 +147,7 @@ Idées notées pendant le travail, pas encore commencées.
      « Marchand » (maquettes validées le 04/12/2026 : docs/maquette-marchand-reassort.png, -vente.png, -panneau.png ;
      essai /hydre composants réussi : composants lus dans l'infobulle des sorts) : M1 onglet Réassort et section
      « Suggéré » : 0.7.42 ; M2 panneau collé au marchand, achats (tout seul ou bouton, plafond de dépense, prix
-     relevés) ; M3 onglet Vente (idée 6). Plus tard dans « Suggéré » : poisons du voleur, munitions du chasseur.
+     relevés) : 0.7.43 ; M3 onglet Vente (idée 6). Plus tard dans « Suggéré » : poisons du voleur, munitions du chasseur.
   6. Vendre les objets gris (et ceux marqués « à vendre ») à l'ouverture d'un marchand ; total gagné au Trésor.
   7. Rappels du compte dans le bandeau : courrier qui expire, sacs presque pleins, repos plein, talent à placer,
      métier qui peut monter.

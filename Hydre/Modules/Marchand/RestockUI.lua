@@ -1,7 +1,8 @@
 -- Hydre, module Marchand : rubrique « Marchand », onglet « Réassort » (maquette validée :
 -- docs/maquette-marchand-reassort.png). À gauche les persos (objets suivis, suggestions, ce qui manque) ; à droite la
 -- liste du perso choisi (ce qu'il a dans ses sacs, quantité à garder, à acheter, prix s'il est connu), « Ajouter un
--- objet » (recherche, ou objet glissé sur la liste), puis la section « Suggéré » (composants de ses sorts).
+-- objet » (recherche, ou objet glissé sur la liste), puis la section « Suggéré » (composants de ses sorts). En bas,
+-- les réglages de l'achat chez le marchand (étape 2, 0.7.43) : acheter tout seul, plafond par passage.
 local Hydre = _G.Hydre
 local L = Hydre.L
 local T = Hydre.Theme
@@ -19,6 +20,7 @@ local LEFT_W, RX = 220, 265            -- colonne des persos ; début de la list
 local CHAR_H, ROW_H, TOP = 37, 40, 40  -- hauteurs ; haut des listes (sous les onglets)
 local X_HAS, X_KEEP, X_BUY = 345, 440, 520 -- bords droits des colonnes, depuis RX
 local ICON = 18
+local SET_H = 110 -- réglages, en bas de la liste
 
 local function db() return module.db end
 
@@ -321,7 +323,7 @@ function UI:Build(root, m)
 	-- liste du perso choisi
 	local right = CreateFrame("Frame", nil, root)
 	right:SetPoint("TOPLEFT", RX, -(TOP + 22))
-	right:SetPoint("BOTTOMRIGHT", 0, 0)
+	right:SetPoint("BOTTOMRIGHT", 0, SET_H)
 	right:EnableMouseWheel(true)
 	right:SetScript("OnMouseWheel", function(_, delta)
 		page.offset = math.max(0, (page.offset or 0) - delta)
@@ -360,6 +362,28 @@ function UI:Build(root, m)
 	root.totalLabel = Widgets:Label(right, L.MAR_TOTAL)
 	root.total = Widgets:Coins(right, "text")
 	root.totalNone = Widgets:Text(right, "text", "text3", "-")
+	-- réglages de l'achat (un seul endroit : ici)
+	local sl = Widgets:Line(root, "line")
+	sl:SetPoint("BOTTOMLEFT", RX, SET_H - 12)
+	sl:SetPoint("BOTTOMRIGHT", 0, SET_H - 12)
+	local function setting(y, title, sub)
+		local t = Widgets:Text(root, "text", "text", title)
+		t:SetPoint("BOTTOMLEFT", RX, y + 16)
+		local d = Widgets:Text(root, "small", "text3", sub)
+		d:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -4)
+	end
+	setting(52, L.MAR_AUTO, L.MAR_AUTO_SUB)
+	local sw = Widgets:Switch(root, function(checked) module.db.autoBuy = checked end)
+	sw:SetPoint("BOTTOMRIGHT", 0, 64)
+	root.autoSwitch = sw
+	setting(6, L.MAR_CAP, L.MAR_CAP_SUB)
+	local cap = Widgets:Slider(root, {
+		min = 1, max = 100, step = 1, width = 170,
+		format = function(v) return L.MAR_PO:format(v) end,
+		onChange = function(v) module.db.maxSpend = v end,
+	})
+	cap:SetPoint("BOTTOMRIGHT", 0, 14)
+	root.capSlider = cap
 end
 
 -- Persos : d'abord celui en jeu, puis ceux qui ont une liste ou des suggestions, puis les autres ; par nom.
@@ -396,6 +420,8 @@ end
 function UI:Refresh()
 	if not (page and page:IsVisible() and module) then return end
 	local d = db()
+	page.autoSwitch:SetChecked(d.autoBuy)
+	page.capSlider:SetValue(d.maxSpend or 5)
 	local chars = charList()
 	if not (page.sel and Hydre.db.chars[page.sel]) then page.sel = Data:Key() or (chars[1] and chars[1].key) end
 	-- colonne des persos
@@ -455,7 +481,7 @@ function UI:Refresh()
 	seq[#seq + 1] = { kind = "total" }
 	local HEIGHTS = { item = ROW_H, sug = ROW_H, search = 40, sugLabel = 34, total = 30 }
 	local room = page.right:GetHeight()
-	if not room or room < 60 then room = h - TOP - 22 end
+	if not room or room < 60 then room = h - TOP - 22 - SET_H end
 	local need = 0
 	for _, e in ipairs(seq) do need = need + HEIGHTS[e.kind] end
 	-- défilement : on saute les premiers éléments tant que la fin ne tient pas

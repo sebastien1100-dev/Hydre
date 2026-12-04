@@ -1885,6 +1885,43 @@ test("marchand : composants lus dans l'infobulle, suggestions, ce qui manque", f
 	eq(M:Keep(5000), 1000, "1000 au plus")
 end)
 
+test("marchand : achat chez le marchand (lots, piles, plafond, or)", function()
+	local H = load()
+	local M = H.Marchand.Calc
+	local rows = {
+		{ id = 2515, buy = 154, have = 46, keep = 200 }, -- flèches : vendues par 200, 10 pc le lot
+		{ id = 17033, buy = 3, have = 2, keep = 5 },     -- symboles : à l'unité, 25 pc
+		{ id = 999, buy = 4, have = 0, keep = 4 },       -- pas vendu ici
+		{ id = 17020, buy = 0, have = 20, keep = 20 },   -- rien à acheter
+	}
+	local offers = { [2515] = { index = 3, lot = 10, stack = 200 }, [17033] = { index = 5, lot = 25, stack = 1 } }
+	local stacks = function(id) return id == 2515 and 200 or 20 end
+	local p = M:BuyPlan(rows, offers, 100000, false, stacks)
+	eq(#p.here, 2, "deux objets vendus ici")
+	eq(#p.other, 1, "un ailleurs")
+	eq(p.here[1].qty, 200, "un lot entier de flèches")
+	eq(#p.here[1].calls, 1, "un appel par lot")
+	eq(p.here[2].qty, 3, "trois symboles")
+	eq(p.here[2].calls[1], 3, "en un appel")
+	eq(p.cost, 10 + 75, "coût")
+	eq(p.slots, 1, "flèches : 46 + 200 sur deux piles de 200 ; symboles : même pile")
+	eq(p.cut, nil, "tout passe")
+	-- plafond : 50 pc » le lot de flèches (10), puis 1 symbole (25) sur 3
+	p = M:BuyPlan(rows, offers, 50, false, stacks)
+	eq(p.here[2].qty, 1, "un seul symbole")
+	eq(p.here[2].cut, "cap", "coupé par le plafond")
+	eq(p.cut, "cap", "plan coupé")
+	eq(p.cost, 35, "coût dans le plafond")
+	p = M:BuyPlan(rows, offers, 5, true, stacks)
+	eq(p.here[1].qty, 0, "pas assez d'or pour un lot")
+	eq(p.cut, "money", "coupé par l'or")
+	-- à l'unité, plus d'une pile : un appel par pile
+	p = M:BuyPlan({ { id = 1, buy = 45, have = 0, keep = 45 } }, { [1] = { index = 1, lot = 1, stack = 1 } }, 1000, false,
+		function() return 20 end)
+	eq(#p.here[1].calls, 3, "20 + 20 + 5")
+	eq(p.slots, 3, "trois cases")
+end)
+
 ---------------------------------------------------------------------------
 -- Lancement
 ---------------------------------------------------------------------------

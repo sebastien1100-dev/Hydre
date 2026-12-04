@@ -1,6 +1,7 @@
 -- Hydre, module Marchand (0.7.42) : réassort et vente chez les marchands. Étape 1 : onglet « Réassort »
 -- (docs/maquette-marchand-reassort.png) : objets à toujours avoir sur chaque perso, et suggestions tirées des sorts
--- qu'il connaît (composants). Étape 2 (plus tard) : panneau collé au marchand et achats ; étape 3 : vente.
+-- qu'il connaît (composants). Étape 2 (0.7.43) : panneau collé au marchand et achats (MerchantUI.lua) ; étape 3 :
+-- vente.
 -- Ne dépend que du noyau.
 local Hydre = _G.Hydre
 local L = Hydre.L
@@ -8,6 +9,7 @@ local Data = Hydre.Data
 
 local M = Hydre.Marchand.Calc
 local UI = Hydre.Marchand.RestockUI
+local Shop = Hydre.Marchand.MerchantUI
 
 local module
 
@@ -166,7 +168,10 @@ module = Hydre:RegisterModule({
 		restock = {}, -- [clé du perso] = { [itemID] = { keep, why } }
 		refused = {}, -- [clé du perso] = { [itemID] = true }
 		suggest = {}, -- [clé du perso] = { [itemID] = nom du sort }
-		prices = {},  -- [itemID] = prix d'achat à l'unité (étape 2)
+		prices = {},  -- [itemID] = prix d'achat à l'unité, relevé chez les marchands
+		vendors = {}, -- [itemID] = { who, zone } : dernier marchand vu qui le vend
+		autoBuy = false, -- acheter tout seul à l'ouverture d'un marchand
+		maxSpend = 5, -- plafond par passage chez un marchand, en pièces d'or
 	},
 	pages = {
 		{
@@ -181,10 +186,15 @@ module = Hydre:RegisterModule({
 	},
 	OnEnable = function(self)
 		UI:SetModule(self)
+		Shop:SetModule(self)
 		self:On("HYDRE_DATA_CHANGED", function() UI:Refresh() end)
 		self:On("ITEM_DATA_LOAD_RESULT", function() UI:Refresh() end)
 		self:On("SPELLS_CHANGED", queueScan)
+		self:On("MERCHANT_SHOW", function() Shop:MerchantShown() end)
+		self:On("MERCHANT_UPDATE", function() Shop:MerchantUpdated() end)
+		self:On("MERCHANT_CLOSED", function() Shop:MerchantClosed() end)
+		self:On("BAG_UPDATE_DELAYED", function() Shop:BagsChanged() end)
 		later(5) -- après la connexion : grimoire et infobulles prêts
 	end,
-	OnDisable = function() end,
+	OnDisable = function() Shop:MerchantClosed() end,
 })
