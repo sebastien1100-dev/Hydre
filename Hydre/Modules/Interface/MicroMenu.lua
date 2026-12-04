@@ -230,7 +230,7 @@ local function settings() return module.db end
 -- Repère de chaque raccourci : { texte ou "dot", couleur } (nil : rien).
 local SC
 SC = {
-	hydre = { name = L.MM_HYDRE, icon = T.tex.microHydre, tip = L.MM_HYDRE_TIP, -- les trois cous, au trait (0.7.34)
+	hydre = { name = L.MM_HYDRE, icon = T.tex.microHydre, tip = L.MM_HYDRE_TIP, -- le dessin du logo, sans tuile (0.7.36)
 		func = function() Hydre:ToggleWindow() end },
 	char = { name = L.MM_CHAR, icon = T.tex.microChar, micro = { "CharacterMicroButton" }, bind = "TOGGLECHARACTER0" },
 	book = { name = L.MM_BOOK, icon = T.tex.microBook, micro = { "SpellbookMicroButton", "PlayerSpellsMicroButton" },

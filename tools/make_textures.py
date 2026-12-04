@@ -616,6 +616,24 @@ def micro_icon(kind):
     return draw
 
 
+def logo_glyph(size):
+    """Le dessin de docs/logo.svg sans sa tuile, recadré au plus près (marge de 1 px) : têtes et cous lisibles en
+    petit."""
+    big = render_svg(DOCS / "logo.svg", 512, skip_rect=True)
+    # les yeux (sombres) deviennent des trous, comme sur le logo
+    lum = big.convert("L").point(lambda v: min(255, v * 255 // 160))
+    big.putalpha(Image.composite(lum, Image.new("L", big.size, 0), big.getchannel("A")))
+    x0, y0, x1, y1 = big.getchannel("A").getbbox()
+    side = max(x1 - x0, y1 - y0)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    box = (round(cx - side / 2), round(cy - side / 2), round(cx + side / 2), round(cy + side / 2))
+    inner = size - 2
+    glyph = big.crop(box).resize((inner, inner), Image.LANCZOS)
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.alpha_composite(glyph, (1, 1))
+    return out
+
+
 def textures():
     return {
         # logo complet (tuile + trois têtes) ; « petit » = les trois cous seuls (32 px et moins)
@@ -624,8 +642,9 @@ def textures():
         "Logo32": render_svg(DOCS / "logo-petit.svg", 32),
         # les trois cous sans tuile, pour le bouton de minicarte
         "Necks64": render_svg(DOCS / "logo-petit.svg", 64, skip_rect=True),
-        # les trois cous en blanc (à teinter) : raccourci Hydre du micro-menu, comme les autres icônes au trait
-        "MicroHydre32": whiten(render_svg(DOCS / "logo-petit.svg", 32, skip_rect=True)),
+        # le dessin du logo (têtes comprises) sans la tuile, recadré, en blanc (à teinter) : raccourci Hydre du
+        # micro-menu (0.7.36 : les trois cous seuls ressemblaient à une fourche)
+        "MicroHydre32": whiten(logo_glyph(32)),
         # icônes de classe : masque à coins arrondis + liseré
         "RoundMask64": round_mask(64),
         "RoundBorder64": round_border(64),

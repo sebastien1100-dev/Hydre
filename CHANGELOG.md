@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.36 · 04/12/2026
+
+- Micro-menu : le raccourci Hydre reprend le dessin du logo (les trois têtes) au lieu des trois cous seuls, qui
+  ressemblaient à une fourche.
+
 ## 0.7.35 · 03/12/2026
 
 - Rangement, onglet « Or » : à droite, les besoins de chaque perso. Leveling y met les sorts à acheter chez le
