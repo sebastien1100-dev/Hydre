@@ -2,6 +2,17 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.44 · 04/12/2026
+
+- Marchand, étape 3 : onglet « Vente » à côté de « Réassort ». Réglages : vendre les objets gris, vendre aussi les
+  objets marqués « à vendre », vendre tout seul (coupé au départ ; sinon bouton « Vendre » du panneau).
+- Deux listes communes au compte : « À vendre » et « Jamais vendre » (un gris de quête qu'on veut garder...). On y
+  ajoute un objet par son nom ou en le glissant ; « retirer » pour l'enlever.
+- « Gagné · 30 j » : ce que les ventes ont rapporté, combien d'objets, et par perso.
+- Panneau chez le marchand : section « À vendre » (quantité, prix de vente), ligne « Vente » au bilan, bouton
+  « Vendre » à côté d'« Acheter ». Le panneau s'ouvre aussi quand il n'y a que des objets à vendre.
+- Tout seul : Hydre vend d'abord, puis achète.
+
 ## 0.7.43 · 04/12/2026
 
 - Marchand, étape 2 : chez un marchand, un panneau « Hydre · chez ce marchand » se colle à droite de sa fenêtre

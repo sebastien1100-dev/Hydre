@@ -244,8 +244,16 @@ local function dropped()
 	end
 end
 
--- « Ajouter un objet » : on tape un nom, les objets connus du compte qui le contiennent sont proposés.
-local function searchBox(parent)
+-- « Ajouter un objet » : on tape un nom, les objets connus du compte qui le contiennent sont proposés ; un objet
+-- glissé dessus est ajouté aussi. onAdd(id) ; repris par l'onglet Vente (UI.SearchBox).
+local function searchBox(parent, onAdd)
+	local function dropped()
+		local id = cursorItem()
+		if id then
+			_G.ClearCursor()
+			onAdd(id)
+		end
+	end
 	local f = CreateFrame("Frame", nil, parent)
 	f:SetSize(280, 22)
 	local bg = f:CreateTexture(nil, "BACKGROUND")
@@ -278,7 +286,7 @@ local function searchBox(parent)
 		Widgets:Menu(f, L.MAR_ADD, items, nil, function(id)
 			box:SetText("")
 			box:ClearFocus()
-			add(id)
+			onAdd(id)
 		end)
 	end
 	box:SetScript("OnTextChanged", function(_, user)
@@ -298,6 +306,7 @@ local function searchBox(parent)
 	look()
 	return f
 end
+UI.SearchBox = searchBox
 
 ---------------------------------------------------------------------------
 -- Écran
@@ -308,12 +317,6 @@ function UI:Build(root, m)
 	module = m or module
 	page = root
 	root.chars, root.items, root.offset = {}, {}, 0
-	-- onglet (un seul pour l'instant : la vente viendra à l'étape 3)
-	local tab = Widgets:Text(root, "text", "white", L.MAR_TAB_RESTOCK)
-	tab:SetPoint("TOPRIGHT", 0, 0)
-	local tl = Widgets:Line(root, "text", "ARTWORK")
-	tl:SetPoint("TOPLEFT", tab, "BOTTOMLEFT", 0, -3)
-	tl:SetPoint("TOPRIGHT", tab, "BOTTOMRIGHT", 0, -3)
 	-- persos
 	header(root, L.MAR_H_CHAR, 0)
 	header(root, L.MAR_H_MISSING, LEFT_W, true)
@@ -346,7 +349,7 @@ function UI:Build(root, m)
 	local l2 = Widgets:Line(root, "line")
 	l2:SetPoint("TOPLEFT", RX, -(TOP + 16))
 	l2:SetPoint("TOPRIGHT", 0, -(TOP + 16))
-	root.search = searchBox(right)
+	root.search = searchBox(right, add)
 	root.sugLabel = Widgets:Label(right, "")
 	root.sugMore = CreateFrame("Button", nil, right)
 	root.sugMore.text = Widgets:Text(root.sugMore, "small", "text3")

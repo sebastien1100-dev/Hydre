@@ -1,17 +1,73 @@
 -- Hydre, module Marchand (0.7.42) : réassort et vente chez les marchands. Étape 1 : onglet « Réassort »
 -- (docs/maquette-marchand-reassort.png) : objets à toujours avoir sur chaque perso, et suggestions tirées des sorts
--- qu'il connaît (composants). Étape 2 (0.7.43) : panneau collé au marchand et achats (MerchantUI.lua) ; étape 3 :
--- vente.
+-- qu'il connaît (composants). Étape 2 (0.7.43) : panneau collé au marchand et achats (MerchantUI.lua). Étape 3
+-- (0.7.44) : onglet « Vente » (SaleUI.lua, docs/maquette-marchand-vente.png) et vente chez le marchand.
 -- Ne dépend que du noyau.
 local Hydre = _G.Hydre
 local L = Hydre.L
+local T = Hydre.Theme
+local Widgets = Hydre.Widgets
 local Data = Hydre.Data
 
 local M = Hydre.Marchand.Calc
 local UI = Hydre.Marchand.RestockUI
 local Shop = Hydre.Marchand.MerchantUI
+local Sale = Hydre.Marchand.SaleUI
 
-local module
+local CreateFrame = _G.CreateFrame
+
+local module, page
+
+---------------------------------------------------------------------------
+-- Rubrique : onglets « Réassort » et « Vente » (en haut à droite)
+---------------------------------------------------------------------------
+local function refreshPage()
+	if not (page and page:IsVisible()) then return end
+	for _, tb in ipairs(page.tabs) do
+		local on = tb.key == page.tab
+		tb.text:SetTextColor(T:RGB(on and "white" or "text2"))
+		tb.line:SetShown(on)
+	end
+	page.restock:SetShown(page.tab == "restock")
+	page.sale:SetShown(page.tab == "sale")
+	if page.tab == "sale" then Sale:Refresh() else UI:Refresh() end
+end
+
+local function buildPage(root)
+	page = root
+	root.tabs = {}
+	local x = 0
+	for i, t in ipairs({ { "sale", L.MAR_TAB_SALE }, { "restock", L.MAR_TAB_RESTOCK } }) do
+		local tb = CreateFrame("Button", nil, root)
+		tb.text = Widgets:Text(tb, "text", "text2", t[2])
+		tb.text:SetPoint("RIGHT")
+		tb.line = Widgets:Line(tb, "text", "ARTWORK")
+		tb.line:SetPoint("BOTTOMLEFT", 0, -3)
+		tb.line:SetPoint("BOTTOMRIGHT", 0, -3)
+		tb:SetSize(math.ceil(tb.text:GetStringWidth()) + 2, 18)
+		tb:SetPoint("TOPRIGHT", root, "TOPRIGHT", -x, 0)
+		tb.key = t[1]
+		tb:SetScript("OnClick", function(self)
+			root.tab = self.key
+			refreshPage()
+		end)
+		root.tabs[i] = tb
+		x = x + tb:GetWidth() + 24
+	end
+	root.tab = "restock"
+	root.restock = CreateFrame("Frame", nil, root)
+	root.restock:SetAllPoints()
+	root.sale = CreateFrame("Frame", nil, root)
+	root.sale:SetAllPoints()
+	root.sale:Hide()
+	UI:Build(root.restock, module)
+	Sale:Build(root.sale, module)
+end
+
+local function refreshAll()
+	UI:Refresh()
+	Sale:Refresh()
+end
 
 local function call(fn, ...)
 	if type(fn) ~= "function" then return false end
@@ -170,6 +226,12 @@ module = Hydre:RegisterModule({
 		suggest = {}, -- [clé du perso] = { [itemID] = nom du sort }
 		prices = {},  -- [itemID] = prix d'achat à l'unité, relevé chez les marchands
 		vendors = {}, -- [itemID] = { who, zone } : dernier marchand vu qui le vend
+		sell = {},    -- [itemID] = true : liste « à vendre » (compte)
+		keep = {},    -- [itemID] = true : liste « jamais vendre » (compte)
+		sales = {},   -- { { t, key, copper, n } } : ventes des 30 derniers jours
+		sellGrey = true, -- vendre les objets gris
+		sellMarked = true, -- vendre aussi la liste « à vendre »
+		autoSell = false, -- vendre tout seul à l'ouverture d'un marchand
 		autoBuy = false, -- acheter tout seul à l'ouverture d'un marchand
 		maxSpend = 5, -- plafond par passage chez un marchand, en pièces d'or
 	},
@@ -180,15 +242,16 @@ module = Hydre:RegisterModule({
 			tooltip = L.PAGE_MARCHAND_TIP,
 			group = 2,
 			order = 4,
-			build = function(root) UI:Build(root, module) end,
-			onShow = function() UI:Refresh() end,
+			build = buildPage,
+			onShow = refreshPage,
 		},
 	},
 	OnEnable = function(self)
 		UI:SetModule(self)
 		Shop:SetModule(self)
-		self:On("HYDRE_DATA_CHANGED", function() UI:Refresh() end)
-		self:On("ITEM_DATA_LOAD_RESULT", function() UI:Refresh() end)
+		Sale:SetModule(self)
+		self:On("HYDRE_DATA_CHANGED", refreshAll)
+		self:On("ITEM_DATA_LOAD_RESULT", refreshAll)
 		self:On("SPELLS_CHANGED", queueScan)
 		self:On("MERCHANT_SHOW", function() Shop:MerchantShown() end)
 		self:On("MERCHANT_UPDATE", function() Shop:MerchantUpdated() end)

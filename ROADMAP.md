@@ -147,7 +147,7 @@ Idées notées pendant le travail, pas encore commencées.
      « Marchand » (maquettes validées le 04/12/2026 : docs/maquette-marchand-reassort.png, -vente.png, -panneau.png ;
      essai /hydre composants réussi : composants lus dans l'infobulle des sorts) : M1 onglet Réassort et section
      « Suggéré » : 0.7.42 ; M2 panneau collé au marchand, achats (tout seul ou bouton, plafond de dépense, prix
-     relevés) : 0.7.43 ; M3 onglet Vente (idée 6). Plus tard dans « Suggéré » : poisons du voleur, munitions du chasseur.
+     relevés) : 0.7.43 ; M3 onglet Vente (idée 6) : 0.7.44. Plus tard dans « Suggéré » : poisons du voleur, munitions du chasseur.
   6. Vendre les objets gris (et ceux marqués « à vendre ») à l'ouverture d'un marchand ; total gagné au Trésor.
   7. Rappels du compte dans le bandeau : courrier qui expire, sacs presque pleins, repos plein, talent à placer,
      métier qui peut monter.
@@ -173,6 +173,10 @@ Idées notées pendant le travail, pas encore commencées.
       cachée. Maquette validée le 03/12/2026 (maquette-progression-barre-xp.png, -jeu.png) ; sa place se règle dans le
       mode édition du noyau, fait avant elle (maquette-mode-edition.png) : les lignes « Place », « Largeur » et « Hauteur » de l'onglet
       disparaissent (position et taille se règlent là). Fait en 0.7.29.
+
+  13. Cercle autour du curseur (demande du joueur, 04/12/2026) : un cercle discret qui suit la souris, pour ne plus la
+      perdre de vue (couleur, taille, transparence réglables ; seulement en combat, ou toujours). Probablement dans le
+      module Interface. Maquette à faire avant le code.
 
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

@@ -1922,6 +1922,40 @@ test("marchand : achat chez le marchand (lots, piles, plafond, or)", function()
 	eq(p.slots, 3, "trois cases")
 end)
 
+test("marchand : vente (gris, liste à vendre, jamais vendre) et gains sur 30 jours", function()
+	local H = load()
+	local M = H.Marchand.Calc
+	local slots = {
+		{ bag = 0, slot = 1, id = 10, quality = 0, count = 5, price = 9 },   -- gris
+		{ bag = 0, slot = 2, id = 10, quality = 0, count = 2, price = 9 },   -- gris, même objet
+		{ bag = 0, slot = 3, id = 11, quality = 0, count = 1, price = 4 },   -- gris, jamais vendre
+		{ bag = 1, slot = 1, id = 20, quality = 2, count = 1, price = 102 }, -- marqué à vendre
+		{ bag = 1, slot = 2, id = 21, quality = 1, count = 3, price = 50 },  -- rien
+		{ bag = 1, slot = 3, id = 12, quality = 0, count = 1, price = 0, noValue = true }, -- gris sans valeur
+		{ bag = 1, slot = 4, id = 13, quality = 0, count = 1, price = 7, locked = true },  -- verrouillé
+	}
+	local opts = { grey = true, marked = true, sell = { [20] = true }, keep = { [11] = true } }
+	local p = M:SellPlan(slots, opts)
+	eq(p.n, 3, "trois cases")
+	eq(#p.items, 2, "deux objets")
+	eq(p.items[1].id, 20, "le plus cher d'abord")
+	eq(p.items[2].count, 7, "gris regroupés")
+	eq(p.total, 102 + 63, "total")
+	opts.grey = false
+	eq(M:SellPlan(slots, opts).n, 1, "gris coupés : la liste seulement")
+	opts.grey, opts.marked = true, false
+	eq(M:SellPlan(slots, opts).n, 2, "liste coupée : les gris seulement")
+	-- gains : les vieilles ventes sont retirées
+	local now = 100 * 86400
+	local log = { { t = now - 40 * 86400, key = "a", copper = 999, n = 9 }, { t = now - 86400, key = "a", copper = 50, n = 2 },
+		{ t = now, key = "b", copper = 80, n = 1 } }
+	local total, n, by = M:Earned(log, now, 30)
+	eq(total, 130, "30 jours")
+	eq(n, 3, "objets")
+	eq(by[1].key, "b", "le plus gros d'abord")
+	eq(#log, 2, "vieille vente retirée")
+end)
+
 ---------------------------------------------------------------------------
 -- Lancement
 ---------------------------------------------------------------------------

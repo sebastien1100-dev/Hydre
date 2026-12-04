@@ -150,3 +150,61 @@ function M:BuyPlan(rows, offers, budget, capByMoney, maxStack)
 	end
 	return out
 end
+
+-- Étape 3 (0.7.44, docs/maquette-marchand-vente.png) : ce qu'on vend chez le marchand ouvert.
+-- slots : cases des sacs { bag, slot, id, quality, count, price (prix de vente à l'unité), noValue, locked } ;
+-- opts : { grey = vendre les gris, marked = vendre la liste « à vendre », sell = { [id] = true }, keep = { [id] = true } }.
+-- « Jamais vendre » l'emporte toujours. Rend { slots = { cases à vendre }, items = { { id, count, value, quality } }
+-- (une ligne par objet, la plus chère d'abord), total, n (cases) }.
+function M:SellPlan(slots, opts)
+	opts = opts or {}
+	local out = { slots = {}, items = {}, total = 0, n = 0 }
+	local byId = {}
+	for _, s in ipairs(slots or {}) do
+		local price = s.price or 0
+		local want = (opts.grey and s.quality == 0) or (opts.marked and opts.sell and opts.sell[s.id])
+		if want and not (opts.keep and opts.keep[s.id]) and not s.noValue and not s.locked and price > 0 then
+			local value = price * (s.count or 1)
+			out.slots[#out.slots + 1] = s
+			out.total = out.total + value
+			out.n = out.n + 1
+			local it = byId[s.id]
+			if not it then
+				it = { id = s.id, count = 0, value = 0, quality = s.quality }
+				byId[s.id] = it
+				out.items[#out.items + 1] = it
+			end
+			it.count = it.count + (s.count or 1)
+			it.value = it.value + value
+		end
+	end
+	table.sort(out.items, function(a, b)
+		if a.value ~= b.value then return a.value > b.value end
+		return a.id < b.id
+	end)
+	return out
+end
+
+-- Ventes des derniers jours : log = { { t, key, copper, n } } ; rend le total, le nombre d'objets et
+-- { { key, copper } } par perso (le plus gros d'abord). Les ventes plus vieilles sont retirées du log.
+function M:Earned(log, now, days)
+	local since = now - days * 86400
+	local total, n, by = 0, 0, {}
+	for i = #(log or {}), 1, -1 do
+		local e = log[i]
+		if (e.t or 0) < since then
+			table.remove(log, i)
+		else
+			total = total + (e.copper or 0)
+			n = n + (e.n or 0)
+			by[e.key] = (by[e.key] or 0) + (e.copper or 0)
+		end
+	end
+	local list = {}
+	for key, c in pairs(by) do list[#list + 1] = { key = key, copper = c } end
+	table.sort(list, function(a, b)
+		if a.copper ~= b.copper then return a.copper > b.copper end
+		return a.key < b.key
+	end)
+	return total, n, list
+end

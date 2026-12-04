@@ -46,3 +46,23 @@
     vend aucun des objets qui manquent : pas de panneau.
 11. Liste d'achat du module Métiers en même temps : les deux panneaux côte à côte, sans se chevaucher.
 12. Aucune erreur Lua.
+
+## Étape 3 · vente (0.7.44, docs/maquette-marchand-vente.png)
+
+1. Redémarrer le jeu (nouveau fichier). Rubrique Marchand : onglets « Réassort » et « Vente » en haut à droite ;
+   clic : on passe de l'un à l'autre (l'onglet choisi en blanc, souligné).
+2. Onglet Vente, à gauche : « Vendre les objets gris » (Activé), « Vendre aussi les objets marqués « à vendre » »
+   (Activé), « Vendre tout seul » (Désactivé). Changer, /reload : les choix restent.
+3. À droite, « À vendre » : « Ajouter un objet » (nom ou objet glissé) ; l'objet apparaît, nom en couleur de
+   qualité ; « retirer » l'enlève. Pareil pour « Jamais vendre » ; un gris y montre « gris, mais gardé ». Un objet
+   ajouté à une liste quitte l'autre.
+4. Chez un marchand avec des gris dans les sacs : le panneau s'ouvre (même si rien ne manque), section « À vendre »
+   (gris en gris, objets marqués avec « marqué « à vendre » »), « Vente » en vert au bilan, « N cases libérées ».
+5. « Vendre » : les objets partent, message « Vendu : N objet(s), ... » ; le panneau se met à jour ou se ferme.
+   Un objet de « Jamais vendre » reste dans les sacs. Infobulle de « Vendre » : rappelle l'onglet Rachat.
+6. Onglet Vente : « Gagné · 30 j » montre la somme, « N objets vendus », et le perso dans la liste avec ce qu'il a
+   gagné.
+7. Gris coupé : les gris ne sont plus proposés ; liste coupée : les objets marqués non plus.
+8. « Vendre tout seul » activé (et « Acheter tout seul » aussi) : à l'ouverture, Hydre vend puis achète, sans clic.
+9. Objets à vendre et réassort en même temps : boutons « Vendre » à gauche, « Acheter » à droite.
+10. Aucune erreur Lua (et aucun message « action bloquée » en vendant).
