@@ -674,6 +674,46 @@ def logo_glyph(size):
     return out
 
 
+def role_icon(kind):
+    """Rôles de la recherche de groupe (module LFG, docs/maquette-lfg.png) : bouclier, croix, épée."""
+    def draw(d, b):
+        w = b * 0.11
+        if kind == "tank":
+            pts = [(b * 0.2, b * 0.16), (b * 0.8, b * 0.16), (b * 0.8, b * 0.52), (b * 0.5, b * 0.86), (b * 0.2, b * 0.52)]
+            for i in range(len(pts)):
+                _round_line(d, pts[i], pts[(i + 1) % len(pts)], w)
+        elif kind == "heal":
+            t = b * 0.11
+            d.rectangle((b * 0.5 - t, b * 0.14, b * 0.5 + t, b * 0.86), fill=255)
+            d.rectangle((b * 0.14, b * 0.5 - t, b * 0.86, b * 0.5 + t), fill=255)
+        else:
+            # lame longue et pointue, garde bien en travers, poignée et pommeau : jamais une coche aux petites tailles
+            d.polygon([(b * 0.88, b * 0.12), (b * 0.8, b * 0.34), (b * 0.39, b * 0.75), (b * 0.25, b * 0.61),
+                       (b * 0.66, b * 0.2)], fill=255)
+            _round_line(d, (b * 0.17, b * 0.53), (b * 0.47, b * 0.83), w * 1.2)
+            _round_line(d, (b * 0.3, b * 0.7), (b * 0.15, b * 0.85), w * 1.1)
+            d.ellipse((b * 0.06, b * 0.82, b * 0.18, b * 0.94), fill=255)
+    return draw
+
+
+def star_icon(size, filled):
+    """Étoile à cinq branches, pleine ou au trait (notes des joueurs croisés, module LFG)."""
+    import math as _m
+
+    def draw(d, b):
+        pts = []
+        for i in range(10):
+            a = -_m.pi / 2 + i * _m.pi / 5
+            rr = (b * 0.47 if i % 2 == 0 else b * 0.2)
+            pts.append((b / 2 + rr * _m.cos(a), b * 0.53 + rr * _m.sin(a)))
+        if filled:
+            d.polygon(pts, fill=255)
+        else:
+            for i in range(10):
+                _round_line(d, pts[i], pts[(i + 1) % 10], b * 0.07)
+    return white_shape(size, draw)
+
+
 def textures():
     return {
         # logo complet (tuile + trois têtes) ; « petit » = les trois cous seuls (32 px et moins)
@@ -718,6 +758,12 @@ def textures():
         **{f"CursorRing{i + 1}": cursor_ring(128, r) for i, r in enumerate(CURSOR_RATIOS)},
         "Spark64": spark(64),  # étincelle de la traînée du curseur (0.7.46)
         "Dash32": dash_icon(32),
+        # recherche de groupe (module LFG, 0.7.47) : rôles et étoiles des notes
+        "RoleTank32": white_shape(32, role_icon("tank")),
+        "RoleHeal32": white_shape(32, role_icon("heal")),
+        "RoleDps32": white_shape(32, role_icon("dps")),
+        "Star32": star_icon(32, True),
+        "StarLine32": star_icon(32, False),
         # or envoyé / reçu (onglet « Or » de Rangement, 0.7.35)
         "Send32": send_icon(32),
         "Receive32": receive_icon(32),

@@ -132,6 +132,11 @@ T.tex = {
 	receive     = MEDIA .. "Textures\\Receive32", -- or reçu
 	dash        = MEDIA .. "Textures\\Dash32",
 	nudge       = MEDIA .. "Textures\\Nudge32",
+	roleTank    = MEDIA .. "Textures\\RoleTank32", -- rôles de la recherche de groupe (module LFG, 0.7.47)
+	roleHeal    = MEDIA .. "Textures\\RoleHeal32",
+	roleDps     = MEDIA .. "Textures\\RoleDps32",
+	star        = MEDIA .. "Textures\\Star32",     -- étoile pleine / au trait : notes des joueurs croisés (LFG)
+	starLine    = MEDIA .. "Textures\\StarLine32",
 	spark       = MEDIA .. "Textures\\Spark64",  -- étincelle à quatre branches : traînée du curseur (0.7.46)  -- petite flèche pleine vers le haut : déplacer au pixel (mode édition)
 }
 -- anneaux du cercle autour du curseur (module Interface, 0.7.45) : T.tex.cursorRing1..10, trait de plus en plus épais

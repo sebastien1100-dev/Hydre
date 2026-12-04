@@ -2,6 +2,24 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.47 · 04/12/2026
+
+- Nouveau module « LFG » (rubrique sous Quêtes) : la recherche de groupe du jeu vue depuis le perso en jeu.
+- « Je joue » : tank, soins, dégâts (seulement les rôles de la classe), gardé pour chaque perso. « Je cherche » :
+  la catégorie du jeu (donjons au départ) ; « Affiner » : choisir un ou plusieurs donjons.
+- « Actualiser » lance la recherche du jeu (le jeu ne permet de chercher que sur un clic).
+- À gauche, les donjons rangés par niveau : pour toi, bientôt, trop faciles, avec le nombre de groupes trouvés ;
+  clic sur un donjon : ne montrer que lui.
+- Au milieu, les groupes où il manque un de tes rôles (membres et places libres rangés tank, soins, dégâts ; annonce ; buffs que tu apportes),
+  puis les autres groupes, puis les joueurs seuls (« Inviter »).
+- « Demander » chuchote au chef un message préparé en anglais (classe, niveau, rôle, nom anglais du donjon) ; le
+  modèle se change dans « Mon message ». « Mes demandes » : en attente, a répondu (avec la réponse), gardées 3 h,
+  vidées quand tu entres dans un groupe.
+- « Joueurs croisés » : les joueurs de tes groupes, notés de 1 à 3 étoiles ; un joueur noté une étoile qui entre dans
+  ton groupe est signalé dans le chat.
+- Icônes de classe et d'objet (partout) : le liseré fin ne perd plus un de ses côtés selon l'endroit où l'icône
+  est posée.
+
 ## 0.7.46 · 04/12/2026
 
 - Curseur : traînée derrière le cercle quand la souris bouge, au choix : aucune (au départ), ronds, trait,

@@ -1,0 +1,346 @@
+-- Hydre, module LFG (0.7.47) : lecture de la recherche de groupe du jeu (C_LFGList) et actions (demander à un chef,
+-- inviter un joueur seul), demandes en cours, joueurs croisés en groupe. Aucune interface ici (LFG.lua).
+-- Pièges : C_LFGList.Search seulement dans un clic du joueur (jamais différée) ; valeurs « secrètes » lues avec
+-- prudence (une valeur illisible ne cache jamais un groupe).
+local Hydre = _G.Hydre
+local L = Hydre.L
+local Data = Hydre.Data
+
+local M = Hydre.LFG.Calc
+local S = { results = {}, searching = false, failed = false, last = nil }
+Hydre.LFG.Search = S
+
+local module
+
+function S:SetModule(m) module = m end
+
+local function readable(v, default)
+	if v == nil then return default end
+	if _G.issecretvalue and _G.issecretvalue(v) then return default end
+	return v
+end
+
+local function call(fn, ...)
+	if type(fn) ~= "function" then return false end
+	return pcall(fn, ...)
+end
+
+local function api() return _G.C_LFGList end
+
+function S:Available()
+	local A = api()
+	return A ~= nil and type(A.Search) == "function"
+end
+
+local function changed()
+	if Hydre.LFG.Refresh then Hydre.LFG.Refresh() end
+end
+
+---------------------------------------------------------------------------
+-- Catalogue : catégories (donjons, raids...) et activités (un donjon, une aile)
+---------------------------------------------------------------------------
+local cats, acts, actById = nil, {}, {}
+
+function S:Categories()
+	if cats then return cats end
+	local A = api()
+	local ok, ids = call(A and A.GetAvailableCategories)
+	if not (ok and type(ids) == "table") then return {} end
+	cats = {}
+	for _, id in ipairs(ids) do
+		local okI, info = call(A.GetLfgCategoryInfo, id)
+		local name = okI and type(info) == "table" and readable(info.name)
+		if type(name) == "string" and name ~= "" then cats[#cats + 1] = { id = id, name = name } end
+	end
+	return cats
+end
+
+function S:CategoryName(id)
+	for _, c in ipairs(self:Categories()) do
+		if c.id == id then return c.name end
+	end
+	return nil
+end
+
+function S:Activities(cat)
+	if not cat then return {} end
+	if acts[cat] then return acts[cat] end
+	local A = api()
+	local ok, ids = call(A and A.GetAvailableActivities, cat)
+	if not (ok and type(ids) == "table") then return {} end
+	local out = {}
+	for _, id in ipairs(ids) do
+		local okI, a = call(A.GetActivityInfoTable, id)
+		if okI and type(a) == "table" then
+			local name = readable(a.fullName) or readable(a.shortName)
+			if type(name) == "string" and name ~= "" then
+				local e = {
+					id = id,
+					name = M:Short(name),
+					full = name,
+					min = tonumber(readable(a.minLevelSuggestion) or readable(a.minLevel)) or 0,
+					max = tonumber(readable(a.maxLevelSuggestion) or readable(a.maxLevel)) or 0,
+				}
+				out[#out + 1] = e
+				actById[id] = e
+			end
+		end
+	end
+	acts[cat] = out
+	return out
+end
+
+-- Activité d'un numéro (lue au besoin).
+function S:Activity(id)
+	if not id then return nil end
+	if actById[id] then return actById[id] end
+	local A = api()
+	local ok, a = call(A and A.GetActivityInfoTable, id)
+	if ok and type(a) == "table" then
+		local name = readable(a.fullName) or readable(a.shortName)
+		if type(name) == "string" then
+			actById[id] = { id = id, name = M:Short(name), full = name, min = 0, max = 0 }
+			return actById[id]
+		end
+	end
+	return nil
+end
+
+---------------------------------------------------------------------------
+-- Recherche : seulement dans le clic du joueur
+---------------------------------------------------------------------------
+local function languages()
+	local A = api()
+	local ok, f = call(A and A.GetLanguageSearchFilter)
+	if ok and type(f) == "table" then return f end
+	ok, f = call(A and A.GetDefaultLanguageSearchFilter)
+	if ok and type(f) == "table" then return f end
+	return nil
+end
+
+-- Lance la recherche (appelée dans le OnClick d'« Actualiser », jamais plus tard).
+function S:Search(cat, ids)
+	if not (self:Available() and cat) then return false end
+	if not ids or #ids == 0 then
+		ids = {}
+		for _, a in ipairs(self:Activities(cat)) do ids[#ids + 1] = a.id end
+	end
+	local ok = pcall(api().Search, cat, 0, 0, languages(), false, nil, ids)
+	self.failed = not ok
+	if not ok then
+		changed()
+		return false
+	end
+	if self.category ~= cat then self.results = {} end
+	self.category = cat
+	self.searching = true
+	local token = {}
+	self.token = token
+	-- pas de réponse du jeu au bout de 10 s : la recherche n'est plus montrée « en cours »
+	Hydre:After(10, function()
+		if S.token == token and S.searching then
+			S.searching = false
+			changed()
+		end
+	end)
+	changed()
+	return true
+end
+
+-- Un résultat lu dans le jeu (voir Calc.lua).
+local function readResult(id)
+	local A = api()
+	local ok, info = call(A.GetSearchResultInfo, id)
+	if not (ok and type(info) == "table") then return nil end
+	local r = {
+		id = id,
+		leader = readable(info.leaderName),
+		comment = readable(info.comment, ""),
+		members = tonumber(readable(info.numMembers)),
+		delisted = readable(info.isDelisted, false) == true,
+		self = readable(info.hasSelf, false) == true,
+		age = tonumber(readable(info.age)),
+	}
+	local list = readable(info.activityIDs)
+	r.activity = type(list) == "table" and list[1] or readable(info.activityID)
+	local okC, c = call(A.GetSearchResultMemberCounts, id)
+	c = okC and readable(c)
+	if type(c) == "table" then
+		local t, h, d = readable(c.TANK), readable(c.HEALER), readable(c.DAMAGER)
+		if type(t) == "number" and type(h) == "number" and type(d) == "number" then
+			r.counts = { tank = t, heal = h, dps = d }
+		end
+	end
+	r.solo = r.members ~= nil and r.members <= 1
+	r.list = {}
+	for i = 1, math.min(r.members or 0, 5) do
+		local okP, p = call(A.GetSearchResultPlayerInfo, id, i)
+		if okP and type(p) == "table" then
+			local name = readable(p.name)
+			local role = readable(p.assignedRole)
+			local m = {
+				name = type(name) == "string" and name or nil,
+				class = readable(p.classFilename),
+				level = tonumber(readable(p.level)),
+				role = type(role) == "string" and M.ROLE_OF[role] or nil,
+				leader = readable(p.isLeader) == true,
+			}
+			if not m.leader and m.name and r.leader then m.leader = M:SameName(m.name, r.leader) end
+			if m.leader then r.leaderClass = m.class end
+			r.list[#r.list + 1] = m
+			if r.solo then
+				r.class, r.level = m.class, m.level
+				local roles = readable(p.lfgRoles)
+				if type(roles) == "table" then
+					r.roles = { tank = readable(roles.tank) == true, heal = readable(roles.healer) == true,
+						dps = readable(roles.dps) == true }
+				end
+			end
+		end
+	end
+	if not r.leaderClass then
+		local okL, li = call(A.GetSearchResultLeaderInfo, id)
+		if okL and type(li) == "table" then r.leaderClass = readable(li.classFilename) end
+	end
+	return r
+end
+
+function S:Read()
+	local A = api()
+	if not A then return end
+	local ok, _, ids = call(A.GetFilteredSearchResults)
+	if not (ok and type(ids) == "table") then ok, _, ids = call(A.GetSearchResults) end
+	local list = {}
+	for _, id in ipairs(ok and type(ids) == "table" and ids or {}) do
+		local r = readResult(id)
+		if r then list[#list + 1] = r end
+	end
+	self.results = list
+	self.searching, self.failed = false, false
+	self.last = _G.time()
+	changed()
+end
+
+-- Un résultat mis à jour (annonce retirée, membre en plus) : relu seul.
+function S:Update(id)
+	for i, r in ipairs(self.results) do
+		if r.id == id then
+			self.results[i] = readResult(id) or r
+			changed()
+			return
+		end
+	end
+end
+
+function S:Failed()
+	self.searching, self.failed = false, true
+	changed()
+end
+
+---------------------------------------------------------------------------
+-- Mes demandes (par perso, gardées 3 h, vidées quand on entre dans un groupe)
+---------------------------------------------------------------------------
+function S:Requests()
+	local key = Data:Key()
+	if not (module and key) then return {} end
+	module.db.requests[key] = module.db.requests[key] or {}
+	local req = module.db.requests[key]
+	M:Prune(req, _G.time())
+	return req
+end
+
+function S:ClearRequests()
+	local key = Data:Key()
+	if module and key then module.db.requests[key] = {} end
+	changed()
+end
+
+local function whisper(name, msg)
+	local CI = _G.C_ChatInfo
+	if CI and type(CI.SendChatMessage) == "function" then
+		return pcall(CI.SendChatMessage, msg, "WHISPER", nil, name)
+	end
+	return false
+end
+
+-- Message préparé pour ce donjon (perso en jeu, rôle choisi).
+function S:Message(activity, role)
+	local c = Data:Get(Data:Key()) or {}
+	local a = self:Activity(activity)
+	return M:Message(module and module.db.message, c.class, c.level, role, a and a.full)
+end
+
+-- Demander à rejoindre : chuchotement préparé au chef (dans le clic du joueur).
+function S:Ask(r, role)
+	if not r.leader then return end
+	whisper(r.leader, self:Message(r.activity, role))
+	self:Requests()[r.leader] = { t = _G.time(), activity = r.activity, class = r.leaderClass, state = "sent" }
+	changed()
+end
+
+-- Inviter un joueur seul.
+function S:Invite(r)
+	if not r.leader then return end
+	local PI = _G.C_PartyInfo
+	if not call(PI and PI.InviteUnit, r.leader) then call(_G.InviteUnit, r.leader) end
+	self:Requests()[r.leader] = { t = _G.time(), activity = r.activity, class = r.class, state = "invited" }
+	changed()
+end
+
+function S:OnWhisper(text, sender)
+	text, sender = readable(text), readable(sender)
+	if type(text) ~= "string" or type(sender) ~= "string" then return end
+	if M:Reply(self:Requests(), sender, text, _G.time()) then changed() end
+end
+
+---------------------------------------------------------------------------
+-- Joueurs croisés : relevé du groupe à chaque changement (et à chaque changement de zone, pour le donjon)
+---------------------------------------------------------------------------
+local seen, grouped
+
+local function here()
+	local ok, name, kind = call(_G.GetInstanceInfo)
+	if ok and (kind == "party" or kind == "raid") and type(readable(name)) == "string" then return name end
+	local okZ, zone = call(_G.GetRealZoneText)
+	return okZ and readable(zone) or nil
+end
+
+function S:Roster()
+	if not module then return end
+	local inGroup = (call(_G.IsInGroup) and _G.IsInGroup()) and true or false
+	-- on vient d'entrer dans un groupe : les demandes n'ont plus lieu d'être
+	if grouped == false and inGroup then self:ClearRequests() end
+	grouped = inGroup
+	local now = _G.time()
+	local raid = _G.IsInRaid and _G.IsInRaid()
+	local prefix, n = raid and "raid" or "party", raid and 40 or 4
+	local first = seen == nil
+	local current = {}
+	local where = here()
+	for i = 1, n do
+		local unit = prefix .. i
+		if _G.UnitExists(unit) and not _G.UnitIsUnit(unit, "player") then
+			local ok, name = call(_G.GetUnitName, unit, true)
+			name = ok and readable(name)
+			if type(name) == "string" and name ~= "" and name ~= _G.UNKNOWNOBJECT then
+				local _, class = _G.UnitClass(unit)
+				local level = _G.UnitLevel(unit)
+				current[name] = true
+				local fresh = not first and not seen[name]
+				if M:Meet(module.db.met, name, readable(class), tonumber(readable(level)), where, now, fresh) then
+					Hydre:Print(L.LFG_WARN_ONE_STAR, Hydre.Theme:Wrap(name, readable(class) or "text"))
+				end
+			end
+		end
+	end
+	seen = current
+	M:Trim(module.db.met)
+	changed()
+end
+
+function S:Rate(name, stars)
+	local e = module and module.db.met[name]
+	if not e then return end
+	e.stars = (e.stars == stars) and nil or stars
+	changed()
+end

@@ -1,0 +1,32 @@
+# Module LFG : tests en jeu
+
+## Rubrique « LFG » (0.7.47, docs/maquette-lfg.png)
+
+1. Redémarrer le jeu (nouveaux fichiers et textures). Écran Modules : « LFG » activé ; la rubrique « LFG » est dans
+   le menu, sous Quêtes. Couper le module : la rubrique disparaît ; le rallumer : elle revient.
+2. Haut : « LFG » et sa phrase ; « Je joue » : Tank, Soins, Dégâts avec leur icône. Les rôles que la classe ne tient
+   pas sont pâles et ne changent pas. Clic sur un rôle possible : liseré blanc (choisi) ou gris. Changer de perso :
+   chacun garde ses rôles.
+3. « Je cherche » : la liste des catégories du jeu, « Donjons » au départ. « Affiner » : menu des donjons de la
+   catégorie avec leurs niveaux ; cocher deux donjons (le menu reste ouvert) : le bouton dit « Affiner · 2 » ;
+   « Tous » : plus rien de coché.
+4. Gauche : « Pour toi » (en vert), le trait « toi · niv. N » en couleur de classe, « Bientôt » (or), « Trop
+   faciles ». Survol : nom complet, niveaux, nombre trouvé.
+5. « Actualiser » : « recherche... » puis « actualisé à l'instant » ; les pastilles vertes donnent le nombre de groupes
+   par donjon. Aucune erreur « action bloquée ».
+6. Milieu : « Une place pour toi » : cartes des groupes (chef en couleur de classe, « il y a N min », membres,
+   places libres avec l'icône du rôle attendu, annonce, « +N buff(s) avec toi » quand ta classe en apporte). Survol
+   d'une carte : membres, annonce, buffs. Puis « Groupes » (grisés, « complet » ou « pas de place pour toi »), puis
+   « Joueurs seuls » avec leurs rôles et « Inviter ». La molette fait défiler la colonne.
+7. Clic sur un donjon à gauche : fond plus clair, seuls ses groupes au milieu, son nom dans les titres ; reclic :
+   tous.
+8. « Demander » : le chef reçoit le chuchotement (« Hi! Hunter 27, dps, available for Scarlet Monastery
+   Graveyard. ») ; le bouton devient « Demandé » ; à droite « en attente · 0 min » en or. Le chef répond en
+   chuchotant : « a répondu » en vert, sa réponse sous le nom. « vider » : plus de demandes.
+9. « Mon message » : montre le message du premier donjon pour toi (ou du donjon choisi). Clic : le modèle avec
+   {class} {level} {role} {dungeon} ; le changer, Entrée : gardé ; tout effacer puis Entrée : celui d'Hydre.
+10. « Inviter » un joueur seul : il reçoit l'invitation ; la ligne dit « invité ». En entrant dans un groupe, « Mes
+    demandes » se vide.
+11. En groupe : les membres apparaissent dans « Joueurs croisés » (lieu : le donjon une fois dedans). Clic sur une
+    étoile : note ; reclic sur la même : note retirée. Noter un joueur une étoile, le réinviter : message dans le
+    chat.

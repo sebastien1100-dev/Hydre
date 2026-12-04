@@ -6167,6 +6167,218 @@ def mockup_cursor_trails():
     return cv.img
 
 
+# --------------------------------------------------------------------------- recherche de groupe (idée 14)
+def _role_icon(cv, cx, cy, role, color, r=11):
+    """Rôles : tank = bouclier, soins = croix, dégâts = épée."""
+    if role == "tank":
+        pts = [(cx - r, cy - r), (cx + r, cy - r), (cx + r, cy + 1), (cx, cy + r + 2), (cx - r, cy + 1)]
+        cv.d.polygon(pts, outline=rgb(color))
+        cv.d.line(pts + [pts[0]], fill=rgb(color), width=3)
+    elif role == "heal":
+        cv.d.rectangle((cx - 3, cy - r, cx + 3, cy + r), fill=rgb(color))
+        cv.d.rectangle((cx - r, cy - 3, cx + r, cy + 3), fill=rgb(color))
+    else:
+        cv.d.line((cx - r, cy + r, cx + r, cy - r), fill=rgb(color), width=4)
+        cv.d.line((cx - r + 2, cy + r - 9, cx - r + 9, cy + r - 2), fill=rgb(color), width=4)
+
+
+def _star(cv, cx, cy, r, color, filled=True):
+    import math as _m
+    pts = []
+    for i in range(10):
+        a = -_m.pi / 2 + i * _m.pi / 5
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append((cx + rr * _m.cos(a), cy + rr * _m.sin(a)))
+    if filled:
+        cv.d.polygon(pts, fill=rgb(color))
+    else:
+        cv.d.line(pts + [pts[0]], fill=rgb(color), width=2)
+
+
+def _cls_tile(cv, x, cy, cls, size=36, dim=False):
+    h = size // 2
+    cv.rrect((x, cy - h, x + size, cy + h), 8, "tile")
+    cv.rrect((x, cy - h, x + size, cy + h), 8, "line2" if dim else cls, width=2)
+
+
+def _empty_slot(cv, x, cy, role, size=36):
+    h = size // 2
+    cv.rrect((x, cy - h, x + size, cy + h), 8, "label", width=2)
+    _role_icon(cv, x + h, cy, role, "text2", r=8)
+
+
+def _lfg_card(cv, x0, x1, y, leader, cls, members, slots, note, age, buffs, state):
+    """Carte d'un groupe : chef, membres (classes) et places libres (rôles), annonce, buffs, bouton."""
+    dim = state == "full"
+    cv.rrect((x0, y, x1, y + 128), 12, "tile" if not dim else "bg")
+    cv.rrect((x0, y, x1, y + 128), 12, "line2", width=2)
+    cv.text((x0 + 24, y + 40), leader, 22, "text3" if dim else cls)
+    cv.text((x0 + 30 + cv.width(leader, 22), y + 40), "· chef", 18, "text3")
+    cv.text((x1 - 24, y + 40), age, 18, "text3", anchor="rs")
+    x = x0 + 24
+    for c in members:
+        _cls_tile(cv, x, y + 76, c, 32, dim)
+        x += 42
+    for role in slots:
+        _empty_slot(cv, x, y + 76, role, 32)
+        x += 42
+    cv.text((x + 14, y + 84), note, 19, "text3" if dim else "text2")
+    if buffs:
+        cv.text((x0 + 24, y + 116), buffs, 17, "gain")
+    if state == "ask":
+        cv.button(x1 - 24, y + 96, "Demander", True)
+    elif state == "asked":
+        cv.button(x1 - 24, y + 96, "Demandé", False)
+    else:
+        cv.text((x1 - 24, y + 104), "complet", 19, "text3", anchor="rs")
+
+
+def mockup_lfg():
+    """Idée 14 (04/12/2026) : recherche de groupe. Idées de WarbandKeeper (Modules/LFG.lua), simplifiées. Rubrique
+    « LFG » dans la section de Quêtes (nom choisi par le joueur). Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "LFG", footer="9 persos",
+          ingame=("HUNTER", "Sauge Vivace", "niv. 27 · Les Carmines · depuis 40 min"),
+          stats=[
+              (1300, "Trésor · 7 j", "164", "+18 po", "gain"),
+              (1640, "Cette semaine", "11 h 05", "de jeu, 6 perso(s)", "text2"),
+              (1940, "Repos plein", "2 / 6", "Lise dans 6 h", "accent"),
+          ],
+          spark=[0.2, 0.25, 0.3, 0.3, 0.45, 0.5, 0.62],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True), ("Marchand", True)],
+                [("Quêtes", True), ("LFG", True)],
+                [("Micro-menu", True), ("Curseur", True)]])
+    cv.label((150, 158), "v0.7.47", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    # titre, état, Actualiser
+    cv.text((CX0, 296), "LFG", 26, "text")
+    cv.text((CX0 + cv.width("LFG", 26) + 16, 296), "la recherche de groupe du jeu, vue depuis le perso en jeu", 20,
+            "text2")
+    bx = cv.button(CX1, 288, "Actualiser", True)
+    cv.text((bx - 20, 296), "actualisé il y a 2 min", 18, "text3", anchor="rs")
+    # je joue / je cherche
+    cv.label((CX0, 356), "Je joue")
+    x = CX0
+    for role, name, on in (("tank", "Tank", False), ("heal", "Soins", False), ("dps", "Dégâts", True)):
+        w = cv.width(name, 20) + 70
+        cv.rrect((x, 372, x + w, 418), 10, "tile")
+        cv.rrect((x, 372, x + w, 418), 10, "text" if on else "line2", width=2)
+        _role_icon(cv, x + 24, 395, role, "white" if on else "text3", r=9)
+        cv.text((x + 46, 403), name, 20, "white" if on else "text3")
+        x += w + 12
+    LX = CX0 + 560
+    cv.label((LX, 356), "Je cherche")
+    cv.rrect((LX, 372, LX + 300, 418), 10, "tile")
+    cv.rrect((LX, 372, LX + 300, 418), 10, "line2", width=2)
+    cv.text((LX + 18, 403), "Donjons", 20, "text")
+    cv.d.polygon([(LX + 270, 390), (LX + 284, 390), (LX + 277, 400)], fill=rgb("text2"))
+    cv.rrect((LX + 316, 372, LX + 480, 418), 10, "line2", width=2)
+    cv.text((LX + 398, 403), "Affiner · 1", 20, "text2", anchor="ms")
+    cv.hline(CX0, CX1, 446)
+    # colonnes
+    L1 = CX0 + 400
+    C0, C1 = CX0 + 450, CX0 + 1240
+    R0 = CX0 + 1290
+    # ---- donjons : échelle par niveau, trait « toi »
+    cv.label((CX0, 490), "Donjons")
+    cv.label((L1, 490), "groupes", right=True)
+    cv.hline(CX0, L1, 506)
+    y = 540
+    def section(name, color):
+        nonlocal y
+        cv.label((CX0, y + 14), name, 15, color)
+        y += 30
+    def dungeon(name, lv, n, sel=False, dim=False):
+        nonlocal y
+        if sel:
+            cv.rrect((CX0 - 12, y - 4, L1 + 8, y + 40), 8, "tile")
+        cv.text((CX0, y + 26), name, 20, "white" if sel else ("text3" if dim else "text"))
+        cv.text((L1 - 54, y + 26), lv, 17, "text3", anchor="rs")
+        if n:
+            cv.rrect((L1 - 40, y + 6, L1, y + 34), 14, "gain" if not dim else "label")
+            cv.text((L1 - 20, y + 27), str(n), 17, "bg", "Medium", anchor="ms")
+        else:
+            cv.text((L1 - 20, y + 26), "-", 18, "text3", anchor="ms")
+        y += 44
+    section("Pour toi", "gain")
+    dungeon("Monastère · Cimetière", "26-36", 3, sel=True)
+    dungeon("Kraal de Tranchebauge", "25-35", 1)
+    dungeon("Monastère · Bibliothèque", "29-39", 2)
+    y += 14
+    cv.text((CX0, y), "toi · niv. 27", 16, "HUNTER")
+    cv.d.line((CX0 + cv.width("toi · niv. 27", 16) + 12, y - 6, L1, y - 6), fill=rgb("HUNTER"), width=2)
+    y += 16
+    section("Bientôt", "gold")
+    dungeon("Monastère · Armurerie", "32-42", 0, dim=True)
+    dungeon("Uldaman", "37-45", 1, dim=True)
+    y += 8
+    section("Trop faciles", "text3")
+    dungeon("Mortemines", "17-26", 4, dim=True)
+    dungeon("Donjon d'Ombrecroc", "22-30", 1, dim=True)
+    # ---- groupes
+    cv.label((C0, 490), "Une place pour toi")
+    cv.text((C1, 492), "2 groupes cherchent dégâts · Cimetière", 18, "text2", anchor="rs")
+    cv.hline(C0, C1, 506)
+    _lfg_card(cv, C0, C1, 526, "Brume Ardente", "WARRIOR", ["WARRIOR", "PRIEST"], ["dps", "dps", "dps"],
+              "Cimetière rapide, on part dans 5 min", "il y a 3 min", "+2 buffs avec toi", "ask")
+    _lfg_card(cv, C0, C1, 668, "Hugo Pierrefond", "PALADIN", ["PALADIN", "MAGE", "DRUID"], ["dps", "dps"],
+              "Cimetière puis Bibli", "il y a 9 min", "+1 buff avec toi", "asked")
+    cv.label((C0, 848), "Groupes")
+    cv.text((C1, 850), "1 complet", 18, "text3", anchor="rs")
+    cv.hline(C0, C1, 864)
+    _lfg_card(cv, C0, C1, 884, "Mira Sablefin", "ROGUE", ["ROGUE", "SHAMAN", "WARLOCK", "PRIEST", "WARRIOR"], [],
+              "full run", "il y a 20 min", None, "full")
+    cv.label((C0, 1064), "Joueurs seuls")
+    cv.text((C1, 1066), "2 pour Cimetière", 18, "text2", anchor="rs")
+    cv.hline(C0, C1, 1080)
+    y = 1100
+    for name, cls, sub, role in (("Tilleul Doux", "PRIEST", "prêtre · niv. 28", "heal"),
+                                 ("Gaspard Noirval", "MAGE", "mage · niv. 26", "dps")):
+        _cls_tile(cv, C0, y + 26, cls, 36)
+        cv.text((C0 + 52, y + 22), name, 21, cls)
+        cv.text((C0 + 52, y + 48), sub, 17, "text3")
+        _role_icon(cv, C0 + 420, y + 26, role, "text2", r=9)
+        cv.button(C1, y + 26, "Inviter", False)
+        y += 72
+        cv.hline(C0, C1, y - 8)
+    # ---- mes demandes, message, joueurs croisés
+    cv.label((R0, 490), "Mes demandes")
+    cv.text((CX1, 492), "vider", 18, "text3", anchor="rs")
+    cv.hline(R0, CX1, 506)
+    y = 530
+    for who, cls, where, state, scol, extra in (
+            ("Hugo Pierrefond", "PALADIN", "Cimetière", "en attente · 2 min", "gold", None),
+            ("Cendre Vive", "WARLOCK", "Kraal", "a répondu", "gain", "« on t'invite dans 2 min »")):
+        cv.text((R0, y + 22), who, 21, cls)
+        cv.text((CX1, y + 22), state, 18, scol, anchor="rs")
+        cv.text((R0, y + 48), where if not extra else where + " · " + extra, 17, "text3")
+        y += 68
+        cv.hline(R0, CX1, y - 8)
+    cv.label((R0, 720), "Mon message")
+    cv.hline(R0, CX1, 736)
+    cv.rrect((R0, 756, CX1, 860), 10, "tile")
+    cv.rrect((R0, 756, CX1, 860), 10, "line2", width=2)
+    cv.text((R0 + 18, 794), "Hi! Hunter 27, dps, available", 19, "text")
+    cv.text((R0 + 18, 826), "for Scarlet Monastery.", 19, "text")
+    cv.text((CX1 - 16, 850), "en anglais", 15, "text3", anchor="rs")
+    cv.label((R0, 914), "Joueurs croisés")
+    cv.hline(R0, CX1, 930)
+    y = 950
+    for who, cls, where, stars in (("Orme Tranquille", "DRUID", "Mortemines · hier", 3),
+                                   ("Pervenche Nue", "SHAMAN", "Ombrecroc · 3 j", 2),
+                                   ("Corbin Lame", "ROGUE", "Mortemines · 5 j", 1)):
+        cv.text((R0, y + 22), who, 21, cls)
+        cv.text((R0, y + 48), where, 17, "text3")
+        for k in range(3):
+            _star(cv, CX1 - 70 + k * 28, y + 24, 10, "gold" if k < stars else "label", k < stars)
+        y += 68
+        cv.hline(R0, CX1, y - 8)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -6225,7 +6437,8 @@ def main() -> int:
                      ("maquette-marchand-vente.png", mockup_merchant_sell),
                      ("maquette-marchand-panneau.png", mockup_merchant_panel),
                      ("maquette-curseur.png", mockup_cursor_ring),
-                     ("maquette-curseur-trainee.png", mockup_cursor_trails)):
+                     ("maquette-curseur-trainee.png", mockup_cursor_trails),
+                     ("maquette-lfg.png", mockup_lfg)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

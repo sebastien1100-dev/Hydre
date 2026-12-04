@@ -409,7 +409,7 @@ end
 
 ---------------------------------------------------------------------------
 -- Petit menu (clic droit, docs/maquette-inventaire-destination.png) : un titre en petites capitales, puis des choix
--- { value, text, sub } ; le choix actuel a un point d'accent. Se ferme au choix, à un nouveau clic droit, ou quand la
+-- { value, text, sub, on = true } ; le choix actuel (ou chaque choix marqué on) a un point d'accent. Se ferme au choix, à un nouveau clic droit, ou quand la
 -- souris s'en éloigne. Widgets:Menu(owner, title, items, current, onSelect).
 ---------------------------------------------------------------------------
 local menu
@@ -472,7 +472,7 @@ function Widgets:Menu(owner, title, items, current, onSelect)
 			r:SetScript("OnLeave", function(row) row.hover:Hide() end)
 			menu.rows[i] = r
 		end
-		local on = it[1] == current
+		local on = it[1] == current or it.on == true -- it.on : choix multiples (module LFG, « Affiner »)
 		r.text:SetText(it[2])
 		r.text:SetTextColor(T:RGB(on and "white" or (it.disabled and "text3" or "text")))
 		r.sub:SetText(it[3] or "")
@@ -719,6 +719,11 @@ function Widgets:ClassIcon(parent, size, withGlow)
 	local border = f:CreateTexture(nil, "OVERLAY")
 	border:SetAllPoints()
 	border:SetTexture(T.tex.roundBorder)
+	-- liseré fin : sans calage sur les pixels de l'écran, sinon un côté disparaît selon la position (LFG, 0.7.47)
+	if border.SetSnapToPixelGrid then
+		border:SetSnapToPixelGrid(false)
+		border:SetTexelSnappingBias(0)
+	end
 
 	function f:SetClass(classFile)
 		local c = T:Color(classFile or "text")

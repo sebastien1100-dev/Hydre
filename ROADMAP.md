@@ -189,7 +189,8 @@ Idées notées pendant le travail, pas encore commencées.
       prendrais dans chaque groupe, buffs présents / manquants d'après les classes, nombre de groupes par donjon,
       demander à rejoindre avec un message préparé en anglais (classe, niveau, rôle, donjon ; noms anglais des
       donjons), inviter un joueur seul, « Mes demandes » gardées 3 h, réponses des chefs (chuchotements), joueurs
-      croisés en groupe et notes de 1 à 3 étoiles. Probablement un module à part, nouvelle rubrique. Maquette à faire.
+      croisés en groupe et notes de 1 à 3 étoiles. Maquette validée le 04/12/2026 (docs/maquette-lfg.png, rubrique
+      « LFG », nom choisi par le joueur), fait en 0.7.47 (module LFG).
 
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

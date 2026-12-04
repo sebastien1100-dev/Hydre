@@ -34,6 +34,7 @@ local FILES = {
 	"Hydre/Modules/Quetes/Quests.lua", -- quêtes du compte (calculs sans interface)
 	"Hydre/Modules/Interface/Calc.lua", -- micro-menu (calculs sans interface)
 	"Hydre/Modules/Marchand/Calc.lua", -- réassort (calculs sans interface)
+	"Hydre/Modules/LFG/Calc.lua", -- recherche de groupe (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -1994,6 +1995,97 @@ test("curseur : traînée (historique, points, souris immobile)", function()
 	hist = {}
 	for i = 0, 40 do C:TrailPush(hist, 100, 100, i * 0.02, 0.6) end
 	eq(#C:TrailPoints(hist, 0.8, "dots", 10, 100, 100), 0, "immobile")
+end)
+
+test("lfg : place pour mes rôles, tri des résultats, échelle des donjons", function()
+	local H = load()
+	local M = H.LFG.Calc
+	local dps, tank = { dps = true }, { tank = true }
+	local g1 = { id = 1, members = 2, counts = { tank = 1, heal = 1, dps = 0 }, activity = 10, age = 300 }
+	local g2 = { id = 2, members = 4, counts = { tank = 0, heal = 1, dps = 3 }, activity = 10, age = 60 }
+	local g3 = { id = 3, members = 5, counts = { tank = 1, heal = 1, dps = 3 }, activity = 11, age = 900 }
+	local g4 = { id = 4, members = 3 } -- comptes illisibles : place supposée
+	local s1 = { id = 5, members = 1, solo = true, activity = 10 }
+	local gone = { id = 6, members = 2, delisted = true, activity = 10 }
+	eq(M:FitRole(g1, dps), "dps", "dégâts : trois places")
+	eq(M:FitRole(g2, dps), nil, "dégâts pleins")
+	eq(M:FitRole(g2, tank), "tank", "il manque le tank")
+	eq(M:FitRole(g3, dps), nil, "complet")
+	eq(M:FitRole(g4, dps), "dps", "illisible : place supposée")
+	eq(#M:Missing(g1), 3, "trois places de dégâts")
+	-- places rangées tank, soins, dégâts (rôles inconnus : d'après la classe)
+	local g5 = { members = 3, counts = { tank = 1, heal = 1, dps = 1 }, list = {
+		{ class = "MAGE" }, { class = "PRIEST", role = "heal" }, { class = "WARRIOR" } } }
+	local lay = M:Layout(g5)
+	eq(#lay, 5, "cinq places")
+	eq(lay[1].member.class, "WARRIOR", "tank d'abord")
+	eq(lay[2].member.class, "PRIEST", "puis soins")
+	eq(lay[3].member.class, "MAGE", "puis dégâts")
+	eq(lay[4].empty and lay[4].role, "dps", "places de dégâts libres à la fin")
+	lay = M:Layout({ members = 2, counts = { tank = 0, heal = 0, dps = 2 }, list = { { class = "ROGUE" }, { class = "MAGE" } } })
+	eq(lay[1].empty and lay[1].role, "tank", "tank libre en premier")
+	eq(lay[2].empty and lay[2].role, "heal", "soins libre ensuite")
+	eq(lay[3].member.class, "ROGUE", "dégâts après")
+	eq(M:Missing(g4)[1], "any", "illisible : places sans rôle")
+	local sp = M:Split({ g1, g2, g3, g4, s1, gone }, dps)
+	eq(#sp.fit, 2, "deux groupes avec une place")
+	eq(#sp.other, 2, "deux sans place")
+	eq(#sp.solo, 1, "un joueur seul")
+	eq(sp.other[1].id, 2, "le plus récent d'abord")
+	eq(#M:Split({ g1, g2, g3, s1 }, dps, 11).other, 1, "un seul donjon")
+	eq(M:CountByActivity({ g1, g2, s1, gone })[10], 3, "annonce retirée pas comptée")
+	-- rôles : seulement ceux de la classe
+	eq(M:Roles({ tank = true }, "MAGE").dps, true, "mage : dégâts")
+	eq(M:Roles({ tank = true }, "MAGE").tank, nil, "mage : pas tank")
+	eq(M:Roles({ heal = true }, "PRIEST").heal, true, "prêtre : soins")
+	-- échelle
+	local acts = {
+		{ id = 1, name = "Mortemines", min = 17, max = 26 },
+		{ id = 2, name = "Cimetière", min = 26, max = 36 },
+		{ id = 3, name = "Uldaman", min = 37, max = 45 },
+		{ id = 4, name = "Gouffre", min = 13, max = 18 },
+	}
+	local lad = M:Ladder(acts, 27)
+	eq(#lad.mine, 1, "pour toi")
+	eq(lad.soon[1].id, 3, "bientôt")
+	eq(lad.easy[1].id, 1, "trop faciles : le plus proche d'abord")
+	eq(M:Short("Monastère écarlate - Cimetière"), "Monastère écarlate · Cimetière", "nom court")
+	eq(M:Short("Excavations : les Fosses"), "Excavations · les Fosses", "deux-points à la française")
+end)
+
+test("lfg : message en anglais, buffs, demandes, joueurs croisés", function()
+	local H = load()
+	local M = H.LFG.Calc
+	eq(M:English("Monastère écarlate - Cimetière"), "Scarlet Monastery Graveyard", "aile")
+	eq(M:English("Les Mortemines"), "The Deadmines", "donjon")
+	eq(M:English("Pic Rochenoire supérieur"), "Upper Blackrock Spire", "supérieur avant inférieur")
+	eq(M:English("Deadmines"), "Deadmines", "déjà anglais")
+	eq(M:Message("", "HUNTER", 27, "dps", "Kraal de Tranchebauge"),
+		"Hi! Hunter 27, dps, available for Razorfen Kraul.", "modèle d'Hydre")
+	eq(M:Message("LF {dungeon}, {role}", "PRIEST", 30, "heal", nil), "LF a group, healer", "modèle du joueur")
+	-- buffs
+	eq(#M:BuffsBrought("PALADIN", 20, { { class = "WARRIOR" } }), 3, "paladin 20 : trois")
+	eq(#M:BuffsBrought("PALADIN", 20, { { class = "PALADIN" } }), 0, "déjà un paladin")
+	eq(#M:BuffsBrought("ROGUE", 60, {}), 0, "voleur : rien")
+	-- demandes : réponse d'un chef (nom en deux parties, royaume retiré), vieilles retirées
+	local now = 10000
+	local req = { ["Brume Ardente"] = { t = now - 60, state = "sent" }, ["Vieux Chef"] = { t = now - 4 * 3600 } }
+	eq(M:Reply(req, "Brume Ardente-Forever", "on t'invite", now), true, "réponse reconnue")
+	eq(req["Brume Ardente"].state, "replied", "a répondu")
+	eq(M:Reply(req, "Brume", "?", now), false, "jamais un bout de nom")
+	M:Prune(req, now)
+	eq(req["Vieux Chef"], nil, "plus de 3 h")
+	-- joueurs croisés : une étoile prévenue quand il revient
+	local met = {}
+	eq(M:Meet(met, "Corbin Lame", "ROGUE", 30, "Mortemines", now, true), false, "inconnu")
+	met["Corbin Lame"].stars = 1
+	eq(M:Meet(met, "Corbin Lame", "ROGUE", 31, nil, now + 5, true), true, "une étoile : prévenu")
+	eq(met["Corbin Lame"].where, "Mortemines", "lieu gardé")
+	eq(M:Meet(met, "Corbin Lame", "ROGUE", 31, nil, now + 6, false), false, "déjà là : rien")
+	for i = 1, 45 do M:Meet(met, "Joueur " .. i, "MAGE", 20, nil, now + 10 + i, false) end
+	M:Trim(met)
+	eq(met["Corbin Lame"] ~= nil, true, "noté : gardé")
+	eq(met["Joueur 1"], nil, "le plus ancien oublié")
 end)
 
 ---------------------------------------------------------------------------
