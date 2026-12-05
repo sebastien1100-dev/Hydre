@@ -17,6 +17,11 @@ Hydre.Buffs.Button = B
 
 local module, btn
 local dirty = false
+-- Joueurs croisés que le jeu a refusé de buffer juste après un clic (hors de vue, sort plus puissant déjà là...) :
+-- [nom] = moment ; passés 2 min, le bouton va au suivant (comme WarbandKeeper).
+local refused = {}
+local REFUSED_FOR = 120
+local lastClick -- { name, at } : dernier clic sur un joueur croisé
 local PAD, TEXT_W = 10, 210
 
 function B:SetModule(m) module = m end
@@ -97,8 +102,33 @@ local function usable(unit)
 		and _G.UnitCanAssist("player", unit)
 end
 
--- Unités dans l'ordre voulu (cible, toi, groupe ; ou toi d'abord), sans doublons. pets : familiers aussi (paladin).
-function B:Units(targetFirst, pets)
+local function flag(fn, unit)
+	local ok, v = call(fn, unit)
+	return ok and readable(v) == true
+end
+
+-- Joueurs croisés (0.7.53) : dehors et en donjon (demande du joueur), hors ville et auberge, pas à cheval ni en vol
+-- (le sort te ferait descendre), pas mort ; jamais un joueur en combat, ni un joueur JcJ quand tu ne l'es pas (le
+-- buffer te passerait en JcJ).
+function B.AroundAllowed()
+	local okR, resting = call(_G.IsResting)
+	if okR and readable(resting) == true then return false end
+	local okM, mounted = call(_G.IsMounted)
+	if okM and readable(mounted) == true then return false end
+	if flag(_G.UnitOnTaxi, "player") or flag(_G.UnitIsDeadOrGhost, "player") then return false end
+	return true
+end
+
+local function strangerOk(unit, mePvp)
+	if not (_G.UnitIsPlayer(unit) and usable(unit)) then return false end
+	if flag(_G.UnitAffectingCombat, unit) then return false end
+	if not mePvp and flag(_G.UnitIsPVP, unit) then return false end
+	return true
+end
+
+-- Unités dans l'ordre voulu (cible, toi, groupe ; ou toi d'abord ; puis les joueurs croisés), sans doublons.
+-- pets : familiers aussi (paladin). around : joueurs croisés, pris sur les barres de nom (nameplate1 à 40).
+function B:Units(targetFirst, pets, around)
 	local list, seen = {}, {}
 	local function add(unit, kind)
 		if not usable(unit) then return end
@@ -121,6 +151,21 @@ function B:Units(targetFirst, pets)
 		add("pet", "group")
 		for i = 1, 4 do add("partypet" .. i, "group") end
 	end
+	if around and B.AroundAllowed() then
+		local mePvp = flag(_G.UnitIsPVP, "player")
+		local now = _G.GetTime()
+		for i = 1, 40 do
+			local unit = "nameplate" .. i
+			if _G.UnitExists(unit) and strangerOk(unit, mePvp) then
+				local n = #list
+				add(unit, "around")
+				local u = list[#list]
+				if #list > n and (u.name == "?" or (refused[u.name] and now - refused[u.name] < REFUSED_FOR)) then
+					list[#list] = nil -- sans nom lisible, on ne peut pas le cibler ; ou refusé par le jeu à l'instant
+				end
+			end
+		end
+	end
 	return list
 end
 
@@ -138,7 +183,7 @@ function B:Compute()
 	local class = c.class
 	local d = module.db
 	local key = Data:Key()
-	local units = self:Units(d.targetFirst, class == "PALADIN")
+	local units = self:Units(d.targetFirst, class == "PALADIN", d.around)
 	local selfAuras
 	for _, u in ipairs(units) do
 		if u.kind == "self" then selfAuras = u.auras end
@@ -241,6 +286,21 @@ local function build()
 		self.hover:SetAlpha(0)
 		Widgets:HideGameTip(self)
 	end)
+	-- joueur croisé : le jeu ignore /cast vers une barre de nom ; la macro du bouton le cible par son nom, lance le
+	-- sort sur la cible, puis remet la cible d'avant (M:AroundMacro)
+	-- souris : le bouton protégé agit à l'appui ou au relâché selon le réglage du jeu ; sous la souris, au relâché
+	-- seulement (une seule action) ; la touche suit de nouveau le réglage du jeu ensuite (repris de WarbandKeeper)
+	btn:HookScript("OnEnter", function(self)
+		if not InCombatLockdown() then self:SetAttribute("useOnKeyDown", false) end
+	end)
+	btn:HookScript("OnLeave", function(self)
+		if not InCombatLockdown() then self:SetAttribute("useOnKeyDown", nil) end
+	end)
+	btn:HookScript("PostClick", function()
+		local e = B.queue[1]
+		lastClick = e and e.kind == "around" and e.name and { name = e.name, at = _G.GetTime() } or nil
+		Hydre:After(0.4, function() B:Request() end)
+	end)
 	layout()
 	btn:Hide()
 	Hydre.Edit:Register({
@@ -275,7 +335,8 @@ function B.EdgeColor(e, myClass, compact)
 end
 
 function B.KindText(kind)
-	return (kind == "target" and L.BUF_K_TARGET) or (kind == "self" and L.BUF_K_SELF) or L.BUF_K_GROUP
+	return (kind == "target" and L.BUF_K_TARGET) or (kind == "self" and L.BUF_K_SELF)
+		or (kind == "around" and L.BUF_K_AROUND) or L.BUF_K_GROUP
 end
 
 local function paint()
@@ -309,14 +370,58 @@ function B:Update()
 	local e = q[1]
 	local d = module.db
 	if e and d.show then
+		if e.kind == "around" then
+			btn:SetAttribute("type", "macro")
+			btn:SetAttribute("macrotext", M:AroundMacro(e.name, B.SpellName(e.id), _G.UnitExists("target")))
+		else
+			btn:SetAttribute("type", "spell")
+			btn:SetAttribute("macrotext", nil)
+		end
 		btn:SetAttribute("spell", e.id)
 		btn:SetAttribute("unit", e.unit)
 		paint()
 		btn:Show()
 	else
+		-- rien à buffer : macro vidée aussi, sinon la touche (qui clique le bouton même caché) rejouerait la dernière
+		btn:SetAttribute("type", "spell")
+		btn:SetAttribute("macrotext", nil)
 		btn:SetAttribute("spell", nil)
 		btn:Hide()
 	end
+end
+
+-- Erreurs qui viennent de toi, pas du joueur visé (sort pas prêt, mana, en mouvement...) : le même joueur est
+-- proposé de nouveau au lieu d'être écarté.
+local SELF_ERRORS = {
+	"SPELL_FAILED_NOT_READY", "ERR_SPELL_COOLDOWN", "ERR_ABILITY_COOLDOWN", "SPELL_FAILED_SPELL_IN_PROGRESS",
+	"ERR_SPELL_IN_PROGRESS", "SPELL_FAILED_NO_POWER", "ERR_OUT_OF_MANA", "SPELL_FAILED_MOVING",
+	"SPELL_FAILED_INTERRUPTED", "SPELL_FAILED_STUNNED", "SPELL_FAILED_SILENCED", "SPELL_FAILED_PACIFIED",
+	"SPELL_FAILED_NOT_MOUNTED", "SPELL_FAILED_NOT_SHAPESHIFT", "SPELL_FAILED_REAGENTS", "ERR_NOT_WHILE_MOVING",
+	"SPELL_FAILED_AFFECTING_COMBAT", "SPELL_FAILED_CASTER_DEAD", "ERR_USE_LOCKED",
+}
+local function selfError(msg)
+	if type(msg) ~= "string" then return false end
+	for _, k in ipairs(SELF_ERRORS) do
+		if _G[k] == msg then return true end
+	end
+	return false
+end
+
+-- Refus du jeu juste après un clic sur un joueur croisé : écarté 2 min. La décision attend 0,15 s : le message
+-- d'erreur et l'échec du sort arrivent ensemble, dans un ordre quelconque ; une erreur qui vient de toi l'annule.
+function B:CastRefused(msg)
+	local c = lastClick
+	if not (c and _G.GetTime() - c.at < 1.5 and not c.done) then return end
+	if selfError(msg) then c.mine = true end
+	if c.pending then return end
+	c.pending = true
+	Hydre:After(0.15, function()
+		c.pending = nil
+		if c.mine or c.done then return end
+		c.done = true
+		refused[c.name] = _G.GetTime()
+		B:Request()
+	end)
 end
 
 local queued = false
@@ -347,8 +452,11 @@ function B:Place()
 end
 
 function B:EnterCombat()
-	-- PLAYER_REGEN_DISABLED arrive juste avant le verrou du combat : dernière chance de cacher le bouton
-	if module.db.combatHide and btn and not InCombatLockdown() then btn:Hide() end
+	-- PLAYER_REGEN_DISABLED arrive juste avant le verrou du combat : dernière chance de cacher le bouton, et de vider
+	-- la macro d'un joueur croisé (sinon la touche changerait ta cible en plein combat)
+	if not btn or InCombatLockdown() then return end
+	if btn:GetAttribute("type") == "macro" then btn:SetAttribute("macrotext", nil) end
+	if module.db.combatHide then btn:Hide() end
 end
 
 function B:LeaveCombat()
@@ -364,13 +472,15 @@ function B:Stop()
 	if InCombatLockdown() then Hydre:AfterCombat(off) else off() end
 end
 
--- Toutes les 5 s (effets qui finissent) tant que le module tourne.
+-- Toutes les 5 s (effets qui finissent) tant que le module tourne ; chaque seconde avec les joueurs croisés (ils
+-- entrent et sortent de portée sans que le jeu le dise).
 local tickToken
 function B:Tick()
 	local token = {}
 	tickToken = token
 	local function loop()
-		Hydre:After(5, function()
+		local every = (module and module.db.around and B.AroundAllowed()) and 1 or 5
+		Hydre:After(every, function()
 			if tickToken ~= token or not (module and module.running) then return end
 			if not InCombatLockdown() then B:Update() end
 			loop()

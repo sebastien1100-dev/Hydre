@@ -18,7 +18,7 @@ local A = Hydre.Buffs.Allies
 
 local module, page
 local LW, RX = 380, 430          -- colonne de gauche (largeur) ; début de celle de droite
-local ROW, ROW2, SPELL_H, MEMBER_H, PLAN_H = 44, 36, 42, 28, 28
+local ROW, ROW2, SPELL_H, MEMBER_H, PLAN_H = 40, 32, 42, 28, 28
 local CHECK_X = { -155, -100, -45 } -- centres des cases cible / toi / groupe (depuis le bord droit)
 local BLESS_SHORT = { might = "BUF_B_MIGHT", wisdom = "BUF_B_WISDOM", kings = "BUF_B_KINGS", light = "BUF_B_LIGHT",
 	salvation = "BUF_B_SALVATION" }
@@ -149,7 +149,8 @@ local function refreshPreview()
 			r.icon:SetItem(B.SpellIcon(n.id), "label")
 			r.who:SetText(n.kind == "self" and L.BUF_YOU or n.name)
 			r.who:SetTextColor(T:RGB(n.kind == "self" and "text" or (n.class ~= "PET" and n.class or "text")))
-			r.spell:SetText(B.SpellName(n.id))
+			local sp = B.SpellName(n.id)
+			r.spell:SetText(n.kind == "around" and sp and (sp .. " · " .. L.BUF_K_AROUND_S) or sp)
 		end
 	end
 end
@@ -227,15 +228,18 @@ local function buildSettings(root)
 	line:SetSize(LW, 1)
 	root.switches = {}
 	for _, o in ipairs({ { "show", L.BUF_S_SHOW, L.BUF_S_SHOW_SUB }, { "combatHide", L.BUF_S_COMBAT, L.BUF_S_COMBAT_SUB },
-		{ "compact", L.BUF_S_COMPACT, L.BUF_S_COMPACT_SUB }, { "targetFirst", L.BUF_S_ORDER, L.BUF_S_ORDER_SUB } }) do
+		{ "compact", L.BUF_S_COMPACT, L.BUF_S_COMPACT_SUB }, { "targetFirst", L.BUF_S_ORDER, L.BUF_S_ORDER_SUB },
+		{ "around", L.BUF_S_AROUND, L.BUF_S_AROUND_SUB, L.BUF_S_AROUND_TIP } }) do
 		local t = Widgets:Text(root, "text", "text", o[2])
 		t:SetPoint("TOPLEFT", 0, -(y + 8))
 		local d = Widgets:Text(root, "small", "text2", o[3])
 		d:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -3)
 		local sw = Widgets:Switch(root, function(checked)
 			module.db[o[1]] = checked
+			if o[1] == "around" then A:ApplyCVar() end
 			changed()
 		end)
+		if o[4] then Widgets:SetTooltip(sw, o[2], o[4]) end
 		sw:SetPoint("RIGHT", root, "TOPLEFT", LW, -(y + ROW / 2))
 		root.switches[o[1]] = sw
 		y = y + ROW
@@ -998,6 +1002,7 @@ module = Hydre:RegisterModule({
 		follow = true,      -- plusieurs paladins : un plan reçu remplace le mien
 		allies = false,     -- icônes au-dessus des alliés (barres de nom alliées allumées)
 		alliesSize = 24,    -- taille de ces icônes
+		around = false,     -- joueurs croisés en monde ouvert (0.7.53), pris sur les barres de nom alliées
 		-- alliesWas : valeur de nameplateShowFriendlyPlayers avant Hydre (rendue quand c'est coupé)
 	},
 	pages = {
@@ -1021,13 +1026,32 @@ module = Hydre:RegisterModule({
 		B:SetModule(self)
 		C:SetModule(self, B)
 		A:SetModule(self)
-		self:On("NAME_PLATE_UNIT_ADDED", function() A:Place() end)
-		self:On("NAME_PLATE_UNIT_REMOVED", function() A:Place() end)
 		local function req() B:Request() end
+		-- joueurs croisés : une barre de nom qui arrive ou part change la file
+		self:On("NAME_PLATE_UNIT_ADDED", function()
+			A:Place()
+			if self.db.around then req() end
+		end)
+		self:On("NAME_PLATE_UNIT_REMOVED", function()
+			A:Place()
+			if self.db.around then req() end
+		end)
 		self:On("UNIT_AURA", function(unit)
 			if unit == "player" or unit == "target" or unit == "pet" or (type(unit) == "string"
-				and (unit:find("^party") or unit:find("^raid"))) then req() end
+				and (unit:find("^party") or unit:find("^raid") or (self.db.around and unit:find("^nameplate")))) then
+				req()
+			end
 		end)
+		self:On("ZONE_CHANGED_NEW_AREA", req)
+		self:On("PLAYER_MOUNT_DISPLAY_CHANGED", req)
+		-- refus du jeu juste après un clic sur un joueur croisé (hors de vue...) : écarté 2 min
+		self:On("UNIT_SPELLCAST_FAILED", function(unit)
+			if unit == "player" then B:CastRefused() end
+		end)
+		self:On("UI_ERROR_MESSAGE", function(a, b)
+			B:CastRefused(type(b) == "string" and b or (type(a) == "string" and a) or nil)
+		end)
+		self:On("PLAYER_UPDATE_RESTING", req)
 		self:On("PLAYER_TARGET_CHANGED", req)
 		self:On("GROUP_ROSTER_UPDATE", function()
 			req()

@@ -2,6 +2,17 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.53 · 05/12/2026
+
+- Buffs et auras : « Les joueurs croisés ». Dehors comme en donjon, après la cible, toi et le groupe, le bouton propose aussi
+  les joueurs amis autour de toi à qui il manque ton buff (ceux cochés pour la cible ; paladin : la bénédiction de sa
+  classe). Le bouton cible le joueur par son nom, lance le sort et te rend ta cible d'avant (même façon de faire que
+  WarbandKeeper). Jamais en ville ou à l'auberge, ni à cheval ou en vol, ni sur un joueur en combat, ni sur
+  un joueur JcJ si tu ne l'es pas ; le buff d'un autre joueur n'est jamais remplacé. Un joueur que le jeu refuse (hors
+  de vue...) est passé 2 min. Coupé au départ ; activé, les barres de nom des joueurs amis s'allument et celles des PNJ
+  amis se coupent (remises comme avant quand on le coupe). Les icônes « au-dessus des alliés » s'affichent aussi sur
+  eux.
+
 ## 0.7.52 · 05/12/2026
 
 - Buffs et auras, étape 3 : « Au-dessus des alliés ». L'icône du buff qui te reste à donner apparaît au-dessus de

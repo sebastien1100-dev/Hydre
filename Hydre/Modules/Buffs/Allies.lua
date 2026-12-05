@@ -16,6 +16,7 @@ local A = { by = {}, order = {} }
 Hydre.Buffs.Allies = A
 
 local CVAR = "nameplateShowFriendlyPlayers"
+local NPC_CVAR = "nameplateShowFriendlyNPCs" -- coupé le temps qu'Hydre s'en sert : seulement les joueurs
 local MAX_ICONS = 3
 local GAP = 3
 local module
@@ -40,7 +41,12 @@ local function wanted()
 	return on and module and module.db.allies and true or false
 end
 
--- Barres de nom alliées : allumées tant que c'est activé ; la valeur d'avant est notée (dans la sauvegarde : rendue
+-- Barres de nom alliées voulues : pour les icônes, ou pour trouver les joueurs croisés (0.7.53).
+local function platesWanted()
+	return on and module and (module.db.allies or module.db.around) and true or false
+end
+
+-- Barres de nom alliées : allumées tant que c'est activé (icônes ou joueurs croisés) ; la valeur d'avant est notée (dans la sauvegarde : rendue
 -- même après un arrêt brutal du jeu) puis rendue. Jamais en combat (la CVar y est bloquée).
 function A:ApplyCVar()
 	if not module then return end
@@ -49,12 +55,23 @@ function A:ApplyCVar()
 		return
 	end
 	local d = module.db
-	if wanted() then
+	if platesWanted() then
 		if d.alliesWas == nil then d.alliesWas = getCVar(CVAR) or "0" end
 		if getCVar(CVAR) ~= "1" then setCVar(CVAR, "1") end
-	elseif d.alliesWas ~= nil then
-		setCVar(CVAR, d.alliesWas)
-		d.alliesWas = nil
+		local npc = getCVar(NPC_CVAR)
+		if npc ~= nil and npc ~= "0" then
+			if d.alliesNpcWas == nil then d.alliesNpcWas = npc end
+			setCVar(NPC_CVAR, "0")
+		end
+	else
+		if d.alliesWas ~= nil then
+			setCVar(CVAR, d.alliesWas)
+			d.alliesWas = nil
+		end
+		if d.alliesNpcWas ~= nil then
+			setCVar(NPC_CVAR, d.alliesNpcWas)
+			d.alliesNpcWas = nil
+		end
 	end
 end
 

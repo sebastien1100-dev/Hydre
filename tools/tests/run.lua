@@ -2123,6 +2123,31 @@ test("buffs : meilleur rang pour la cible, file cible / toi / groupe", function(
 	eq(q[1].unit, "player", "sans la cible")
 end)
 
+test("buffs : joueurs croisés (sorts de la cible, absents seulement, macro)", function()
+	local H = load()
+	local M = H.Buffs.Calc
+	local knownIds = { [1243] = true, [1244] = true, [1245] = true, [2791] = true, [588] = true, [7128] = true }
+	local function known(id) return knownIds[id] == true end
+	local units = {
+		{ unit = "player", name = "Tilleul Doux", class = "PRIEST", level = 42, kind = "self",
+			auras = { [2791] = 1700, [7128] = math.huge } },
+		{ unit = "nameplate3", name = "Ronce Vive", class = "ROGUE", level = 20, kind = "around", auras = {} },
+		{ unit = "nameplate5", name = "Lin Calme", class = "HUNTER", level = 40, kind = "around", auras = { [2791] = 60 } },
+	}
+	local q = M:Queue({ class = "PRIEST", units = units, known = known, warn = 120, scopes = {} })
+	eq(#q, 1, "le joueur qui finit bientôt n'est pas rebuffé (buff d'un autre peut-être) ; pas de Feu intérieur")
+	eq(q[1].unit, "nameplate3", "le joueur sans buff")
+	eq(q[1].kind, "around", "joueur croisé")
+	eq(q[1].id, 1245, "rang pour un niv. 20")
+	q = M:Queue({ class = "PRIEST", units = units, known = known, warn = 120,
+		scopes = { fort = { target = false, self = true, group = true } } })
+	eq(#q, 0, "Robustesse décochée pour la cible : pas pour les joueurs croisés non plus")
+	eq(M:AroundMacro("Ronce Vive", "Robustesse", true),
+		"/targetexact Ronce Vive\n/cast [@target,help,nodead] Robustesse\n/targetlasttarget",
+		"nom complet, sort, cible rendue")
+	eq(M:AroundMacro("Ronce Vive", "Robustesse", false):sub(-12), "/cleartarget", "sans cible avant : aucune après")
+end)
+
 test("buffs : icônes au-dessus des alliés", function()
 	local H = load()
 	local M = H.Buffs.Calc

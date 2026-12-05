@@ -6520,7 +6520,7 @@ def _buffs_allies(cv, RX0, y):
     cv.slider(x0 + 100, CX1 - 150, y + 164, 0.35, "28 px")
 
 
-def mockup_buffs(paladin=False, split=False, allies=False):
+def mockup_buffs(paladin=False, split=False, allies=False, around=False):
     """Idée 10 (05/12/2026) : buffs à la volée. Un bouton flottant (bouton protégé, touche attachable) propose le buff
     qui manque ou qui expire : sur la cible, puis sur soi, puis sur le groupe ; meilleur rang que la cible peut
     recevoir ; un clic = le sort, jamais lancé tout seul, rien changé en combat. Rubrique « Buffs » (module Buffs) dans
@@ -6544,12 +6544,13 @@ def mockup_buffs(paladin=False, split=False, allies=False):
                 [("Leveling", True), ("Métiers", True), ("Rangement", True), ("Marchand", True)],
                 [("Quêtes", True), ("LFG", True)],
                 [("Micro-menu", True), ("Curseur", True), ("Buffs et auras", True)]])
-    cv.label((150, 158), "v0.7.52" if allies else "v0.7.49", size=17, color="text2", track=0.3, upper=False)
+    cv.label((150, 158), "v0.7.53" if around else ("v0.7.52" if allies else "v0.7.49"), size=17, color="text2", track=0.3, upper=False)
     puzzle_icon(cv, 262, 1264, 16, "accent")
     gear_icon(cv, 318, 1264, 16, "accent")
     cv.text((CX0, 296), "Buffs et auras", 26, "text")
     cv.text((CX0 + cv.width("Buffs et auras", 26) + 16, 296),
-            "le buff qui manque, en un clic : la cible, puis toi, puis le groupe", 20, "text2")
+            "le buff qui manque, en un clic : la cible, puis toi, puis le groupe"
+            + (", puis les joueurs croisés" if around else ""), 20, "text2")
     LX1 = CX0 + 760
     RX0 = CX0 + 860
     # ---- aperçu : le bouton flottant tel qu'en jeu
@@ -6572,16 +6573,23 @@ def mockup_buffs(paladin=False, split=False, allies=False):
         name, rank, who, whocls, why = "Bénédiction de puissance", "rang 3", "Brume Ardente", "WARRIOR", "absente"
     else:
         name, rank, who, whocls, why = "Robustesse", "rang 5", "Gaspard Noirval", "MAGE", "finit dans 1 min"
+    if around:
+        # joueur croisé en monde ouvert (pris sur sa barre de nom) : buff absent seulement, jamais en combat
+        name, rank, who, whocls, why = "Robustesse", "rang 4", "Ronce Vive", "ROGUE", "absente"
     cv.text((bx0 + 140, by0 + 48), name, 22, "text")
     cv.text((bx0 + 140, by0 + 78), rank + " · " + why, 17, "gold" if "finit" in why else "text2")
     cv.text((bx0 + 140, by0 + 118), "» " + who, 21, whocls)
-    cv.text((bx0 + 140, by0 + 146), "cible" if not paladin else "groupe · 2 sur 4", 17, "text3")
+    cv.text((bx0 + 140, by0 + 146), "joueur croisé" if around else ("cible" if not paladin else "groupe · 2 sur 4"),
+            17, "text3")
     # ensuite : file des prochains
     cv.label((bx0 + 470, by0 + 30), "Ensuite", size=15)
     nxt = ([("Esprit divin", "PRIEST", "toi"), ("Robustesse", "WARRIOR", "Brume Ardente"),
             ("Robustesse", "DRUID", "Orme Tranquille")] if not paladin else
            [("Sagesse", "PRIEST", "Tilleul Doux"), ("Sagesse", "MAGE", "Gaspard Noirval"),
             ("Aura de dévotion", "PALADIN", "toi")])
+    if around:
+        nxt = [("Robustesse · croisé", "HUNTER", "Lin Calme"), ("Robustesse · croisé", "WARRIOR", "Sève Brune"),
+               ("Robustesse · croisé", "MAGE", "Pluie Fine")]
     yy = by0 + 64
     for sp, c, w in nxt:
         _spell_tile(cv, bx0 + 470, yy, 32, "line2")
@@ -6594,18 +6602,23 @@ def mockup_buffs(paladin=False, split=False, allies=False):
     rows = [("Afficher le bouton", "seulement quand un buff manque", True),
             ("Hors combat seulement", "en combat le bouton ne change plus", True),
             ("Dans l'ordre : cible, toi, groupe", "coupé : toi d'abord", True)]
+    if around:
+        rows.append(("Les joueurs croisés", "en monde ouvert, hors ville : ceux qui n'ont pas le buff", True))
+    RS, RS2, dy = (88, 80, -6) if around else (100, 100, 0)
     y = 708
     for title, sub, on in rows:
-        cv.text((CX0, y + 46), title, 22, "text")
-        cv.text((CX0, y + 76), sub, 18, "text2")
-        cv.switch(LX1, y + 50, on)
-        y += 100
+        cv.text((CX0, y + 46 + dy), title, 22, "text")
+        cv.text((CX0, y + 76 + dy), sub, 18, "text2")
+        cv.switch(LX1, y + 50 + dy, on)
+        y += RS
         cv.hline(CX0, LX1, y)
+    dy2 = -10 if around else 0
     for title, value, frac in (("Prévenir avant la fin", "2 min", 0.25), ("Taille du bouton", "48 px", 0.4)):
-        cv.text((CX0, y + 58), title, 22, "text")
-        cv.slider(CX0 + 300, LX1 - 150, y + 50, frac, value)
-        y += 100
+        cv.text((CX0, y + 58 + dy2), title, 22, "text")
+        cv.slider(CX0 + 300, LX1 - 150, y + 50 + dy2, frac, value)
+        y += RS2
         cv.hline(CX0, LX1, y)
+    y += dy2
     cv.text((CX0, y + 58), "Touche", 22, "text")
     cv.rrect((LX1 - 220, y + 26, LX1, y + 74), 10, "tile")
     cv.rrect((LX1 - 220, y + 26, LX1, y + 74), 10, "line2", width=2)
@@ -6773,7 +6786,8 @@ def main() -> int:
                      ("maquette-buffs.png", mockup_buffs),
                      ("maquette-buffs-paladin.png", lambda: mockup_buffs(True)),
                      ("maquette-buffs-repartir.png", lambda: mockup_buffs(True, True)),
-                     ("maquette-buffs-allies.png", lambda: mockup_buffs(allies=True))):
+                     ("maquette-buffs-allies.png", lambda: mockup_buffs(allies=True)),
+                     ("maquette-buffs-croises.png", lambda: mockup_buffs(allies=True, around=True))):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

@@ -54,3 +54,21 @@
 26. En combat : les icônes restent (figées), suivent toujours les alliés ; remises à jour après le combat.
 27. Le couper (ou couper le module) : icônes parties, barres de nom alliées remises comme avant.
 28. En donjon : icônes si le jeu le permet ; sinon rien, sans erreur.
+
+Joueurs croisés (0.7.53, docs/maquette-buffs-croises.png ; /reload suffit)
+29. Page : interrupteur « Les joueurs croisés » sous « Dans l'ordre » (infobulle), coupé au départ ; la colonne de
+    gauche tient sans déborder (aussi avec « Mode réduit »).
+30. L'activer en monde ouvert, près d'un joueur ami sans ton buff : barres de nom des joueurs amis allumées, celles
+    des PNJ amis coupées ; le bouton le
+    propose (« joueur croisé ») après la cible, toi et le groupe ; « Ensuite » écrit « croisé ».
+31. Clic (ou touche) : le joueur est ciblé, reçoit le buff (bon rang pour son niveau), ta cible d'avant revient
+    (aucune s'il n'y en avait pas). Le bouton passe au suivant.
+32. Hors de vue : le jeu refuse ; le joueur est passé 2 min, le bouton propose le suivant. Sort pas prêt ou pas de
+    mana : le même joueur reste proposé. Clic à la souris et touche : un seul sort par appui.
+32b. En combat (bouton gardé ou non) : la touche ne change jamais ta cible.
+33. Rien proposé : en ville ou à l'auberge, à cheval ou en vol, sur un joueur en combat, sur un joueur JcJ (toi pas JcJ),
+    sur un joueur qui a déjà le buff (même d'un autre lanceur, même s'il finit bientôt).
+33b. En donjon : les joueurs croisés hors de ton groupe sont proposés aussi (après le groupe).
+34. Paladin : la bénédiction prévue pour sa classe. Icônes « au-dessus des alliés » : aussi sur les joueurs croisés.
+35. Le couper : plus de joueurs croisés ; barres de nom (joueurs et PNJ amis) remises comme avant (sauf si « Au-dessus des alliés » est
+    activé).

@@ -3,8 +3,10 @@
 -- manque ou qui finit bientôt, sur la cible, puis sur soi, puis sur le groupe ; le meilleur rang que la cible peut
 -- recevoir. Table des sorts écrite pour Hydre (numéros des rangs et niveau où chacun s'apprend).
 --
--- Une unité vue par le calcul : { unit, name, class, level, kind = "target" / "self" / "group", auras = { [spellId] =
---   secondes restantes (math.huge : sans fin) } }.
+-- Une unité vue par le calcul : { unit, name, class, level, kind = "target" / "self" / "group" / "around", auras = {
+--   [spellId] = secondes restantes (math.huge : sans fin) } }. « around » (0.7.53) : joueur croisé en monde ouvert, pris
+--   sur sa barre de nom ; il reçoit les sorts cochés pour la cible, seulement s'il ne les a pas du tout (le buff d'un
+--   autre joueur n'est jamais remplacé).
 local Hydre = _G.Hydre
 
 Hydre.Buffs = Hydre.Buffs or {}
@@ -164,7 +166,8 @@ end
 function M:Queue(ctx)
 	local out = {}
 	local warn = ctx.warn or 0
-	local function need(remaining)
+	local function need(remaining, kind)
+		if kind == "around" then return remaining == nil end
 		return remaining == nil or (remaining ~= math.huge and remaining <= warn)
 	end
 	local function push(u, spell, id, rank, remaining)
@@ -189,7 +192,7 @@ function M:Queue(ctx)
 			local b = self:Blessing((ctx.plan or {})[u.class or ""] or self.PLAN_DEFAULT[u.class or ""] or "wisdom")
 			if b then
 				local remaining = self:Remaining(u.auras, b)
-				if need(remaining) then
+				if need(remaining, u.kind) then
 					local id, rank = self:BestRank(b, ctx.known, u.kind ~= "self" and u.level or nil)
 					if id then push(u, b, id, rank, remaining) end
 				end
@@ -200,9 +203,9 @@ function M:Queue(ctx)
 	for _, u in ipairs(ctx.units) do
 		for _, spell in ipairs(self:Spells(ctx.class)) do
 			local sc = self:Scopes((ctx.scopes or {})[spell.key], spell)
-			if sc[u.kind] then
+			if sc[u.kind == "around" and "target" or u.kind] then
 				local remaining = self:Remaining(u.auras, spell)
-				if need(remaining) then
+				if need(remaining, u.kind) then
 					local id, rank = self:BestRank(spell, ctx.known, u.kind ~= "self" and u.level or nil)
 					if id then push(u, spell, id, rank, remaining) end
 				end
@@ -535,4 +538,12 @@ function M:AllyIcons(queue, max)
 		end
 	end
 	return by, order
+end
+
+
+-- Macro pour un joueur croisé (comme WarbandKeeper, essayé sur Forever) : le cibler par son nom complet, lancer le
+-- sort par son nom sur la cible (le jeu prend le rang que la cible peut recevoir), rendre la cible d'avant.
+function M:AroundMacro(name, spell, hadTarget)
+	return "/targetexact " .. name .. "\n/cast [@target,help,nodead] " .. spell .. "\n"
+		.. (hadTarget and "/targetlasttarget" or "/cleartarget")
 end
