@@ -473,7 +473,7 @@ local function buildPanel()
 		if panel.mode == "demons" then
 			P.BuyGrimoires(true)
 		elseif panel.mode == "beast" then
-			P.TeachSelection(panel.beastList or {})
+			return -- dressage : c'est le bouton protégé posé par-dessus qui enseigne (placeTeach)
 		else
 			P.BuySelection(true)
 		end
@@ -588,8 +588,147 @@ function UI:ShowPanel(mode)
 	Hydre:After(0.3, function() if panel:IsShown() then Widgets:Redraw(panel) end end)
 end
 
+---------------------------------------------------------------------------
+-- Dressage des bêtes : le jeu bloque BuyTrainerService appelé par un addon, même dans un clic, et même par une macro
+-- « /run » (0.7.52 : « ForceTaint »). On fait donc cliquer les boutons de la fenêtre du jeu, comme le joueur, par des
+-- boutons protégés du jeu (SecureActionButtonTemplate) : « Enseigner la sélection » est couvert par HydreTeachButton,
+-- dont la macro clique HydreTeachRow (type « click » : clique la ligne de la technique dans la liste du jeu, qui n'a
+-- pas de nom) puis « Dresser » (ClassTrainerTrainButton). La ligne est cherchée juste avant chaque clic (PreClick, hors
+-- combat), parmi celles visibles : sinon, faire défiler la liste du jeu. La fenêtre du jeu n'est pas modifiée.
+-- Un rang par clic : la liste est relue à chaque réponse du jeu (TRAINER_UPDATE).
+---------------------------------------------------------------------------
+local TEACH_MACRO = "/click HydreTeachRow\n/click ClassTrainerTrainButton"
+local teach, teachRow
+
+-- N° du service montré par une ligne de la liste du jeu (données de la ligne, sinon son ID).
+local function rowIndex(f)
+	local ok, d = pcall(f.GetElementData, f)
+	if ok then
+		if type(d) == "number" then return d end
+		if type(d) == "table" then
+			for _, k in ipairs({ "skillIndex", "serviceIndex", "index", "id", "ID" }) do
+				if type(d[k]) == "number" then return d[k] end
+			end
+		end
+	end
+	local okI, id = pcall(f.GetID, f)
+	return okI and type(id) == "number" and id > 0 and id or nil
+end
+
+-- Textes d'une ligne (ses FontString et celles de ses enfants directs).
+local function rowTexts(f)
+	local out = {}
+	local function scan(frame)
+		for _, r in ipairs({ frame:GetRegions() }) do
+			if r.GetText then
+				local ok, t = pcall(r.GetText, r)
+				if ok and type(t) == "string" and not (_G.issecretvalue and _G.issecretvalue(t)) then out[#out + 1] = t end
+			end
+		end
+	end
+	pcall(scan, f)
+	for _, c in ipairs({ f:GetChildren() }) do pcall(scan, c) end
+	return out
+end
+
+-- Ligne visible de la liste du jeu pour ce rang (par son n° ; à défaut, par son nom et son rang écrits).
+local function findRow(s)
+	local frame = _G.ClassTrainerFrame
+	local box = frame and frame.ScrollBox
+	if not box then return nil end
+	local list = {}
+	local ok, frames = pcall(box.GetFrames, box)
+	if ok and type(frames) == "table" then
+		list = frames
+	elseif box.ScrollTarget then
+		list = { box.ScrollTarget:GetChildren() }
+	end
+	local byText
+	local rank = tostring(s.raw or s.rank)
+	for _, f in ipairs(list) do
+		local okV, visible = pcall(f.IsVisible, f)
+		if okV and visible then
+			if rowIndex(f) == s.index then return f end
+			local hasName, hasRank = false, false
+			for _, t in ipairs(rowTexts(f)) do
+				if t == s.name then hasName = true end
+				for n in t:gmatch("%d+") do
+					if n == rank then hasRank = true end
+				end
+			end
+			if hasName and hasRank then byText = byText or f end
+		end
+	end
+	return byText
+end
+
+local function firstTeach()
+	if not (panel and panel:IsShown() and panel.mode == "beast" and panel.learn:IsShown()) then return nil end
+	local s = (panel.beastList or {})[1]
+	return s and type(s.index) == "number" and s or nil
+end
+
+local function placeTeach(on)
+	if _G.InCombatLockdown and _G.InCombatLockdown() then
+		Hydre:AfterCombat(function() UI:RefreshPanel() end)
+		return
+	end
+	if not on then
+		if teach then teach:Hide() end
+		return
+	end
+	if not teach then
+		teachRow = CreateFrame("Button", "HydreTeachRow", _G.UIParent, "SecureActionButtonTemplate")
+		teachRow:SetSize(1, 1)
+		teachRow:RegisterForClicks("AnyUp", "AnyDown")
+		teachRow:SetAttribute("type", "click")
+		teachRow:Hide()
+		teach = CreateFrame("Button", "HydreTeachButton", _G.UIParent, "SecureActionButtonTemplate")
+		teach:SetFrameStrata("DIALOG")
+		teach:RegisterForClicks("AnyUp", "AnyDown")
+		teach:SetAttribute("type", "macro")
+		teach:SetScript("PreClick", function(self, _, down)
+			if _G.InCombatLockdown and _G.InCombatLockdown() then return end
+			local s = firstTeach()
+			local free = panel and panel.beastFree
+			local short = s and free and (s.cost or 0) > free
+			local row = s and not short and _G.ClassTrainerTrainButton and findRow(s)
+			teachRow:SetAttribute("clickbutton", row)
+			self:SetAttribute("macrotext", row and TEACH_MACRO or "")
+			-- une seule fois par clic (le bouton reçoit l'appui et le relâchement)
+			if down or not s then return end
+			if short then
+				Hydre:Print(L.PROG_BEAST_SHORT, s.name, s.rank, s.cost or 0, free)
+			elseif not row then
+				Hydre:Print(L.PROG_BEAST_SCROLL, s.name, s.rank)
+			end
+		end)
+		teach:SetScript("OnEnter", function()
+			local f = panel and panel.learn:GetScript("OnEnter")
+			if f then f(panel.learn) end
+		end)
+		teach:SetScript("OnLeave", function()
+			local f = panel and panel.learn:GetScript("OnLeave")
+			if f then f(panel.learn) end
+		end)
+	end
+	-- même place que notre bouton, en coordonnées de l'écran (jamais ancré à notre panneau, qu'on cache)
+	local b = panel.learn
+	local l, bottom, w, h = b:GetRect()
+	if not l then
+		teach:Hide()
+		return
+	end
+	local k = b:GetEffectiveScale() / _G.UIParent:GetEffectiveScale()
+	teach:ClearAllPoints()
+	teach:SetPoint("BOTTOMLEFT", _G.UIParent, "BOTTOMLEFT", l * k, bottom * k)
+	teach:SetSize(w * k, h * k)
+	teach:Show()
+end
+
 function UI:HidePanel()
 	if panel then panel:Hide() end
+	placeTeach(false)
 end
 
 -- Mode du panneau affiché (« class », « demons », « beast »), nil s'il est fermé.
@@ -773,6 +912,7 @@ function UI:RefreshBeastPanel(key, c)
 	table.sort(avail, function(a, b) return a.name < b.name end)
 	local total, spent = Beast:Points()
 	local free = total and (total - (spent or 0)) or nil
+	panel.beastFree = free
 	local pet = Beast:PetInfo()
 	local petName = (not Hydre.Data:Demo() and pet.name) or pet.family or L.PROG_BEAST_NO_PET
 	panel.who:SetText(petName .. ((pet.family and pet.family ~= petName) and (" · " .. pet.family) or ""))
@@ -885,6 +1025,7 @@ do
 		refresh(self, ...)
 		_G.C_Timer.After(0, function()
 			if panel and panel:IsShown() then Widgets:Redraw(panel) end
+			placeTeach(firstTeach() ~= nil)
 		end)
 	end
 end

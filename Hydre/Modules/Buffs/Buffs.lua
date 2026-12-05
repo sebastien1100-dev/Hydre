@@ -14,6 +14,7 @@ local CreateFrame = _G.CreateFrame
 local M = Hydre.Buffs.Calc
 local B = Hydre.Buffs.Button
 local C = Hydre.Buffs.Comm
+local A = Hydre.Buffs.Allies
 
 local module, page
 local LW, RX = 380, 430          -- colonne de gauche (largeur) ; début de celle de droite
@@ -399,8 +400,7 @@ local function refreshMine()
 	page.groupCount:SetShown(show)
 	page.groupLine:SetShown(show)
 	if not show then
-		refreshAura(57 + math.max(y, 40) + 22)
-		return
+		return refreshAura(57 + math.max(y, 40) + 22)
 	end
 	y = y + 26
 	page.groupLabel:ClearAllPoints()
@@ -438,7 +438,7 @@ local function refreshMine()
 		y = y + MEMBER_H
 	end
 	page.groupCount:SetText(T:SmallCaps(L.BUF_COVERED:format(covered, math.min(#members, 8))))
-	refreshAura(57 + y + 22)
+	return refreshAura(57 + y + 22)
 end
 
 ---------------------------------------------------------------------------
@@ -640,13 +640,15 @@ local function auraName(key)
 end
 
 -- y : haut du bloc, depuis le haut de la page ; cols : colonnes des paladins (plusieurs : une aura chacun).
+-- Rend le bas de la colonne de droite (depuis le haut de la page).
 refreshAura = function(y, cols)
+	local bottom = y + 52
 	local a = page.auraBlock
 	local key = Data:Key()
 	local cls = me().class
 	local list = M:Auras(cls)
 	a:SetShown(list ~= nil)
-	if not list then return end
+	if not list then return y - 22 end
 	a:ClearAllPoints()
 	a:SetPoint("TOPLEFT", page, "TOPLEFT", RX, -y)
 	a:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -y)
@@ -664,7 +666,7 @@ refreshAura = function(y, cols)
 	a.pick:SetValue(aura and aura.key, name, id and "text" or "text3")
 	a.switch:SetChecked(module.db.auraOn)
 	for k = 2, COLS do a.cells[k]:Hide() end
-	if not multi then return end
+	if not multi then return bottom end
 	local n = #cols
 	-- doublon d'aura : la même chez deux paladins
 	local seen = {}
@@ -688,6 +690,7 @@ refreshAura = function(y, cols)
 		end
 		box.text:SetTextColor(T:RGB(c.via and "text2" or "text3"))
 	end
+	return bottom
 end
 
 local function ago(t)
@@ -793,7 +796,122 @@ local function refreshPaladin()
 	else
 		y = y + 22
 	end
-	refreshAura(y, cols)
+	return refreshAura(y, cols)
+end
+
+---------------------------------------------------------------------------
+-- Droite, en bas : au-dessus des alliés (étape 3, docs/maquette-buffs-allies.png)
+---------------------------------------------------------------------------
+local ALLIES_FULL, ALLIES_SMALL = 112, 62 -- hauteur avec et sans le petit aperçu
+local SCENE = { { 30, 50, "WARRIOR", 0 }, { 98, 62, "MAGE", 1 }, { 166, 42, "DRUID", 1 } } -- x, y du nom, classe, icônes
+
+local function buildAllies(root)
+	local f = CreateFrame("Frame", nil, root)
+	f:SetHeight(ALLIES_FULL)
+	root.allies = f
+	local l = Widgets:Label(f, L.BUF_ALLIES)
+	l:SetPoint("TOPLEFT", 0, 0)
+	local r = Widgets:Label(f, L.BUF_ALLIES_WHERE)
+	r:SetPoint("TOPRIGHT", 0, 0)
+	local line = Widgets:Line(f, "line")
+	line:SetPoint("TOPLEFT", 0, -16)
+	line:SetPoint("TOPRIGHT", 0, -16)
+	-- petit aperçu : trois alliés, leur barre de nom, l'icône du buff qui leur manque
+	local scene = CreateFrame("Frame", nil, f)
+	scene:SetPoint("TOPLEFT", 0, -26)
+	scene:SetSize(196, 82)
+	local bg = scene:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("tile"))
+	Widgets:SetTooltip(scene, L.BUF_ALLIES, L.BUF_ALLIES_TIP)
+	scene.icons = {}
+	for _, s in ipairs(SCENE) do
+		local name = Widgets:Text(scene, "small", s[3], (_G.LOCALIZED_CLASS_NAMES_MALE or {})[s[3]] or s[3])
+		name:SetPoint("BOTTOM", scene, "TOPLEFT", s[1], -s[2])
+		local bar = scene:CreateTexture(nil, "ARTWORK")
+		bar:SetColorTexture(T:RGB(s[3]))
+		bar:SetSize(52, 2)
+		bar:SetPoint("TOP", name, "BOTTOM", 0, -3)
+		if s[4] > 0 then
+			local icon = Widgets:ClassIcon(scene, 16)
+			icon:SetPoint("BOTTOM", name, "TOP", 0, 3)
+			scene.icons[#scene.icons + 1] = icon
+		end
+	end
+	f.scene = scene
+	-- réglages
+	local set = CreateFrame("Frame", nil, f)
+	set:SetPoint("TOPLEFT", 0, -26)
+	set:SetPoint("BOTTOMRIGHT")
+	f.set = set
+	f.title = Widgets:Text(set, "text", "text", L.BUF_ALLIES_ON)
+	f.sub = Widgets:Text(set, "small", "text2", L.BUF_ALLIES_ON_SUB)
+	f.sub:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -3)
+	f.switch = Widgets:Switch(set, function(checked)
+		module.db.allies = checked
+		A:ApplyCVar()
+		A:Update(B.all or {})
+	end)
+	f.switch.state:Hide()
+	Widgets:SetTooltip(f.switch, L.BUF_ALLIES, L.BUF_ALLIES_TIP)
+	f.sep = Widgets:Line(set, "line")
+	f.sizeText = Widgets:Text(set, "text", "text", L.BUF_ALLIES_SIZE)
+	f.size = Widgets:Slider(set, {
+		min = 16, max = 40, step = 2, width = 90, value = module.db.alliesSize,
+		format = function(v) return L.BUF_PX:format(v) end,
+		onChange = function(v)
+			module.db.alliesSize = v
+			A:Place()
+		end,
+	})
+end
+
+-- top : haut du bloc, depuis le haut de la page. Avec l'aperçu s'il y a la place, sinon une seule ligne.
+local function refreshAllies(top)
+	local f = page.allies
+	local room = (page:GetHeight() or 0) - top
+	local full = room >= ALLIES_FULL
+	f:SetShown(room >= ALLIES_SMALL)
+	if room < ALLIES_SMALL then return end
+	f:ClearAllPoints()
+	f:SetPoint("TOPLEFT", page, "TOPLEFT", RX, -top)
+	f:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -top)
+	f:SetHeight(full and ALLIES_FULL or ALLIES_SMALL)
+	f.scene:SetShown(full)
+	local x = full and 212 or 0
+	f.title:ClearAllPoints()
+	f.switch:ClearAllPoints()
+	f.sizeText:ClearAllPoints()
+	f.size:ClearAllPoints()
+	f.sub:SetShown(full)
+	f.sep:SetShown(full)
+	f.sizeText:SetShown(full)
+	if full then
+		f.title:SetPoint("TOPLEFT", x, -4)
+		f.switch:SetPoint("RIGHT", f.set, "TOPRIGHT", 0, -17)
+		f.sep:ClearAllPoints()
+		f.sep:SetPoint("TOPLEFT", x, -44)
+		f.sep:SetPoint("TOPRIGHT", 0, -44)
+		f.sizeText:SetPoint("LEFT", f.set, "TOPLEFT", x, -64)
+		f.size:SetPoint("RIGHT", f.set, "TOPRIGHT", 0, -64)
+	else
+		f.title:SetPoint("LEFT", f.set, "TOPLEFT", 0, -18)
+		f.switch:SetPoint("RIGHT", f.set, "TOPRIGHT", 0, -18)
+		f.size:SetPoint("RIGHT", f.switch, "LEFT", -14, 0)
+	end
+	f.switch:SetChecked(module.db.allies)
+	f.size:SetValue(module.db.alliesSize)
+	-- icône de l'aperçu : le premier buff qui manque à un allié, sinon un sort que le perso connaît
+	local c = me()
+	local e
+	for _, q in ipairs(B.all or {}) do
+		if q.kind ~= "self" then
+			e = q
+			break
+		end
+	end
+	e = e or example(c)
+	for _, icon in ipairs(f.scene.icons) do icon:SetItem(e and B.SpellIcon(e.id) or nil, c.class or "text") end
 end
 
 ---------------------------------------------------------------------------
@@ -810,7 +928,9 @@ local function refresh()
 	local paladin = me().class == "PALADIN"
 	page.pal:SetShown(paladin)
 	page.mine:SetShown(not paladin)
-	if paladin then refreshPaladin() else refreshMine() end
+	local bottom
+	if paladin then bottom = refreshPaladin() else bottom = refreshMine() end
+	refreshAllies((bottom or 400) + 22)
 end
 
 Hydre.Buffs.RefreshPage = refresh
@@ -852,6 +972,7 @@ local function build(root)
 	root.spellRows, root.memberRows = {}, {}
 	buildPaladin(root)
 	buildAura(root)
+	buildAllies(root)
 end
 
 ---------------------------------------------------------------------------
@@ -875,6 +996,9 @@ module = Hydre:RegisterModule({
 		aura = {},          -- [clé du perso] = clé de l'aura (paladin)
 		auraOn = true,      -- rappeler l'aura du paladin
 		follow = true,      -- plusieurs paladins : un plan reçu remplace le mien
+		allies = false,     -- icônes au-dessus des alliés (barres de nom alliées allumées)
+		alliesSize = 24,    -- taille de ces icônes
+		-- alliesWas : valeur de nameplateShowFriendlyPlayers avant Hydre (rendue quand c'est coupé)
 	},
 	pages = {
 		{
@@ -896,6 +1020,9 @@ module = Hydre:RegisterModule({
 		self.db.aura = self.db.aura or {}
 		B:SetModule(self)
 		C:SetModule(self, B)
+		A:SetModule(self)
+		self:On("NAME_PLATE_UNIT_ADDED", function() A:Place() end)
+		self:On("NAME_PLATE_UNIT_REMOVED", function() A:Place() end)
 		local function req() B:Request() end
 		self:On("UNIT_AURA", function(unit)
 			if unit == "player" or unit == "target" or unit == "pet" or (type(unit) == "string"
@@ -921,11 +1048,13 @@ module = Hydre:RegisterModule({
 				B:Update()
 				B:Tick()
 				C:Start()
+				A:Start()
 			end
 		end)
 	end,
 	OnDisable = function()
 		B:Stop()
 		C:Stop()
+		A:Stop()
 	end,
 })

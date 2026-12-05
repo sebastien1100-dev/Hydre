@@ -20,6 +20,7 @@
         "SECONDARY_SKILLS",
         "ChatEdit_InsertLink",
         "ChatFrameUtil",
-        "RAID_CLASS_COLORS"
+        "RAID_CLASS_COLORS",
+        "ClassTrainerTrainButton"
     ]
 }

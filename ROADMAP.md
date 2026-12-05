@@ -170,7 +170,8 @@ Idées notées pendant le travail, pas encore commencées.
       nom alliée (cadre d'Hydre posé sur sa place, jamais dans le cadre du jeu ; barres alliées à afficher par la
       CVar nameplateShowFriendlyPlayers, rendue quand le module est coupé ; dans les donjons, le jeu peut interdire
       de lire ces barres) ou à côté des cadres du groupe (ceux du jeu, ou d'un autre addon). Effets illisibles en
-      combat : les icônes restent figées.
+      combat : les icônes restent figées. Essai : barres de nom retenues ; maquette docs/maquette-buffs-allies.png
+      validée le 05/12/2026 : 0.7.52.
 
   11. Module HV (demande du joueur, 03/12/2026) : prix de l'hôtel des ventes, soit par un scan d'Hydre à l'HV, soit en
       lisant les prix d'Auctionator s'il est installé (lu en jeu, jamais copié, comme QuestieDB). À discuter le moment

@@ -513,3 +513,26 @@ function M:NextAura(current, known, class)
 	end
 	return list[1]
 end
+
+---------------------------------------------------------------------------
+-- Étape 3 (0.7.52) : icônes au-dessus des alliés. Depuis la file (M:Queue, sans le filtre de portée) : par unité
+-- (jamais soi : pas de barre de nom au-dessus de soi), les buffs qui lui manquent, un par sort, max au plus.
+-- Rend { [unité] = { entrées de la file } } et la liste des unités dans l'ordre de la file.
+---------------------------------------------------------------------------
+function M:AllyIcons(queue, max)
+	local by, order = {}, {}
+	for _, e in ipairs(queue or {}) do
+		if e.kind ~= "self" and e.unit and e.unit ~= "player" then
+			local list = by[e.unit]
+			if not list then
+				list = {}
+				by[e.unit] = list
+				order[#order + 1] = e.unit
+			end
+			local dup = false
+			for _, o in ipairs(list) do dup = dup or o.key == e.key end
+			if not dup and #list < (max or 3) then list[#list + 1] = e end
+		end
+	end
+	return by, order
+end

@@ -2,6 +2,15 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.52 · 05/12/2026
+
+- Buffs et auras, étape 3 : « Au-dessus des alliés ». L'icône du buff qui te reste à donner apparaît au-dessus de
+  chaque allié qui ne l'a pas (sur sa barre de nom, trois au plus), avec un petit aperçu sur la page et une taille au
+  choix. Pour voir seulement : c'est toujours le bouton qui lance le sort. Coupé au départ ; activé, les barres de nom
+  alliées s'allument, et sont remises comme avant quand on le coupe. En combat, les icônes restent figées.
+- Dressage des bêtes : « Enseigner la sélection » n'est plus bloqué par le jeu (« action interdite ») : Hydre clique pour toi la ligne de la technique dans la liste du Dressage, puis « Dresser ». Un rang par clic ; si sa ligne n'est pas visible, Hydre dit jusqu'où faire défiler la liste.
+- Micro-menu : raccourci « LFG d'Hydre » (trois silhouettes), qui ouvre la page LFG d'Hydre (un second clic la ferme). À ajouter depuis « Raccourcis possibles » dans les réglages du micro-menu ; absent quand le module LFG est coupé.
+
 ## 0.7.51 · 05/12/2026
 
 - Essai pour l'étape 3 des buffs : /hydre allies. Pour chaque membre du groupe (et la cible amie), dit si sa barre

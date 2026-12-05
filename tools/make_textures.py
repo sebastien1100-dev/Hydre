@@ -646,6 +646,14 @@ def micro_icon(kind):
             a, z = P(-0.6, -0.95), P(0.6, 0.35)
             d.arc((a[0], a[1], z[0], z[1]), 200, 340, fill=255, width=round(w))
             path((0.42, -0.62), (0.6, -0.32), (0.25, -0.28))
+        elif kind == "lfg":  # chercher un groupe (page LFG d'Hydre) : une tête devant, deux derrière (épaules dehors)
+            ring(-0.3, -0.75, 0.3, -0.15)
+            a, z = P(-0.62, 0.1), P(0.62, 1.5)
+            d.arc((a[0], a[1], z[0], z[1]), 180, 360, fill=255, width=round(w))
+            for dx, a0, a1 in ((-0.78, 180, 250), (0.78, 290, 360)):
+                ring(dx - 0.2, -0.98, dx + 0.2, -0.58)
+                a, z = P(dx - 0.42, -0.3), P(dx + 0.42, 0.75)
+                d.arc((a[0], a[1], z[0], z[1]), a0, a1, fill=255, width=round(w))
         elif kind == "help":  # point d'interrogation dans un rond
             ring(-0.95, -0.95, 0.95, 0.95)
             a, z = P(-0.35, -0.6), P(0.35, 0.1)
@@ -792,7 +800,7 @@ def textures():
         # icônes du micro-menu (module Interface, docs/maquette-micro-menu.png)
         **{"Micro" + k.capitalize() + "32": white_shape(32, micro_icon(k)) for k in
            ("char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags",
-            "menu", "prof", "help", "tidy")},
+            "menu", "prof", "help", "tidy", "lfg")},
     }
 
 

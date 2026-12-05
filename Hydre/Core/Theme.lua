@@ -156,7 +156,7 @@ T.tex = {
 for i = 1, 10 do T.tex["cursorRing" .. i] = MEDIA .. "Textures\\CursorRing" .. i end
 -- icônes au trait du micro-menu (module Interface) : T.tex.microChar, microBook...
 for _, n in ipairs({ "Char", "Book", "Talents", "Quests", "Map", "Mail", "Hearth", "Social", "Guild", "Bags", "Menu",
-	"Prof", "Help", "Tidy", "Hydre" }) do
+	"Prof", "Help", "Tidy", "Hydre", "Lfg" }) do
 	T.tex["micro" .. n] = MEDIA .. "Textures\\Micro" .. n .. "32"
 end
 

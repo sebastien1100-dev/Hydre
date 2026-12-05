@@ -501,3 +501,16 @@ end
 function Hydre:ToggleWindow()
 	W:Toggle()
 end
+
+-- Ouvre la fenêtre sur une rubrique (raccourci du micro-menu, 0.7.52) ; déjà ouverte sur elle : la ferme.
+function Hydre:OpenPage(key)
+	W:Create()
+	local f = W.frame
+	if f:IsShown() and W.current == key then
+		f:Hide()
+		return
+	end
+	if not W.pages[key] then return end
+	f:Show()
+	W:Select(key)
+end

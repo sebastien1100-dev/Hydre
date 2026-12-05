@@ -853,7 +853,7 @@ test("interface : micro-menu (côtés, raccourcis possibles, latence, heure)", f
 	local function avail(k) return k ~= "prof" end
 	eq(table.concat(C:Shown({ "char", "prof", "map" }, avail), ","), "char,map", "absent du client : pas montré")
 	local p = C:Possible(C:Normalize({}), avail)
-	eq(table.concat(p, ","), "group,help,tidy", "possibles : ni sur la barre ni absents")
+	eq(table.concat(p, ","), "group,help,tidy,lfg", "possibles : ni sur la barre ni absents")
 	eq(C:LatencyColor(48), "gain", "latence basse")
 	eq(C:LatencyColor(220), "gold", "latence moyenne")
 	eq(C:LatencyColor(400), "loss", "latence haute")
@@ -2121,6 +2121,28 @@ test("buffs : meilleur rang pour la cible, file cible / toi / groupe", function(
 	q = M:Queue({ class = "PRIEST", units = units, known = known, warn = 120,
 		scopes = { fort = { target = false, self = true, group = true } } })
 	eq(q[1].unit, "player", "sans la cible")
+end)
+
+test("buffs : icônes au-dessus des alliés", function()
+	local H = load()
+	local M = H.Buffs.Calc
+	local q = {
+		{ unit = "player", kind = "self", key = "fort" },
+		{ unit = "party1", kind = "group", key = "fort" },
+		{ unit = "party2", kind = "group", key = "spirit" },
+		{ unit = "party1", kind = "group", key = "spirit" },
+		{ unit = "party1", kind = "group", key = "fort" },
+		{ unit = "party1", kind = "group", key = "shadow" },
+	}
+	local by, order = M:AllyIcons(q, 2)
+	eq(by.player, nil, "pas d'icône au-dessus de soi")
+	eq(#order, 2, "deux alliés")
+	eq(order[1], "party1", "dans l'ordre de la file")
+	eq(#by.party1, 2, "au plus deux, sans doublon")
+	eq(by.party1[2].key, "spirit", "le second sort")
+	eq(#by.party2, 1, "un seul pour le second")
+	by, order = M:AllyIcons({}, 3)
+	eq(#order, 0, "file vide")
 end)
 
 test("buffs : paladin (plan par classe, aura, bénédiction suivante)", function()

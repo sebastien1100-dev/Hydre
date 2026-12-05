@@ -168,3 +168,15 @@
    le prochain rang appris est posé tout seul.
 5. En combat : bouton grisé, rien ne bouge ; remplacement tout seul fait à la sortie du combat.
 6. Aucune erreur Lua, pas de « action bloquée ».
+
+## Enseigner au familier par un bouton protégé (0.7.52)
+
+1. Redémarrer le jeu. Dressage des bêtes ouvert, panneau Hydre à côté, deux rangs cochés : « Enseigner la
+   sélection » au survol comme avant.
+2. Un clic : le premier rang est enseigné (points du familier en moins), sans « action bloquée » ni erreur Lua ;
+   la ligne de la technique se sélectionne dans la fenêtre du jeu ; la liste se met à jour et le clic suivant
+   enseigne le rang suivant.
+2b. Rang coché dont la ligne est hors de la liste visible du jeu : un clic écrit jusqu'où faire défiler ; après
+   défilement, le clic l'enseigne.
+3. Décocher un rang : il n'est pas enseigné. Fermer le Dressage : panneau et bouton partis (plus rien de cliquable
+   à cet endroit).

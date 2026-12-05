@@ -43,3 +43,14 @@
     nouveau plan chez lui (s'il accepte les plans des autres, ou si tu es chef du groupe).
 21. Un paladin sans addon : colonne « sans addon », des « ? » ; « Répartir » ne compte pas sur lui.
 22. Le bouton flottant propose toujours ta bénédiction (celle de ta colonne).
+
+
+Étape 3 : au-dessus des alliés (docs/maquette-buffs-allies.png ; redémarrer le jeu : nouveau fichier)
+23. Page : partie « Au-dessus des alliés » en bas à droite, avec le petit aperçu (une seule ligne s'il manque de
+    place, chez le paladin). Coupé au départ.
+24. L'activer : les barres de nom alliées s'allument ; au-dessus d'un allié du groupe à qui il manque ton buff,
+    son icône ; plus rien dès qu'il l'a reçu. Rien au-dessus de ceux qui ont tout.
+25. Plusieurs buffs qui manquent : plusieurs icônes côte à côte (trois au plus). « Taille » les agrandit.
+26. En combat : les icônes restent (figées), suivent toujours les alliés ; remises à jour après le combat.
+27. Le couper (ou couper le module) : icônes parties, barres de nom alliées remises comme avant.
+28. En donjon : icônes si le jeu le permet ; sinon rien, sans erreur.

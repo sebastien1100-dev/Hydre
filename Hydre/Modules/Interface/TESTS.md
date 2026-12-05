@@ -57,3 +57,11 @@
 5. Opacité du cercle baissée : la traînée pâlit aussi. Caméra tournée (clic droit) ou « Seulement en combat » hors
    combat : pas de traînée.
 6. Pas de baisse d'images par seconde visible en bougeant la souris vite. /reload : le choix reste. Aucune erreur Lua.
+
+## Raccourci « LFG d'Hydre » (0.7.52)
+
+1. Redémarrer le jeu (nouvelle texture). Réglages du micro-menu : « LFG d'Hydre » (trois silhouettes) dans les
+   raccourcis possibles ; l'ajouter à un côté.
+2. Clic : la fenêtre d'Hydre s'ouvre sur la page LFG (aussi si elle était ouverte sur une autre rubrique) ; second
+   clic : elle se ferme. Infobulle : ce qu'il fait, et que « Groupe » ouvre celle du jeu.
+3. Couper le module LFG : le raccourci disparaît de la barre ; le rallumer : il revient. Aucune erreur Lua.

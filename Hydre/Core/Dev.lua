@@ -560,6 +560,67 @@ function Dev:ProbeBeastTraining()
 				show(c), show(d), show(e), show(okC and cost), show(cost2), show(cost3), show(okL and lvl)))
 		end
 	end
+	-- liste de la fenêtre du jeu (0.7.52) : ses enfants, et pour chaque ligne visible, ses données et ses textes
+	local tf = _G.ClassTrainerFrame
+	if tf then
+		local okS2, sel = call(_G.GetTrainerSelectionIndex)
+		out(lines, "GetTrainerSelectionIndex : " .. show(okS2 and sel))
+		for k, v in pairs(tf) do
+			if type(v) == "table" and type(k) == "string" and v.GetObjectType then
+				local okT2, t = call(v.GetObjectType, v)
+				out(lines, ("ClassTrainerFrame.%s : %s"):format(k, show(okT2 and t)))
+			end
+		end
+		local box = tf.ScrollBox
+		if not box then
+			for _, c in ipairs({ tf:GetChildren() }) do
+				if c.GetFrames or c.ScrollTarget then box = c end
+			end
+		end
+		out(lines, "liste : " .. (box and "trouvée" or "introuvable"))
+		local frames = {}
+		if box then
+			local okF, list = call(box.GetFrames, box)
+			if okF and type(list) == "table" then
+				frames = list
+			elseif box.ScrollTarget then
+				frames = { box.ScrollTarget:GetChildren() }
+			end
+		end
+		for i, f in ipairs(frames) do
+			if i > 12 then break end
+			local okV, vis = call(f.IsVisible, f)
+			local okI, id = call(f.GetID, f)
+			local okD, d = call(f.GetElementData, f)
+			local data = show(okD and d)
+			if okD and type(d) == "table" then
+				local parts = {}
+				for k, v in pairs(d) do parts[#parts + 1] = tostring(k) .. "=" .. show(v) end
+				table.sort(parts)
+				data = "{" .. table.concat(parts, ", ") .. "}"
+			end
+			local texts = {}
+			local function scan(fr)
+				for _, r in ipairs({ fr:GetRegions() }) do
+					if r.GetText then
+						local okX, t = call(r.GetText, r)
+						if okX and t and t ~= "" then texts[#texts + 1] = show(t) end
+					end
+				end
+			end
+			pcall(scan, f)
+			for _, c in ipairs({ f:GetChildren() }) do pcall(scan, c) end
+			local keys = {}
+			for k, v in pairs(f) do
+				if type(k) == "string" and type(v) ~= "function" and type(v) ~= "userdata" then
+					keys[#keys + 1] = k .. "=" .. show(v)
+				end
+			end
+			table.sort(keys)
+			out(lines, ("ligne %d : visible %s · ID %s · données %s · textes %s · champs %s"):format(i,
+				show(okV and vis), show(okI and id), data, table.concat(texts, " | "), table.concat(keys, ", ")))
+		end
+	end
 	local okC, name = call(_G.GetCraftName)
 	out(lines, "GetCraftName : " .. show(okC and name))
 	local okN, n = call(_G.GetNumCrafts)

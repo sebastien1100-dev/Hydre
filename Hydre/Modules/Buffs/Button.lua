@@ -132,7 +132,7 @@ local function inRange(id, unit)
 	return true
 end
 
--- File des buffs à donner (perso en jeu), sans ceux hors de portée.
+-- File des buffs à donner (perso en jeu), sans ceux hors de portée ; puis les unités et la file entière.
 function B:Compute()
 	local c = Data:Get(Data:Key()) or {}
 	local class = c.class
@@ -158,7 +158,7 @@ function B:Compute()
 	for _, e in ipairs(q) do
 		if inRange(e.id, e.unit) then out[#out + 1] = e end
 	end
-	return out, units
+	return out, units, q
 end
 
 ---------------------------------------------------------------------------
@@ -295,8 +295,9 @@ end
 -- Relit tout et pose le bouton (jamais en combat : remis à la sortie du combat).
 function B:Update()
 	if not (module and module.running) then return end
-	local q, units = self:Compute()
-	self.queue, self.units = q, units
+	local q, units, all = self:Compute()
+	self.queue, self.units, self.all = q, units, all
+	if Hydre.Buffs.Allies then Hydre.Buffs.Allies:Update(all) end
 	if Hydre.Buffs.RefreshPage then Hydre.Buffs.RefreshPage() end
 	if InCombatLockdown() then
 		dirty = true

@@ -6484,7 +6484,43 @@ def _buffs_split(cv, RX0):
             cv.text((x + 124, y + 80), "v", 14, "text2", anchor="ms")
 
 
-def mockup_buffs(paladin=False, split=False):
+def _buffs_allies(cv, RX0, y):
+    """Étape 3 (05/12/2026, idée du joueur) : l'icône du buff qui manque au-dessus des alliés qui ne l'ont pas, sur
+    leur barre de nom (cadre d'Hydre posé sur sa place, jamais dans le cadre du jeu). Montrée seulement : aucun clic,
+    le bouton reste le seul à lancer. Barres de nom alliées allumées tant que c'est activé, rendues après. Effets
+    illisibles en combat : icônes figées. Persos inventés."""
+    cv.label((RX0, y), "Au-dessus des alliés")
+    cv.label((CX1, y), "sur leur barre de nom", right=True)
+    cv.hline(RX0, CX1, y + 18)
+    # petite scène : trois alliés, leur barre de nom, les icônes des buffs qui leur manquent
+    sx0, sy0, sx1, sy1 = RX0, y + 34, RX0 + 420, y + 198
+    cv.rrect((sx0, sy0, sx1, sy1), 12, "#282e28")
+    for x in range(sx0 + 20, sx1, 48):
+        cv.d.line((x, sy0 + 4, x, sy1 - 4), fill=(50, 56, 50), width=1)
+    for yy in range(sy0 + 20, sy1, 48):
+        cv.d.line((sx0 + 4, yy, sx1 - 4, yy), fill=(50, 56, 50), width=1)
+    allies = [(sx0 + 78, sy0 + 112, "Brume Ardente", "WARRIOR", ()),
+              (sx0 + 210, sy0 + 136, "Gaspard Noirval", "MAGE", ("PRIEST",)),
+              (sx0 + 342, sy0 + 96, "Orme Tranquille", "DRUID", ("PRIEST",))]
+    for cx, ny, who, c, missing in allies:
+        cv.text((cx, ny), who, 15, c, anchor="ms")
+        cv.rrect((cx - 54, ny + 8, cx + 54, ny + 14), 3, "bg")
+        cv.rrect((cx - 53, ny + 9, cx + 53, ny + 13), 2, c)
+        n = len(missing)
+        for i in range(n):
+            ix = cx - (n * 34 - 6) // 2 + i * 34
+            _spell_tile(cv, ix, ny - 38, 28, "PRIEST")
+    # réglages
+    x0 = sx1 + 40
+    cv.text((x0, y + 70), "Icônes au-dessus des alliés", 21, "text")
+    cv.text((x0, y + 98), "barres de nom alliées allumées", 17, "text2")
+    cv.switch(CX1, y + 76, True, state_text=False)
+    cv.hline(x0, CX1, y + 124)
+    cv.text((x0, y + 172), "Taille", 21, "text")
+    cv.slider(x0 + 100, CX1 - 150, y + 164, 0.35, "28 px")
+
+
+def mockup_buffs(paladin=False, split=False, allies=False):
     """Idée 10 (05/12/2026) : buffs à la volée. Un bouton flottant (bouton protégé, touche attachable) propose le buff
     qui manque ou qui expire : sur la cible, puis sur soi, puis sur le groupe ; meilleur rang que la cible peut
     recevoir ; un clic = le sort, jamais lancé tout seul, rien changé en combat. Rubrique « Buffs » (module Buffs) dans
@@ -6508,7 +6544,7 @@ def mockup_buffs(paladin=False, split=False):
                 [("Leveling", True), ("Métiers", True), ("Rangement", True), ("Marchand", True)],
                 [("Quêtes", True), ("LFG", True)],
                 [("Micro-menu", True), ("Curseur", True), ("Buffs et auras", True)]])
-    cv.label((150, 158), "v0.7.49", size=17, color="text2", track=0.3, upper=False)
+    cv.label((150, 158), "v0.7.52" if allies else "v0.7.49", size=17, color="text2", track=0.3, upper=False)
     puzzle_icon(cv, 262, 1264, 16, "accent")
     gear_icon(cv, 318, 1264, 16, "accent")
     cv.text((CX0, 296), "Buffs et auras", 26, "text")
@@ -6584,6 +6620,7 @@ def mockup_buffs(paladin=False, split=False):
         cv.label((CX1 - 220, 410), "toi", size=14, track=0.2)
         cv.label((CX1 - 110, 410), "groupe", size=14, track=0.2)
         y = 430
+        RH = 70 if allies else 84
         for name, sub, on, dim in (("Robustesse", "rang 5 · le meilleur que la cible peut recevoir", (1, 1, 1), False),
                                    ("Esprit divin", "rang 2 · talent", (1, 1, 1), False),
                                    ("Protection contre l'Ombre", "rang 1 · donjons et raids seulement", (0, 0, 1), False),
@@ -6600,13 +6637,14 @@ def mockup_buffs(paladin=False, split=False):
                     cv.rrect((x - 14, y + 26, x + 14, y + 54), 6, "accent" if on[k] else "line2", width=2)
                     if on[k]:
                         cv.icon("Check32", x - 11, y + 29, 22, "bg")
-            y += 84
+            y += RH
             cv.hline(RX0, CX1, y)
         # groupe : qui a quoi
-        cv.label((RX0, y + 50), "Groupe")
-        cv.label((CX1, y + 50), "3 sur 4 couverts", right=True)
-        cv.hline(RX0, CX1, y + 68)
-        yy = y + 96
+        gy = 36 if allies else 50
+        cv.label((RX0, y + gy), "Groupe")
+        cv.label((CX1, y + gy), "3 sur 4 couverts", right=True)
+        cv.hline(RX0, CX1, y + gy + 18)
+        yy = y + gy + 46
         for who, c, have in (("Brume Ardente", "WARRIOR", (1, 1)), ("Gaspard Noirval", "MAGE", (0, 1)),
                              ("Orme Tranquille", "DRUID", (1, 0)), ("toi", "PRIEST", (1, 1))):
             _cls_tile(cv, RX0, yy + 18, c, 32)
@@ -6614,7 +6652,9 @@ def mockup_buffs(paladin=False, split=False):
             for k, (sp, ok) in enumerate(zip(("Robustesse", "Esprit divin"), have)):
                 x = CX1 - 360 + k * 190
                 cv.text((x, yy + 26), sp, 17, "gain" if ok else "gold")
-            yy += 50
+            yy += 42 if allies else 50
+        if allies:
+            _buffs_allies(cv, RX0, yy + 30)
     elif split:
         _buffs_split(cv, RX0)
     else:
@@ -6732,7 +6772,8 @@ def main() -> int:
                      ("maquette-lfg.png", mockup_lfg),
                      ("maquette-buffs.png", mockup_buffs),
                      ("maquette-buffs-paladin.png", lambda: mockup_buffs(True)),
-                     ("maquette-buffs-repartir.png", lambda: mockup_buffs(True, True))):
+                     ("maquette-buffs-repartir.png", lambda: mockup_buffs(True, True)),
+                     ("maquette-buffs-allies.png", lambda: mockup_buffs(allies=True))):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

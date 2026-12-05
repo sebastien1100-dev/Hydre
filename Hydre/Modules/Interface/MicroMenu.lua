@@ -342,6 +342,12 @@ SC = {
 			local ok, t = pcall(sc and sc.tip or function() end)
 			return ok and t or nil
 		end },
+	-- offert par le module LFG, par le noyau : sa page dans la fenêtre d'Hydre ; absent quand LFG est coupé
+	lfg = { name = L.MM_LFG, icon = T.tex.microLfg, shortcut = "lfg", tip = L.MM_LFG_TIP,
+		func = function()
+			local sc = Hydre:Shortcut("lfg")
+			if sc then sc.run() end
+		end },
 }
 MM.SHORTCUTS = SC
 

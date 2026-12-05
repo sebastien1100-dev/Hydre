@@ -959,5 +959,10 @@ module = Hydre:RegisterModule({
 		end)
 		self:On("HYDRE_DATA_CHANGED", refresh)
 		Hydre:After(3, function() if self.running then S:Roster() end end)
+		-- raccourci du micro-menu (module Interface, par le noyau) : ouvrir cette page
+		Hydre:SetShortcut("lfg", { run = function() Hydre:OpenPage("lfg") end })
+	end,
+	OnDisable = function()
+		Hydre:SetShortcut("lfg", nil)
 	end,
 })

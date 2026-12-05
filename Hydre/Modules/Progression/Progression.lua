@@ -168,39 +168,7 @@ local function readBeast()
 	Beast:LearnCosts(module.db, services, known)
 end
 
--- Enseigne au familier les rangs choisis (dressage ouvert), un par un, chacun retrouvé par son nom et son rang.
-function P.TeachSelection(list)
-	if buying or not Beast:IsOpen() or #list == 0 then return end
-	buying = true
-	local taught, spentPts = 0, 0
-	local function step(i)
-		if i > #list or not Beast:IsOpen() then
-			buying = false
-			Hydre:Print(L.PROG_BEAST_TAUGHT, taught, spentPts)
-			readBeast()
-			P.RefreshAll()
-			return
-		end
-		local want = list[i]
-		for _, s in ipairs(Trainer:Read()) do
-			if s.name == want.name and s.rank == want.rank and s.category == "available" then
-				if Trainer:Buy(s) then
-					taught, spentPts = taught + 1, spentPts + (s.cost or 0)
-				end
-				break
-			end
-		end
-		-- une erreur dans une étape ne doit pas laisser l'achat « en cours » jusqu'au /reload
-		Hydre:After(0.4, function()
-			local ok, err = pcall(step, i + 1)
-			if not ok then
-				buying = false
-				_G.geterrorhandler()(err)
-			end
-		end)
-	end
-	step(1)
-end
+-- Enseigner au familier : bouton protégé du panneau du dressage (TrainerUI, placeTeach, 0.7.52).
 
 -- Barres d'action : après un sort appris (ou une case changée), panneau mis à jour ; remplacement tout seul si
 -- le joueur l'a choisi (hors combat ; sinon à la sortie du combat). Regroupé : SPELLS_CHANGED arrive en rafales.
