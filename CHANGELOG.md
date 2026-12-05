@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.50 · 05/12/2026
+
+- Buffs et auras, étape 2 : plusieurs paladins dans le groupe. Une colonne par paladin (quatre au plus) : son nom,
+  d'où vient son plan (Hydre, PallyPower ou « sans addon »), les bénédictions qu'il connaît, et ce qu'il donne à
+  chaque classe. Ta colonne se règle comme avant.
+- Doublons (la même bénédiction de deux paladins sur une classe) entourés de rouge, et dits en clair en bas.
+- « Répartir » : une bénédiction différente par classe pour chaque paladin, selon ce qu'il connaît (Rois d'abord,
+  puis Puissance pour les combattants, Sagesse pour les lanceurs de sorts), et une aura différente à chacun ; le
+  plan est envoyé aux autres paladins, qu'ils aient Hydre ou PallyPower.
+- « Suivre le plan reçu » : un plan envoyé par un autre paladin remplace le tien (coupé : tu gardes tes choix).
+- Auras : une chacun, en colonnes comme les bénédictions.
+
 ## 0.7.49 · 05/12/2026
 
 - Nouveau module « Buffs et auras » (rubrique dans la section Interface, sous Curseur) : buffs à la volée, étape 1.

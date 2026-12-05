@@ -230,6 +230,265 @@ function M:KeyText(key, short, L)
 	return mods .. (MOUSE_LONG[base] and L[MOUSE_LONG[base]] or base)
 end
 
+---------------------------------------------------------------------------
+-- Plusieurs paladins (étape 2, docs/maquette-buffs-repartir.png). Un paladin vu par le calcul : { name, known =
+-- { [clé] = true } (bénédictions), auras = { [clé] = true }, plan = { [classe] = clé }, aura = clé }.
+---------------------------------------------------------------------------
+-- Ce qui sert le plus à chaque classe, du plus utile au moins utile (Rois en tête : il vient d'un talent, rare).
+M.SPLIT_PRIORITY = {
+	WARRIOR = { "kings", "might", "light" },
+	ROGUE = { "kings", "might", "salvation", "light" },
+	HUNTER = { "kings", "might", "wisdom", "salvation", "light" },
+	PET = { "kings", "might", "light" },
+	MAGE = { "kings", "wisdom", "salvation", "light" },
+	WARLOCK = { "kings", "wisdom", "salvation", "light" },
+	PRIEST = { "kings", "wisdom", "salvation", "light" },
+	DRUID = { "kings", "wisdom", "might", "salvation", "light" },
+	PALADIN = { "kings", "wisdom", "might", "salvation", "light" },
+	SHAMAN = { "kings", "wisdom", "might", "salvation", "light" },
+}
+M.AURA_PRIORITY = { "devotion", "concentration", "retribution", "shadowres", "fireres", "frostres" }
+
+-- Meilleure attribution d'une liste de choix entre paladins, chacun un choix différent (ou rien) : tous les cas
+-- sont essayés (4 paladins et 6 choix au plus) ; un choix plus haut dans la liste vaut plus que tous ceux d'en
+-- dessous réunis. canFn(paladin, clé). Rend { [i du paladin] = clé ou nil }.
+local function bestSplit(pals, prio, canFn)
+	local n = #prio
+	local weight = {}
+	for i, k in ipairs(prio) do weight[k] = 2 ^ (n - i) end
+	local best, bestScore, cur, used = {}, -1, {}, {}
+	local function walk(i, score)
+		if i > #pals then
+			if score > bestScore then
+				bestScore = score
+				for j = 1, #pals do best[j] = cur[j] end
+			end
+			return
+		end
+		for _, k in ipairs(prio) do
+			if not used[k] and canFn(pals[i], k) then
+				used[k], cur[i] = true, k
+				walk(i + 1, score + weight[k])
+				used[k], cur[i] = nil, nil
+			end
+		end
+		cur[i] = nil
+		walk(i + 1, score)
+	end
+	walk(1, 0)
+	return best
+end
+
+-- Répartition : pour chaque classe, une bénédiction différente par paladin, selon ce qu'il connaît ; une aura
+-- différente chacun. pals : liste (dans un ordre stable). Rend { [nom] = { plan = { [classe] = clé }, aura = clé } }.
+function M:Split(pals)
+	local out = {}
+	for _, p in ipairs(pals) do out[p.name] = { plan = {} } end
+	for _, cls in ipairs(self.PLAN_CLASSES) do
+		local pick = bestSplit(pals, self.SPLIT_PRIORITY[cls] or self.SPLIT_PRIORITY.MAGE,
+			function(p, k) return p.known and p.known[k] end)
+		for i, p in ipairs(pals) do
+			-- rien d'utile de plus : sa première bénédiction connue (mieux qu'aucune)
+			local k = pick[i]
+			if not k then
+				for _, b in ipairs(self.BLESSINGS) do
+					if p.known and p.known[b.key] then k = b.key break end
+				end
+			end
+			out[p.name].plan[cls] = k
+		end
+	end
+	local auras = bestSplit(pals, self.AURA_PRIORITY, function(p, k) return p.auras and p.auras[k] end)
+	for i, p in ipairs(pals) do out[p.name].aura = auras[i] end
+	return out
+end
+
+-- Doublons : pour chaque classe, une bénédiction donnée par deux paladins ou plus. pals : ceux dont on connaît le
+-- plan. Rend { { class, key, names = { ... } } } dans l'ordre des classes.
+function M:Duplicates(pals)
+	local out = {}
+	for _, cls in ipairs(self.PLAN_CLASSES) do
+		local seen = {}
+		for _, p in ipairs(pals) do
+			local k = p.plan and p.plan[cls]
+			if k then
+				seen[k] = seen[k] or {}
+				table.insert(seen[k], p.name)
+			end
+		end
+		for _, b in ipairs(self.BLESSINGS) do
+			local names = seen[b.key]
+			if names and #names > 1 then out[#out + 1] = { class = cls, key = b.key, names = names } end
+		end
+	end
+	return out
+end
+
+-- Messages entre Hydre (préfixe « HydreBuf ») : une lettre par bénédiction et par aura.
+M.LETTER = { might = "m", wisdom = "w", kings = "k", light = "l", salvation = "s",
+	devotion = "d", retribution = "r", concentration = "c", shadowres = "o", frostres = "f", fireres = "i" }
+local FROM_LETTER = {}
+for k, v in pairs(M.LETTER) do FROM_LETTER[v] = k end
+
+local function setLetters(set, list)
+	local s = ""
+	for _, e in ipairs(list) do
+		if set and set[e.key] then s = s .. M.LETTER[e.key] end
+	end
+	return s ~= "" and s or "-"
+end
+local function lettersSet(s)
+	local set = {}
+	for ch in (s or ""):gmatch("%a") do
+		if FROM_LETTER[ch] then set[FROM_LETTER[ch]] = true end
+	end
+	return set
+end
+local function planLetters(plan)
+	local s = ""
+	for _, cls in ipairs(M.PLAN_CLASSES) do s = s .. ((plan and M.LETTER[plan[cls] or ""]) or "-") end
+	return s
+end
+local function lettersPlan(s)
+	local plan = {}
+	for i, cls in ipairs(M.PLAN_CLASSES) do
+		local k = FROM_LETTER[(s or ""):sub(i, i)]
+		if k and M:Blessing(k) then plan[cls] = k end
+	end
+	return plan
+end
+
+-- « ME:connues:auras connues:plan:aura » : ce que je connais et ce que je donne.
+function M:EncodeMe(p)
+	return "ME:" .. setLetters(p.known, self.BLESSINGS) .. ":" .. setLetters(p.auras, self.CLASS_AURAS.PALADIN) .. ":"
+		.. planLetters(p.plan) .. ":" .. ((p.aura and self.LETTER[p.aura]) or "-")
+end
+
+-- « SET:nom=plan/aura;nom=plan/aura » : la répartition, envoyée par qui a cliqué « Répartir ».
+function M:EncodeSet(split, order)
+	local parts = {}
+	for _, name in ipairs(order) do
+		local e = split[name]
+		if e then parts[#parts + 1] = name .. "=" .. planLetters(e.plan) .. "/" .. ((e.aura and self.LETTER[e.aura]) or "-") end
+	end
+	return "SET:" .. table.concat(parts, ";")
+end
+
+-- Lit un message : rend le type et son contenu (« ME » : { known, auras, plan, aura } ; « SET » : { [nom] = { plan,
+-- aura } } ; « REQ » : rien), ou nil s'il n'est pas compris.
+function M:Decode(msg)
+	if type(msg) ~= "string" then return nil end
+	if msg == "REQ" then return "REQ" end
+	local known, auras, plan, aura = msg:match("^ME:([^:]*):([^:]*):([^:]*):([^:]*)$")
+	if known then
+		local a = FROM_LETTER[aura]
+		return "ME", { known = lettersSet(known), auras = lettersSet(auras), plan = lettersPlan(plan),
+			aura = a and self:Aura(a, "PALADIN") and a or nil }
+	end
+	local body = msg:match("^SET:(.*)$")
+	if body then
+		local out = {}
+		for name, p, a in body:gmatch("([^;=]+)=([^/;]*)/([^;]*)") do
+			local ak = FROM_LETTER[a]
+			out[name] = { plan = lettersPlan(p), aura = ak and self:Aura(ak, "PALADIN") and ak or nil }
+		end
+		return "SET", out
+	end
+	return nil
+end
+
+---------------------------------------------------------------------------
+-- Messages de PallyPower (préfixe « PLPWR », version Forever) : seulement leur format, pour se comprendre ; aucun
+-- code repris. Classes 1 à 9 : guerrier, voleur, prêtre, druide, paladin, chasseur, mage, démoniste, chaman (pas de
+-- familiers) ; bénédictions 1 à 6 : sagesse, puissance, rois, salut, lumière, sanctuaire ; auras 1 à 7 : dévotion,
+-- vindicte, concentration, ombre, givre, feu, sainteté (0 : aucune).
+---------------------------------------------------------------------------
+M.PP_CLASSES = { "WARRIOR", "ROGUE", "PRIEST", "DRUID", "PALADIN", "HUNTER", "MAGE", "WARLOCK", "SHAMAN" }
+M.PP_BLESSINGS = { "wisdom", "might", "kings", "salvation", "light", false }
+M.PP_AURAS = { "devotion", "retribution", "concentration", "shadowres", "frostres", "fireres", false }
+
+local function ppIndex(list, key)
+	for i, k in ipairs(list) do
+		if k == key then return i end
+	end
+	return nil
+end
+
+-- Une paire par sort : rang (un chiffre hexadécimal) et points de talent (0) ; « nn » : pas connu.
+local function ppPairs(list, ranks)
+	local s = ""
+	for _, k in ipairs(list) do
+		local r = k and ranks and ranks[k]
+		s = s .. (r and r > 0 and string.format("%x0", math.min(r, 15)) or "nn")
+	end
+	return s
+end
+local function ppKnown(list, pairsText)
+	local set = {}
+	for i, k in ipairs(list) do
+		local pair = (pairsText or ""):sub(i * 2 - 1, i * 2)
+		local r = tonumber(pair:sub(1, 1), 16)
+		if k and r and r > 0 then set[k] = true end
+	end
+	return set
+end
+local function ppPlan(chars)
+	local plan = {}
+	for i, cls in ipairs(M.PP_CLASSES) do
+		local k = M.PP_BLESSINGS[tonumber((chars or ""):sub(i, i)) or 0]
+		if k then plan[cls] = k end
+	end
+	return plan
+end
+local function ppChars(plan)
+	local s = ""
+	for _, cls in ipairs(M.PP_CLASSES) do
+		s = s .. tostring(ppIndex(M.PP_BLESSINGS, plan and plan[cls]) or "n")
+	end
+	return s
+end
+
+-- p = { ranks = { [clé] = n° du rang }, auraRanks = { [clé] = n° }, plan, aura }
+function M:PPEncodeSelf(p) return "SELF " .. ppPairs(self.PP_BLESSINGS, p.ranks) .. "@" .. ppChars(p.plan) end
+function M:PPEncodeASelf(p)
+	return "ASELF " .. ppPairs(self.PP_AURAS, p.auraRanks) .. "@" .. tostring(ppIndex(self.PP_AURAS, p.aura) or 0)
+end
+function M:PPEncodePAssign(name, plan) return "PASSIGN " .. name .. "@" .. ppChars(plan) end
+function M:PPEncodeAAssign(name, aura) return "AASSIGN " .. name .. " " .. tostring(ppIndex(self.PP_AURAS, aura) or 0) end
+
+-- Lit un message de PallyPower : type et contenu (SELF : { known, plan } ; ASELF : { auras, aura } ; ASSIGN,
+-- MASSIGN, PASSIGN : { name, plan (classes touchées seulement) } ; AASSIGN : { name, aura }), ou nil.
+function M:PPDecode(msg)
+	if type(msg) ~= "string" then return nil end
+	if msg == "REQ" then return "REQ" end
+	local sk, asg = msg:match("^SELF ([0-9a-fn]*)@([0-9n]*)$")
+	if sk then return "SELF", { known = ppKnown(self.PP_BLESSINGS, sk), plan = ppPlan(asg) } end
+	local ak, a = msg:match("^ASELF ([0-9a-fn]*)@(%d+)$")
+	if ak then return "ASELF", { auras = ppKnown(self.PP_AURAS, ak), aura = self.PP_AURAS[tonumber(a)] or nil } end
+	local name, c, b = msg:match("^ASSIGN (.+) (%d+) (%d+)$")
+	if name then
+		local cls = self.PP_CLASSES[tonumber(c)]
+		if not cls then return nil end
+		return "ASSIGN", { name = name, plan = { [cls] = self.PP_BLESSINGS[tonumber(b)] or false } }
+	end
+	name, b = msg:match("^MASSIGN (.+) (%d+)$")
+	if name then
+		local plan = {}
+		for _, cls in ipairs(self.PP_CLASSES) do plan[cls] = self.PP_BLESSINGS[tonumber(b)] or false end
+		return "ASSIGN", { name = name, plan = plan }
+	end
+	local chars
+	name, chars = msg:match("^PASSIGN (.+)@([0-9n]+)$")
+	if name then
+		local plan = ppPlan(chars)
+		for _, cls in ipairs(self.PP_CLASSES) do plan[cls] = plan[cls] or false end
+		return "ASSIGN", { name = name, plan = plan }
+	end
+	name, a = msg:match("^AASSIGN (.+) (%d+)$")
+	if name then return "AASSIGN", { name = name, aura = self.PP_AURAS[tonumber(a)] or false } end
+	return nil
+end
+
 -- Bénédiction suivante (clic sur une case du plan) parmi celles que je connais.
 function M:NextBlessing(current, known)
 	local list = {}

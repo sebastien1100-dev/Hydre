@@ -2157,6 +2157,74 @@ test("buffs : paladin (plan par classe, aura, bénédiction suivante)", function
 	eq(M:KeyText(nil, false, H.L), "-", "aucune")
 end)
 
+test("Buffs : plusieurs paladins, répartition, doublons, messages", function()
+	local H = load()
+	local M = H.Buffs.Calc
+	local all = { might = true, wisdom = true, light = true, salvation = true }
+	local pals = {
+		{ name = "Aube Claire", known = { might = true, wisdom = true, kings = true, light = true, salvation = true },
+			auras = { devotion = true, concentration = true } },
+		{ name = "Roc Dur", known = all, auras = { devotion = true } },
+	}
+	local sp = M:Split(pals)
+	-- Rois chez le seul qui l'a ; l'autre donne la suivante de la classe
+	eq(sp["Aube Claire"].plan.WARRIOR, "kings", "guerrier : rois")
+	eq(sp["Roc Dur"].plan.WARRIOR, "might", "guerrier : puissance")
+	eq(sp["Roc Dur"].plan.MAGE, "wisdom", "mage : sagesse")
+	eq(sp["Roc Dur"].plan.PET, "might", "familiers : puissance")
+	-- auras : dévotion à qui n'a qu'elle, concentration à l'autre
+	eq(sp["Roc Dur"].aura, "devotion", "aura : dévotion")
+	eq(sp["Aube Claire"].aura, "concentration", "aura : concentration")
+	-- trois paladins sans rois : puissance, lumière, salut pour le voleur
+	local three = { { name = "A", known = all }, { name = "B", known = all }, { name = "C", known = all } }
+	local s3 = M:Split(three)
+	local got = {}
+	for _, p in ipairs(three) do got[s3[p.name].plan.ROGUE] = true end
+	eq(got.might and got.salvation and got.light and true or false, true, "voleur : trois différentes")
+	-- doublons
+	local d = M:Duplicates({ { name = "A", plan = { PRIEST = "wisdom", MAGE = "wisdom" } },
+		{ name = "B", plan = { PRIEST = "wisdom", MAGE = "kings" } } })
+	eq(#d, 1, "un doublon")
+	eq(d[1].class, "PRIEST", "doublon : prêtre")
+	eq(d[1].key, "wisdom", "doublon : sagesse")
+	-- messages
+	local msg = M:EncodeMe({ known = { might = true, kings = true }, auras = { devotion = true },
+		plan = { WARRIOR = "might", MAGE = "kings" }, aura = "devotion" })
+	eq(msg, "ME:mk:d:m--k------:d", "ME écrit")
+	local kind, me = M:Decode(msg)
+	eq(kind, "ME", "ME lu")
+	eq(me.known.kings, true, "ME : rois connue")
+	eq(me.plan.MAGE, "kings", "ME : mage rois")
+	eq(me.aura, "devotion", "ME : aura")
+	local set = M:EncodeSet(sp, { "Aube Claire", "Roc Dur" })
+	local k2, got2 = M:Decode(set)
+	eq(k2, "SET", "SET lu")
+	eq(got2["Aube Claire"].plan.WARRIOR, "kings", "SET : nom à deux mots gardé")
+	eq(got2["Roc Dur"].aura, "devotion", "SET : aura")
+	eq(M:Decode("bidule"), nil, "message inconnu")
+	-- PallyPower (format Forever) : classes 1 à 9, bénédictions et auras par numéro
+	eq(M:PPEncodeSelf({ ranks = { wisdom = 3, might = 4, kings = 1 }, plan = { WARRIOR = "might", PRIEST = "wisdom",
+		SHAMAN = "kings" } }), "SELF 304010nnnnnn@2n1nnnnn3", "SELF écrit")
+	local pk, pself = M:PPDecode("SELF 7090a010n0n0@3241n1n2n")
+	eq(pk, "SELF", "SELF lu")
+	eq(pself.known.salvation, true, "SELF : salut connu (rang 1)")
+	eq(pself.known.light, nil, "SELF : lumière pas connue (n)")
+	eq(pself.plan.WARRIOR, "kings", "SELF : guerrier rois")
+	eq(pself.plan.PALADIN, nil, "SELF : paladin rien")
+	local ak, asg = M:PPDecode("ASSIGN Roc Dur 6 2")
+	eq(ak, "ASSIGN", "ASSIGN lu")
+	eq(asg.name, "Roc Dur", "ASSIGN : nom à deux mots")
+	eq(asg.plan.HUNTER, "might", "ASSIGN : chasseur puissance")
+	local _, pa = M:PPDecode("PASSIGN Roc Dur@3241n1n2n")
+	eq(pa.plan.PRIEST, "salvation", "PASSIGN : prêtre salut")
+	eq(pa.plan.PALADIN, false, "PASSIGN : paladin vidé")
+	eq(M:PPEncodePAssign("Roc Dur", { WARRIOR = "kings" }), "PASSIGN Roc Dur@3nnnnnnnn", "PASSIGN écrit")
+	eq(M:PPEncodeAAssign("Roc Dur", "concentration"), "AASSIGN Roc Dur 3", "AASSIGN écrit")
+	local _, aa = M:PPDecode("ASELF 1000nnnnnnnnnn@1")
+	eq(aa.auras.devotion, true, "ASELF : dévotion connue")
+	eq(aa.aura, "devotion", "ASELF : aura dévotion")
+end)
+
 ---------------------------------------------------------------------------
 -- Lancement
 ---------------------------------------------------------------------------

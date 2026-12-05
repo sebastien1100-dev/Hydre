@@ -164,7 +164,7 @@ Idées notées pendant le travail, pas encore commencées.
       Maquettes validées le 05/12/2026 (docs/maquette-buffs.png, docs/maquette-buffs-paladin.png ; module « Buffs et auras »
       (nom du joueur, avec l'aspect du chasseur), rubrique dans la section Interface ; cible, toi puis le groupe). Étape 1 (bouton, mes buffs, groupe, plan des
       bénédictions d'un seul paladin) : 0.7.49. Étape 2 : plusieurs paladins (répartition, échange avec Hydre et le
-      format de messages de PallyPower).
+      format de messages de PallyPower ; maquette docs/maquette-buffs-repartir.png validée le 05/12/2026) : 0.7.50.
       Étape 3 (idée du joueur, 05/12/2026) : l'icône du buff manquant au-dessus des alliés qui ne l'ont pas. Montrée
       seulement (aucun clic : le bouton reste le seul à lancer). Deux façons, essai d'abord : au-dessus de la barre de
       nom alliée (cadre d'Hydre posé sur sa place, jamais dans le cadre du jeu ; barres alliées à afficher par la
@@ -201,6 +201,11 @@ Idées notées pendant le travail, pas encore commencées.
       donjons), inviter un joueur seul, « Mes demandes » gardées 3 h, réponses des chefs (chuchotements), joueurs
       croisés en groupe et notes de 1 à 3 étoiles. Maquette validée le 04/12/2026 (docs/maquette-lfg.png, rubrique
       « LFG », nom choisi par le joueur), fait en 0.7.47 (module LFG).
+  15. Mode test dans le mode édition (demande du joueur, 05/12/2026) : en mode édition, chaque élément d'Hydre se
+      montre avec un contenu d'exemple, comme en vrai, pour voir comment ça se passe avant de le placer (bouton des
+      buffs avec un buff qui manque et sa touche, mode réduit compris ; barre d'XP, cercle du curseur, panneaux...).
+      Rien n'est lancé ni changé : l'exemple disparaît en sortant du mode édition. À voir : un interrupteur « Test »
+      dans la barre du mode édition, ou l'exemple toujours montré.
 
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

@@ -6395,7 +6395,96 @@ def _chip(cv, x, cy, s, on):
     return x + w + 10
 
 
-def mockup_buffs(paladin=False):
+def _buffs_split(cv, RX0):
+    """Étape 2 (05/12/2026) : plusieurs paladins. Une colonne par paladin du groupe ; sous le nom, les bénédictions
+    qu'il connaît (Rois : talent) ; ma colonne se règle, les autres viennent de leur plan (Hydre ou PallyPower) ; un
+    paladin sans addon est compté à part. Doublon (même bénédiction de deux paladins sur une classe) en rouge.
+    « Répartir » : chacun reçoit une bénédiction différente par classe, selon ce qu'il connaît, plan envoyé aux autres.
+    Persos inventés."""
+    cv.label((RX0, 360), "Bénédictions par classe")
+    cv.label((CX1, 360), "4 paladins", right=True)
+    cv.hline(RX0, CX1, 378)
+    BL = ("Puissance", "Sagesse", "Rois", "Lumière", "Salut")
+    cols = [("Bière Bénite", "toi", "text", (1, 1, 0, 1, 1)),
+            ("Aube Claire", "Hydre · il y a 1 min", "gain", (1, 1, 1, 1, 0)),
+            ("Roc Dur", "PallyPower", "text2", (1, 1, 0, 1, 1)),
+            ("Gant Doré", "sans addon", "text3", None)]
+    CW_ = 150
+    C0_ = CX1 - 4 * CW_ + 10
+    for k, (who, via, col, known) in enumerate(cols):
+        x = C0_ + k * CW_ + 70
+        cv.text((x, 414), who, 18, "PALADIN" if known else "text3", anchor="ms")
+        cv.text((x, 436), via, 14, col, anchor="ms")
+        # bénédictions connues : cinq petites cases, pleines si connue
+        for i in range(5):
+            tx = x - 65 + i * 27
+            if known is None or not known[i]:
+                cv.rrect((tx, 448, tx + 22, 470), 6, "bg")
+                cv.rrect((tx, 448, tx + 22, 470), 6, "line2", width=1)
+            else:
+                cv.rrect((tx, 448, tx + 22, 470), 6, "tile")
+                cv.rrect((tx, 448, tx + 22, 470), 6, "PALADIN", width=2)
+    cv.text((RX0 + 48, 466), "connues", 15, "text3")
+    plan = [("WARRIOR", "Guerrier", ("Puissance", "Rois", "Lumière")),
+            ("ROGUE", "Voleur", ("Puissance", "Rois", "Lumière")),
+            ("HUNTER", "Chasseur", ("Puissance", "Rois", "Lumière")),
+            ("MAGE", "Mage", ("Sagesse", "Rois", "Lumière")),
+            ("WARLOCK", "Démoniste", ("Sagesse", "Rois", "Lumière")),
+            ("PRIEST", "Prêtre", ("Sagesse", "Rois", "Sagesse")),
+            ("DRUID", "Druide", ("Sagesse", "Rois", "Puissance")),
+            ("PALADIN", "Paladin", ("Sagesse", "Rois", "Puissance")),
+            ("SHAMAN", "Chaman", ("Sagesse", "Rois", "Puissance")),
+            (None, "Familiers", ("Puissance", "Rois", "Lumière"))]
+    y = 482
+    for c, name, bl in plan:
+        if c:
+            _cls_tile(cv, RX0, y + 22, c, 30)
+        else:
+            _spell_tile(cv, RX0, y + 22, 30, "line2")
+        cv.text((RX0 + 46, y + 30), name, 19, c or "text")
+        dup = bl[0] == bl[2]
+        for k in range(4):
+            x = C0_ + k * CW_
+            if k == 3:
+                cv.text((x + 70, y + 30), "?", 17, "text3", anchor="ms")
+                continue
+            b = bl[k]
+            mine = k == 0
+            edge = "loss" if dup and k in (0, 2) else ("text" if mine else "line2")
+            cv.rrect((x, y + 5, x + 140, y + 39), 9, "tile")
+            cv.rrect((x, y + 5, x + 140, y + 39), 9, edge, width=2)
+            cv.text((x + (62 if mine else 70), y + 29), b, 16, "white" if mine else "text2", anchor="ms")
+            if mine:
+                cv.text((x + 124, y + 28), "v", 14, "text2", anchor="ms")
+        y += 46
+        cv.hline(RX0, CX1, y + 1, "line")
+    # doublon signalé, plan reçu, répartir
+    cv.text((RX0, y + 44), "1 doublon : Prêtre, Sagesse deux fois", 17, "loss")
+    bx = cv.button(CX1, y + 38, "Répartir", True)
+    cv.text((bx - 20, y + 46), "plan d'Aube Claire appliqué · il y a 1 min", 16, "text3", anchor="rs")
+    y += 78
+    cv.hline(RX0, CX1, y)
+    cv.text((RX0, y + 40), "Suivre le plan reçu", 21, "text")
+    cv.text((RX0, y + 68), "un plan envoyé par un autre paladin remplace le tien", 17, "text2")
+    cv.switch(CX1, y + 44, True)
+    y += 96
+    cv.label((RX0, y + 22), "Auras")
+    cv.hline(RX0, CX1, y + 40)
+    _spell_tile(cv, RX0, y + 74, 30, "PALADIN")
+    cv.text((RX0 + 46, y + 82), "une aura chacun", 19, "text")
+    for k, aura in enumerate(("Dévotion", "Concentration", "Rés. au feu", None)):
+        x = C0_ + k * CW_
+        if aura is None:
+            cv.text((x + 70, y + 82), "?", 17, "text3", anchor="ms")
+            continue
+        cv.rrect((x, y + 57, x + 140, y + 91), 9, "tile")
+        cv.rrect((x, y + 57, x + 140, y + 91), 9, "text" if k == 0 else "line2", width=2)
+        cv.text((x + (62 if k == 0 else 70), y + 81), aura, 16, "white" if k == 0 else "text2", anchor="ms")
+        if k == 0:
+            cv.text((x + 124, y + 80), "v", 14, "text2", anchor="ms")
+
+
+def mockup_buffs(paladin=False, split=False):
     """Idée 10 (05/12/2026) : buffs à la volée. Un bouton flottant (bouton protégé, touche attachable) propose le buff
     qui manque ou qui expire : sur la cible, puis sur soi, puis sur le groupe ; meilleur rang que la cible peut
     recevoir ; un clic = le sort, jamais lancé tout seul, rien changé en combat. Rubrique « Buffs » (module Buffs) dans
@@ -6526,6 +6615,8 @@ def mockup_buffs(paladin=False):
                 x = CX1 - 360 + k * 190
                 cv.text((x, yy + 26), sp, 17, "gain" if ok else "gold")
             yy += 50
+    elif split:
+        _buffs_split(cv, RX0)
     else:
         # plusieurs paladins : chacun donne une bénédiction différente à chaque classe (une seule bénédiction
         # d'un même paladin par joueur sur Forever, pas de grandes bénédictions) ; répartition automatique, échangée
@@ -6640,7 +6731,8 @@ def main() -> int:
                      ("maquette-curseur-trainee.png", mockup_cursor_trails),
                      ("maquette-lfg.png", mockup_lfg),
                      ("maquette-buffs.png", mockup_buffs),
-                     ("maquette-buffs-paladin.png", lambda: mockup_buffs(True))):
+                     ("maquette-buffs-paladin.png", lambda: mockup_buffs(True)),
+                     ("maquette-buffs-repartir.png", lambda: mockup_buffs(True, True))):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

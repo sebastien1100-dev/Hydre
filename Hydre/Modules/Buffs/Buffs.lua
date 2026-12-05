@@ -13,6 +13,7 @@ local CreateFrame = _G.CreateFrame
 
 local M = Hydre.Buffs.Calc
 local B = Hydre.Buffs.Button
+local C = Hydre.Buffs.Comm
 
 local module, page
 local LW, RX = 380, 430          -- colonne de gauche (largeur) ; début de celle de droite
@@ -462,6 +463,34 @@ local function auraItems()
 	return out
 end
 
+-- Colonnes des paladins (étape 2) : la mienne se règle, les autres viennent de leur plan (Hydre ou PallyPower).
+local CW, COLS = 86, 4
+local HEAD_H = 70 -- en-tête des colonnes : nom, d'où vient le plan, bénédictions connues
+local function colX(k, n) return -((n - k) * CW + CW / 2) end
+
+local function cell(parent)
+	local c = CreateFrame("Frame", nil, parent)
+	c:SetSize(CW - 6, 22)
+	local bg = c:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("tile"))
+	Widgets:Border(c, "line2")
+	c.text = Widgets:Text(c, "small", "text2")
+	c.text:SetPoint("CENTER")
+	c.text:SetWidth(CW - 12)
+	c.text:SetJustifyH("CENTER")
+	return c
+end
+
+local function setMine(cls, v)
+	local key = Data:Key()
+	if not key then return end
+	module.db.plan[key] = module.db.plan[key] or {}
+	module.db.plan[key][cls] = v
+	C:AnnounceSoon()
+	changed()
+end
+
 local function buildPaladin(root)
 	local p = CreateFrame("Frame", nil, root)
 	p:SetPoint("TOPLEFT", RX, -57)
@@ -474,14 +503,38 @@ local function buildPaladin(root)
 	local line = Widgets:Line(p, "line")
 	line:SetPoint("TOPLEFT", 0, -16)
 	line:SetPoint("TOPRIGHT", 0, -16)
-	-- colonne du perso en jeu (étape 2 : une colonne par paladin du groupe)
-	local cx = -62
-	p.me = Widgets:Text(p, "small", "PALADIN")
-	p.me:SetPoint("TOP", p, "TOPRIGHT", cx, -24)
-	p.meSub = Widgets:Text(p, "small", "text3", L.BUF_YOU)
-	p.meSub:SetPoint("TOP", p.me, "BOTTOM", 0, -1)
+	p.knownLabel = Widgets:Text(p, "small", "text3", L.BUF_KNOWN)
+	p.knownLabel:SetPoint("TOPLEFT", 30, -51)
+	p.heads = {}
+	for k = 1, COLS do
+		local h = CreateFrame("Frame", nil, p)
+		h:SetSize(CW, HEAD_H - 20)
+		h.name = Widgets:Text(h, "small", "PALADIN")
+		h.name:SetPoint("TOP", 0, 0)
+		h.name:SetWidth(CW - 4)
+		h.name:SetJustifyH("CENTER")
+		h.via = Widgets:Text(h, "small", "text3")
+		h.via:SetPoint("TOP", h.name, "BOTTOM", 0, -1)
+		h.via:SetWidth(CW - 4)
+		h.via:SetJustifyH("CENTER")
+		h.icons = {}
+		for i, b in ipairs(M.BLESSINGS) do
+			local t = h:CreateTexture(nil, "ARTWORK")
+			t:SetSize(12, 12)
+			t:SetPoint("TOP", h, "TOP", (i - 3) * 15, -27)
+			t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+			t:SetTexture(B.SpellIcon(b.ranks[1][1]))
+			h.icons[i] = t
+		end
+		h:EnableMouse(true)
+		h:SetScript("OnEnter", function(self)
+			if self.tip then Widgets:ShowTooltip(self, self.tipTitle, self.tip) end
+		end)
+		h:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+		p.heads[k] = h
+	end
 	p.rows = {}
-	local y = 54
+	local y = HEAD_H
 	for i, cls in ipairs(M.PLAN_CLASSES) do
 		local r = CreateFrame("Frame", nil, p)
 		r:SetHeight(PLAN_H)
@@ -494,24 +547,56 @@ local function buildPaladin(root)
 			cls == "PET" and L.BUF_PETS or ((_G.LOCALIZED_CLASS_NAMES_MALE or {})[cls] or cls))
 		r.name:SetPoint("LEFT", 30, 0)
 		r.cls = cls
-		r.pick = Widgets:Dropdown(r, 110, blessingItems, function(v)
-			local key = Data:Key()
-			if not key then return end
-			module.db.plan[key] = module.db.plan[key] or {}
-			module.db.plan[key][cls] = v
-			changed()
-		end)
-		r.pick:SetPoint("CENTER", r, "RIGHT", cx, 0)
+		r.pick = Widgets:Dropdown(r, CW - 4, blessingItems, function(v) setMine(cls, v) end)
+		T:Apply(r.pick.text, "small", "text")
+		r.pick.text:SetWidth(CW - 26)
 		Widgets:SetTooltip(r.pick, L.BUF_PLAN, L.BUF_PLAN_TIP)
+		r.cells = {}
+		for k = 2, COLS do r.cells[k] = cell(r) end
 		local ln = Widgets:Line(r, "line")
 		ln:SetPoint("BOTTOMLEFT")
 		ln:SetPoint("BOTTOMRIGHT")
 		p.rows[i] = r
 		y = y + PLAN_H
 	end
+	-- doublons, dernier plan, « Répartir »
+	local f = CreateFrame("Frame", nil, p)
+	f:SetPoint("TOPLEFT", 0, -(y + 6))
+	f:SetPoint("TOPRIGHT", 0, -(y + 6))
+	f:SetHeight(84)
+	p.foot = f
+	f.split = Widgets:Button(f, L.BUF_SPLIT, true, function() C:Split() end)
+	f.split:SetPoint("TOPRIGHT", 0, 0)
+	Widgets:SetTooltip(f.split, L.BUF_SPLIT, L.BUF_SPLIT_TIP)
+	f.status = Widgets:Text(f, "small", "text3")
+	f.status:SetPoint("RIGHT", f.split, "LEFT", -10, 0)
+	f.status:SetJustifyH("RIGHT")
+	f.dup = Widgets:Text(f, "small", "loss")
+	f.dup:SetPoint("LEFT", f, "TOPLEFT", 0, -13)
+	f.dup:SetWidth(200)
+	local dupHit = CreateFrame("Frame", nil, f)
+	dupHit:SetAllPoints(f.dup)
+	dupHit:EnableMouse(true)
+	dupHit:SetScript("OnEnter", function(self)
+		if f.dupTip then Widgets:ShowTooltip(self, L.BUF_DUP_TITLE, f.dupTip) end
+	end)
+	dupHit:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+	local fl = Widgets:Line(f, "line")
+	fl:SetPoint("TOPLEFT", 0, -34)
+	fl:SetPoint("TOPRIGHT", 0, -34)
+	local ft = Widgets:Text(f, "text", "text", L.BUF_FOLLOW)
+	ft:SetPoint("TOPLEFT", 0, -44)
+	local fs = Widgets:Text(f, "small", "text2", L.BUF_FOLLOW_SUB)
+	fs:SetPoint("TOPLEFT", ft, "BOTTOMLEFT", 0, -3)
+	f.follow = Widgets:Switch(f, function(checked)
+		module.db.follow = checked
+		C:AnnounceSoon()
+	end)
+	f.follow:SetPoint("RIGHT", f, "TOPRIGHT", 0, -58)
 end
 
 -- Aura de classe (paladin, chasseur) : posée sous la colonne de droite, rappelée quand il n'y en a aucune.
+-- Plusieurs paladins : une aura chacun, en colonnes comme les bénédictions.
 local function buildAura(root)
 	local a = CreateFrame("Frame", nil, root)
 	a:SetHeight(60)
@@ -525,14 +610,22 @@ local function buildAura(root)
 	a.icon:SetPoint("TOPLEFT", 0, -28)
 	a.text = Widgets:Text(a, "text", "text", L.BUF_AURA_MINE)
 	a.text:SetPoint("TOPLEFT", 30, -32)
-	a.pick = Widgets:Dropdown(a, 170, auraItems, function(v)
+	local function pick(v)
 		local key = Data:Key()
 		if not key then return end
 		module.db.aura[key] = v
+		C:AnnounceSoon()
 		changed()
-	end)
+	end
+	a.pick = Widgets:Dropdown(a, 170, auraItems, pick)
 	a.pick:SetPoint("RIGHT", a, "TOPRIGHT", -150, -39) -- à gauche de « Activé » et de l'interrupteur
 	Widgets:SetTooltip(a.pick, L.BUF_AURAS, L.BUF_AURA_TIP)
+	a.small = Widgets:Dropdown(a, CW - 4, auraItems, pick)
+	T:Apply(a.small.text, "small", "text")
+	a.small.text:SetWidth(CW - 26)
+	Widgets:SetTooltip(a.small, L.BUF_AURAS, L.BUF_AURA_TIP)
+	a.cells = {}
+	for k = 2, COLS do a.cells[k] = cell(a) end
 	a.switch = Widgets:Switch(a, function(checked)
 		module.db.auraOn = checked
 		changed()
@@ -540,8 +633,14 @@ local function buildAura(root)
 	a.switch:SetPoint("RIGHT", a, "TOPRIGHT", 0, -39)
 end
 
--- y : haut du bloc, depuis le haut de la page.
-refreshAura = function(y)
+local function auraName(key)
+	local a = key and M:Aura(key, "PALADIN")
+	local id = a and a.ranks[#a.ranks][1]
+	return id and B.SpellName(id) or "?"
+end
+
+-- y : haut du bloc, depuis le haut de la page ; cols : colonnes des paladins (plusieurs : une aura chacun).
+refreshAura = function(y, cols)
 	local a = page.auraBlock
 	local key = Data:Key()
 	local cls = me().class
@@ -552,28 +651,149 @@ refreshAura = function(y)
 	a:SetPoint("TOPLEFT", page, "TOPLEFT", RX, -y)
 	a:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -y)
 	local hunter = cls == "HUNTER"
+	local multi = cols and #cols > 1
 	a.label:SetText(T:SmallCaps(hunter and L.BUF_ASPECT or L.BUF_AURAS))
-	a.text:SetText(hunter and L.BUF_ASPECT_MINE or L.BUF_AURA_MINE)
+	a.text:SetText(hunter and L.BUF_ASPECT_MINE or (multi and L.BUF_AURA_EACH or L.BUF_AURA_MINE))
 	local aura = M:Aura(key and module.db.aura[key] or M.AURA_DEFAULT[cls], cls)
 	local id = aura and M:BestRank(aura, B.Known)
 	a.icon:SetItem(id and B.SpellIcon(id) or nil, cls)
-	a.pick:SetValue(aura and aura.key, id and B.SpellName(id) or L.BUF_NONE_KNOWN, id and "text" or "text3")
+	local name = id and B.SpellName(id) or L.BUF_NONE_KNOWN
+	a.pick:SetShown(not multi)
+	a.switch:SetShown(not multi)
+	a.small:SetShown(multi or false)
+	a.pick:SetValue(aura and aura.key, name, id and "text" or "text3")
 	a.switch:SetChecked(module.db.auraOn)
+	for k = 2, COLS do a.cells[k]:Hide() end
+	if not multi then return end
+	local n = #cols
+	-- doublon d'aura : la même chez deux paladins
+	local seen = {}
+	for _, c in ipairs(cols) do
+		if c.aura then seen[c.aura] = (seen[c.aura] or 0) + 1 end
+	end
+	a.small:ClearAllPoints()
+	a.small:SetPoint("CENTER", a, "TOPRIGHT", colX(1, n), -39)
+	a.small:SetValue(aura and aura.key, name, (aura and (seen[aura.key] or 0) > 1) and "loss" or (id and "text" or "text3"))
+	for k = 2, n do
+		local c, box = cols[k], a.cells[k]
+		box:ClearAllPoints()
+		box:SetPoint("CENTER", a, "TOPRIGHT", colX(k, n), -39)
+		box:Show()
+		if c.via then
+			box.text:SetText(c.aura and auraName(c.aura) or "-")
+			box:SetBorderColor(c.aura and (seen[c.aura] or 0) > 1 and "loss" or "line2")
+		else
+			box.text:SetText("?")
+			box:SetBorderColor("line")
+		end
+		box.text:SetTextColor(T:RGB(c.via and "text2" or "text3"))
+	end
+end
+
+local function ago(t)
+	local s = math.max(0, (_G.time() - (t or 0)))
+	return s < 60 and L.BUF_AGO_NOW or L.BUF_AGO:format(Hydre:FormatDuration(s))
 end
 
 local function refreshPaladin()
 	local p = page.pal
-	local key = Data:Key()
 	local c = me()
-	local plan = key and module.db.plan[key] or {}
-	p.me:SetText(Data:DisplayName(c))
-	p.count:SetText(T:SmallCaps(L.BUF_ONE_PALADIN))
-	for _, r in ipairs(p.rows) do
-		local b = plan[r.cls] or M.PLAN_DEFAULT[r.cls] or "wisdom"
-		local known = M:IsKnown(M:Blessing(b), B.Known)
-		r.pick:SetValue(b, L[BLESS_SHORT[b]], known and "text" or "text3")
+	local cols, total = C:Columns()
+	local n = #cols
+	cols[1].name = Data:DisplayName(c)
+	p.count:SetText(T:SmallCaps(total > 1 and L.BUF_N_PALADINS:format(total) or L.BUF_ONE_PALADIN))
+	-- doublons, sur les paladins dont on connaît le plan
+	local known = {}
+	for _, col in ipairs(cols) do
+		if col.me or col.via then known[#known + 1] = col end
 	end
-	refreshAura(57 + 54 + #M.PLAN_CLASSES * PLAN_H + 22)
+	local dups = M:Duplicates(known)
+	local dupAt = {}
+	for _, d in ipairs(dups) do
+		dupAt[d.class] = dupAt[d.class] or {}
+		dupAt[d.class][d.key] = true
+	end
+	-- en-têtes
+	p.knownLabel:SetShown(n > 1)
+	for k = 1, COLS do
+		local h = p.heads[k]
+		local col = cols[k]
+		h:SetShown(col ~= nil)
+		if col then
+			h:ClearAllPoints()
+			h:SetPoint("TOP", p, "TOPRIGHT", colX(k, n), -22)
+			h.name:SetText(col.name)
+			h.name:SetTextColor(T:RGB((col.me or col.via) and "PALADIN" or "text3"))
+			local via = col.me and L.BUF_YOU or (col.via == "hydre" and L.BUF_VIA_HYDRE)
+				or (col.via == "pp" and L.BUF_VIA_PP) or L.BUF_VIA_NONE
+			h.via:SetText(via)
+			h.via:SetTextColor(T:RGB(col.via == "hydre" and "gain" or "text3"))
+			for i, b in ipairs(M.BLESSINGS) do
+				local t = h.icons[i]
+				t:SetShown(n > 1)
+				local has = col.known and col.known[b.key]
+				t:SetAlpha(has and 1 or 0.18)
+				t:SetDesaturated(not has)
+			end
+			h.tipTitle = col.name
+			h.tip = col.me and L.BUF_HEAD_ME_TIP or (col.via and L.BUF_HEAD_TIP or L.BUF_HEAD_NONE_TIP)
+		end
+	end
+	-- lignes
+	for _, r in ipairs(p.rows) do
+		local mine = cols[1].plan[r.cls]
+		local ok = M:IsKnown(M:Blessing(mine), B.Known)
+		local dup = dupAt[r.cls] and dupAt[r.cls][mine]
+		r.pick:ClearAllPoints()
+		r.pick:SetPoint("CENTER", r, "RIGHT", colX(1, n), 0)
+		r.pick:SetValue(mine, L[BLESS_SHORT[mine]], dup and "loss" or (ok and "text" or "text3"))
+		for k = 2, COLS do
+			local box, col = r.cells[k], cols[k]
+			box:SetShown(col ~= nil)
+			if col then
+				box:ClearAllPoints()
+				box:SetPoint("CENTER", r, "RIGHT", colX(k, n), 0)
+				local b = col.via and col.plan and col.plan[r.cls]
+				box.text:SetText(col.via and (b and L[BLESS_SHORT[b]] or "-") or "?")
+				box.text:SetTextColor(T:RGB(col.via and "text2" or "text3"))
+				box:SetBorderColor(b and dupAt[r.cls] and dupAt[r.cls][b] and "loss" or (col.via and "line2" or "line"))
+			end
+		end
+	end
+	-- pied : doublons, dernier plan, répartir, suivre
+	local f = p.foot
+	f:SetShown(n > 1)
+	local y = 57 + HEAD_H + #M.PLAN_CLASSES * PLAN_H
+	if n > 1 then
+		if #dups == 0 then
+			f.dup:SetText("")
+			f.dupTip = nil
+		else
+			local d = dups[1]
+			local cname = d.class == "PET" and L.BUF_PETS or ((_G.LOCALIZED_CLASS_NAMES_MALE or {})[d.class] or d.class)
+			f.dup:SetText(#dups == 1 and L.BUF_DUP_ONE:format(cname, L[BLESS_SHORT[d.key]]) or L.BUF_DUP_MANY:format(#dups))
+			local lines = {}
+			for _, e in ipairs(dups) do
+				local cn = e.class == "PET" and L.BUF_PETS or ((_G.LOCALIZED_CLASS_NAMES_MALE or {})[e.class] or e.class)
+				lines[#lines + 1] = cn .. " : " .. L[BLESS_SHORT[e.key]] .. " (" .. table.concat(e.names, ", ") .. ")"
+			end
+			f.dupTip = table.concat(lines, "\n")
+		end
+		local last = C.last
+		if not last then
+			f.status:SetText("")
+		elseif last.mine then
+			f.status:SetText(L.BUF_LAST_MINE:format(ago(last.at)))
+		else
+			f.status:SetText((last.applied and L.BUF_LAST_APPLIED or L.BUF_LAST_KEPT):format(last.by, ago(last.at)))
+		end
+		f.status:SetWidth(440 - f.split:GetWidth() - 220)
+		f.follow:SetChecked(module.db.follow)
+		y = y + 6 + 84 + 6
+	else
+		y = y + 22
+	end
+	refreshAura(y, cols)
 end
 
 ---------------------------------------------------------------------------
@@ -654,6 +874,7 @@ module = Hydre:RegisterModule({
 		plan = {},          -- [clé du perso] = { [classe] = clé de bénédiction } (paladin)
 		aura = {},          -- [clé du perso] = clé de l'aura (paladin)
 		auraOn = true,      -- rappeler l'aura du paladin
+		follow = true,      -- plusieurs paladins : un plan reçu remplace le mien
 	},
 	pages = {
 		{
@@ -663,7 +884,10 @@ module = Hydre:RegisterModule({
 			group = 4,
 			order = 3,
 			build = build,
-			onShow = refresh,
+			onShow = function()
+				C:Request()
+				refresh()
+			end,
 		},
 	},
 	OnEnable = function(self)
@@ -671,16 +895,24 @@ module = Hydre:RegisterModule({
 		self.db.plan = self.db.plan or {}
 		self.db.aura = self.db.aura or {}
 		B:SetModule(self)
+		C:SetModule(self, B)
 		local function req() B:Request() end
 		self:On("UNIT_AURA", function(unit)
 			if unit == "player" or unit == "target" or unit == "pet" or (type(unit) == "string"
 				and (unit:find("^party") or unit:find("^raid"))) then req() end
 		end)
 		self:On("PLAYER_TARGET_CHANGED", req)
-		self:On("GROUP_ROSTER_UPDATE", req)
+		self:On("GROUP_ROSTER_UPDATE", function()
+			req()
+			C:Roster()
+		end)
+		self:On("CHAT_MSG_ADDON", function(prefix, msg, ch, from) C:OnMessage(prefix, msg, ch, from) end)
 		self:On("UNIT_PET", req)
 		self:On("PLAYER_LEVEL_UP", req)
-		self:On("SPELLS_CHANGED", req)
+		self:On("SPELLS_CHANGED", function()
+			req()
+			if C:IsPaladin() then C:AnnounceSoon() end
+		end)
 		self:On("PLAYER_REGEN_DISABLED", function() B:EnterCombat() end)
 		self:On("PLAYER_REGEN_ENABLED", function() B:LeaveCombat() end)
 		Hydre:After(2, function()
@@ -688,8 +920,12 @@ module = Hydre:RegisterModule({
 				B:ApplyKey()
 				B:Update()
 				B:Tick()
+				C:Start()
 			end
 		end)
 	end,
-	OnDisable = function() B:Stop() end,
+	OnDisable = function()
+		B:Stop()
+		C:Stop()
+	end,
 })

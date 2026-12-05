@@ -30,3 +30,16 @@
 13. Rien ne manque : l'aperçu montre le bouton en exemple, pâle (« exemple · rien ne manque »), avec un sort connu.
 14. Mode réduit : le bouton (et l'aperçu) n'est plus que l'icône avec sa pastille de touche ; liseré à la couleur
     de qui reçoit le buff (la tienne pour toi). Coupé : le bouton complet revient.
+
+Étape 2 : plusieurs paladins (docs/maquette-buffs-repartir.png ; deux persos paladins du compte, ou un ami)
+15. Seul paladin : une seule colonne, ni « Répartir » ni « Suivre le plan reçu ».
+16. Deux paladins avec Hydre : la colonne de l'autre apparaît (nom, « Hydre », bénédictions connues en couleur),
+    avec ses choix ; changer un de ses choix chez lui le change chez toi en quelques secondes.
+17. Même bénédiction sur une classe chez les deux : cases en rouge, « 1 doublon : … » en bas, détail au survol.
+18. « Répartir » : plus de doublon ; Rois chez qui l'a ; chez l'autre, le plan arrive (« plan de X appliqué »).
+    « Suivre le plan reçu » coupé chez lui : il garde ses choix (« plan de X reçu, pas suivi »).
+19. Auras : une colonne chacun ; « Répartir » donne une aura différente à chacun.
+20. Un paladin avec PallyPower : colonne « PallyPower » avec son plan ; après « Répartir », PallyPower montre le
+    nouveau plan chez lui (s'il accepte les plans des autres, ou si tu es chef du groupe).
+21. Un paladin sans addon : colonne « sans addon », des « ? » ; « Répartir » ne compte pas sur lui.
+22. Le bouton flottant propose toujours ta bénédiction (celle de ta colonne).
