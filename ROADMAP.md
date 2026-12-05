@@ -161,6 +161,16 @@ Idées notées pendant le travail, pas encore commencées.
       simplifiant). Essai d'abord (/hydre buff : effets de la cible lus, meilleur rang, bouton protégé), puis
       maquette. Questions ouvertes : portée (cible seule ou aussi soi et le groupe) ; réglages dans Leveling ou une
       rubrique « Classes » (avec les QoL de classes, idée 4).
+      Maquettes validées le 05/12/2026 (docs/maquette-buffs.png, docs/maquette-buffs-paladin.png ; module « Buffs et auras »
+      (nom du joueur, avec l'aspect du chasseur), rubrique dans la section Interface ; cible, toi puis le groupe). Étape 1 (bouton, mes buffs, groupe, plan des
+      bénédictions d'un seul paladin) : 0.7.49. Étape 2 : plusieurs paladins (répartition, échange avec Hydre et le
+      format de messages de PallyPower).
+      Étape 3 (idée du joueur, 05/12/2026) : l'icône du buff manquant au-dessus des alliés qui ne l'ont pas. Montrée
+      seulement (aucun clic : le bouton reste le seul à lancer). Deux façons, essai d'abord : au-dessus de la barre de
+      nom alliée (cadre d'Hydre posé sur sa place, jamais dans le cadre du jeu ; barres alliées à afficher par la
+      CVar nameplateShowFriendlyPlayers, rendue quand le module est coupé ; dans les donjons, le jeu peut interdire
+      de lire ces barres) ou à côté des cadres du groupe (ceux du jeu, ou d'un autre addon). Effets illisibles en
+      combat : les icônes restent figées.
 
   11. Module HV (demande du joueur, 03/12/2026) : prix de l'hôtel des ventes, soit par un scan d'Hydre à l'HV, soit en
       lisant les prix d'Auctionator s'il est installé (lu en jeu, jamais copié, comme QuestieDB). À discuter le moment

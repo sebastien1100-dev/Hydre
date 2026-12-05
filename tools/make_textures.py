@@ -656,6 +656,23 @@ def micro_icon(kind):
     return draw
 
 
+def tintable(img: Image.Image) -> Image.Image:
+    """Même logo, le turquoise devenu blanc (le reste gardé) : le jeu le teint de la couleur d'Hydre, turquoise ou
+    couleur de classe (0.7.49). Chaque pixel est placé entre le fond de la tuile et le turquoise, puis refait entre
+    le fond et le blanc."""
+    tile, acc = (0x14, 0x15, 0x18), (0x8F, 0xDC, 0xD2)
+    out = img.copy()
+    px = out.load()
+    for y in range(out.size[1]):
+        for x in range(out.size[0]):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            t = max(0.0, min(1.0, (g - tile[1]) / (acc[1] - tile[1])))
+            px[x, y] = tuple(round(tile[i] + (255 - tile[i]) * t) for i in range(3)) + (a,)
+    return out
+
+
 def logo_glyph(size):
     """Le dessin de docs/logo.svg sans sa tuile, recadré au plus près (marge de 1 px) : têtes et cous lisibles en
     petit."""
@@ -725,6 +742,11 @@ def textures():
         # le dessin du logo (têtes comprises) sans la tuile, recadré, en blanc (à teinter) : raccourci Hydre du
         # micro-menu (0.7.36 : les trois cous seuls ressemblaient à une fourche)
         "MicroHydre32": whiten(logo_glyph(32)),
+        # les mêmes logos en blanc, teintés en jeu par la couleur d'Hydre (couleur de classe possible, 0.7.49)
+        "LogoTint128": tintable(render_svg(DOCS / "logo.svg", 128)),
+        "LogoTint64": tintable(render_svg(DOCS / "logo.svg", 64)),
+        "LogoTint32": tintable(render_svg(DOCS / "logo-petit.svg", 32)),
+        "NecksTint64": tintable(render_svg(DOCS / "logo-petit.svg", 64, skip_rect=True)),
         # icônes de classe : masque à coins arrondis + liseré
         "RoundMask64": round_mask(64),
         "RoundBorder64": round_border(64),

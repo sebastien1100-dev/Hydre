@@ -278,7 +278,7 @@ SC = {
 		bind = "TOGGLESOCIAL",
 		mark = function()
 			local n = #friends()
-			return n > 0 and { tostring(n), "gain", true } or nil -- true : en pastille (0.7.40)
+			return n > 0 and { tostring(n), "accent", true } or nil -- true : en pastille (0.7.40), couleur d'Hydre (0.7.49)
 		end,
 		list = function()
 			local l = friends()
@@ -288,7 +288,7 @@ SC = {
 		bind = "TOGGLEGUILDTAB",
 		mark = function()
 			local g = guild()
-			return g and #g > 0 and { tostring(#g), "gain", true } or nil
+			return g and #g > 0 and { tostring(#g), "accent", true } or nil
 		end,
 		list = function()
 			local g = guild()
@@ -472,9 +472,19 @@ local function makeButton(key)
 	b.dot:Hide()
 	-- nombre (sacs, quêtes) : police Medium et ombre sombre, lisible sur l'icône (0.7.38) ; amis et guilde : dans une
 	-- pastille de leur couleur, chiffre sombre (0.7.40, demande du joueur)
+	-- pastille : un rond à chaque bout et un rectangle entre les deux, jamais déformée (0.7.49 : l'ancienne image
+	-- étirée donnait un carré mal arrondi)
 	b.pill = b:CreateTexture(nil, "OVERLAY", nil, 1)
-	b.pill:SetTexture(T.tex.pill)
+	b.pill:SetColorTexture(1, 1, 1)
 	b.pill:Hide()
+	b.pillL = b:CreateTexture(nil, "OVERLAY", nil, 1)
+	b.pillL:SetTexture(T.tex.dot)
+	b.pillL:SetPoint("CENTER", b.pill, "LEFT", 0, 0)
+	b.pillL:Hide()
+	b.pillR = b:CreateTexture(nil, "OVERLAY", nil, 1)
+	b.pillR:SetTexture(T.tex.dot)
+	b.pillR:SetPoint("CENTER", b.pill, "RIGHT", 0, 0)
+	b.pillR:Hide()
 	b.count = Widgets:Text(b, "badge", "text2")
 	b.count:SetDrawLayer("OVERLAY", 7)
 	b.count:SetShadowColor(0, 0, 0, 1)
@@ -645,13 +655,19 @@ local function refreshMarks()
 		b.count:SetText(n)
 		local pill = n ~= "" and m[3] == true
 		b.pill:SetShown(pill)
+		b.pillL:SetShown(pill)
+		b.pillR:SetShown(pill)
 		b.count:ClearAllPoints()
 		if pill then
 			-- pastille : hauteur du chiffre + 4, largeur selon le nombre de chiffres (calculée : la mesure du jeu
 			-- vaut 0 tant que la police n'est pas chargée)
 			local fh = T:Size("badge")
-			b.pill:SetSize(math.max(fh + 5, math.floor(#n * fh * 0.62 + 9)), fh + 5)
-			b.pill:SetVertexColor(T:RGB(m[2]))
+			local h = fh + 5
+			local w = math.max(h, math.floor(#n * fh * 0.62 + 9))
+			b.pill:SetSize(math.max(0.01, w - h), h)
+			b.pillL:SetSize(h, h)
+			b.pillR:SetSize(h, h)
+			for _, t in ipairs({ b.pill, b.pillL, b.pillR }) do t:SetVertexColor(T:RGB(m[2])) end
 			b.count:SetPoint("CENTER", b.pill, "CENTER", 0, 0)
 			b.count:SetTextColor(T:RGB("bg"))
 			b.count:SetShadowOffset(0, 0)

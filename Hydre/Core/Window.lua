@@ -329,9 +329,16 @@ function W:ResetPosition()
 	end
 end
 
+-- Échelle réelle : le réglage « 100 % » vaut 115 % (à 100 %, les traits fins tombaient entre deux pixels et
+-- les liserés des icônes paraissaient rognés ; demande du joueur, 0.7.49).
+W.SCALE_BASE = 1.15
+function W:Scale()
+	return (Hydre.db.settings.scale or 1) * W.SCALE_BASE
+end
+
 function W:ApplyScale()
 	if not self.frame then return end
-	self.frame:SetScale(Hydre.db.settings.scale or 1)
+	self.frame:SetScale(self:Scale())
 	self:SyncReloadOverlay()
 end
 
@@ -408,7 +415,7 @@ function W:Create()
 	side:SetPoint("BOTTOMLEFT", SIDE_W, 0)
 
 	local logo = f:CreateTexture(nil, "ARTWORK")
-	logo:SetTexture(T.tex.logo64)
+	T:SetLogo(logo, "logo64")
 	logo:SetSize(26, 26)
 	logo:SetPoint("TOPLEFT", SIDE_PAD, -23)
 	local brand = Widgets:Text(f, "menu", "text", T:SmallCaps("Hydre"))

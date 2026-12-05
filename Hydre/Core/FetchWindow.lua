@@ -77,7 +77,7 @@ local function build()
 	bg:SetColorTexture(T:RGB("bg"))
 	Widgets:Border(win, "edge")
 	local logo = win:CreateTexture(nil, "ARTWORK")
-	logo:SetTexture(T.tex.logo32)
+	T:SetLogo(logo, "logo32")
 	logo:SetSize(20, 20)
 	logo:SetPoint("TOPLEFT", PAD, -13)
 	local title = Widgets:Label(win, L.FW_TITLE)
@@ -322,7 +322,7 @@ function FW:Show()
 	if not F then return end
 	if not win then build() end
 	F.shown = true
-	win:SetScale(Hydre.db.settings.scale or 1)
+	win:SetScale(Hydre.Window:Scale())
 	win:ClearAllPoints()
 	-- place d'avant le mode édition (0.7.28) : reprise une fois, puis rangée par le mode édition
 	local pos = Hydre.db.fetchPos

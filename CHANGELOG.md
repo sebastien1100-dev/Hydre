@@ -2,6 +2,25 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.49 · 05/12/2026
+
+- Nouveau module « Buffs et auras » (rubrique dans la section Interface, sous Curseur) : buffs à la volée, étape 1.
+- Un bouton flottant propose le buff qui manque ou qui finit bientôt : sur la cible, puis sur toi, puis sur le
+  groupe. Un clic (ou la touche choisie) lance le sort, au meilleur rang que la cible peut recevoir. Rien n'est
+  lancé tout seul, et rien ne change en combat. Sa place se règle dans le mode édition.
+- Rubrique Buffs : aperçu du bouton et des trois suivants ; réglages (afficher, hors combat seulement, ordre, prévenir
+  N minutes avant la fin, taille, touche) ; « Mes buffs » : pour chaque sort connu, cible / toi / groupe à cocher ;
+  « Groupe » : qui a quoi.
+- Paladin : bénédiction choisie pour chaque classe (et les familiers), et l'aura à rappeler quand tu n'en as aucune.
+- Chasseur : l'aspect à rappeler quand tu n'en as aucun (guépard et meute comptent, mais ne sont jamais proposés) ;
+  Aura de précision dans « Mes buffs ».
+  Plusieurs paladins dans le groupe : prochaine étape.
+- Mode réduit du bouton : l'icône seule avec sa touche ; son liseré prend la couleur de qui reçoit le buff.
+- Icônes de classe et d'objet (partout dans Hydre) : liseré net et complet à toutes les tailles, plus de contour rogné sur les petites icônes.
+- Micro-menu : pastilles des amis et de la guilde bien rondes, à la couleur d'Hydre (couleur de classe si elle est choisie).
+- Logo d'Hydre (fenêtre, panneaux, bouton de la minicarte, mode édition) : à la couleur d'Hydre, donc aussi en couleur de classe si elle est choisie.
+- Taille de la fenêtre : « 100 % » correspond maintenant à l'ancien 115 % (traits fins et liserés nets).
+
 ## 0.7.48 · 04/12/2026
 
 - LFG : les groupes sans place pour toi (grisés) montrent aussi les icônes de classe de leurs membres.

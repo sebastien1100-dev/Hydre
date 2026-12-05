@@ -54,7 +54,7 @@ local function create()
 	bg:SetPoint("CENTER")
 	bg:SetVertexColor(T:RGB("bg"))
 	local icon = b:CreateTexture(nil, "ARTWORK")
-	icon:SetTexture(T.tex.necks)
+	T:SetLogo(icon, "necks")
 	icon:SetSize(17, 17)
 	icon:SetPoint("CENTER", 0, 0)
 

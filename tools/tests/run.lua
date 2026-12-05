@@ -35,6 +35,7 @@ local FILES = {
 	"Hydre/Modules/Interface/Calc.lua", -- micro-menu (calculs sans interface)
 	"Hydre/Modules/Marchand/Calc.lua", -- réassort (calculs sans interface)
 	"Hydre/Modules/LFG/Calc.lua", -- recherche de groupe (calculs sans interface)
+	"Hydre/Modules/Buffs/Calc.lua", -- buffs à la volée (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -2086,6 +2087,74 @@ test("lfg : message en anglais, buffs, demandes, joueurs croisés", function()
 	M:Trim(met)
 	eq(met["Corbin Lame"] ~= nil, true, "noté : gardé")
 	eq(met["Joueur 1"], nil, "le plus ancien oublié")
+end)
+
+test("buffs : meilleur rang pour la cible, file cible / toi / groupe", function()
+	local H = load()
+	local M = H.Buffs.Calc
+	local knownIds = { [1243] = true, [1244] = true, [1245] = true, [2791] = true, [588] = true, [7128] = true }
+	local function known(id) return knownIds[id] == true end
+	local fort = M:Spells("PRIEST")[1]
+	eq(M:BestRank(fort, known), 2791, "sur soi : le meilleur connu")
+	eq(M:BestRank(fort, known, 20), 1245, "cible niv. 20 : rang du niv. 24 au plus 30")
+	eq(M:BestRank(fort, known, 5), 1244, "cible niv. 5 : rang du niv. 12")
+	eq(M:Remaining({ [21562] = 600 }, fort), 600, "la version de groupe compte")
+	local units = {
+		{ unit = "target", name = "Brume Ardente", class = "WARRIOR", level = 40, kind = "target", auras = {} },
+		{ unit = "player", name = "Tilleul Doux", class = "PRIEST", level = 42, kind = "self",
+			auras = { [2791] = 60, [7128] = math.huge } },
+		{ unit = "party1", name = "Gaspard Noirval", class = "MAGE", level = 41, kind = "group", auras = { [2791] = 1700 } },
+	}
+	local q = M:Queue({ class = "PRIEST", units = units, known = known, warn = 120, scopes = {} })
+	eq(#q, 2, "cible sans rien, toi qui finit ; le mage est couvert ; Feu intérieur sans fin")
+	eq(q[1].unit, "target", "la cible d'abord")
+	eq(q[1].id, 2791, "rang pour un niv. 40")
+	eq(q[2].remaining, 60, "finit dans 1 min")
+	-- portée coupée : la cible n'est plus regardée pour Robustesse
+	q = M:Queue({ class = "PRIEST", units = units, known = known, warn = 120,
+		scopes = { fort = { target = false, self = true, group = true } } })
+	eq(q[1].unit, "player", "sans la cible")
+end)
+
+test("buffs : paladin (plan par classe, aura, bénédiction suivante)", function()
+	local H = load()
+	local M = H.Buffs.Calc
+	local knownIds = { [19740] = true, [19834] = true, [19742] = true, [465] = true, [10290] = true }
+	local function known(id) return knownIds[id] == true end
+	local units = {
+		{ unit = "player", name = "Bière Bénite", class = "PALADIN", level = 34, kind = "self", auras = {} },
+		{ unit = "party1", name = "Brume Ardente", class = "WARRIOR", level = 33, kind = "group", auras = {} },
+		{ unit = "party2", name = "Tilleul Doux", class = "PRIEST", level = 30, kind = "group", auras = { [19742] = 3000 } },
+		{ unit = "pet", name = "Croc", class = "PET", level = 30, kind = "group", auras = {} },
+	}
+	local q = M:Queue({ class = "PALADIN", units = units, known = known, warn = 120, plan = {}, aura = "devotion",
+		selfAuras = {}, selfName = "Bière Bénite" })
+	eq(q[1].key, "devotion", "aura d'abord, s'il n'y en a aucune")
+	eq(q[1].id, 10290, "meilleur rang d'aura connu")
+	eq(q[2].key, "wisdom", "paladin : sagesse au départ")
+	eq(q[3].key, "might", "guerrier : puissance")
+	eq(q[4].unit, "pet", "le prêtre est couvert ; familier : puissance")
+	eq(#q, 4, "quatre")
+	q = M:Queue({ class = "PALADIN", units = units, known = known, warn = 120, plan = {}, aura = "devotion",
+		selfAuras = { [7294] = math.huge } })
+	eq(q[1].key ~= "devotion", true, "une autre aura active : rien à rappeler")
+	eq(M:NextBlessing("might", known), "wisdom", "suivante connue")
+	eq(M:NextBlessing("wisdom", known), "might", "on revient au début")
+	-- chasseur : aspect rappelé ; guépard actif compte, jamais proposé
+	local hk = { [13165] = true, [14318] = true, [13163] = true, [5118] = true }
+	local function hknown(id) return hk[id] == true end
+	local me = { { unit = "player", name = "Sauge Vivace", class = "HUNTER", level = 27, kind = "self", auras = {} } }
+	q = M:Queue({ class = "HUNTER", units = me, known = hknown, aura = "hawk", selfAuras = {} })
+	eq(q[1] and q[1].id, 14318, "aspect du faucon, meilleur rang")
+	q = M:Queue({ class = "HUNTER", units = me, known = hknown, aura = "hawk", selfAuras = { [5118] = math.huge } })
+	eq(#q, 0, "guépard actif : rien")
+	eq(M:NextAura("hawk", hknown, "HUNTER"), "monkey", "suivant connu")
+	eq(M:NextAura("monkey", hknown, "HUNTER"), "hawk", "guépard sauté")
+	-- touches : courtes sur l'icône, lisibles dans la page
+	eq(M:KeyText("BUTTON3", true, H.L), "S3", "souris 3, court")
+	eq(M:KeyText("SHIFT-BUTTON3", false, H.L), "Maj-Souris 3", "souris 3, lisible")
+	eq(M:KeyText("CTRL-F", true, H.L), "cF", "Ctrl-F, court")
+	eq(M:KeyText(nil, false, H.L), "-", "aucune")
 end)
 
 ---------------------------------------------------------------------------

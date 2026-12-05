@@ -93,6 +93,14 @@ function T:RGB(name)
 	return c.r, c.g, c.b
 end
 
+-- Logo à la couleur d'Hydre (turquoise, ou couleur de classe : demande du joueur, 0.7.49) :
+-- T:SetLogo(texture, "logo64") ; noms : logo128, logo64, logo32, necks.
+local LOGO_TINT = { logo128 = "logoTint128", logo64 = "logoTint64", logo32 = "logoTint32", necks = "necksTint" }
+function T:SetLogo(tex, name)
+	tex:SetTexture(self.tex[LOGO_TINT[name] or "logoTint64"])
+	tex:SetVertexColor(self:RGB("accent"))
+end
+
 -- Texte coloré pour le chat ou une chaîne : T:Wrap("Hydre", "accent")
 function T:Wrap(text, name)
 	return "|cff" .. self:Color(name).hex .. tostring(text) .. "|r"
@@ -106,6 +114,11 @@ T.tex = {
 	logo64      = MEDIA .. "Textures\\Logo64",
 	logo32      = MEDIA .. "Textures\\Logo32",
 	necks       = MEDIA .. "Textures\\Necks64",
+	-- mêmes logos en blanc, teintés par la couleur d'Hydre (couleur de classe possible, 0.7.49) : T:SetLogo
+	logoTint128 = MEDIA .. "Textures\\LogoTint128",
+	logoTint64  = MEDIA .. "Textures\\LogoTint64",
+	logoTint32  = MEDIA .. "Textures\\LogoTint32",
+	necksTint   = MEDIA .. "Textures\\NecksTint64",
 	roundMask   = MEDIA .. "Textures\\RoundMask64",
 	roundBorder = MEDIA .. "Textures\\RoundBorder64",
 	dot         = MEDIA .. "Textures\\Dot32",

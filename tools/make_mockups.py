@@ -6379,6 +6379,206 @@ def mockup_lfg():
     return cv.img
 
 
+# --------------------------------------------------------------------------- buffs à la volée (idée 10)
+def _spell_tile(cv, x, cy, size, color="line2", dim=False):
+    """Emplacement d'une icône de sort du jeu (lue dans le client) : carré sombre à liseré."""
+    h = size // 2
+    cv.rrect((x, cy - h, x + size, cy + h), max(6, size // 5), "bg" if dim else "tile")
+    cv.rrect((x, cy - h, x + size, cy + h), max(6, size // 5), color, width=2)
+
+
+def _chip(cv, x, cy, s, on):
+    w = cv.width(s, 18) + 32
+    cv.rrect((x, cy - 18, x + w, cy + 18), 9, "tile")
+    cv.rrect((x, cy - 18, x + w, cy + 18), 9, "text" if on else "line2", width=2)
+    cv.text((x + w / 2, cy + 7), s, 18, "white" if on else "text3", anchor="ms")
+    return x + w + 10
+
+
+def mockup_buffs(paladin=False):
+    """Idée 10 (05/12/2026) : buffs à la volée. Un bouton flottant (bouton protégé, touche attachable) propose le buff
+    qui manque ou qui expire : sur la cible, puis sur soi, puis sur le groupe ; meilleur rang que la cible peut
+    recevoir ; un clic = le sort, jamais lancé tout seul, rien changé en combat. Rubrique « Buffs » (module Buffs) dans
+    la section Interface. Variante paladin : plan des bénédictions par classe. Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    if paladin:
+        ingame = ("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 42 min")
+        cls = "PALADIN"
+    else:
+        ingame = ("PRIEST", "Tilleul Doux", "niv. 42 · Tanaris · depuis 1 h 10")
+        cls = "PRIEST"
+    frame(cv, "Buffs et auras", footer="9 persos", ingame=ingame,
+          stats=[
+              (1300, "Trésor · 7 j", "164", "+18 po", "gain"),
+              (1640, "Cette semaine", "11 h 05", "de jeu, 6 perso(s)", "text2"),
+              (1940, "Repos plein", "2 / 6", "Lise dans 6 h", "accent"),
+          ],
+          spark=[0.2, 0.25, 0.3, 0.3, 0.45, 0.5, 0.62],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True), ("Marchand", True)],
+                [("Quêtes", True), ("LFG", True)],
+                [("Micro-menu", True), ("Curseur", True), ("Buffs et auras", True)]])
+    cv.label((150, 158), "v0.7.49", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    cv.text((CX0, 296), "Buffs et auras", 26, "text")
+    cv.text((CX0 + cv.width("Buffs et auras", 26) + 16, 296),
+            "le buff qui manque, en un clic : la cible, puis toi, puis le groupe", 20, "text2")
+    LX1 = CX0 + 760
+    RX0 = CX0 + 860
+    # ---- aperçu : le bouton flottant tel qu'en jeu
+    cv.label((CX0, 360), "Aperçu")
+    cv.label((LX1, 360), "touche : F", right=True)
+    cv.hline(CX0, LX1, 378)
+    y0, y1 = 394, 640
+    cv.rrect((CX0, y0, LX1, y1), 12, "#282e28")
+    for x in range(CX0 + 20, LX1, 48):
+        cv.d.line((x, y0 + 4, x, y1 - 4), fill=(50, 56, 50), width=1)
+    for y in range(y0 + 20, y1, 48):
+        cv.d.line((CX0 + 4, y, LX1 - 4, y), fill=(50, 56, 50), width=1)
+    # bouton : fond sombre, grande icône du sort, liseré de la couleur de classe, nom, pour qui, touche
+    bx0, by0, bx1, by1 = CX0 + 36, y0 + 40, CX0 + 476, y0 + 206
+    cv.rrect((bx0, by0, bx1, by1), 14, "bg")
+    cv.rrect((bx0, by0, bx1, by1), 14, "line2", width=2)
+    _spell_tile(cv, bx0 + 22, by0 + 74, 96, cls)
+    cv.text((bx0 + 104, by0 + 112), "F", 18, "white", "Medium", anchor="rs")
+    if paladin:
+        name, rank, who, whocls, why = "Bénédiction de puissance", "rang 3", "Brume Ardente", "WARRIOR", "absente"
+    else:
+        name, rank, who, whocls, why = "Robustesse", "rang 5", "Gaspard Noirval", "MAGE", "finit dans 1 min"
+    cv.text((bx0 + 140, by0 + 48), name, 22, "text")
+    cv.text((bx0 + 140, by0 + 78), rank + " · " + why, 17, "gold" if "finit" in why else "text2")
+    cv.text((bx0 + 140, by0 + 118), "» " + who, 21, whocls)
+    cv.text((bx0 + 140, by0 + 146), "cible" if not paladin else "groupe · 2 sur 4", 17, "text3")
+    # ensuite : file des prochains
+    cv.label((bx0 + 470, by0 + 30), "Ensuite", size=15)
+    nxt = ([("Esprit divin", "PRIEST", "toi"), ("Robustesse", "WARRIOR", "Brume Ardente"),
+            ("Robustesse", "DRUID", "Orme Tranquille")] if not paladin else
+           [("Sagesse", "PRIEST", "Tilleul Doux"), ("Sagesse", "MAGE", "Gaspard Noirval"),
+            ("Aura de dévotion", "PALADIN", "toi")])
+    yy = by0 + 64
+    for sp, c, w in nxt:
+        _spell_tile(cv, bx0 + 470, yy, 32, "line2")
+        cv.text((bx0 + 516, yy - 2), w, 18, c if w != "toi" else "text")
+        cv.text((bx0 + 516, yy + 20), sp, 15, "text3")
+        yy += 50
+    # ---- affichage
+    cv.label((CX0, 690), "Affichage")
+    cv.hline(CX0, LX1, 708)
+    rows = [("Afficher le bouton", "seulement quand un buff manque", True),
+            ("Hors combat seulement", "en combat le bouton ne change plus", True),
+            ("Dans l'ordre : cible, toi, groupe", "coupé : toi d'abord", True)]
+    y = 708
+    for title, sub, on in rows:
+        cv.text((CX0, y + 46), title, 22, "text")
+        cv.text((CX0, y + 76), sub, 18, "text2")
+        cv.switch(LX1, y + 50, on)
+        y += 100
+        cv.hline(CX0, LX1, y)
+    for title, value, frac in (("Prévenir avant la fin", "2 min", 0.25), ("Taille du bouton", "48 px", 0.4)):
+        cv.text((CX0, y + 58), title, 22, "text")
+        cv.slider(CX0 + 300, LX1 - 150, y + 50, frac, value)
+        y += 100
+        cv.hline(CX0, LX1, y)
+    cv.text((CX0, y + 58), "Touche", 22, "text")
+    cv.rrect((LX1 - 220, y + 26, LX1, y + 74), 10, "tile")
+    cv.rrect((LX1 - 220, y + 26, LX1, y + 74), 10, "line2", width=2)
+    cv.text((LX1 - 110, y + 58), "F", 22, "text", anchor="ms")
+    cv.text((LX1 - 240, y + 58), "clic, puis la touche", 17, "text3", anchor="rs")
+    # ---- à droite : mes buffs, ou plan des bénédictions (paladin)
+    if not paladin:
+        cv.label((RX0, 360), "Mes buffs")
+        cv.label((CX1, 360), "sorts connus · prêtre niv. 42", right=True)
+        cv.hline(RX0, CX1, 378)
+        cv.label((CX1 - 330, 410), "cible", size=14, track=0.2)
+        cv.label((CX1 - 220, 410), "toi", size=14, track=0.2)
+        cv.label((CX1 - 110, 410), "groupe", size=14, track=0.2)
+        y = 430
+        for name, sub, on, dim in (("Robustesse", "rang 5 · le meilleur que la cible peut recevoir", (1, 1, 1), False),
+                                   ("Esprit divin", "rang 2 · talent", (1, 1, 1), False),
+                                   ("Protection contre l'Ombre", "rang 1 · donjons et raids seulement", (0, 0, 1), False),
+                                   ("Feu intérieur", "rang 4 · sur toi seulement", (None, 1, None), False),
+                                   ("Bouclier divin", "pas un buff qu'on entretient", (0, 0, 0), True)):
+            _spell_tile(cv, RX0, y + 40, 44, "line2", dim)
+            cv.text((RX0 + 62, y + 36), name, 22, "text3" if dim else "text")
+            cv.text((RX0 + 62, y + 64), sub, 17, "text3")
+            for k, x in enumerate((CX1 - 310, CX1 - 200, CX1 - 90)):
+                if on[k] is None:
+                    cv.text((x, y + 48), "-", 20, "text3", anchor="ms")
+                else:
+                    cv.rrect((x - 14, y + 26, x + 14, y + 54), 6, "accent" if on[k] else "tile")
+                    cv.rrect((x - 14, y + 26, x + 14, y + 54), 6, "accent" if on[k] else "line2", width=2)
+                    if on[k]:
+                        cv.icon("Check32", x - 11, y + 29, 22, "bg")
+            y += 84
+            cv.hline(RX0, CX1, y)
+        # groupe : qui a quoi
+        cv.label((RX0, y + 50), "Groupe")
+        cv.label((CX1, y + 50), "3 sur 4 couverts", right=True)
+        cv.hline(RX0, CX1, y + 68)
+        yy = y + 96
+        for who, c, have in (("Brume Ardente", "WARRIOR", (1, 1)), ("Gaspard Noirval", "MAGE", (0, 1)),
+                             ("Orme Tranquille", "DRUID", (1, 0)), ("toi", "PRIEST", (1, 1))):
+            _cls_tile(cv, RX0, yy + 18, c, 32)
+            cv.text((RX0 + 48, yy + 26), who, 20, c if who != "toi" else "text")
+            for k, (sp, ok) in enumerate(zip(("Robustesse", "Esprit divin"), have)):
+                x = CX1 - 360 + k * 190
+                cv.text((x, yy + 26), sp, 17, "gain" if ok else "gold")
+            yy += 50
+    else:
+        # plusieurs paladins : chacun donne une bénédiction différente à chaque classe (une seule bénédiction
+        # d'un même paladin par joueur sur Forever, pas de grandes bénédictions) ; répartition automatique, échangée
+        # avec les autres paladins qui ont Hydre (ou PallyPower : même format de messages, aucun code repris)
+        cv.label((RX0, 360), "Bénédictions par classe")
+        cv.label((CX1, 360), "3 paladins dans le groupe", right=True)
+        cv.hline(RX0, CX1, 378)
+        cols = [("Bière Bénite", "toi", "text"), ("Aube Claire", "Hydre", "gain"), ("Roc Dur", "PallyPower", "text2")]
+        CW_ = 190
+        C0_ = CX1 - 3 * CW_ + 10
+        for k, (who, via, col) in enumerate(cols):
+            x = C0_ + k * CW_ + 85
+            cv.text((x, 418), who, 19, "PALADIN", anchor="ms")
+            cv.text((x, 442), via, 15, col, anchor="ms")
+        plan = [("WARRIOR", "Guerrier", ("Puissance", "Rois", "Lumière")),
+                ("ROGUE", "Voleur", ("Puissance", "Rois", "Lumière")),
+                ("HUNTER", "Chasseur", ("Puissance", "Rois", "Sagesse")),
+                ("MAGE", "Mage", ("Sagesse", "Rois", "Lumière")),
+                ("WARLOCK", "Démoniste", ("Sagesse", "Rois", "Lumière")),
+                ("PRIEST", "Prêtre", ("Sagesse", "Rois", "Lumière")),
+                ("DRUID", "Druide", ("Sagesse", "Rois", "Puissance")),
+                ("PALADIN", "Paladin", ("Sagesse", "Rois", "Puissance")),
+                ("SHAMAN", "Chaman", ("Sagesse", "Rois", "Puissance")),
+                (None, "Familiers", ("Puissance", "Rois", "Lumière"))]
+        y = 458
+        for c, name, bl in plan:
+            if c:
+                _cls_tile(cv, RX0, y + 24, c, 32)
+            else:
+                _spell_tile(cv, RX0, y + 24, 32, "line2")
+            cv.text((RX0 + 48, y + 32), name, 20, c or "text")
+            for k, b in enumerate(bl):
+                x = C0_ + k * CW_
+                mine = k == 0
+                cv.rrect((x, y + 6, x + 170, y + 42), 9, "tile")
+                cv.rrect((x, y + 6, x + 170, y + 42), 9, "text" if mine else "line2", width=2)
+                cv.text((x + 85, y + 31), b, 16, "white" if mine else "text2", anchor="ms")
+            y += 52
+            cv.hline(RX0, CX1, y + 2, "line")
+        bx = cv.button(CX1, y + 48, "Répartir", True)
+        cv.text((bx - 20, y + 56), "envoyée aux 2 autres paladins · il y a 1 min", 17, "text3", anchor="rs")
+        cv.label((RX0, y + 112), "Auras")
+        cv.hline(RX0, CX1, y + 130)
+        for k, (aura, who) in enumerate((("Dévotion", 0), ("Concentration", 1), ("Résistance au feu", 2))):
+            x = C0_ + k * CW_
+            cv.rrect((x, y + 146, x + 170, y + 182), 9, "tile")
+            cv.rrect((x, y + 146, x + 170, y + 182), 9, "text" if k == 0 else "line2", width=2)
+            cv.text((x + 85, y + 171), aura, 16, "white" if k == 0 else "text2", anchor="ms")
+        _spell_tile(cv, RX0, y + 164, 32, "PALADIN")
+        cv.text((RX0 + 48, y + 172), "une aura chacun", 20, "text")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -6438,7 +6638,9 @@ def main() -> int:
                      ("maquette-marchand-panneau.png", mockup_merchant_panel),
                      ("maquette-curseur.png", mockup_cursor_ring),
                      ("maquette-curseur-trainee.png", mockup_cursor_trails),
-                     ("maquette-lfg.png", mockup_lfg)):
+                     ("maquette-lfg.png", mockup_lfg),
+                     ("maquette-buffs.png", mockup_buffs),
+                     ("maquette-buffs-paladin.png", lambda: mockup_buffs(True))):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

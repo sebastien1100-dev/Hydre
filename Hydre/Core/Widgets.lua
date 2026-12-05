@@ -698,32 +698,36 @@ function Widgets:ClassIcon(parent, size, withGlow)
 		glow:SetSize(size * 2.2, size * 2.2)
 	end
 
+	-- Liseré : une tuile pleine de la couleur, l'icône posée par-dessus, rentrée de w de chaque côté. Le trait
+	-- garde ainsi au moins 1 px plein à toutes les tailles (l'ancien anneau de 64 px tombait à 0,7 px en 22 px, 0.7.49).
+	local w = math.max(1, size / 32)
+	local outer = f:CreateMaskTexture()
+	outer:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	outer:SetAllPoints()
 	local mask = f:CreateMaskTexture()
 	mask:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	mask:SetAllPoints()
+	mask:SetPoint("TOPLEFT", w, -w)
+	mask:SetPoint("BOTTOMRIGHT", -w, w)
 
-	local back = f:CreateTexture(nil, "BORDER")
-	back:SetAllPoints()
+	local border = f:CreateTexture(nil, "BORDER")
+	border:SetAllPoints()
+	border:SetColorTexture(1, 1, 1)
+	border:AddMaskTexture(outer)
+
+	local back = f:CreateTexture(nil, "BORDER", nil, 1)
+	back:SetPoint("TOPLEFT", w, -w)
+	back:SetPoint("BOTTOMRIGHT", -w, w)
 	back:SetColorTexture(T:RGB("tile"))
 	back:AddMaskTexture(mask)
 
 	local icon = f:CreateTexture(nil, "ARTWORK")
-	icon:SetAllPoints()
+	icon:SetAllPoints(back)
 	icon:AddMaskTexture(mask)
 	if icon.SetDesaturation then icon:SetDesaturation(0.3) end
 
 	local veil = f:CreateTexture(nil, "ARTWORK", nil, 1)
-	veil:SetAllPoints()
+	veil:SetAllPoints(back)
 	veil:AddMaskTexture(mask)
-
-	local border = f:CreateTexture(nil, "OVERLAY")
-	border:SetAllPoints()
-	border:SetTexture(T.tex.roundBorder)
-	-- liseré fin : sans calage sur les pixels de l'écran, sinon un côté disparaît selon la position (LFG, 0.7.47)
-	if border.SetSnapToPixelGrid then
-		border:SetSnapToPixelGrid(false)
-		border:SetTexelSnappingBias(0)
-	end
 
 	function f:SetClass(classFile)
 		local c = T:Color(classFile or "text")
