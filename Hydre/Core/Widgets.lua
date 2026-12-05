@@ -446,8 +446,36 @@ function Widgets:Menu(owner, title, items, current, onSelect)
 	end
 	menu.owner, menu.away = owner, 0
 	menu:SetScale(owner:GetEffectiveScale() / UIParent:GetEffectiveScale())
-	menu:SetWidth(MENU_W)
+	-- items.width, items.row : menu plus étroit et plus serré ; items.actions = { { valeur, texte } } : petits liens
+	-- sur la ligne du titre (« tout · aucun », 0.7.51)
+	local rowH = items.row or MENU_ROW
+	menu:SetWidth(items.width or MENU_W)
 	menu.title:SetText(T:SmallCaps(title))
+	menu.acts = menu.acts or {}
+	for _, a in ipairs(menu.acts) do a:Hide() end
+	local prev
+	for k = #(items.actions or {}), 1, -1 do
+		local act = items.actions[k]
+		local a = menu.acts[k]
+		if not a then
+			a = CreateFrame("Button", nil, menu)
+			a.text = Widgets:Text(a, "small", "text2")
+			a.text:SetPoint("CENTER")
+			a:SetScript("OnEnter", function(b) b.text:SetTextColor(T:RGB("white")) end)
+			a:SetScript("OnLeave", function(b) b.text:SetTextColor(T:RGB("text2")) end)
+			menu.acts[k] = a
+		end
+		a.text:SetText(act[2])
+		a:SetSize(math.ceil(a.text:GetStringWidth()) + 8, 16)
+		a:ClearAllPoints()
+		if prev then a:SetPoint("RIGHT", prev, "LEFT", -2, 0) else a:SetPoint("TOPRIGHT", -8, -6) end
+		a:SetScript("OnClick", function()
+			menu:Hide()
+			if onSelect then onSelect(act[1]) end
+		end)
+		a:Show()
+		prev = a
+	end
 	for _, r in ipairs(menu.rows) do r:Hide() end
 	for i, it in ipairs(items) do
 		local r = menu.rows[i]
@@ -463,8 +491,19 @@ function Widgets:Menu(owner, title, items, current, onSelect)
 			r.dot:SetSize(5, 5)
 			r.dot:SetPoint("LEFT", 6, 0)
 			r.dot:SetVertexColor(T:RGB("accent"))
+			-- case à cocher (it.check = true / false : choix multiples ; 0.7.51, demande du joueur)
+			r.box = CreateFrame("Frame", nil, r)
+			r.box:SetSize(14, 14)
+			r.box:SetPoint("LEFT", 4, 0)
+			r.box.bg = r.box:CreateTexture(nil, "BACKGROUND")
+			r.box.bg:SetAllPoints()
+			Widgets:Border(r.box, "line2")
+			r.box.mark = r.box:CreateTexture(nil, "ARTWORK")
+			r.box.mark:SetTexture(T.tex.check)
+			r.box.mark:SetSize(11, 11)
+			r.box.mark:SetPoint("CENTER")
+			r.box.mark:SetVertexColor(T:RGB("bg"))
 			r.text = Widgets:Text(r, "text", "text")
-			r.text:SetPoint("LEFT", 18, 0)
 			r.sub = Widgets:Text(r, "small", "text3")
 			r.sub:SetPoint("RIGHT", -6, 0)
 			r.sub:SetJustifyH("RIGHT")
@@ -476,18 +515,29 @@ function Widgets:Menu(owner, title, items, current, onSelect)
 		r.text:SetText(it[2])
 		r.text:SetTextColor(T:RGB(on and "white" or (it.disabled and "text3" or "text")))
 		r.sub:SetText(it[3] or "")
-		r.dot:SetShown(on)
+		local box = it.check ~= nil
+		r.dot:SetShown(on and not box)
+		r.box:SetShown(box)
+		if box then
+			r.box.mark:SetShown(it.check == true)
+			r.box.bg:SetColorTexture(T:RGB(it.check and "accent" or "tile"))
+			r.box:SetBorderColor(it.check and "accent" or "line2")
+			r.text:SetTextColor(T:RGB(it.check and "white" or "text"))
+		end
+		r.text:ClearAllPoints()
+		r.text:SetPoint("LEFT", box and 26 or 18, 0)
 		r:SetEnabled(not it.disabled)
 		r:SetScript("OnClick", function()
 			menu:Hide()
 			if onSelect then onSelect(it[1]) end
 		end)
 		r:ClearAllPoints()
-		r:SetPoint("TOPLEFT", 6, -(32 + (i - 1) * MENU_ROW))
-		r:SetPoint("TOPRIGHT", -6, -(32 + (i - 1) * MENU_ROW))
+		r:SetHeight(rowH)
+		r:SetPoint("TOPLEFT", 6, -(32 + (i - 1) * rowH))
+		r:SetPoint("TOPRIGHT", -6, -(32 + (i - 1) * rowH))
 		r:Show()
 	end
-	menu:SetHeight(32 + #items * MENU_ROW + 8)
+	menu:SetHeight(32 + #items * rowH + 8)
 	menu:ClearAllPoints()
 	local x, y = _G.GetCursorPosition()
 	local sc = menu:GetEffectiveScale()

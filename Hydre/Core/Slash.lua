@@ -117,6 +117,9 @@ local COMMANDS = {
 	maitre = function()
 		Hydre.Dev:ProbeTrainer()
 	end,
+	allies = function()
+		Hydre.Dev:ProbeAllies()
+	end,
 	aide = printHelp,
 	help = printHelp,
 }

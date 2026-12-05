@@ -244,11 +244,18 @@ M.ROLE_EN = { tank = "tank", heal = "healer", dps = "dps" }
 -- Noms anglais des donjons et raids (écrits pour Hydre) : motif cherché dans le nom français (en minuscules),
 -- les ailes avant le donjon entier.
 M.EN = {
+	-- donjons propres à Forever (noms propres, avant « prison ») ; les Excavations passent par EN_PREFIX
+	{ "alcaz", "Alcaz Prison" },
+	{ "lordaeron", "Ruins of Lordaeron" },
+	{ "dalaran", "City of Dalaran" },
+	{ "krol'dok", "Krol'dok Stronghold" },
+	{ "karazhan", "Karazhan Crypts" },
+	{ "enclave", "Scarlet Enclave" },
 	{ "cimeti", "Scarlet Monastery Graveyard" },
 	{ "biblioth", "Scarlet Monastery Library" },
 	{ "armurerie", "Scarlet Monastery Armory" },
-	{ "cath[ée]drale", "Scarlet Monastery Cathedral" },
-	{ "monast[èe]re", "Scarlet Monastery" },
+	{ "cath..?drale", "Scarlet Monastery Cathedral" },
+	{ "monast..?re", "Scarlet Monastery" },
 	{ "ragefeu", "Ragefire Chasm" },
 	{ "mortemines", "The Deadmines" },
 	{ "lamentations", "Wailing Caverns" },
@@ -269,7 +276,7 @@ M.EN = {
 	{ "hache%-tripes", "Dire Maul" },
 	{ "scholomance", "Scholomance" },
 	{ "stratholme", "Stratholme" },
-	{ "c[œo]e?ur du magma", "Molten Core" },
+	{ "c.-ur du magma", "Molten Core" },
 	{ "onyxia", "Onyxia's Lair" },
 	{ "aile noire", "Blackwing Lair" },
 	{ "zul'gurub", "Zul'Gurub" },
@@ -278,14 +285,52 @@ M.EN = {
 	{ "naxxramas", "Naxxramas" },
 }
 
--- Nom anglais d'une activité (nom français du jeu) ; inconnu : le nom tel quel (déjà anglais sur un jeu anglais).
+-- Noms anglais des zones et champs de bataille (écrits pour Hydre, 0.7.51) : motif cherché dans le nom français.
+M.EN_ZONES = {
+	{ "vall..?e d'alterac", "Alterac Valley" }, { "chanteguerre", "Warsong Gulch" }, { "bassin arathi", "Arathi Basin" },
+	{ "paluns", "Wetlands" }, { "elwynn", "Elwynn Forest" }, { "marche de l'ouest", "Westfall" },
+	{ "p..?nombre", "Duskwood" }, { "carmines", "Redridge Mountains" }, { "loch modan", "Loch Modan" },
+	{ "dun morogh", "Dun Morogh" }, { "tirisfal", "Tirisfal Glades" }, { "pins%-argent", "Silverpine Forest" },
+	{ "hautebrande", "Hillsbrad Foothills" }, { "alterac", "Alterac Mountains" }, { "arathi", "Arathi Highlands" },
+	{ "hinterlands", "The Hinterlands" }, { "maleterres de l'ouest", "Western Plaguelands" },
+	{ "maleterres de l'est", "Eastern Plaguelands" }, { "strangleronce", "Stranglethorn Vale" },
+	{ "chagrins", "Swamp of Sorrows" }, { "foudroy", "Blasted Lands" }, { "deuillevent", "Deadwind Pass" },
+	{ "steppes ardentes", "Burning Steppes" }, { "vents br..?lants", "Searing Gorge" }, { "terres ingrates", "Badlands" },
+	{ "durotar", "Durotar" }, { "mulgore", "Mulgore" }, { "tarides", "The Barrens" }, { "teldrassil", "Teldrassil" },
+	{ "sombrivage", "Darkshore" }, { "orneval", "Ashenvale" }, { "serres%-rocheuses", "Stonetalon Mountains" },
+	{ "d..?solace", "Desolace" }, { "mille pointes", "Thousand Needles" }, { "..?prefange", "Dustwallow Marsh" },
+	{ "f..?ralas", "Feralas" }, { "tanaris", "Tanaris" }, { "un'goro", "Un'Goro Crater" }, { "gangrebois", "Felwood" },
+	{ "berceau%-de%-l'hiver", "Winterspring" }, { "silithus", "Silithus" }, { "azshara", "Azshara" },
+	{ "reflet%-de%-lune", "Moonglade" },
+}
+-- Début d'une activité « Préfixe : zone » (les autres préfixes sont gardés tels quels).
+M.EN_PREFIX = { ["qu..?tes?"] = "Questing", ["excavations?"] = "Excavation Site" }
+
+local function findIn(list, low)
+	for _, e in ipairs(list) do
+		if low:find(e[1]) then return e[2] end
+	end
+	return nil
+end
+
+-- Nom anglais d'une activité (nom français du jeu) : donjon ou raid, sinon zone (« Excavations : les Paluns » »
+-- « Excavations: Wetlands ») ; inconnu : le nom tel quel (déjà anglais sur un jeu anglais).
 function M:English(name)
 	if type(name) ~= "string" or name == "" then return "a group" end
 	local low = name:lower()
-	for _, e in ipairs(self.EN) do
-		if low:find(e[1]) then return e[2] end
+	local dungeon = findIn(self.EN, low)
+	if dungeon then return dungeon end
+	local pre, rest = name:match("^(.-)%s*:%s*(.+)$")
+	if pre and pre ~= "" then
+		local zone = findIn(self.EN_ZONES, rest:lower())
+		if zone then
+			for pat, en in pairs(self.EN_PREFIX) do
+				if pre:lower():find("^" .. pat .. "$") then pre = en end
+			end
+			return pre .. ": " .. zone
+		end
 	end
-	return name
+	return findIn(self.EN_ZONES, low) or name
 end
 
 function M:Message(template, class, level, role, dungeon)

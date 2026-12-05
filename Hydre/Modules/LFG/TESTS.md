@@ -30,3 +30,5 @@
 11. En groupe : les membres apparaissent dans « Joueurs croisés » (lieu : le donjon une fois dedans). Clic sur une
     étoile : note ; reclic sur la même : note retirée. Noter un joueur une étoile, le réinviter : message dans le
     chat.
+12. « Langues » : la liste montre les langues du jeu, cochées comme sa recherche de groupe. Décocher l'anglais, puis
+    « Actualiser » : plus de groupes anglais ; le bouton montre « Langues · FR ». « aucun » (en haut) : aucune case, toutes les langues cherchées ; « tout » : toutes cochées.

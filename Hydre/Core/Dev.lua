@@ -1682,3 +1682,168 @@ function Dev:Captures()
 	end
 	step(1)
 end
+
+-- /hydre allies : essai de l'étape 3 des buffs (icône du buff manquant au-dessus des alliés, ROADMAP idée 10).
+-- Pour chaque membre du groupe (et la cible, si c'est un joueur ami) : sa barre de nom (trouvée ? interdite ?) et
+-- les cadres de groupe qui le montrent (ceux du jeu ou d'un autre addon). Puis, pendant 20 s, une icône d'exemple
+-- posée au-dessus de chaque barre de nom et à droite de chaque cadre trouvé (cadres d'Hydre, jamais dans ceux du
+-- jeu). Les barres de nom alliées sont allumées le temps de l'essai (réglage du jeu rendu ensuite). Rien n'est lancé.
+local ALLY_TEST = 20
+local ALLY_ICON = "Interface\\Icons\\Spell_Holy_WordFortitude"
+local allyMarks = {}
+
+local function allyMark(anchor, point, rel, x, y)
+	local m = CreateFrame("Frame", nil, UIParent)
+	m:SetSize(22, 22)
+	m:SetFrameStrata("HIGH")
+	if not pcall(m.SetPoint, m, point, anchor, rel, x, y) then
+		m:Hide()
+		return false
+	end
+	local t = m:CreateTexture(nil, "ARTWORK")
+	t:SetAllPoints()
+	t:SetTexture(ALLY_ICON)
+	t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	local b = m:CreateTexture(nil, "OVERLAY")
+	b:SetPoint("TOPLEFT", -1, 1)
+	b:SetPoint("BOTTOMRIGHT", 1, -1)
+	b:SetColorTexture(T:RGB("accent"))
+	b:SetDrawLayer("BACKGROUND")
+	allyMarks[#allyMarks + 1] = m
+	return true
+end
+
+local function clearAllyMarks()
+	for _, m in ipairs(allyMarks) do
+		m:ClearAllPoints()
+		m:Hide()
+	end
+	allyMarks = {}
+end
+
+-- Cadres visibles qui montrent une unité (champ unit ou attribut « unit ») : le plus haut seulement (pas ses
+-- morceaux qui portent la même unité). Rend { [unité] = { { frame, name } } }.
+local function unitFrames()
+	local out = {}
+	local enum = _G.EnumerateFrames
+	if type(enum) ~= "function" then return out end
+	local function unitOf(f)
+		local ok, u = pcall(function()
+			return f.unit or (f.GetAttribute and f:GetAttribute("unit")) or nil
+		end)
+		if ok and type(u) == "string" and not (_G.issecretvalue and _G.issecretvalue(u)) then return u end
+		return nil
+	end
+	local f, n = enum(), 0
+	while f and n < 30000 do
+		n = n + 1
+		local okF, forbidden = pcall(f.IsForbidden, f)
+		if okF and not forbidden then
+			local u = unitOf(f)
+			local okV, vis = pcall(f.IsVisible, f)
+			if u and okV and vis then
+				local okP, parent = pcall(f.GetParent, f)
+				local pu = okP and parent and unitOf(parent)
+				local okS, w, h = pcall(function() return f:GetWidth(), f:GetHeight() end)
+				local okN, rawName = pcall(f.GetName, f)
+				local name = okN and type(rawName) == "string" and rawName or nil
+				-- ni les cadres d'Hydre, ni les barres de nom (vues à part)
+				local skip = (name and name:find("^Hydre")) or u:find("^nameplate")
+				if not skip and pu ~= u and okS and w > 30 and h > 12 then
+					out[u] = out[u] or {}
+					table.insert(out[u], { frame = f, name = name or "(sans nom)" })
+				end
+			end
+		end
+		f = enum(f)
+	end
+	return out
+end
+
+function Dev:ProbeAllies()
+	if _G.InCombatLockdown() then
+		Hydre:Print(L.PROBE_ALLIES_COMBAT)
+		return
+	end
+	clearAllyMarks()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.allies = lines
+	Hydre:Print(L.PROBE_ALLIES)
+	local was = getCVar("nameplateShowFriendlyPlayers")
+	if was ~= "1" then setCVar("nameplateShowFriendlyPlayers", "1") end
+	local okI, inInstance, kind = call(_G.IsInInstance)
+	out(lines, ("barres de nom alliées : %s (allumées pour l'essai) · instance : %s (%s)"):format(show(was),
+		okI and show(inInstance) or "?", okI and show(kind) or "?"))
+	-- membres : cible (joueur ami), toi, groupe
+	local members = {}
+	local function add(u)
+		if not _G.UnitExists(u) then return end
+		for _, m in ipairs(members) do
+			local ok, same = call(_G.UnitIsUnit, m, u)
+			if ok and same then return end
+		end
+		members[#members + 1] = u
+	end
+	local okT, friend = call(_G.UnitCanAssist, "player", "target")
+	if _G.UnitExists("target") and _G.UnitIsPlayer("target") and okT and friend then add("target") end
+	add("player")
+	local raid = _G.IsInRaid and _G.IsInRaid()
+	for i = 1, raid and 40 or 4 do add((raid and "raid" or "party") .. i) end
+	if #members == 1 then out(lines, "pas de groupe : prends un joueur ami en cible pour voir sa barre de nom") end
+	-- une seconde : le temps que les barres de nom alliées apparaissent
+	Hydre:After(1, function()
+		local frames = unitFrames()
+		local NP = _G.C_NamePlate
+		local placed = 0
+		for _, u in ipairs(members) do
+			local okN, name = call(_G.GetUnitName, u, true)
+			local who = okN and show(name) or u
+			-- barre de nom (pas la sienne : le jeu n'en montre pas au-dessus de soi)
+			local plateText = "-"
+			if u ~= "player" then
+				local okP, plate = call(NP and NP.GetNamePlateForUnit, u)
+				if not okP then
+					plateText = "erreur"
+				elseif not plate then
+					plateText = "aucune (trop loin, cachée, ou pas permise ici)"
+				else
+					local okF, forbidden = pcall(plate.IsForbidden, plate)
+					if okF and forbidden then
+						plateText = "INTERDITE (le jeu la protège : rien ne peut s'y accrocher)"
+					elseif allyMark(plate, "BOTTOM", "TOP", 0, 2) then
+						plateText = "trouvée, icône posée au-dessus"
+						placed = placed + 1
+					else
+						plateText = "trouvée, mais l'icône n'a pas pu s'y accrocher"
+					end
+				end
+			end
+			-- cadres de groupe : toutes les unités qui désignent ce membre
+			local names = {}
+			for unit, list in pairs(frames) do
+				local okU, same = call(_G.UnitIsUnit, unit, u)
+				if okU and same then
+					for _, e in ipairs(list) do
+						if allyMark(e.frame, "LEFT", "RIGHT", 4, 0) then placed = placed + 1 end
+						names[#names + 1] = show(e.name) .. " (" .. unit .. ")"
+					end
+				end
+			end
+			out(lines, ("%s [%s] · barre de nom : %s · cadres : %s"):format(who, u, plateText,
+				#names > 0 and table.concat(names, ", ") or "aucun"))
+		end
+		out(lines, ("%d icône(s) d'exemple posée(s), visibles %d s"):format(placed, ALLY_TEST))
+		Hydre:After(ALLY_TEST, function()
+			clearAllyMarks()
+			if was and was ~= "1" then
+				if _G.InCombatLockdown() then
+					Hydre:AfterCombat(function() setCVar("nameplateShowFriendlyPlayers", was) end)
+				else
+					setCVar("nameplateShowFriendlyPlayers", was)
+				end
+			end
+			Hydre:Print(L.PROBE_SAVED)
+		end)
+	end)
+end

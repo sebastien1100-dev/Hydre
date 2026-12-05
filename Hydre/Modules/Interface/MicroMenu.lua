@@ -42,7 +42,7 @@ end
 
 local function str(v)
 	if _G.issecretvalue and _G.issecretvalue(v) then return nil end
-	return type(v) == "string" and v or nil
+	return type(v) == "string" and v ~= "" and v or nil -- vide : rien (ami pas encore lu, 0.7.51)
 end
 
 local function combat() return InCombatLockdown and InCombatLockdown() end
@@ -125,7 +125,8 @@ local function friends()
 		if ok and type(f) == "table" and f.connected then
 			local name = shortName(f.name)
 			seen[name] = true
-			out[#out + 1] = { wow = true, name = name, level = num(f.level), class = classOf(str(f.className)),
+			local lvl = num(f.level)
+			out[#out + 1] = { wow = true, name = name, level = lvl and lvl > 0 and lvl or nil, class = classOf(str(f.className)),
 				zone = str(f.area), afk = f.afk, dnd = f.dnd }
 		end
 	end
@@ -135,15 +136,31 @@ local function friends()
 		local ok, info = call(BN and BN.GetFriendAccountInfo, i)
 		local a = (ok and type(info) == "table") and info or {} ---@type table
 		local g = a.gameAccountInfo
+		-- plusieurs comptes de jeu (appli Battle.net, WoW...) : celui qui a un perso de WoW, s'il y en a un
+		if type(g) == "table" and g.isOnline and not str(g.characterName) then
+			local okC, nAcc = call(BN and BN.GetFriendNumGameAccounts, i)
+			for j = 1, (okC and num(nAcc) or 0) do
+				local okG, gj = call(BN.GetFriendGameAccountInfo, i, j)
+				if okG and type(gj) == "table" and gj.isOnline and str(gj.characterName)
+					and gj.clientProgram == (_G.BNET_CLIENT_WOW or "WoW") then
+					g = gj
+					break
+				end
+			end
+		end
 		if type(g) == "table" and g.isOnline then
-			local wow = g.clientProgram == (_G.BNET_CLIENT_WOW or "WoW") and str(g.characterName)
+			-- dans WoW mais perso pas lu (autre version du jeu, ou pas encore chargé) : son nom Battle.net, sans niveau
+			local inWow = g.clientProgram == (_G.BNET_CLIENT_WOW or "WoW")
+			local wow = inWow and str(g.characterName)
+			local tag = str(a.battleTag)
 			local name = wow and shortName(g.characterName)
-				or str(a.accountName) or (str(a.battleTag) and a.battleTag:gsub("#.*$", "")) or "?"
+				or str(a.accountName) or (tag and tag:gsub("#.*$", "")) or "?"
+			local lvl = wow and num(g.characterLevel)
 			if not seen[name] then
 				seen[name] = true
-				out[#out + 1] = { wow = wow and true or false, name = name, level = wow and num(g.characterLevel) or nil,
-					class = wow and classOf(str(g.className)) or nil,
-					zone = wow and str(g.areaName) or str(g.richPresence), afk = a.isAFK or g.isGameAFK,
+				out[#out + 1] = { wow = inWow, name = name, level = lvl and lvl > 0 and lvl or nil,
+					class = inWow and classOf(str(g.className)) or nil,
+					zone = inWow and str(g.areaName) or str(g.richPresence), afk = a.isAFK or g.isGameAFK,
 					dnd = a.isDND or g.isGameBusy }
 			end
 		end

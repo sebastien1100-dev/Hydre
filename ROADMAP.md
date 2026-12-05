@@ -206,6 +206,11 @@ Idées notées pendant le travail, pas encore commencées.
       buffs avec un buff qui manque et sa touche, mode réduit compris ; barre d'XP, cercle du curseur, panneaux...).
       Rien n'est lancé ni changé : l'exemple disparaît en sortant du mode édition. À voir : un interrupteur « Test »
       dans la barre du mode édition, ou l'exemple toujours montré.
+  16. Gestion des feux de camp (demande du joueur, 05/12/2026). À préciser avec le joueur avant la maquette : ce que
+      Hydre doit faire des feux de camp (les trouver, les rappeler, les suivre par perso...).
+  17. Roue des émotes (demande du joueur, 05/12/2026) : une roue autour de la souris, ouverte par une touche, pour
+      lancer une émote (/danse, /salut, /rire...) d'un geste. Émotes choisies dans les réglages. À voir : la touche (le
+      jeu peut demander un bouton protégé), et si les émotes passent par une macro.
 
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

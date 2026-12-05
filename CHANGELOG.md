@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.51 · 05/12/2026
+
+- Essai pour l'étape 3 des buffs : /hydre allies. Pour chaque membre du groupe (et la cible amie), dit si sa barre
+  de nom et ses cadres de groupe sont trouvés, et y pose une icône d'exemple pendant 20 s. Les barres de nom alliées
+  sont allumées le temps de l'essai, puis remises comme avant.
+- LFG, « Mes demandes » : un nom long est coupé avant « en attente · 0 min », il ne passe plus dessous.
+- LFG, « Joueurs croisés » : le lieu et la date sont coupés avant les étoiles ; le texte entier au survol.
+- LFG : bouton « Langues » à côté d'« Affiner » : les langues des groupes cherchés, en cases à cocher dans une liste compacte, avec « tout » et « aucun » en haut (bouton : « Langues · EN FR », ou leur nombre au-delà de trois). Au départ : celles de la recherche de groupe du jeu ; aucune cochée : toutes.
+- LFG : avec beaucoup de groupes (plusieurs langues), « Actualiser » ne fige plus le jeu : résultats lus par paquets, page redessinée une fois par rafale, 30 groupes au plus par partie (le nombre total reste dans le titre).
+- Micro-menu, infobulle des amis : un ami Battle.net dans WoW dont le perso n'est pas lu (autre version du jeu, ou pas encore chargé) montre son nom Battle.net, sans « 0 » pour niveau.
+- LFG, message préparé : les zones aussi en anglais (« Excavations : les Paluns » » « Excavation Site: Wetlands »), et les donjons propres à Forever (Ruins of Lordaeron, City of Dalaran, Alcaz Prison...).
+
 ## 0.7.50 · 05/12/2026
 
 - Buffs et auras, étape 2 : plusieurs paladins dans le groupe. Une colonne par paladin (quatre au plus) : son nom,

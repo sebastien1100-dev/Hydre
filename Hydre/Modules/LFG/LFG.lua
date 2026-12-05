@@ -20,6 +20,8 @@ local COL_Y = 128                         -- étiquettes des colonnes
 local CARD_H, SOLO_H, ROW_H, SIDE_H = 82, 42, 22, 34
 local TILE, TILE_STEP = 28, 33 -- membres et places libres des cartes (agrandis à la demande du joueur)
 local MAX_REQ, MAX_MET = 3, 4
+-- cartes montrées au plus (le titre garde le nombre total) : des centaines de groupes avec plusieurs langues
+local MAX_FIT, MAX_OTHER, MAX_SOLO = 30, 20, 30
 local ROLE_TEX = { tank = "roleTank", heal = "roleHeal", dps = "roleDps" }
 
 ---------------------------------------------------------------------------
@@ -129,6 +131,42 @@ local function refineMenu(owner)
 	end)
 end
 
+-- Langues cherchées : celles choisies dans Hydre (aucune cochée : toutes), sinon au départ le filtre du jeu.
+local function chosenLangs()
+	local saved = module.db.langs
+	if saved then return saved end
+	local copy = {}
+	for code, on in pairs(S:GameLanguages()) do
+		if on then copy[code] = true end
+	end
+	return copy
+end
+
+local function langName(code)
+	local k = "LFG_LANG_" .. code
+	return L[k] ~= k and L[k] or code
+end
+
+local function langMenu(owner)
+	local langs = chosenLangs()
+	local codes = S:Languages()
+	if #codes == 0 then return end
+	local list = { width = 190, row = 20, actions = { { "*all", L.LFG_LANG_ALL }, { "*none", L.LFG_LANG_NONE } } }
+	for _, code in ipairs(codes) do list[#list + 1] = { code, langName(code), check = langs[code] == true } end
+	Widgets:Menu(owner, L.LFG_LANG_TITLE, list, nil, function(v)
+		local set = {}
+		if v == "*all" then
+			for _, code in ipairs(codes) do set[code] = true end
+		elseif v ~= "*none" then
+			for code, on in pairs(langs) do set[code] = on or nil end
+			set[v] = not set[v] or nil
+		end
+		module.db.langs = set -- aucune cochée : toutes les langues
+		Hydre.LFG.Refresh()
+		langMenu(owner) -- reste ouvert : on coche plusieurs langues
+	end)
+end
+
 local function buildTop(root)
 	local title = Widgets:Text(root, "hero", "text", L.LFG_TITLE)
 	title:SetPoint("TOPLEFT", 0, -20)
@@ -139,7 +177,7 @@ local function buildTop(root)
 		local ids = {}
 		for id in pairs(cat and chosen(cat) or {}) do ids[#ids + 1] = id end
 		table.sort(ids)
-		S:Search(cat, ids) -- dans le clic du joueur, jamais différée
+		S:Search(cat, ids, chosenLangs()) -- dans le clic du joueur, jamais différée
 	end)
 	root.refresh:SetPoint("TOPRIGHT", 0, -16)
 	Widgets:SetTooltip(root.refresh, L.LFG_REFRESH, L.LFG_REFRESH_TIP)
@@ -172,6 +210,9 @@ local function buildTop(root)
 	root.refine = Widgets:Button(root, L.LFG_REFINE, false, function(self) refineMenu(self) end)
 	root.refine:SetPoint("TOPLEFT", 438, -74)
 	Widgets:SetTooltip(root.refine, L.LFG_REFINE, L.LFG_REFINE_TIP)
+	root.langs = Widgets:Button(root, L.LFG_LANGS, false, function(self) langMenu(self) end)
+	root.langs:SetPoint("LEFT", root.refine, "RIGHT", 6, 0)
+	Widgets:SetTooltip(root.langs, L.LFG_LANGS, L.LFG_LANGS_TIP)
 
 	local line = Widgets:Line(root, "line")
 	line:SetPoint("TOPLEFT", 0, -110)
@@ -510,7 +551,8 @@ local function refreshCentre(roles, requests)
 	end
 	local y, nc = 0, 0
 	y = placeHeader(1, y, L.LFG_FIT, L.LFG_FIT_N:format(#split.fit, table.concat(wanted, " / ")) .. where)
-	for _, r in ipairs(split.fit) do
+	for k, r in ipairs(split.fit) do
+		if k > MAX_FIT then break end
 		nc = nc + 1
 		local c = card(nc)
 		fillCard(c, r, roles, false, requests)
@@ -523,7 +565,8 @@ local function refreshCentre(roles, requests)
 	if #split.fit == 0 then y = y + 4 end
 	if #split.other > 0 then
 		y = placeHeader(2, y + 14, L.LFG_OTHERS, L.LFG_OTHERS_N:format(#split.other))
-		for _, r in ipairs(split.other) do
+		for k, r in ipairs(split.other) do
+			if k > MAX_OTHER then break end
 			nc = nc + 1
 			local c = card(nc)
 			fillCard(c, r, roles, true, requests)
@@ -537,6 +580,7 @@ local function refreshCentre(roles, requests)
 	if #split.solo > 0 then
 		y = placeHeader(3, y + 14, L.LFG_SOLO, L.LFG_SOLO_N:format(#split.solo) .. where)
 		for i, r in ipairs(split.solo) do
+			if i > MAX_SOLO then break end
 			local row = soloRow(i)
 			row.r = r
 			row.icon:SetClass(r.class)
@@ -647,6 +691,9 @@ local function refreshRight()
 		r:SetPoint("TOPLEFT", RX, -y)
 		r:SetPoint("TOPRIGHT", 0, -y)
 		r:Show()
+		-- nom coupé avant l'état à droite (« en attente · 0 min »), jamais par-dessus (0.7.51)
+		local w = r:GetWidth() or 0
+		if w > 0 then fit(r.name, math.max(40, math.min(140, w - r.right:GetStringWidth() - 12))) end
 		y = y + SIDE_H + 2
 	end
 	page.reqNone:SetShown(#req == 0)
@@ -686,11 +733,18 @@ local function refreshRight()
 			b.tex:SetTexture(on and T.tex.star or T.tex.starLine)
 			b.tex:SetVertexColor(T:RGB(on and "gold" or "label"))
 		end
-		r:SetScript("OnEnter", nil)
+		local full = r.sub:GetText()
+		r:SetScript("OnEnter", function(self) Widgets:ShowTooltip(self, x.name, full) end)
 		r:ClearAllPoints()
 		r:SetPoint("TOPLEFT", RX, -y)
 		r:SetPoint("TOPRIGHT", 0, -y)
 		r:Show()
+		-- nom et lieu coupés avant les étoiles, jamais dessous (0.7.51) ; le texte entier au survol
+		local w = r:GetWidth() or 0
+		if w > 0 then
+			fit(r.name, math.max(40, math.min(140, w - 58)))
+			fit(r.sub, math.max(40, w - 58))
+		end
 		y = y + SIDE_H + 2
 	end
 	page.metNone:SetShown(#met == 0)
@@ -785,6 +839,14 @@ local function refresh()
 	for _ in pairs(cat and chosen(cat) or {}) do n = n + 1 end
 	page.refine.label:SetText(n > 0 and L.LFG_REFINE_N:format(n) or L.LFG_REFINE)
 	page.refine:SetWidth(math.ceil(page.refine.label:GetStringWidth()) + 28)
+	-- langues : les codes choisis sur le bouton (« Langues · FR EN »)
+	local codes = {}
+	for code in pairs(chosenLangs()) do codes[#codes + 1] = code:sub(1, 2):upper() end
+	table.sort(codes)
+	-- trois langues au plus sur le bouton, sinon leur nombre
+	page.langs.label:SetText(#codes == 0 and L.LFG_LANGS or (#codes <= 3 and L.LFG_LANGS_N:format(table.concat(codes, " "))
+		or L.LFG_LANGS_N:format(#codes)))
+	page.langs:SetWidth(math.ceil(page.langs.label:GetStringWidth()) + 28)
 	if S.searching then
 		page.status:SetText(L.LFG_SEARCHING)
 	elseif S.failed then
@@ -864,6 +926,7 @@ module = Hydre:RegisterModule({
 		roles = {},    -- [clé du perso] = { tank, heal, dps } : rôles choisis (« Je joue »)
 		category = nil, -- catégorie cherchée (donjons par défaut)
 		only = {},     -- [catégorie] = { [n° d'activité] = true } : « Affiner »
+		langs = nil,   -- { [code] = true } : « Langues » (nil : le filtre du jeu ; vide : toutes)
 		requests = {}, -- [clé du perso] = { [nom du chef] = { t, activity, class, state, reply } } (3 h)
 		met = {},      -- [nom] = { class, level, t, where, stars } : joueurs croisés en groupe
 		message = "",  -- modèle du message ; vide : celui d'Hydre (M.TEMPLATE)

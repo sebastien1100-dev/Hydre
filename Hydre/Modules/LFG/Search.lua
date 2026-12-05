@@ -32,8 +32,16 @@ function S:Available()
 	return A ~= nil and type(A.Search) == "function"
 end
 
+-- Page redessinée une seule fois pour une rafale de changements (0,2 s) : le jeu envoie une mise à jour par groupe,
+-- des centaines avec plusieurs langues (0.7.51 : le jeu coupait Hydre, « script trop long »).
+local pending = false
 local function changed()
-	if Hydre.LFG.Refresh then Hydre.LFG.Refresh() end
+	if pending then return end
+	pending = true
+	Hydre:After(0.2, function()
+		pending = false
+		if Hydre.LFG.Refresh then Hydre.LFG.Refresh() end
+	end)
 end
 
 ---------------------------------------------------------------------------
@@ -109,6 +117,20 @@ end
 ---------------------------------------------------------------------------
 -- Recherche : seulement dans le clic du joueur
 ---------------------------------------------------------------------------
+-- Langues que la recherche du jeu propose (codes « frFR », « enUS »...).
+function S:Languages()
+	local A = api()
+	local ok, list = call(A and A.GetAvailableLanguageSearchFilter)
+	local out = {}
+	if ok and type(list) == "table" then
+		for _, code in ipairs(list) do
+			if type(code) == "string" then out[#out + 1] = code end
+		end
+	end
+	return out
+end
+
+-- Filtre de langues du jeu (celui de sa propre recherche de groupe) : { [code] = true }.
 local function languages()
 	local A = api()
 	local ok, f = call(A and A.GetLanguageSearchFilter)
@@ -118,14 +140,23 @@ local function languages()
 	return nil
 end
 
--- Lance la recherche (appelée dans le OnClick d'« Actualiser », jamais plus tard).
-function S:Search(cat, ids)
+function S:GameLanguages() return languages() or {} end
+
+-- Lance la recherche (appelée dans le OnClick d'« Actualiser », jamais plus tard). langs : { [code] = true } choisi
+-- dans Hydre (vide : toutes les langues ; nil : le filtre du jeu).
+function S:Search(cat, ids, langs)
 	if not (self:Available() and cat) then return false end
 	if not ids or #ids == 0 then
 		ids = {}
 		for _, a in ipairs(self:Activities(cat)) do ids[#ids + 1] = a.id end
 	end
-	local ok = pcall(api().Search, cat, 0, 0, languages(), false, nil, ids)
+	local filter = langs
+	if filter and not next(filter) then
+		filter = {}
+		for _, code in ipairs(self:Languages()) do filter[code] = true end
+	end
+	filter = filter or languages()
+	local ok = pcall(api().Search, cat, 0, 0, filter, false, nil, ids)
 	self.failed = not ok
 	if not ok then
 		changed()
@@ -205,20 +236,35 @@ local function readResult(id)
 	return r
 end
 
+-- Résultats lus par paquets de 30, une image après l'autre (jamais tout d'un coup : trop long pour le jeu).
+local READ_STEP = 30
 function S:Read()
 	local A = api()
 	if not A then return end
 	local ok, _, ids = call(A.GetFilteredSearchResults)
 	if not (ok and type(ids) == "table") then ok, _, ids = call(A.GetSearchResults) end
-	local list = {}
-	for _, id in ipairs(ok and type(ids) == "table" and ids or {}) do
-		local r = readResult(id)
-		if r then list[#list + 1] = r end
+	ids = ok and type(ids) == "table" and ids or {}
+	local list, token = {}, {}
+	self.readToken = token
+	local i = 1
+	local function step()
+		if S.readToken ~= token then return end -- une recherche plus récente a pris la main
+		local last = math.min(#ids, i + READ_STEP - 1)
+		for k = i, last do
+			local r = readResult(ids[k])
+			if r then list[#list + 1] = r end
+		end
+		i = last + 1
+		if i <= #ids then
+			Hydre:After(0, step)
+			return
+		end
+		S.results = list
+		S.searching, S.failed = false, false
+		S.last = _G.time()
+		changed()
 	end
-	self.results = list
-	self.searching, self.failed = false, false
-	self.last = _G.time()
-	changed()
+	step()
 end
 
 -- Un résultat mis à jour (annonce retirée, membre en plus) : relu seul.
