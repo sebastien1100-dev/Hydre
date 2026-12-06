@@ -17,6 +17,7 @@ function S:SetModule(m) module = m end
 local function readable(v, default)
 	if v == nil then return default end
 	if _G.issecretvalue and _G.issecretvalue(v) then return default end
+	if _G.canaccessvalue and not _G.canaccessvalue(v) then return default end -- plus strict : valeur qu'on ne peut toucher
 	return v
 end
 
@@ -178,14 +179,19 @@ function S:Search(cat, ids, langs)
 	return true
 end
 
--- Un résultat lu dans le jeu (voir Calc.lua).
+-- Un résultat lu dans le jeu (voir Calc.lua). Rend nil, true quand l'annonce est cachée : pendant un combat de boss
+-- (verrou du chat), le jeu rend toute l'annonce secrète d'un coup, nombre de membres compris ; rien n'en est lu.
 local function readResult(id)
 	local A = api()
 	local ok, info = call(A.GetSearchResultInfo, id)
 	if not (ok and type(info) == "table") then return nil end
+	if readable(info.numMembers) == nil then return nil, true end
 	local r = {
 		id = id,
 		leader = readable(info.leaderName),
+		-- nom « secret » (le jeu le cache aux addons) : seulement montré, passé tel quel au texte (le jeu l'accepte),
+		-- jamais lu ni comparé ; pas d'invitation possible
+		leaderSecret = info.leaderName ~= nil and readable(info.leaderName) == nil and info.leaderName or nil,
 		comment = readable(info.comment, ""),
 		members = tonumber(readable(info.numMembers)),
 		delisted = readable(info.isDelisted, false) == true,
@@ -229,6 +235,11 @@ local function readResult(id)
 			end
 		end
 	end
+	-- joueur seul sans nom de chef (le jeu le donne parfois plus tard) : son nom de membre, s'il est lisible
+	if type(r.leader) ~= "string" or r.leader == "" then r.leader = nil end
+	if not r.leader and r.solo and r.list[1] and r.list[1].name then
+		r.leader, r.leaderSecret = r.list[1].name, nil
+	end
 	if not r.leaderClass then
 		local okL, li = call(A.GetSearchResultLeaderInfo, id)
 		if okL and type(li) == "table" then r.leaderClass = readable(li.classFilename) end
@@ -244,15 +255,16 @@ function S:Read()
 	local ok, _, ids = call(A.GetFilteredSearchResults)
 	if not (ok and type(ids) == "table") then ok, _, ids = call(A.GetSearchResults) end
 	ids = ok and type(ids) == "table" and ids or {}
-	local list, token = {}, {}
+	local list, token, hidden = {}, {}, 0
 	self.readToken = token
 	local i = 1
 	local function step()
 		if S.readToken ~= token then return end -- une recherche plus récente a pris la main
 		local last = math.min(#ids, i + READ_STEP - 1)
 		for k = i, last do
-			local r = readResult(ids[k])
+			local r, isHidden = readResult(ids[k])
 			if r then list[#list + 1] = r end
+			if isHidden then hidden = hidden + 1 end
 		end
 		i = last + 1
 		if i <= #ids then
@@ -260,6 +272,7 @@ function S:Read()
 			return
 		end
 		S.results = list
+		S.hidden = hidden > 0 -- annonces cachées par le jeu (combat de boss) : dit à la place de « rien trouvé »
 		S.searching, S.failed = false, false
 		S.last = _G.time()
 		changed()
@@ -267,7 +280,8 @@ function S:Read()
 	step()
 end
 
--- Un résultat mis à jour (annonce retirée, membre en plus) : relu seul.
+-- Un résultat mis à jour (annonce retirée, membre en plus) : relu seul. Devenu illisible (combat de boss) :
+-- la version déjà lue est gardée.
 function S:Update(id)
 	for i, r in ipairs(self.results) do
 		if r.id == id then

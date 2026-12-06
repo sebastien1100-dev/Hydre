@@ -97,3 +97,8 @@ Enchantements d'arme du chaman (0.7.55, docs/maquette-buffs-chaman.png ; /reload
 PNJ alliés (0.7.55)
 48. Paladin, un PNJ allié en cible (garde, marchand...) : rien proposé pour lui ; un familier de joueur en cible : sa
     bénédiction proposée comme avant. Autres classes : un PNJ en cible, rien (comme avant).
+49. Paladin : un joueur béni par un paladin plus haut niveau (même bénédiction, rang plus fort) ou d'une bénédiction
+    supérieure : rien n'est proposé pour lui, même dans les dernières minutes ; avec un rang plus faible que le tien,
+    ta bénédiction est proposée quand elle finit bientôt.
+50. Prêtre (ou druide, mage) : un joueur qui porte la Robustesse d'un prêtre plus haut niveau, ou la Prière de
+    robustesse : rien n'est proposé pour lui, même quand elle finit bientôt.

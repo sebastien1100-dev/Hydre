@@ -456,7 +456,7 @@ local function fillCard(c, r, roles, dim, requests)
 	c.r = r
 	c.role = not dim and M:FitRole(r, roles) or nil
 	c.bg:SetColorTexture(T:RGB(dim and "bg" or "tile"))
-	c.leader:SetText(r.leader or L.LFG_UNKNOWN)
+	c.leader:SetText(r.leader or r.leaderSecret or L.LFG_UNKNOWN)
 	c.leader:SetTextColor(T:RGB(dim and "text3" or (r.leaderClass or "text")))
 	c.age:SetText(ago(r.age))
 	-- places dans l'ordre tank, soins, dégâts : membres (icône de classe) et places libres (rôle attendu)
@@ -584,7 +584,7 @@ local function refreshCentre(roles, requests)
 			local row = soloRow(i)
 			row.r = r
 			row.icon:SetClass(r.class)
-			row.name:SetText(r.leader or L.LFG_UNKNOWN)
+			row.name:SetText(r.leader or r.leaderSecret or L.LFG_UNKNOWN)
 			row.name:SetTextColor(T:RGB(r.class or "text"))
 			local cls = r.class and (_G.LOCALIZED_CLASS_NAMES_MALE or {})[r.class] or "?"
 			row.sub:SetText(L.LFG_SOLO_SUB:format(cls:lower(), r.level or 0))
@@ -611,7 +611,7 @@ local function refreshCentre(roles, requests)
 	page.centreNone:SetShown(none)
 	if none then
 		page.centreNone:SetText(not S:Available() and L.LFG_UNAVAILABLE
-			or (S.searching and L.LFG_SEARCHING) or (S.last and L.LFG_NONE) or L.LFG_FIRST)
+			or (S.searching and L.LFG_SEARCHING) or (S.hidden and L.LFG_HIDDEN) or (S.last and L.LFG_NONE) or L.LFG_FIRST)
 		page.centreNone:ClearAllPoints()
 		page.centreNone:SetPoint("TOPLEFT", 0, -(y + 6))
 	end

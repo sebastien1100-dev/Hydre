@@ -32,3 +32,7 @@
     chat.
 12. « Langues » : la liste montre les langues du jeu, cochées comme sa recherche de groupe. Décocher l'anglais, puis
     « Actualiser » : plus de groupes anglais ; le bouton montre « Langues · FR ». « aucun » (en haut) : aucune case, toutes les langues cherchées ; « tout » : toutes cochées.
+13. Joueurs seuls : plus de « ? » à la place d'un nom (ou presque : un « ? » restant n'a pas de bouton Inviter) ; un
+   joueur dont le nom est en alphabet non latin s'affiche (carrés possibles selon la police) avec son bouton Inviter.
+14. En donjon, pendant un boss, fenêtre LFG ouverte : la liste relevée avant reste juste (rien ne passe dans « Pour toi »
+    avec un « ? ») ; Actualiser pendant le boss : « Annonces cachées par le jeu... » ; après le combat, Actualiser : tout revient.

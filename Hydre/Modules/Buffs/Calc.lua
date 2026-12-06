@@ -71,14 +71,16 @@ M.SPELLS = {
 	},
 }
 
--- Paladin : bénédictions (une par classe, d'après le plan).
+-- Paladin : bénédictions (une par classe, d'après le plan). also : bénédictions supérieures (15 min, par classe),
+-- comptées comme plus fortes que tous nos rangs.
 M.BLESSINGS = {
 	{ key = "might", ranks = { { 19740, 4 }, { 19834, 12 }, { 19835, 22 }, { 19836, 32 }, { 19837, 42 }, { 19838, 52 },
-		{ 25291, 60 } } },
-	{ key = "wisdom", ranks = { { 19742, 14 }, { 19850, 24 }, { 19852, 34 }, { 19853, 44 }, { 19854, 54 }, { 25290, 60 } } },
-	{ key = "kings", ranks = { { 20217, 20 } } },
-	{ key = "light", ranks = { { 19977, 40 }, { 19978, 50 }, { 19979, 60 } } },
-	{ key = "salvation", ranks = { { 1038, 26 } } },
+		{ 25291, 60 } }, also = { 25782, 25916 } },
+	{ key = "wisdom", ranks = { { 19742, 14 }, { 19850, 24 }, { 19852, 34 }, { 19853, 44 }, { 19854, 54 }, { 25290, 60 } },
+		also = { 25894, 25918 } },
+	{ key = "kings", ranks = { { 20217, 20 } }, also = { 25898 } },
+	{ key = "light", ranks = { { 19977, 40 }, { 19978, 50 }, { 19979, 60 } }, also = { 25890 } },
+	{ key = "salvation", ranks = { { 1038, 26 } }, also = { 25895 } },
 }
 -- Auras de classe (une active sur soi ; rappelée quand il n'y en a aucune) : paladin (auras), chasseur (aspects).
 -- noCycle : comptée comme active, jamais proposée (guépard et meute : le groupe est ralenti au premier coup).
@@ -157,6 +159,19 @@ function M:Remaining(auras, spell)
 	return best
 end
 
+-- Rang de l'effet déjà sur l'unité : numéro du plus haut rang présent, math.huge pour une autre version (also :
+-- bénédiction supérieure, version de groupe...), nil s'il n'y est pas.
+function M:RankOn(auras, spell)
+	if not auras then return nil end
+	for _, id in ipairs(spell.also or {}) do
+		if auras[id] then return math.huge end
+	end
+	for i = #spell.ranks, 1, -1 do
+		if auras[spell.ranks[i][1]] then return i end
+	end
+	return nil
+end
+
 -- Réglages de portée d'un sort : ceux du joueur, sinon ceux de départ.
 function M:Scopes(saved, spell)
 	local out = {}
@@ -207,7 +222,10 @@ function M:Queue(ctx)
 				local remaining = self:Remaining(u.auras, b)
 				if need(remaining, u.kind) then
 					local id, rank = self:BestRank(b, ctx.known, u.kind ~= "self" and u.level or nil)
-					if id then push(u, b, id, rank, remaining) end
+					-- déjà une bénédiction plus forte que la nôtre (autre paladin, bénédiction supérieure) : on la laisse,
+					-- même quand elle finit bientôt (le jeu refuserait de la remplacer par un rang plus faible)
+					local on = remaining and self:RankOn(u.auras, b)
+					if id and not (on and on > rank) then push(u, b, id, rank, remaining) end
 				end
 			end
 		end
@@ -233,7 +251,9 @@ function M:Queue(ctx)
 					local remaining = self:Remaining(u.auras, spell)
 					if need(remaining, u.kind) then
 						local id, rank = self:BestRank(spell, ctx.known, u.kind ~= "self" and u.level or nil)
-						if id then push(u, spell, id, rank, remaining) end
+						-- déjà un rang plus fort que le nôtre (joueur de plus haut niveau, version de groupe) : on le laisse
+						local on = remaining and self:RankOn(u.auras, spell)
+						if id and not (on and on > rank) then push(u, spell, id, rank, remaining) end
 					end
 				end
 			end

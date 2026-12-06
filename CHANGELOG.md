@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.56 · 06/12/2026
+
+- Buffs et auras, paladin : un joueur qui porte déjà une bénédiction plus forte que la tienne (rang plus haut d'un
+  autre paladin, ou bénédiction supérieure) n'en reçoit plus de proposition, même quand elle finit bientôt.
+- Buffs et auras, toutes les classes : même règle pour Robustesse, Marque du fauve, Intelligence des arcanes... : un
+  rang plus fort déjà posé par un autre joueur (ou la version de groupe) n'est plus proposé à remplacer.
+- LFG, joueurs seuls : moins de « ? » à la place du nom. Quand le jeu ne donne pas le nom du chef, Hydre prend celui du
+  joueur seul ; un nom que le jeu cache aux addons est quand même affiché (sans bouton Inviter : le jeu le refuserait).
+- LFG, combat de boss : le jeu y cache toutes les annonces aux addons. Les annonces déjà relevées restent justes
+  (avant, elles se vidaient et passaient toutes dans « Pour toi » avec un chef inconnu) ; une recherche faite pendant
+  le combat le dit au lieu de « rien trouvé ».
+
 ## 0.7.55 · 05/12/2026
 
 - Buffs et auras, chaman : les enchantements d'arme (Croque-roc, Langue de feu, Arme de givre, Furie-des-vents).

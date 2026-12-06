@@ -2230,6 +2230,27 @@ test("buffs : paladin (plan par classe, aura, bénédiction suivante)", function
 	q = M:Queue({ class = "PALADIN", units = units, known = known, warn = 120, plan = {}, aura = "devotion",
 		selfAuras = { [7294] = math.huge } })
 	eq(q[1].key ~= "devotion", true, "une autre aura active : rien à rappeler")
+	-- bénédiction plus forte déjà posée (autre paladin, ou supérieure) : pas proposée, même quand elle finit bientôt
+	local strong = {
+		{ unit = "party1", name = "Brume Ardente", class = "WARRIOR", level = 33, kind = "group", auras = { [19836] = 60 } },
+		{ unit = "party2", name = "Tilleul Doux", class = "WARRIOR", level = 33, kind = "group", auras = { [25782] = 60 } },
+		{ unit = "party3", name = "Ronce Vive", class = "WARRIOR", level = 33, kind = "group", auras = { [19740] = 60 } },
+	}
+	q = M:Queue({ class = "PALADIN", units = strong, known = known, warn = 120, plan = {} })
+	eq(#q, 1, "rang 4 et supérieure laissés")
+	eq(q[1].unit, "party3", "rang 1 qui finit : remplacé par notre rang 2")
+	eq(q[1].id, 19834, "notre meilleur rang")
+	-- même règle pour les autres classes : Robustesse d'un prêtre plus haut niveau laissée
+	local pk = { [1243] = true, [1244] = true }
+	local tough = {
+		{ unit = "party1", name = "Brume Ardente", class = "WARRIOR", level = 33, kind = "group", auras = { [1245] = 60 } },
+		{ unit = "party2", name = "Ronce Vive", class = "WARRIOR", level = 33, kind = "group", auras = { [1243] = 60 } },
+	}
+	q = M:Queue({ class = "PRIEST", units = tough, known = function(id) return pk[id] == true end, warn = 120 })
+	local fortFor = {}
+	for _, e in ipairs(q) do if e.key == "fort" then fortFor[e.unit] = e.id end end
+	eq(fortFor.party1, nil, "rang 3 d'un autre prêtre : laissé")
+	eq(fortFor.party2, 1244, "rang 1 qui finit : remplacé")
 	eq(M:NextBlessing("might", known), "wisdom", "suivante connue")
 	eq(M:NextBlessing("wisdom", known), "might", "on revient au début")
 	-- chasseur : aspect rappelé ; guépard actif compte, jamais proposé
