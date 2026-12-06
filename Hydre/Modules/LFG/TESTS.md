@@ -36,3 +36,6 @@
    joueur dont le nom est en alphabet non latin s'affiche (carrés possibles selon la police) avec son bouton Inviter.
 14. En donjon, pendant un boss, fenêtre LFG ouverte : la liste relevée avant reste juste (rien ne passe dans « Pour toi »
     avec un « ? ») ; Actualiser pendant le boss : « Annonces cachées par le jeu... » ; après le combat, Actualiser : tout revient.
+15. « Demander » : le chef reçoit le message et la demande passe dans Mes demandes ; avec un modèle de message très long,
+    le message part coupé proprement ; si le jeu n'envoie rien (combat de boss), message dans le chat, fenêtre de
+    chuchotement ouverte vers le chef, et rien dans Mes demandes.

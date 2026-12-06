@@ -827,9 +827,10 @@ local function refresh()
 	local c = me()
 	for _, b in ipairs(page.chips) do
 		local can, on = M:CanPlay(c.class, b.role), roles[b.role] == true
-		b:SetBorderColor(on and "text" or "line2")
-		b.text:SetTextColor(T:RGB(on and "white" or "text3"))
-		setRole(b.icon, b.role, on and "white" or "text3")
+		-- rôle choisi : couleur d'Hydre (demande du joueur, 0.7.57)
+		b:SetBorderColor(on and "accent" or "line2")
+		b.text:SetTextColor(T:RGB(on and "accent" or "text3"))
+		setRole(b.icon, b.role, on and "accent" or "text3")
 		b:SetAlpha(can and 1 or 0.45)
 	end
 	local catName = cat and S:CategoryName(cat)

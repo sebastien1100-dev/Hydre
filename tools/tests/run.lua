@@ -2071,6 +2071,15 @@ test("lfg : message en anglais, buffs, demandes, joueurs croisés", function()
 	eq(M:Message("", "HUNTER", 27, "dps", "Kraal de Tranchebauge"),
 		"Hi! Hunter 27, dps, available for Razorfen Kraul.", "modèle d'Hydre")
 	eq(M:Message("LF {dungeon}, {role}", "PRIEST", 30, "heal", nil), "LF a group, healer", "modèle du joueur")
+	-- 255 octets au plus : coupé sur un espace, jamais au milieu d'une lettre accentuée
+	eq(M:Fit("court"), "court", "message court gardé")
+	local long = string.rep("mot ", 100)
+	local fit = M:Fit(long)
+	eq(#fit <= 255, true, "255 octets au plus")
+	eq(fit:sub(-3), "mot", "coupé sur un espace")
+	local acc = string.rep("é", 200) -- 400 octets, sans espace
+	local fa = M:Fit(acc)
+	eq(#fa, 254, "pas de lettre coupée en deux")
 	-- buffs
 	eq(#M:BuffsBrought("PALADIN", 20, { { class = "WARRIOR" } }), 3, "paladin 20 : trois")
 	eq(#M:BuffsBrought("PALADIN", 20, { { class = "PALADIN" } }), 0, "déjà un paladin")

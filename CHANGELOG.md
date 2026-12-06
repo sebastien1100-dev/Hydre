@@ -2,6 +2,14 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.57 · 06/12/2026
+
+- LFG, « Demander » : la demande n'est plus notée « envoyée » quand le jeu n'a rien envoyé (pendant un combat de boss,
+  ou message refusé) ; la fenêtre de chuchotement du jeu s'ouvre alors vers le chef, pour lui écrire toi-même. Un
+  message trop long (plus de 255 caractères, une lettre accentuée compte double) est coupé proprement au lieu d'être
+  refusé par le jeu.
+- LFG, « Je joue » : le rôle choisi est à la couleur d'Hydre (liseré, icône et nom).
+
 ## 0.7.56 · 06/12/2026
 
 - Buffs et auras, paladin : un joueur qui porte déjà une bénédiction plus forte que la tienne (rang plus haut d'un

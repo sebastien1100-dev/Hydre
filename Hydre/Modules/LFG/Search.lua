@@ -315,12 +315,21 @@ function S:ClearRequests()
 	changed()
 end
 
+-- Chuchotement : rend true seulement s'il est parti (nom lisible, pas de verrou du chat en combat de boss, message
+-- coupé à 255 octets, aucune erreur du jeu).
 local function whisper(name, msg)
 	local CI = _G.C_ChatInfo
-	if CI and type(CI.SendChatMessage) == "function" then
-		return pcall(CI.SendChatMessage, msg, "WHISPER", nil, name)
-	end
-	return false
+	if not (CI and type(CI.SendChatMessage) == "function") then return false end
+	if type(readable(name)) ~= "string" or type(msg) ~= "string" or msg == "" then return false end
+	local okL, locked = call(CI.InChatMessagingLockdown)
+	if okL and readable(locked) == true then return false end
+	return (pcall(CI.SendChatMessage, M:Fit(msg), "WHISPER", nil, name))
+end
+
+-- Rien n'est parti : la fenêtre de chuchotement du jeu s'ouvre vers le chef, le joueur écrit lui-même.
+local function openTell(name)
+	local CFU = _G.ChatFrameUtil
+	if not (CFU and call(CFU.SendTell, name)) then call(_G.ChatFrame_SendTell, name) end
 end
 
 -- Message préparé pour ce donjon (perso en jeu, rôle choisi).
@@ -333,7 +342,11 @@ end
 -- Demander à rejoindre : chuchotement préparé au chef (dans le clic du joueur).
 function S:Ask(r, role)
 	if not r.leader then return end
-	whisper(r.leader, self:Message(r.activity, role))
+	if not whisper(r.leader, self:Message(r.activity, role)) then
+		Hydre:Print(L.LFG_ASK_FAILED)
+		openTell(r.leader)
+		return
+	end
 	self:Requests()[r.leader] = { t = _G.time(), activity = r.activity, class = r.leaderClass, state = "sent" }
 	changed()
 end

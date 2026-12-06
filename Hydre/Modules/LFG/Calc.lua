@@ -344,6 +344,20 @@ function M:Message(template, class, level, role, dungeon)
 	return (t:gsub("{(%a+)}", function(k) return values[k] end))
 end
 
+-- Un message de discussion fait au plus 255 octets (une lettre accentuée en compte 2) ; au-delà, le jeu n'envoie
+-- rien. Coupé avant, sur un espace si possible, jamais au milieu d'une lettre.
+M.CHAT_MAX = 255
+function M:Fit(msg, max)
+	max = max or self.CHAT_MAX
+	if type(msg) ~= "string" or #msg <= max then return msg end
+	local cut = max
+	while cut > 0 and msg:byte(cut + 1) and msg:byte(cut + 1) >= 0x80 and msg:byte(cut + 1) < 0xC0 do cut = cut - 1 end
+	local out = msg:sub(1, cut)
+	local space = out:match("^.*()%s")
+	if space and space > max / 2 then out = out:sub(1, space - 1) end
+	return (out:gsub("%s+$", ""))
+end
+
 ---------------------------------------------------------------------------
 -- Noms : « Prénom Nom-Royaume » » comparés sans le royaume, sans découper sur les espaces.
 ---------------------------------------------------------------------------
