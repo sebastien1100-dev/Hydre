@@ -111,6 +111,11 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    (écrans des maquettes, persos inventés : demande du joueur), publié par .github/workflows/pages.yml (GitHub Pages).
    Grand écran (1920 px et plus) : proposition B (deux colonnes) choisie ; captures en montage fondu en haut, zoom au
    clic. Fait (0.7.8) : vraies captures du jeu (/hydre captures, persos inventés, puis tools/export_shots.py).
+10. HydreUI (décidé par le joueur le 05/12/2026, voir CLAUDE.md) : second addon dans ce dépôt, qui ne fait que
+    modifier l'interface du jeu (barres d'action, cadres de vie, minicarte...) ; Hydre garde les fonctions ajoutées.
+    Étapes : squelette (dossier HydreUI/, .toc dépendant d'Hydre, jonction, vérifications et publication adaptées),
+    puis un élément à la fois (maquette validée, code, tests en jeu), idées reprises de CoeurUI si elles sont bonnes.
+    Premier élément : à choisir par le joueur.
 
 ## Plus tard
 

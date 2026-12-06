@@ -2148,6 +2148,44 @@ test("buffs : joueurs croisés (sorts de la cible, absents seulement, macro)", f
 	eq(M:AroundMacro("Ronce Vive", "Robustesse", false):sub(-12), "/cleartarget", "sans cible avant : aucune après")
 end)
 
+test("buffs : remercier qui te buffe (émote au hasard, une fois toutes les 2 min)", function()
+	local H = load()
+	local M = H.Buffs.Calc
+	local thanked = {}
+	eq(M:ThankEmote(thanked, "Ronce Vive", 100, function() return 2 end), "BOW", "tirage au hasard")
+	eq(M:ThankEmote(thanked, "Ronce Vive", 150, function() return 1 end), nil, "pas deux fois en 2 min")
+	eq(M:ThankEmote(thanked, "Lin Calme", 150, function() return 1 end), "THANK", "un autre joueur : oui")
+	eq(M:ThankEmote(thanked, "Ronce Vive", 221, function() return 4 end), "CHEER", "après 2 min : de nouveau")
+end)
+
+test("buffs : enchantements d'arme du chaman (un seul choisi, lu sur l'arme)", function()
+	local H = load()
+	local M = H.Buffs.Calc
+	local knownIds = { [324] = true, [325] = true, [8017] = true, [8018] = true, [8024] = true, [8027] = true }
+	local function known(id) return knownIds[id] == true end
+	local me = { { unit = "player", name = "Galet Sage", class = "SHAMAN", level = 20, kind = "self",
+		auras = { [325] = math.huge } } }
+	local q = M:Queue({ class = "SHAMAN", units = me, known = known, warn = 120, scopes = {},
+		imbue = "flametongue", weapon = { has = false } })
+	eq(#q, 1, "seulement l'enchantement choisi")
+	eq(q[1].id, 8027, "meilleur rang appris de Langue de feu")
+	eq(q[1].weapon, true, "marqué arme")
+	q = M:Queue({ class = "SHAMAN", units = me, known = known, warn = 120, scopes = {},
+		imbue = "flametongue", weapon = { has = true, remaining = 60 } })
+	eq(#q, 1, "finit dans 1 min : proposé")
+	q = M:Queue({ class = "SHAMAN", units = me, known = known, warn = 120, scopes = {},
+		imbue = "flametongue", weapon = { has = true, remaining = 280 } })
+	eq(#q, 0, "encore 4 min : rien")
+	q = M:Queue({ class = "SHAMAN", units = me, known = known, warn = 120, scopes = {}, imbue = "flametongue" })
+	eq(#q, 0, "sans arme : rien")
+	q = M:Queue({ class = "SHAMAN", units = me, known = known, warn = 120, scopes = {}, imbue = "none",
+		weapon = { has = false } })
+	eq(#q, 0, "aucun choisi : rien")
+	q = M:Queue({ class = "SHAMAN", units = me, known = known, warn = 120, scopes = {}, imbue = "windfury",
+		weapon = { has = false } })
+	eq(#q, 0, "pas encore appris : rien")
+end)
+
 test("buffs : icônes au-dessus des alliés", function()
 	local H = load()
 	local M = H.Buffs.Calc

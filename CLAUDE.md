@@ -47,7 +47,7 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
 - **Objets** : icône du jeu habillée comme les icônes de classe, liseré et nom de la couleur de qualité adoucie
   (palette `q0` à `q7` de `Core/Theme.lua`).
 - **Or** : montant suivi d'une petite pièce de couleur (or, argent, cuivre `#e6b596`) : une vraie pièce (texture `Coin64`, rebord plus foncé, cercle gravé), jamais un simple rond qu'on prendrait pour un point.
-- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png`, `docs/maquette-inventaire-pastilles.png`, `docs/maquette-progression-talents.png`, `docs/maquette-progression-maitre.png`, `docs/maquette-progression-maitre-panneau.png`, `docs/maquette-progression-xp.png`, `docs/maquette-progression-xp-compte.png`, `docs/maquette-progression-demons.png`, `docs/maquette-progression-dressage.png`, `docs/maquette-metiers.png`, `docs/maquette-metiers-fabricables.png`, `docs/maquette-progression-barres.png`, `docs/maquette-metiers-monter.png`, `docs/maquette-metiers-achats.png`, `docs/maquette-metiers-recolte.png`, `docs/maquette-menu-icones.png`, `docs/maquette-desenchanter.png`, `docs/maquette-desenchanter-compact.png`, `docs/maquette-repaire.png`, `docs/maquette-repaire-ranger.png`, `docs/maquette-repaire-recevoir.png`, `docs/maquette-repaire-courrier.png`, `docs/maquette-quetes.png`, `docs/maquette-chaque-jour.png`, `docs/maquette-client.png`, `docs/maquette-client-questiedb.png`, `docs/maquette-site.png`, `docs/maquette-infobulles.png`, `docs/maquette-metiers-recuperer.png`, `docs/maquette-metiers-trajet.png`, `docs/maquette-metiers-relever.png`, `docs/maquette-rangement-roles.png`, `docs/maquette-inventaire-destination.png`, `docs/maquette-rangement-hv.png`, `docs/maquette-rangement-trajet.png`, `docs/maquette-progression-barre-xp.png`, `docs/maquette-progression-barre-xp-jeu.png`, `docs/maquette-mode-edition.png`, `docs/maquette-progression-talents-panneau.png`, `docs/maquette-micro-menu.png`, `docs/maquette-micro-menu-reglages.png`, `docs/maquette-rangement-or.png`, `docs/maquette-rangement-or-courrier.png`, `docs/maquette-rangement-or-besoins.png`, `docs/maquette-tresor-centralise.png`, `docs/maquette-rangement-or-niveau-b.png`, `docs/maquette-mode-edition-pixel.png` (C), `docs/maquette-marchand-reassort.png`, `docs/maquette-marchand-vente.png`, `docs/maquette-marchand-panneau.png`, `docs/maquette-curseur.png`, `docs/maquette-curseur-trainee.png`, `docs/maquette-lfg.png`, `docs/maquette-buffs.png`, `docs/maquette-buffs-paladin.png`, `docs/maquette-buffs-repartir.png`, `docs/maquette-buffs-allies.png`, `docs/maquette-buffs-croises.png` (dessinées par `tools/make_mockups.py`,
+- **Écrans validés** : `docs/maquette-modules.png`, `docs/maquette-reglages.png`, `docs/maquette-personnages.png`, `docs/maquette-tresor.png`, `docs/maquette-inventaire.png`, `docs/maquette-inventaire-pastilles.png`, `docs/maquette-progression-talents.png`, `docs/maquette-progression-maitre.png`, `docs/maquette-progression-maitre-panneau.png`, `docs/maquette-progression-xp.png`, `docs/maquette-progression-xp-compte.png`, `docs/maquette-progression-demons.png`, `docs/maquette-progression-dressage.png`, `docs/maquette-metiers.png`, `docs/maquette-metiers-fabricables.png`, `docs/maquette-progression-barres.png`, `docs/maquette-metiers-monter.png`, `docs/maquette-metiers-achats.png`, `docs/maquette-metiers-recolte.png`, `docs/maquette-menu-icones.png`, `docs/maquette-desenchanter.png`, `docs/maquette-desenchanter-compact.png`, `docs/maquette-repaire.png`, `docs/maquette-repaire-ranger.png`, `docs/maquette-repaire-recevoir.png`, `docs/maquette-repaire-courrier.png`, `docs/maquette-quetes.png`, `docs/maquette-chaque-jour.png`, `docs/maquette-client.png`, `docs/maquette-client-questiedb.png`, `docs/maquette-site.png`, `docs/maquette-infobulles.png`, `docs/maquette-metiers-recuperer.png`, `docs/maquette-metiers-trajet.png`, `docs/maquette-metiers-relever.png`, `docs/maquette-rangement-roles.png`, `docs/maquette-inventaire-destination.png`, `docs/maquette-rangement-hv.png`, `docs/maquette-rangement-trajet.png`, `docs/maquette-progression-barre-xp.png`, `docs/maquette-progression-barre-xp-jeu.png`, `docs/maquette-mode-edition.png`, `docs/maquette-progression-talents-panneau.png`, `docs/maquette-micro-menu.png`, `docs/maquette-micro-menu-reglages.png`, `docs/maquette-rangement-or.png`, `docs/maquette-rangement-or-courrier.png`, `docs/maquette-rangement-or-besoins.png`, `docs/maquette-tresor-centralise.png`, `docs/maquette-rangement-or-niveau-b.png`, `docs/maquette-mode-edition-pixel.png` (C), `docs/maquette-marchand-reassort.png`, `docs/maquette-marchand-vente.png`, `docs/maquette-marchand-panneau.png`, `docs/maquette-curseur.png`, `docs/maquette-curseur-trainee.png`, `docs/maquette-lfg.png`, `docs/maquette-buffs.png`, `docs/maquette-buffs-paladin.png`, `docs/maquette-buffs-repartir.png`, `docs/maquette-buffs-allies.png`, `docs/maquette-buffs-croises.png`, `docs/maquette-buffs-merci.png`, `docs/maquette-buffs-chaman.png` (dessinées par `tools/make_mockups.py`,
   à réutiliser pour les maquettes suivantes).
 - **Coin haut droit de la fenêtre** : icône mode édition (quatre flèches, 0.7.28), icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
   turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.
@@ -117,6 +117,19 @@ Sur le PC du joueur, le dossier `Hydre/` du dépôt est relié au dossier `Inter
 
 Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage complet du jeu** (pas seulement /reload).
 
+## HydreUI : second addon, même dépôt (décidé par le joueur le 05/12/2026)
+
+- **Partage des rôles** : Hydre **ajoute des fonctions** et ne modifie toujours aucune fenêtre du jeu (règle
+  inchangée) ; **HydreUI ne fait que modifier l'interface existante** du jeu (barres d'action, cadres de vie,
+  minicarte...). Une idée qui ajoute une fonction va dans Hydre ; une idée qui retouche un élément du jeu, dans
+  HydreUI.
+- Dossier `HydreUI/` à côté de `Hydre/`, dans ce dépôt ; même direction artistique, mêmes règles de travail, mêmes
+  vérifications, même client PC et même publication (à adapter le moment venu). Relié au jeu par sa propre jonction.
+- Modifier une fenêtre du jeu (HydreUI seulement) : cacher, habiller ou remplacer, jamais réécrire une fonction du jeu
+  (`hooksecurefunc`) ; rien de protégé touché en combat ; coupé = tout rendu au jeu.
+- Idées à reprendre de `sebastien1100-dev/CoeurUI` (projet du joueur, en pause : barres d'action, cadres d'unité,
+  minicarte, infobulles, plaques, sacs, discussion, suivi des quêtes...) quand elles sont bonnes, en simplifiant.
+
 ## Plan (un module à la fois, dans cet ordre)
 
 0. Noyau : fenêtre, menu, thème, réglages, écran Modules, `/hydre`.
@@ -159,7 +172,9 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
   ancrer un bouton protégé à un cadre qu'on montre ou cache en combat.
 - **Journal de combat** (`COMBAT_LOG_EVENT_UNFILTERED`) : réservé au jeu, s'y inscrire déclenche ADDON_ACTION_FORBIDDEN.
 - **Valeurs « secrètes »** (GUID, noms d'effets, textes d'infobulle, effets en combat) : tester `issecretvalue(v)` avant
-  tout usage ; lire les effets (`C_UnitAuras.GetAuraDataByIndex`) dans un `pcall`, pas en combat.
+  tout usage ; lire les effets (`C_UnitAuras.GetAuraDataByIndex`) dans un `pcall`, pas en combat. En combat, `C_UnitAuras`
+  ne rend plus aucun effet, même sur soi (relevé `/hydre bouclier`, 0.7.55) : rien à estomper ni compter ; en combat, le bouton des
+  buffs ne propose donc rien de neuf (choix du joueur).
 - **Fonctions absentes** (`GetMerchantItemInfo`, `GetItemInfo` global, `GetContainerItemInfo` global…) : passer par
   `C_Item`, `C_Container`, `C_MerchantFrame`, avec de petites fonctions d'accès dans le noyau.
 - **`SendChatMessage` vers un canal public** est protégé : préparer le message, le joueur appuie sur Entrée.
@@ -212,4 +227,4 @@ publications officielles de `Questie/QuestieDB` (zip Forever), jamais mise dans 
 
 - `sebastien1100-dev/WarbandKeeper` : gestion de compte très complète mais partie dans tous les sens ; à lire quand une
   fonction en existe déjà (relevé des persos, or, inventaire, métiers, quêtes, client PC), en la simplifiant.
-- `sebastien1100-dev/CoeurUI` : en pause.
+- `sebastien1100-dev/CoeurUI` : en pause ; ses idées serviront à HydreUI (voir plus haut).

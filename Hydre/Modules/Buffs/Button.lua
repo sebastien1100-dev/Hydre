@@ -85,6 +85,36 @@ local function auras(unit)
 end
 B.Auras = auras
 
+-- Arme en main droite (enchantements d'arme du chaman, 0.7.55) : { id, link, has, remaining (secondes, math.huge si
+-- inconnu) }, ou nil sans arme. has : l'arme porte un enchantement temporaire (lequel, le jeu ne le dit pas).
+local MAIN_HAND = 16
+function B.Weapon()
+	local okI, id = call(_G.GetInventoryItemID, "player", MAIN_HAND)
+	id = okI and readable(id)
+	if type(id) ~= "number" then return nil end
+	local okL, link = call(_G.GetInventoryItemLink, "player", MAIN_HAND)
+	local w = { id = id, link = okL and readable(link) or nil, has = false }
+	local okE, has, exp = call(_G.GetWeaponEnchantInfo)
+	if okE and readable(has) == true then
+		w.has = true
+		exp = readable(exp)
+		w.remaining = type(exp) == "number" and exp > 0 and exp / 1000 or math.huge
+	end
+	return w
+end
+
+-- Nom, qualité et icône d'un objet (C_Item), valeurs illisibles rendues nil.
+function B.ItemBasics(id)
+	local CI = _G.C_Item
+	if not CI then return nil end
+	local okN, name = call(CI.GetItemNameByID, id)
+	local okQ, quality = call(CI.GetItemQualityByID, id)
+	local okI, icon = call(CI.GetItemIconByID, id)
+	quality = okQ and readable(quality)
+	return okN and readable(name) or nil, type(quality) == "number" and quality >= 0 and quality <= 7 and quality or nil,
+		okI and readable(icon) or nil
+end
+
 local function unitInfo(unit, kind)
 	local ok, name = call(_G.GetUnitName, unit, true)
 	name = ok and readable(name)
@@ -138,8 +168,10 @@ function B:Units(targetFirst, pets, around)
 		seen[#seen + 1] = unit
 		list[#list + 1] = unitInfo(unit, kind)
 	end
+	-- cible : un joueur ; paladin, aussi un familier de joueur (jamais un PNJ allié : demande du joueur, 0.7.55)
 	local function target()
-		if _G.UnitExists("target") and (_G.UnitIsPlayer("target") or pets) then add("target", "target") end
+		if not _G.UnitExists("target") then return end
+		if _G.UnitIsPlayer("target") or (pets and flag(_G.UnitPlayerControlled, "target")) then add("target", "target") end
 	end
 	if targetFirst then target() end
 	add("player", "self")
@@ -198,6 +230,8 @@ function B:Compute()
 		aura = d.auraOn and (key and d.aura[key] or M.AURA_DEFAULT[class or ""]) or nil,
 		selfAuras = selfAuras or auras("player"),
 		selfName = c.fullName or c.name,
+		imbue = class == "SHAMAN" and ((key and d.imbue[key]) or M.IMBUE_DEFAULT) or nil,
+		weapon = class == "SHAMAN" and B.Weapon() or nil,
 	})
 	local out = {}
 	for _, e in ipairs(q) do
@@ -288,14 +322,8 @@ local function build()
 	end)
 	-- joueur croisé : le jeu ignore /cast vers une barre de nom ; la macro du bouton le cible par son nom, lance le
 	-- sort sur la cible, puis remet la cible d'avant (M:AroundMacro)
-	-- souris : le bouton protégé agit à l'appui ou au relâché selon le réglage du jeu ; sous la souris, au relâché
-	-- seulement (une seule action) ; la touche suit de nouveau le réglage du jeu ensuite (repris de WarbandKeeper)
-	btn:HookScript("OnEnter", function(self)
-		if not InCombatLockdown() then self:SetAttribute("useOnKeyDown", false) end
-	end)
-	btn:HookScript("OnLeave", function(self)
-		if not InCombatLockdown() then self:SetAttribute("useOnKeyDown", nil) end
-	end)
+	-- (pas d'attribut « useOnKeyDown » posé au survol, comme le faisait WarbandKeeper : sur Forever, le code protégé
+	-- du clic le relit, le clic devient « marqué » et le jeu refuse le sort, ADDON_ACTION_FORBIDDEN CastSpellByID)
 	btn:HookScript("PostClick", function()
 		local e = B.queue[1]
 		lastClick = e and e.kind == "around" and e.name and { name = e.name, at = _G.GetTime() } or nil
@@ -349,7 +377,7 @@ local function paint()
 	btn.sub:SetTextColor(T:RGB(e.remaining and "gold" or "text2"))
 	btn.who:SetText("» " .. (e.kind == "self" and L.BUF_YOU or e.name))
 	btn.who:SetTextColor(T:RGB(e.kind == "self" and "text" or (e.class ~= "PET" and e.class or "text")))
-	btn.kind:SetText(B.KindText(e.kind))
+	btn.kind:SetText(e.weapon and L.BUF_K_WEAPON or B.KindText(e.kind))
 	btn.key:SetText(M:KeyText(module.db.key, true, L))
 end
 
@@ -388,6 +416,33 @@ function B:Update()
 		btn:SetAttribute("spell", nil)
 		btn:Hide()
 	end
+end
+
+-- Remercier qui te buffe (0.7.54, docs/maquette-buffs-merci.png ; idée reprise de WarbandKeeper) : un effet bénéfique
+-- posé sur toi par un autre joueur » une émote au hasard vers lui (M:ThankEmote). Seulement hors groupe et hors donjon
+-- (en groupe on se buffe sans arrêt), jamais en combat (le jeu y cache qui a posé l'effet). Tout dans un pcall.
+local thanked = {}
+local function thankFrom(src)
+	if type(readable(src)) ~= "string" or src == "player" or src == "pet" or src == "vehicle" then return end
+	if not (_G.UnitExists(src) and _G.UnitIsPlayer(src)) or _G.UnitIsUnit(src, "player") then return end
+	local name = readable(_G.UnitName(src))
+	if type(name) ~= "string" then return end
+	local emote = M:ThankEmote(thanked, name, _G.GetTime(), math.random)
+	if emote then call(_G.DoEmote, emote, src) end
+end
+
+function B:Thanks(info)
+	if InCombatLockdown() or type(readable(info)) ~= "table" then return end
+	if flag(_G.IsInGroup) then return end
+	local okI, inInstance = call(_G.IsInInstance)
+	if okI and readable(inInstance) == true then return end
+	pcall(function()
+		local added = readable(info.addedAuras)
+		if type(added) ~= "table" then return end
+		for _, a in ipairs(added) do
+			if type(readable(a)) == "table" and readable(a.isHelpful) == true then thankFrom(readable(a.sourceUnit)) end
+		end
+	end)
 end
 
 -- Erreurs qui viennent de toi, pas du joueur visé (sort pas prêt, mana, en mouvement...) : le même joueur est
@@ -458,6 +513,7 @@ function B:EnterCombat()
 	if btn:GetAttribute("type") == "macro" then btn:SetAttribute("macrotext", nil) end
 	if module.db.combatHide then btn:Hide() end
 end
+
 
 function B:LeaveCombat()
 	if dirty or module.db.combatHide then self:Update() end

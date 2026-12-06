@@ -37,8 +37,7 @@ end
 local function buildPreview(root)
 	local l = Widgets:Label(root, L.BUF_PREVIEW)
 	l:SetPoint("TOPLEFT", 0, -57)
-	root.keyHint = Widgets:Label(root, "")
-	root.keyHint:SetPoint("TOPRIGHT", root, "TOPLEFT", LW, -57)
+	root.keyHint = Widgets:Label(root, L.BUF_KEY) -- « TOUCHE », devant la case de la touche (posée par buildSettings)
 	local line = Widgets:Line(root, "line")
 	line:SetPoint("TOPLEFT", 0, -73)
 	line:SetSize(LW, 1)
@@ -122,7 +121,6 @@ local function refreshPreview()
 	local c = me()
 	local e = q[1] or example(c)
 	local key = module.db.key
-	page.keyHint:SetText(T:SmallCaps(L.BUF_KEY_HINT:format(M:KeyText(key, false, L))))
 	page.card:SetShown(e ~= nil)
 	page.card:SetAlpha(e and e.example and 0.55 or 1)
 	page.none:SetShown(e == nil)
@@ -139,7 +137,7 @@ local function refreshPreview()
 		card.sub:SetTextColor(T:RGB(e.remaining and "gold" or "text2"))
 		card.who:SetText("» " .. (e.kind == "self" and L.BUF_YOU or e.name))
 		card.who:SetTextColor(T:RGB(e.kind == "self" and "text" or (e.class ~= "PET" and e.class or "text")))
-		card.kind:SetText(e.example and L.BUF_EXAMPLE or B.KindText(e.kind))
+		card.kind:SetText(e.example and L.BUF_EXAMPLE or (e.weapon and L.BUF_K_WEAPON) or B.KindText(e.kind))
 		if e.example then card.sub:SetText(L.BUF_RANK:format(e.rank)) end
 	end
 	for i, r in ipairs(page.nextRows) do
@@ -229,7 +227,8 @@ local function buildSettings(root)
 	root.switches = {}
 	for _, o in ipairs({ { "show", L.BUF_S_SHOW, L.BUF_S_SHOW_SUB }, { "combatHide", L.BUF_S_COMBAT, L.BUF_S_COMBAT_SUB },
 		{ "compact", L.BUF_S_COMPACT, L.BUF_S_COMPACT_SUB }, { "targetFirst", L.BUF_S_ORDER, L.BUF_S_ORDER_SUB },
-		{ "around", L.BUF_S_AROUND, L.BUF_S_AROUND_SUB, L.BUF_S_AROUND_TIP } }) do
+		{ "around", L.BUF_S_AROUND, L.BUF_S_AROUND_SUB, L.BUF_S_AROUND_TIP },
+		{ "thanks", L.BUF_S_THANKS, L.BUF_S_THANKS_SUB, L.BUF_S_THANKS_TIP } }) do
 		local t = Widgets:Text(root, "text", "text", o[2])
 		t:SetPoint("TOPLEFT", 0, -(y + 8))
 		local d = Widgets:Text(root, "small", "text2", o[3])
@@ -266,12 +265,12 @@ local function buildSettings(root)
 		ln:SetPoint("TOPLEFT", 0, -y)
 		ln:SetSize(LW, 1)
 	end
-	local t = Widgets:Text(root, "text", "text", L.BUF_KEY)
-	t:SetPoint("LEFT", root, "TOPLEFT", 0, -(y + ROW2 / 2))
+	-- la touche : petite case dans l'en-tête de l'aperçu (0.7.54, docs/maquette-buffs-merci.png)
 	root.keyBtn = keyButton(root)
-	root.keyBtn:SetPoint("RIGHT", root, "TOPLEFT", LW, -(y + ROW2 / 2))
-	local h = Widgets:Text(root, "small", "text3", L.BUF_KEY_SUB)
-	h:SetPoint("RIGHT", root.keyBtn, "LEFT", -10, 0)
+	root.keyBtn:SetSize(40, 20)
+	root.keyBtn:SetPoint("RIGHT", root, "TOPLEFT", LW, -63)
+	root.keyHint:ClearAllPoints()
+	root.keyHint:SetPoint("RIGHT", root.keyBtn, "LEFT", -8, 0)
 end
 
 ---------------------------------------------------------------------------
@@ -325,6 +324,32 @@ local function spellRow(i)
 		end)
 		r.checks[kind] = c
 	end
+	-- enchantement d'arme (chaman) : bouton rond dans la colonne « toi », un seul choisi à la fois ; un clic sur
+	-- celui déjà choisi n'en garde aucun
+	local radio = CreateFrame("Button", nil, r)
+	radio:SetSize(16, 16)
+	radio:SetPoint("CENTER", r, "RIGHT", CHECK_X[2], 0)
+	radio.ring = radio:CreateTexture(nil, "ARTWORK")
+	radio.ring:SetAllPoints()
+	radio.ring:SetTexture(T.tex.ring)
+	radio.dot = radio:CreateTexture(nil, "OVERLAY")
+	radio.dot:SetSize(8, 8)
+	radio.dot:SetPoint("CENTER")
+	radio.dot:SetTexture(T.tex.dot)
+	radio.dot:SetVertexColor(T:RGB("accent"))
+	function radio:Set(on)
+		self.ring:SetVertexColor(T:RGB(on and "accent" or "line2"))
+		self.dot:SetShown(on)
+	end
+	radio:SetScript("OnClick", function()
+		local key = Data:Key()
+		if not key then return end
+		local cur = module.db.imbue[key] or M.IMBUE_DEFAULT
+		module.db.imbue[key] = cur == r.spell.key and "none" or r.spell.key
+		changed()
+	end)
+	Widgets:SetTooltip(radio, L.BUF_WEAPON, L.BUF_WEAPON_TIP)
+	r.radio = radio
 	local line = Widgets:Line(r, "line")
 	line:SetPoint("BOTTOMLEFT")
 	line:SetPoint("BOTTOMRIGHT")
@@ -361,6 +386,47 @@ local function memberRow(i)
 	return r
 end
 
+-- Arme en main droite (chaman) : ce qu'elle porte, et l'enchantement choisi (docs/maquette-buffs-chaman.png).
+local function refreshWeapon(show, y)
+	local f = page.weapon
+	f:SetShown(show)
+	if not show then return end
+	f:ClearAllPoints()
+	f:SetPoint("TOPLEFT", 0, -(y + 26))
+	f:SetPoint("TOPRIGHT", 0, -(y + 26))
+	local w = B.Weapon()
+	local key = Data:Key()
+	local choice = (key and module.db.imbue[key]) or M.IMBUE_DEFAULT
+	local planned
+	for _, sp in ipairs(M:Spells("SHAMAN")) do
+		if sp.weapon and sp.key == choice then
+			local id = M:BestRank(sp, B.Known)
+			planned = id and B.SpellName(id)
+		end
+	end
+	f.plan:SetText(planned and L.BUF_WEAPON_PLAN:format(planned) or L.BUF_WEAPON_NONE)
+	if not w then
+		f.icon:SetItem(nil, "line2")
+		f.name:SetText(L.BUF_WEAPON_EMPTY)
+		f.name:SetTextColor(T:RGB("text3"))
+		f.state:SetText("")
+		return
+	end
+	local name, quality, icon = B.ItemBasics(w.id)
+	local q = "q" .. tostring(quality or 1)
+	f.icon:SetItem(icon, q)
+	f.name:SetText(name or "?")
+	f.name:SetTextColor(T:RGB(q))
+	if w.has then
+		local left = w.remaining ~= math.huge and Hydre:FormatDuration(math.max(60, w.remaining)) or nil
+		f.state:SetText(left and L.BUF_WEAPON_ON_LEFT:format(left) or L.BUF_WEAPON_ON)
+		f.state:SetTextColor(T:RGB("gain"))
+	else
+		f.state:SetText(L.BUF_WEAPON_OFF)
+		f.state:SetTextColor(T:RGB("gold"))
+	end
+end
+
 local function refreshMine()
 	local c = me()
 	local cls = c.class
@@ -370,6 +436,7 @@ local function refreshMine()
 	page.mineSub:SetText(T:SmallCaps(L.BUF_KNOWN:format(Data:ClassName(c):lower(), c.level or 0)))
 	local y, n = 26, 0
 	local groupSpells = {}
+	local hasWeapon = false
 	for _, spell in ipairs(M:Spells(cls)) do
 		if M:IsKnown(spell, B.Known) then
 			n = n + 1
@@ -379,10 +446,18 @@ local function refreshMine()
 			r.icon:SetItem(B.SpellIcon(id), "label")
 			r.name:SetText(B.SpellName(id))
 			local lvl = spell.ranks[rank][2]
-			r.sub:SetText(L.BUF_RANK:format(rank) .. " · " .. L.BUF_LEVEL:format(lvl))
+			r.sub:SetText(L.BUF_RANK:format(rank) .. " · " .. (spell.weapon and L.BUF_WEAPON_SUB or L.BUF_LEVEL:format(lvl)))
 			local sc = M:Scopes((d.scopes[cls or ""] or {})[spell.key], spell)
 			for _, kind in ipairs(M.KINDS) do
 				if spell.can[kind] then r.checks[kind]:Set(sc[kind] == true) else r.checks[kind]:Set(nil) end
+			end
+			r.radio:SetShown(spell.weapon == true)
+			if spell.weapon then
+				hasWeapon = true
+				r.checks.self:Hide()
+				r.checks.self.dash:Hide()
+				local key = Data:Key()
+				r.radio:Set(((key and d.imbue[key]) or M.IMBUE_DEFAULT) == spell.key)
 			end
 			if sc.group then groupSpells[#groupSpells + 1] = spell end
 			r:ClearAllPoints()
@@ -403,7 +478,9 @@ local function refreshMine()
 	page.groupLabel:SetShown(show)
 	page.groupCount:SetShown(show)
 	page.groupLine:SetShown(show)
+	refreshWeapon(hasWeapon and not show, y)
 	if not show then
+		if hasWeapon then y = y + 26 + 24 + 40 end
 		return refreshAura(57 + math.max(y, 40) + 22)
 	end
 	y = y + 26
@@ -928,6 +1005,7 @@ local function refresh()
 	for k, s in pairs(page.sliders) do s:SetValue(d[k]) end
 	local key = d.key
 	page.keyBtn.text:SetText(M:KeyText(key, false, L))
+	page.keyBtn:SetWidth(math.max(40, math.min(140, page.keyBtn.text:GetStringWidth() + 18)))
 	refreshPreview()
 	local paladin = me().class == "PALADIN"
 	page.pal:SetShown(paladin)
@@ -974,6 +1052,28 @@ local function build(root)
 	root.groupCount = Widgets:Label(mine, "")
 	root.groupLine = Widgets:Line(mine, "line")
 	root.spellRows, root.memberRows = {}, {}
+	local wf = CreateFrame("Frame", nil, mine)
+	wf:SetHeight(64)
+	local wl = Widgets:Label(wf, L.BUF_WEAPON)
+	wl:SetPoint("TOPLEFT", 0, 0)
+	local wr = Widgets:Label(wf, L.BUF_WEAPON_HAND)
+	wr:SetPoint("TOPRIGHT", 0, 0)
+	local wline = Widgets:Line(wf, "line")
+	wline:SetPoint("TOPLEFT", 0, -16)
+	wline:SetPoint("TOPRIGHT", 0, -16)
+	wf.icon = Widgets:ClassIcon(wf, 22)
+	wf.icon:SetPoint("TOPLEFT", 0, -28)
+	wf.name = Widgets:Text(wf, "text", "text")
+	wf.name:SetPoint("TOPLEFT", 31, -26)
+	wf.name:SetWidth(220)
+	wf.name:SetWordWrap(false)
+	wf.name:SetJustifyH("LEFT")
+	wf.state = Widgets:Text(wf, "small", "gold")
+	wf.state:SetPoint("TOPLEFT", wf.name, "BOTTOMLEFT", 0, -2)
+	wf.plan = Widgets:Text(wf, "small", "text2")
+	wf.plan:SetPoint("RIGHT", wf, "TOPRIGHT", 0, -39)
+	wf:Hide()
+	root.weapon = wf
 	buildPaladin(root)
 	buildAura(root)
 	buildAllies(root)
@@ -1003,6 +1103,8 @@ module = Hydre:RegisterModule({
 		allies = false,     -- icônes au-dessus des alliés (barres de nom alliées allumées)
 		alliesSize = 24,    -- taille de ces icônes
 		around = false,     -- joueurs croisés en monde ouvert (0.7.53), pris sur les barres de nom alliées
+		thanks = false,     -- remercier qui te buffe : une émote au hasard (0.7.54)
+		imbue = {},         -- [clé du perso] = enchantement d'arme choisi (chaman, 0.7.55) ; "none" : aucun
 		-- alliesWas : valeur de nameplateShowFriendlyPlayers avant Hydre (rendue quand c'est coupé)
 	},
 	pages = {
@@ -1023,6 +1125,7 @@ module = Hydre:RegisterModule({
 		self.db.scopes = self.db.scopes or {}
 		self.db.plan = self.db.plan or {}
 		self.db.aura = self.db.aura or {}
+		self.db.imbue = self.db.imbue or {}
 		B:SetModule(self)
 		C:SetModule(self, B)
 		A:SetModule(self)
@@ -1036,13 +1139,19 @@ module = Hydre:RegisterModule({
 			A:Place()
 			if self.db.around then req() end
 		end)
-		self:On("UNIT_AURA", function(unit)
+		self:On("UNIT_AURA", function(unit, info)
+			-- remercier qui te buffe (0.7.54) : seul, hors donjon et hors combat (comme WarbandKeeper)
+			if unit == "player" and self.db.thanks then B:Thanks(info) end
 			if unit == "player" or unit == "target" or unit == "pet" or (type(unit) == "string"
 				and (unit:find("^party") or unit:find("^raid") or (self.db.around and unit:find("^nameplate")))) then
 				req()
 			end
 		end)
 		self:On("ZONE_CHANGED_NEW_AREA", req)
+		-- arme changée ou enchantement posé / fini (chaman)
+		self:On("UNIT_INVENTORY_CHANGED", function(unit)
+			if unit == "player" then req() end
+		end)
 		self:On("PLAYER_MOUNT_DISPLAY_CHANGED", req)
 		-- refus du jeu juste après un clic sur un joueur croisé (hors de vue...) : écarté 2 min
 		self:On("UNIT_SPELLCAST_FAILED", function(unit)

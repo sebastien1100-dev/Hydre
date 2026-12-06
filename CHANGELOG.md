@@ -2,6 +2,29 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.55 · 05/12/2026
+
+- Buffs et auras, chaman : les enchantements d'arme (Croque-roc, Langue de feu, Arme de givre, Furie-des-vents).
+  Un seul choisi à la fois dans « Mes buffs » (bouton rond) ; le bouton le propose quand ton arme en main droite n'en
+  porte plus, ou quand il finit bientôt, au meilleur rang appris. Nouvelle partie « Arme » : ton arme, ce qu'elle
+  porte et ce qui est prévu. Une arme qui porte déjà une pierre à aiguiser ou une huile compte comme faite (le jeu ne
+  dit pas lequel est posé).
+- Essai /hydre bouclier : ce que le jeu laisse lire du Bouclier de foudre, hors combat et en combat (en combat :
+  aucun effet, même sur toi).
+- Buffs et auras, paladin : un PNJ allié pris pour cible n'est plus proposé (seuls les joueurs et leurs familiers).
+- Buffs et auras : un clic à la souris sur le bouton ne déclenche plus « action interdite » (le sort partait au
+  clavier seulement depuis 0.7.53).
+
+## 0.7.54 · 05/12/2026
+
+- Buffs et auras : « Remercier qui te buffe ». Quand un autre joueur te pose un effet bénéfique, une émote au hasard
+  vers lui (merci, révérence, salut ou acclamer). Seulement hors groupe et hors donjon, jamais en combat, une fois par
+  joueur toutes les 2 min. Coupé au départ.
+- Buffs et auras : la touche du bouton se règle maintenant dans l'en-tête de l'aperçu (petite case à droite de
+  « Touche »).
+- Essai /hydre roles (pour les futurs buffs selon le rôle) : le rôle de chaque membre du groupe tel que le jeu le
+  donne (rôle choisi, tank principal, ligne du raid) et tes rôles cochés dans la recherche de groupe. Rien n'est changé.
+
 ## 0.7.53 · 05/12/2026
 
 - Buffs et auras : « Les joueurs croisés ». Dehors comme en donjon, après la cible, toi et le groupe, le bouton propose aussi

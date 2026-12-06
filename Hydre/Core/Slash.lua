@@ -120,6 +120,12 @@ local COMMANDS = {
 	allies = function()
 		Hydre.Dev:ProbeAllies()
 	end,
+	roles = function()
+		Hydre.Dev:ProbeRoles()
+	end,
+	bouclier = function()
+		Hydre.Dev:ProbeShield()
+	end,
 	aide = printHelp,
 	help = printHelp,
 }

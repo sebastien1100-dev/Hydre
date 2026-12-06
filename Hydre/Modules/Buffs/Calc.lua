@@ -50,6 +50,16 @@ M.SPELLS = {
 	SHAMAN = {
 		{ key = "lshield", ranks = { { 324, 8 }, { 325, 16 }, { 905, 24 }, { 945, 32 }, { 8134, 40 }, { 10431, 48 },
 			{ 10432, 56 } }, can = { self = true }, on = { self = true } },
+		-- enchantements d'arme (0.7.55, docs/maquette-buffs-chaman.png) : sur l'arme en main droite, un seul à la
+		-- fois, choisi par perso (M:Queue, ctx.imbue) ; lus sur l'arme (ctx.weapon), pas dans les effets
+		{ key = "rockbiter", weapon = true, ranks = { { 8017, 1 }, { 8018, 8 }, { 8019, 16 }, { 10399, 24 }, { 16314, 34 },
+			{ 16315, 44 }, { 16316, 54 } }, can = { self = true }, on = {} },
+		{ key = "flametongue", weapon = true, ranks = { { 8024, 10 }, { 8027, 18 }, { 8030, 26 }, { 16339, 36 },
+			{ 16341, 46 }, { 16342, 56 } }, can = { self = true }, on = {} },
+		{ key = "frostbrand", weapon = true, ranks = { { 8033, 20 }, { 8038, 28 }, { 10456, 38 }, { 16355, 48 },
+			{ 16356, 58 } }, can = { self = true }, on = {} },
+		{ key = "windfury", weapon = true, ranks = { { 8232, 30 }, { 8235, 40 }, { 10486, 50 }, { 16362, 60 } },
+			can = { self = true }, on = {} },
 	},
 	HUNTER = {
 		{ key = "trueshot", ranks = { { 19506, 40 }, { 20905, 50 }, { 20906, 60 } }, can = { self = true },
@@ -95,6 +105,7 @@ M.CLASS_AURAS = {
 M.AURA_DEFAULT = { PALADIN = "devotion", HUNTER = "hawk" }
 
 -- Classes du plan des bénédictions (PET : les familiers), et ce que chacune reçoit au départ.
+M.IMBUE_DEFAULT = "rockbiter" -- enchantement d'arme du chaman tant qu'il n'en a pas choisi
 M.PLAN_CLASSES = { "WARRIOR", "ROGUE", "HUNTER", "MAGE", "WARLOCK", "PRIEST", "DRUID", "PALADIN", "SHAMAN", "PET" }
 M.PLAN_DEFAULT = { WARRIOR = "might", ROGUE = "might", HUNTER = "might", PET = "might" }
 
@@ -160,7 +171,9 @@ end
 ---------------------------------------------------------------------------
 -- File : ce qu'il faut lancer, dans l'ordre. ctx = {
 --   class, units = { ... } (dans l'ordre voulu, déjà sans doublons), known = function(id), warn = secondes,
---   scopes = { [clé] = { target, self, group } }, plan = { [classe] = clé de bénédiction }, aura = clé ou nil }
+--   scopes = { [clé] = { target, self, group } }, plan = { [classe] = clé de bénédiction }, aura = clé ou nil,
+--   imbue = clé de l'enchantement d'arme choisi (chaman), weapon = { has, remaining } (arme en main droite, nil sans
+--   arme) }. Une arme qui porte déjà un enchantement temporaire (même une pierre ou une huile) compte comme couverte.
 -- Rend { { unit, name, class, kind, key, id, rank, remaining (nil : absent) } }.
 ---------------------------------------------------------------------------
 function M:Queue(ctx)
@@ -202,12 +215,26 @@ function M:Queue(ctx)
 	end
 	for _, u in ipairs(ctx.units) do
 		for _, spell in ipairs(self:Spells(ctx.class)) do
-			local sc = self:Scopes((ctx.scopes or {})[spell.key], spell)
-			if sc[u.kind == "around" and "target" or u.kind] then
-				local remaining = self:Remaining(u.auras, spell)
-				if need(remaining, u.kind) then
-					local id, rank = self:BestRank(spell, ctx.known, u.kind ~= "self" and u.level or nil)
-					if id then push(u, spell, id, rank, remaining) end
+			if spell.weapon then
+				local w = ctx.weapon
+				if u.kind == "self" and w and spell.key == ctx.imbue then
+					local remaining = w.has and (w.remaining or math.huge) or nil
+					if need(remaining, "self") then
+						local id, rank = self:BestRank(spell, ctx.known)
+						if id then
+							push(u, spell, id, rank, remaining)
+							out[#out].weapon = true
+						end
+					end
+				end
+			else
+				local sc = self:Scopes((ctx.scopes or {})[spell.key], spell)
+				if sc[u.kind == "around" and "target" or u.kind] then
+					local remaining = self:Remaining(u.auras, spell)
+					if need(remaining, u.kind) then
+						local id, rank = self:BestRank(spell, ctx.known, u.kind ~= "self" and u.level or nil)
+						if id then push(u, spell, id, rank, remaining) end
+					end
 				end
 			end
 		end
@@ -546,4 +573,14 @@ end
 function M:AroundMacro(name, spell, hadTarget)
 	return "/targetexact " .. name .. "\n/cast [@target,help,nodead] " .. spell .. "\n"
 		.. (hadTarget and "/targetlasttarget" or "/cleartarget")
+end
+
+-- Remercier qui te buffe (0.7.54) : émotes possibles, tirées au hasard ; une fois par joueur toutes les 2 min.
+M.THANK_EMOTES = { "THANK", "BOW", "SALUTE", "CHEER" }
+M.THANK_EVERY = 120
+-- rand(n) rend un entier de 1 à n (math.random en jeu). Rend l'émote, ou nil si ce joueur a été remercié il y a peu.
+function M:ThankEmote(thanked, name, now, rand)
+	if thanked[name] and now - thanked[name] < self.THANK_EVERY then return nil end
+	thanked[name] = now
+	return self.THANK_EMOTES[rand(#self.THANK_EMOTES)]
 end

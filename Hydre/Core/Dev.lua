@@ -1908,3 +1908,102 @@ function Dev:ProbeAllies()
 		end)
 	end)
 end
+
+-- /hydre roles : essai de l'étape 4 des buffs (buffs selon le rôle, ROADMAP idée 10). Ce que Forever dit du rôle de
+-- chaque membre du groupe : rôle choisi (UnitGroupRolesAssigned), tank principal / assistant désignés
+-- (GetPartyAssignment), ligne du raid (GetRaidRosterInfo), tes rôles cochés dans la recherche de groupe. Rien changé.
+function Dev:ProbeRoles()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.roles = lines
+	Hydre:Print(L.PROBE_ROLES)
+	local function has(name) return type(_G[name]) == "function" and "oui" or "non" end
+	out(lines, ("fonctions : UnitGroupRolesAssigned %s · GetPartyAssignment %s · GetRaidRosterInfo %s · GetLFGRoles %s"
+		.. " · UnitSetRole %s"):format(has("UnitGroupRolesAssigned"), has("GetPartyAssignment"),
+		has("GetRaidRosterInfo"), has("GetLFGRoles"), has("UnitSetRole")))
+	local okG, inGroup = call(_G.IsInGroup)
+	local okR, inRaid = call(_G.IsInRaid)
+	out(lines, ("en groupe : %s · en raid : %s · membres : %s"):format(okG and show(inGroup) or "?",
+		okR and show(inRaid) or "?", show(select(2, call(_G.GetNumGroupMembers)))))
+	local okL, leader, tank, healer, dps = call(_G.GetLFGRoles)
+	if okL then
+		out(lines, ("mes rôles (recherche de groupe) : chef %s · tank %s · soigneur %s · dégâts %s"):format(show(leader),
+			show(tank), show(healer), show(dps)))
+	end
+	local okA, entry = call(_G.C_LFGList and _G.C_LFGList.GetActiveEntryInfo)
+	if okA and type(entry) == "table" then
+		out(lines, "ma demande LFG active : oui")
+	end
+	local units = { "player" }
+	local raid = okR and inRaid == true
+	if raid then
+		for i = 1, 40 do units[#units + 1] = "raid" .. i end
+	else
+		for i = 1, 4 do units[#units + 1] = "party" .. i end
+	end
+	for i, u in ipairs(units) do
+		if _G.UnitExists(u) then
+			local okN, name = call(_G.GetUnitName, u, true)
+			local _, cls = _G.UnitClass(u)
+			local okRole, role = call(_G.UnitGroupRolesAssigned, u)
+			local okT, mt = call(_G.GetPartyAssignment, "MAINTANK", u)
+			local okM, ma = call(_G.GetPartyAssignment, "MAINASSIST", u)
+			local okLd, lead = call(_G.UnitIsGroupLeader, u)
+			local line = ("%s (%s) [%s] · rôle %s · tank principal %s · assistant %s · chef %s"):format(
+				okN and show(name) or "?", show(cls), u, okRole and show(role) or "?", okT and show(mt) or "?",
+				okM and show(ma) or "?", okLd and show(lead) or "?")
+			if raid and u ~= "player" then
+				local r = { call(_G.GetRaidRosterInfo, i - 1) }
+				if r[1] then
+					line = line .. (" · raid : groupe %s, rôle %s, rôle combat %s"):format(show(r[4]), show(r[11]),
+						show(r[13]))
+				end
+			end
+			out(lines, line)
+		end
+	end
+	Hydre:Print(L.PROBE_SAVED)
+end
+
+-- /hydre bouclier : ce que le jeu laisse lire du Bouclier de foudre sur toi, hors combat et en combat (bouton des
+-- buffs estompé quand il est là, 0.7.55). Lecture par n° de sort, par nom, puis tous les effets un par un. Rien changé.
+local SHIELD_IDS = { 324, 325, 905, 945, 8134, 10431, 10432 }
+function Dev:ProbeShield()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.shield = lines
+	Hydre:Print(L.PROBE_SHIELD)
+	local A = _G.C_UnitAuras
+	local function sec(v) return _G.issecretvalue and _G.issecretvalue(v) and "secret" or "lisible" end
+	out(lines, ("en combat : %s · GetPlayerAuraBySpellID %s · GetAuraDataBySpellName %s · GetAuraDataByIndex %s"):format(
+		show(_G.InCombatLockdown()), show(A and A.GetPlayerAuraBySpellID ~= nil),
+		show(A and A.GetAuraDataBySpellName ~= nil), show(A and A.GetAuraDataByIndex ~= nil)))
+	for _, id in ipairs(SHIELD_IDS) do
+		local ok, a = call(A and A.GetPlayerAuraBySpellID, id)
+		if not ok then
+			out(lines, ("  n° %d : erreur ou absent"):format(id))
+		elseif a ~= nil then
+			out(lines, ("  n° %d : %s (%s), charges %s (%s), fin %s"):format(id, show(type(a)), sec(a),
+				type(a) == "table" and show(a.applications) or "?", type(a) == "table" and sec(a.applications) or "?",
+				type(a) == "table" and show(a.expirationTime) or "?"))
+		end
+	end
+	local okN, nameText = call(_G.C_Spell and _G.C_Spell.GetSpellName, 324)
+	if okN and type(nameText) == "string" then
+		local okB, b = call(A and A.GetAuraDataBySpellName, "player", nameText, "HELPFUL")
+		out(lines, ("  par nom « %s » : %s (%s)"):format(nameText, okB and show(b ~= nil) or "erreur", okB and sec(b) or "?"))
+	end
+	local n = 0
+	for i = 1, 40 do
+		local ok, a = call(A and A.GetAuraDataByIndex, "player", i, "HELPFUL")
+		if not (ok and a ~= nil) then break end
+		n = n + 1
+		if i <= 8 then
+			local t = type(a) == "table"
+			out(lines, ("  effet %d : %s · n° %s (%s) · nom %s (%s)"):format(i, sec(a), t and show(a.spellId) or "?",
+				t and sec(a.spellId) or "?", t and show(a.name) or "?", t and sec(a.name) or "?"))
+		end
+	end
+	out(lines, ("effets lus : %d"):format(n))
+	Hydre:Print(L.PROBE_SAVED)
+end

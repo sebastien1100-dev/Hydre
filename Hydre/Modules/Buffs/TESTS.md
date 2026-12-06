@@ -72,3 +72,28 @@ Joueurs croisés (0.7.53, docs/maquette-buffs-croises.png ; /reload suffit)
 34. Paladin : la bénédiction prévue pour sa classe. Icônes « au-dessus des alliés » : aussi sur les joueurs croisés.
 35. Le couper : plus de joueurs croisés ; barres de nom (joueurs et PNJ amis) remises comme avant (sauf si « Au-dessus des alliés » est
     activé).
+
+Remercier qui te buffe (0.7.54, docs/maquette-buffs-merci.png ; /reload suffit)
+36. Page : la touche se règle dans l'en-tête de l'aperçu (case à droite de « TOUCHE » : clic puis la touche, clic
+    droit pour l'enlever, infobulle) ; plus de ligne « Touche » en bas ; la colonne de gauche tient.
+37. « Remercier qui te buffe » activé, seul hors donjon : un joueur te buffe » ton perso lui fait une émote (merci,
+    révérence, salut ou acclamer, au hasard).
+38. Le même joueur te rebuffe dans les 2 min : pas de seconde émote. Un autre joueur : oui.
+39. Rien : en groupe, en donjon, en combat, coupé (coupé au départ), ou un buff que tu te poses toi-même.
+
+
+Enchantements d'arme du chaman (0.7.55, docs/maquette-buffs-chaman.png ; /reload suffit)
+40. Chaman : dans « Mes buffs », une ligne par enchantement d'arme appris, bouton rond dans « Toi » ; Croque-roc
+    choisi au départ ; cliquer un autre le choisit ; recliquer celui choisi : aucun (infobulle).
+41. Partie « Arme » sous les sorts : ton arme en main droite (icône, nom à la couleur de qualité), « aucun
+    enchantement » ou « enchantée · finit dans 4 min », et « prévu : Arme Langue de feu ». Sans arme : « pas d'arme
+    en main droite ».
+42. Arme sans enchantement : le bouton propose l'enchantement choisi (« arme · main droite »), clic : posé, le bouton
+    passe au suivant (ou se cache).
+43. L'enchantement finit bientôt (moins que « Prévenir avant la fin ») : proposé de nouveau ; arme changée : relu.
+44. Aucun choisi, pas d'arme, ou une pierre à aiguiser posée : rien proposé pour l'arme. Autres classes : rien de
+    changé.
+
+PNJ alliés (0.7.55)
+48. Paladin, un PNJ allié en cible (garde, marchand...) : rien proposé pour lui ; un familier de joueur en cible : sa
+    bénédiction proposée comme avant. Autres classes : un PNJ en cible, rien (comme avant).

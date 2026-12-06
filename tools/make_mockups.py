@@ -6520,7 +6520,7 @@ def _buffs_allies(cv, RX0, y):
     cv.slider(x0 + 100, CX1 - 150, y + 164, 0.35, "28 px")
 
 
-def mockup_buffs(paladin=False, split=False, allies=False, around=False):
+def mockup_buffs(paladin=False, split=False, allies=False, around=False, thanks=False, shaman=False):
     """Idée 10 (05/12/2026) : buffs à la volée. Un bouton flottant (bouton protégé, touche attachable) propose le buff
     qui manque ou qui expire : sur la cible, puis sur soi, puis sur le groupe ; meilleur rang que la cible peut
     recevoir ; un clic = le sort, jamais lancé tout seul, rien changé en combat. Rubrique « Buffs » (module Buffs) dans
@@ -6530,6 +6530,10 @@ def mockup_buffs(paladin=False, split=False, allies=False, around=False):
     if paladin:
         ingame = ("PALADIN", "Bière Bénite", "niv. 34 · Forgefer · depuis 42 min")
         cls = "PALADIN"
+    elif shaman:
+        # enchantements d'arme du chaman (idée du joueur, 05/12/2026) : un seul à la fois sur l'arme, choisi ici
+        ingame = ("SHAMAN", "Galet Sage", "niv. 34 · Les Tarides · depuis 25 min")
+        cls = "SHAMAN"
     else:
         ingame = ("PRIEST", "Tilleul Doux", "niv. 42 · Tanaris · depuis 1 h 10")
         cls = "PRIEST"
@@ -6544,7 +6548,7 @@ def mockup_buffs(paladin=False, split=False, allies=False, around=False):
                 [("Leveling", True), ("Métiers", True), ("Rangement", True), ("Marchand", True)],
                 [("Quêtes", True), ("LFG", True)],
                 [("Micro-menu", True), ("Curseur", True), ("Buffs et auras", True)]])
-    cv.label((150, 158), "v0.7.53" if around else ("v0.7.52" if allies else "v0.7.49"), size=17, color="text2", track=0.3, upper=False)
+    cv.label((150, 158), "v0.7.55" if shaman else "v0.7.54" if thanks else "v0.7.53" if around else ("v0.7.52" if allies else "v0.7.49"), size=17, color="text2", track=0.3, upper=False)
     puzzle_icon(cv, 262, 1264, 16, "accent")
     gear_icon(cv, 318, 1264, 16, "accent")
     cv.text((CX0, 296), "Buffs et auras", 26, "text")
@@ -6555,7 +6559,14 @@ def mockup_buffs(paladin=False, split=False, allies=False, around=False):
     RX0 = CX0 + 860
     # ---- aperçu : le bouton flottant tel qu'en jeu
     cv.label((CX0, 360), "Aperçu")
-    cv.label((LX1, 360), "touche : F", right=True)
+    if thanks:
+        # la touche se règle ici (clic sur la case, puis la touche) : la ligne « Touche » du bas laisse sa place
+        cv.rrect((LX1 - 64, 340, LX1, 372), 8, "tile")
+        cv.rrect((LX1 - 64, 340, LX1, 372), 8, "line2", width=2)
+        cv.text((LX1 - 32, 364), "F", 19, "text", anchor="ms")
+        cv.label((LX1 - 80, 360), "touche", right=True)
+    else:
+        cv.label((LX1, 360), "touche : F", right=True)
     cv.hline(CX0, LX1, 378)
     y0, y1 = 394, 640
     cv.rrect((CX0, y0, LX1, y1), 12, "#282e28")
@@ -6573,13 +6584,15 @@ def mockup_buffs(paladin=False, split=False, allies=False, around=False):
         name, rank, who, whocls, why = "Bénédiction de puissance", "rang 3", "Brume Ardente", "WARRIOR", "absente"
     else:
         name, rank, who, whocls, why = "Robustesse", "rang 5", "Gaspard Noirval", "MAGE", "finit dans 1 min"
-    if around:
+    if shaman:
+        name, rank, who, whocls, why = "Arme Langue de feu", "rang 3", "toi", "text", "absente"
+    elif around:
         # joueur croisé en monde ouvert (pris sur sa barre de nom) : buff absent seulement, jamais en combat
         name, rank, who, whocls, why = "Robustesse", "rang 4", "Ronce Vive", "ROGUE", "absente"
     cv.text((bx0 + 140, by0 + 48), name, 22, "text")
     cv.text((bx0 + 140, by0 + 78), rank + " · " + why, 17, "gold" if "finit" in why else "text2")
     cv.text((bx0 + 140, by0 + 118), "» " + who, 21, whocls)
-    cv.text((bx0 + 140, by0 + 146), "joueur croisé" if around else ("cible" if not paladin else "groupe · 2 sur 4"),
+    cv.text((bx0 + 140, by0 + 146), "arme · main droite" if shaman else "joueur croisé" if around else ("cible" if not paladin else "groupe · 2 sur 4"),
             17, "text3")
     # ensuite : file des prochains
     cv.label((bx0 + 470, by0 + 30), "Ensuite", size=15)
@@ -6587,7 +6600,9 @@ def mockup_buffs(paladin=False, split=False, allies=False, around=False):
             ("Robustesse", "DRUID", "Orme Tranquille")] if not paladin else
            [("Sagesse", "PRIEST", "Tilleul Doux"), ("Sagesse", "MAGE", "Gaspard Noirval"),
             ("Aura de dévotion", "PALADIN", "toi")])
-    if around:
+    if shaman:
+        nxt = [("Bouclier de foudre", "SHAMAN", "toi")]
+    elif around:
         nxt = [("Robustesse · croisé", "HUNTER", "Lin Calme"), ("Robustesse · croisé", "WARRIOR", "Sève Brune"),
                ("Robustesse · croisé", "MAGE", "Pluie Fine")]
     yy = by0 + 64
@@ -6603,7 +6618,10 @@ def mockup_buffs(paladin=False, split=False, allies=False, around=False):
             ("Hors combat seulement", "en combat le bouton ne change plus", True),
             ("Dans l'ordre : cible, toi, groupe", "coupé : toi d'abord", True)]
     if around:
-        rows.append(("Les joueurs croisés", "en monde ouvert, hors ville : ceux qui n'ont pas le buff", True))
+        rows.append(("Les joueurs croisés", "dehors et en donjon, hors ville : ceux qui n'ont pas le buff" if thanks
+                     else "en monde ouvert, hors ville : ceux qui n'ont pas le buff", True))
+    if thanks:
+        rows.append(("Remercier qui te buffe", "une émote au hasard : merci, révérence, salut...", True))
     RS, RS2, dy = (88, 80, -6) if around else (100, 100, 0)
     y = 708
     for title, sub, on in rows:
@@ -6619,32 +6637,46 @@ def mockup_buffs(paladin=False, split=False, allies=False, around=False):
         y += RS2
         cv.hline(CX0, LX1, y)
     y += dy2
-    cv.text((CX0, y + 58), "Touche", 22, "text")
-    cv.rrect((LX1 - 220, y + 26, LX1, y + 74), 10, "tile")
-    cv.rrect((LX1 - 220, y + 26, LX1, y + 74), 10, "line2", width=2)
-    cv.text((LX1 - 110, y + 58), "F", 22, "text", anchor="ms")
-    cv.text((LX1 - 240, y + 58), "clic, puis la touche", 17, "text3", anchor="rs")
+    if not thanks:  # avec « Remercier », la touche passe dans l'en-tête de l'aperçu
+        cv.text((CX0, y + 58), "Touche", 22, "text")
+        cv.rrect((LX1 - 220, y + 26, LX1, y + 74), 10, "tile")
+        cv.rrect((LX1 - 220, y + 26, LX1, y + 74), 10, "line2", width=2)
+        cv.text((LX1 - 110, y + 58), "F", 22, "text", anchor="ms")
+        cv.text((LX1 - 240, y + 58), "clic, puis la touche", 17, "text3", anchor="rs")
     # ---- à droite : mes buffs, ou plan des bénédictions (paladin)
     if not paladin:
         cv.label((RX0, 360), "Mes buffs")
-        cv.label((CX1, 360), "sorts connus · prêtre niv. 42", right=True)
+        cv.label((CX1, 360), "sorts connus · chaman niv. 34" if shaman else "sorts connus · prêtre niv. 42", right=True)
         cv.hline(RX0, CX1, 378)
         cv.label((CX1 - 330, 410), "cible", size=14, track=0.2)
         cv.label((CX1 - 220, 410), "toi", size=14, track=0.2)
         cv.label((CX1 - 110, 410), "groupe", size=14, track=0.2)
         y = 430
         RH = 70 if allies else 84
-        for name, sub, on, dim in (("Robustesse", "rang 5 · le meilleur que la cible peut recevoir", (1, 1, 1), False),
-                                   ("Esprit divin", "rang 2 · talent", (1, 1, 1), False),
-                                   ("Protection contre l'Ombre", "rang 1 · donjons et raids seulement", (0, 0, 1), False),
-                                   ("Feu intérieur", "rang 4 · sur toi seulement", (None, 1, None), False),
-                                   ("Bouclier divin", "pas un buff qu'on entretient", (0, 0, 0), True)):
+        rows_ = (("Robustesse", "rang 5 · le meilleur que la cible peut recevoir", (1, 1, 1), False),
+                 ("Esprit divin", "rang 2 · talent", (1, 1, 1), False),
+                 ("Protection contre l'Ombre", "rang 1 · donjons et raids seulement", (0, 0, 1), False),
+                 ("Feu intérieur", "rang 4 · sur toi seulement", (None, 1, None), False),
+                 ("Bouclier divin", "pas un buff qu'on entretient", (0, 0, 0), True))
+        if shaman:
+            rows_ = (("Bouclier de foudre", "rang 5 · sur toi seulement", (None, 1, None), False),
+                     ("Arme Croque-roc", "rang 3 · arme", (None, 0, None), False),
+                     ("Arme Langue de feu", "rang 3 · arme · un seul à la fois", (None, 1, None), False),
+                     ("Arme de givre", "rang 2 · arme", (None, 0, None), False),
+                     ("Arme Furie-des-vents", "pas encore appris · niv. 30", (None, 0, None), True))
+        for name, sub, on, dim in rows_:
             _spell_tile(cv, RX0, y + 40, 44, "line2", dim)
             cv.text((RX0 + 62, y + 36), name, 22, "text3" if dim else "text")
             cv.text((RX0 + 62, y + 64), sub, 17, "text3")
             for k, x in enumerate((CX1 - 310, CX1 - 200, CX1 - 90)):
                 if on[k] is None:
                     cv.text((x, y + 48), "-", 20, "text3", anchor="ms")
+                elif shaman and name.startswith("Arme"):
+                    # un seul enchantement à la fois : bouton rond (choix unique)
+                    cv.dot(x, y + 40, 14, "accent" if on[k] else "line2")
+                    cv.dot(x, y + 40, 12, "tile")
+                    if on[k]:
+                        cv.dot(x, y + 40, 7, "accent")
                 else:
                     cv.rrect((x - 14, y + 26, x + 14, y + 54), 6, "accent" if on[k] else "tile")
                     cv.rrect((x - 14, y + 26, x + 14, y + 54), 6, "accent" if on[k] else "line2", width=2)
@@ -6652,6 +6684,16 @@ def mockup_buffs(paladin=False, split=False, allies=False, around=False):
                         cv.icon("Check32", x - 11, y + 29, 22, "bg")
             y += RH
             cv.hline(RX0, CX1, y)
+        if shaman:
+            # l'arme : ce qu'elle porte maintenant (lu sur l'arme, pas dans les effets)
+            cv.label((RX0, y + 50), "Arme")
+            cv.label((CX1, y + 50), "main droite", right=True)
+            cv.hline(RX0, CX1, y + 68)
+            _spell_tile(cv, RX0, y + 112, 44, "Q2")
+            cv.text((RX0 + 62, y + 108), "Masse de la Garde-Roc", 21, "Q2")
+            cv.text((RX0 + 62, y + 136), "aucun enchantement", 17, "gold")
+            cv.text((CX1, y + 120), "Langue de feu prévue", 17, "text2", anchor="rs")
+            return cv.img
         # groupe : qui a quoi
         gy = 36 if allies else 50
         cv.label((RX0, y + gy), "Groupe")
@@ -6787,7 +6829,10 @@ def main() -> int:
                      ("maquette-buffs-paladin.png", lambda: mockup_buffs(True)),
                      ("maquette-buffs-repartir.png", lambda: mockup_buffs(True, True)),
                      ("maquette-buffs-allies.png", lambda: mockup_buffs(allies=True)),
-                     ("maquette-buffs-croises.png", lambda: mockup_buffs(allies=True, around=True))):
+                     ("maquette-buffs-croises.png", lambda: mockup_buffs(allies=True, around=True)),
+                     ("maquette-buffs-merci.png", lambda: mockup_buffs(allies=True, around=True, thanks=True)),
+                     ("maquette-buffs-chaman.png",
+                      lambda: mockup_buffs(around=True, thanks=True, shaman=True))):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0
