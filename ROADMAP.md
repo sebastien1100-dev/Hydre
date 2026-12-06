@@ -113,8 +113,9 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    clic. Fait (0.7.8) : vraies captures du jeu (/hydre captures, persos inventés, puis tools/export_shots.py).
 10. HydreUI (décidé par le joueur le 05/12/2026, voir CLAUDE.md) : second addon dans ce dépôt, qui ne fait que
     modifier l'interface du jeu (barres d'action, cadres de vie, minicarte...) ; Hydre garde les fonctions ajoutées.
-    Étapes : squelette (dossier HydreUI/, .toc dépendant d'Hydre, jonction, vérifications et publication adaptées),
-    puis un élément à la fois (maquette validée, code, tests en jeu), idées reprises de CoeurUI si elles sont bonnes.
+    Étapes : squelette (fait, HydreUI 0.1.0 : dossier HydreUI/, addon indépendant d'Hydre, registre des éléments,
+    /hui, vérifications et tests hors du jeu adaptés), publication et client PC à adapter avant la première
+    publication, puis un élément à la fois (maquette validée, code, tests en jeu), idées reprises de CoeurUI si elles sont bonnes.
     Premier élément : à choisir par le joueur.
 
 ## Plus tard

@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ADDON = os.path.join(ROOT, "Hydre")
+ADDONS = [os.path.join(ROOT, name) for name in ("Hydre", "HydreUI")]  # les deux addons du dépôt
 
 
 def find_luajit():
@@ -26,11 +26,12 @@ def find_luajit():
 
 
 def lua_files():
-    for folder, dirs, files in os.walk(ADDON):
-        dirs[:] = [d for d in dirs if d != "Libs"]  # bibliothèques tierces : pas vérifiées ici
-        for name in sorted(files):
-            if name.endswith(".lua"):
-                yield os.path.join(folder, name)
+    for addon in ADDONS:
+        for folder, dirs, files in os.walk(addon):
+            dirs[:] = [d for d in dirs if d != "Libs"]  # bibliothèques tierces : pas vérifiées ici
+            for name in sorted(files):
+                if name.endswith(".lua"):
+                    yield os.path.join(folder, name)
 
 
 GSET = re.compile(r'\bGSET\b.*"([^"]+)"')

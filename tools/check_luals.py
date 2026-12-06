@@ -16,7 +16,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ADDON = os.path.join(ROOT, "Hydre")
+ADDONS = [os.path.join(ROOT, name) for name in ("Hydre", "HydreUI") if os.path.isdir(os.path.join(ROOT, name))]
 
 # Remarques sans intérêt pour un addon WoW, écartées partout :
 IGNORED = {
@@ -69,17 +69,17 @@ def main():
         config_path = os.path.join(tmp, "luarc.json")
         with open(config_path, "w", encoding="utf-8") as f:
             json.dump(config, f)
-        subprocess.run([luals, "--check=" + ADDON, "--configpath=" + config_path, "--checklevel=Warning",
-                        "--check_format=json", "--check_out_path=" + os.path.join(tmp, "check.json"),
-                        "--logpath=" + tmp], capture_output=True, text=True, encoding="utf-8", errors="replace")
-        report = os.path.join(tmp, "check.json")
         results = {}
-        if not os.path.isfile(report):
-            print("LuaLS n'a pas rendu de rapport : analyse impossible.")
-            return 2
-        if os.path.isfile(report):
+        for addon in ADDONS:  # un addon à la fois : chacun a ses propres globales (Hydre, HydreUI)
+            report = os.path.join(tmp, os.path.basename(addon) + ".json")
+            subprocess.run([luals, "--check=" + addon, "--configpath=" + config_path, "--checklevel=Warning",
+                            "--check_format=json", "--check_out_path=" + report,
+                            "--logpath=" + tmp], capture_output=True, text=True, encoding="utf-8", errors="replace")
+            if not os.path.isfile(report):
+                print(f"LuaLS n'a pas rendu de rapport pour {os.path.basename(addon)} : analyse impossible.")
+                return 2
             with open(report, encoding="utf-8") as f:
-                results = json.load(f) or {}
+                results.update(json.load(f) or {})
 
     lines_cache = {}
     remarks = []

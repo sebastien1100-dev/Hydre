@@ -127,6 +127,11 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
   vérifications, même client PC et même publication (à adapter le moment venu). Relié au jeu par sa propre jonction.
 - Modifier une fenêtre du jeu (HydreUI seulement) : cacher, habiller ou remplacer, jamais réécrire une fonction du jeu
   (`hooksecurefunc`) ; rien de protégé touché en combat ; coupé = tout rendu au jeu.
+- Indépendant d'Hydre (aucun des deux n'a besoin de l'autre) : table globale `HydreUI`, sauvegarde `HydreUIDB`,
+  commande `/hydreui` (raccourci `/hui`), notes de version dans `CHANGELOG-HydreUI.md`, version dans `HydreUI/HydreUI.toc`,
+  tests en jeu dans `HydreUI/TESTS.md`, tests hors du jeu dans `tools/tests/run_ui.lua`. Chaque élément retouché
+  (`HydreUI/Elements/<Nom>/`) se déclare par `HydreUI.Elements:Register({...})` (contrat en tête de
+  `HydreUI/Core/Elements.lua`) ; ses CVars passent par `el:SetCVar`, rendues quand il est coupé.
 - Idées à reprendre de `sebastien1100-dev/CoeurUI` (projet du joueur, en pause : barres d'action, cadres d'unité,
   minicarte, infobulles, plaques, sacs, discussion, suivi des quêtes...) quand elles sont bonnes, en simplifiant.
 
