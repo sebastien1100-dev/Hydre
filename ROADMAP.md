@@ -235,6 +235,11 @@ Idées notées pendant le travail, pas encore commencées.
       l'icône du sort ; modèles prêts par classe. À préciser avec le joueur avant la maquette (liste des modèles, macros
       du compte ou du perso). À vérifier : CreateMacro / EditMacro hors combat seulement, 120 macros de compte et 18 par
       perso au plus, macros posées sur les barres par le joueur.
+  20. Liste « à vendre » partagée (demande du joueur, 07/12/2026, choix A) : la liste « à vendre » du module Marchand
+      passe dans le noyau, lue et remplie par tous les modules. Le panneau Désenchanter (Métiers) y ajoute un objet
+      d'un clic (Maj + clic droit, par exemple les objets « Ne peut pas être désenchanté »), Marchand les vend comme
+      aujourd'hui. Marchand coupé : le clic n'est pas proposé. Reprendre la liste actuelle (db.sell de Marchand) à la
+      migration. Maquette avant le code.
 
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

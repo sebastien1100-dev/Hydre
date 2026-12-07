@@ -2,6 +2,19 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.68 · 07/12/2026
+
+- Métiers, Désenchanter : quand il ne reste dans les sacs que des objets « à garder », le panneau s'ouvre quand même,
+  objets grisés (« 1 objet à garder ») et bouton grisé ; un clic droit rend l'objet au panneau. Avant, le panneau
+  restait fermé et on ne pouvait plus les retrouver.
+- Métiers, Désenchanter : un objet que le jeu dit « Ne peut pas être désenchanté » (comme la Baguette magique
+  supérieure fabriquée) n'est plus jamais proposé.
+
+## 0.7.67 · 07/12/2026
+
+- Relevé /hydre deliste (objets fabriqués non proposés au désenchantement) : chaque objet vert ou mieux des sacs, ce
+  que le jeu en dit (qualité, sorte, niveau, lié) et ce qu'en fait le panneau Désenchanter.
+
 ## 0.7.66 · 07/12/2026
 
 - Relevé /hydre buffsgroupe (le bouton des buffs ne propose que toi en donjon) : pour chaque membre du groupe, ce que

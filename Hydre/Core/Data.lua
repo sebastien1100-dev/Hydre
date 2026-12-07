@@ -495,26 +495,51 @@ end
 -- Réponse gardée pour la séance, seulement une fois l'infobulle chargée. Connus d'avance (reconnus avant que
 -- l'infobulle soit chargée) : 247883 Effigie en cire rudimentaire (niv. 10).
 local otherDE = { [247883] = true }
-function Hydre:OtherDisenchantable(id)
-	if otherDE[id] ~= nil then return otherDE[id] end
+local notDE = {}
+
+-- Infobulle d'un objet (par son n°) : "no" si elle dit « Ne peut pas être désenchanté », "yes" si elle parle du
+-- désenchantement autrement, false sinon ; nil tant qu'elle n'est pas chargée.
+local function deTip(id)
 	local TI = _G.C_TooltipInfo
 	local ok, data = pcall(TI and TI.GetItemByID, id)
 	local lines = ok and type(data) == "table" and data.lines
 	if type(lines) ~= "table" or #lines < 2 then
 		if _G.C_Item and _G.C_Item.RequestLoadItemDataByID then pcall(_G.C_Item.RequestLoadItemDataByID, id) end
-		return false
+		return nil
 	end
-	local word = L.DE_TIP_WORD
+	local no = _G.ITEM_DISENCHANT_NOT_DISENCHANTABLE
+	no = (type(no) == "string" and no ~= "" and no or L.DE_NOT_WORD):lower()
+	local word, found = L.DE_TIP_WORD, false
 	for _, l in ipairs(lines) do
 		local txt = l.leftText
 		local secret = _G.issecretvalue and _G.issecretvalue(txt)
-		if not secret and type(txt) == "string" and txt:lower():find(word, 1, true) then
-			otherDE[id] = true
-			return true
+		if not secret and type(txt) == "string" then
+			local low = txt:lower()
+			if low:find(no, 1, true) then return "no" end
+			if low:find(word, 1, true) then found = true end
 		end
 	end
-	otherDE[id] = false
-	return false
+	return found and "yes" or false
+end
+
+function Hydre:OtherDisenchantable(id)
+	if otherDE[id] ~= nil then return otherDE[id] end
+	local r = deTip(id)
+	if r == nil then return false end
+	otherDE[id] = r == "yes"
+	notDE[id] = r == "no"
+	return otherDE[id]
+end
+
+-- Objet que le jeu dit « Ne peut pas être désenchanté » (comme la Baguette magique supérieure fabriquée, 0.7.68) :
+-- jamais proposé au désenchantement. Réponse gardée pour la séance, une fois l'infobulle chargée.
+function Hydre:NotDisenchantable(id)
+	if notDE[id] ~= nil then return notDE[id] end
+	local r = deTip(id)
+	if r == nil then return false end
+	notDE[id] = r == "no"
+	if otherDE[id] == nil then otherDE[id] = r == "yes" end
+	return notDE[id]
 end
 
 -- Classes qui peuvent se servir d'un objet (ligne « Classes : Mage » de son infobulle, comme les parchemins de

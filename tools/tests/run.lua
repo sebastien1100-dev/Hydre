@@ -2401,6 +2401,27 @@ test("Buffs : plusieurs paladins, répartition, doublons, messages", function()
 	eq(aa.aura, "devotion", "ASELF : aura dévotion")
 end)
 
+test("désenchantement : objet que le jeu dit non désenchantable écarté", function()
+	local H = load()
+	local tips = {
+		[11288] = { "Baguette magique supérieure", "Lié", "Ne peut pas être désenchanté" },
+		[247883] = { "Effigie en cire rudimentaire", "Peut être désenchantée" },
+		[2589] = { "Étoffe de lin", "Artisanat" },
+	}
+	local was = _G.C_TooltipInfo
+	_G.C_TooltipInfo = { GetItemByID = function(id)
+		local out = { lines = {} }
+		for k, t in ipairs(tips[id] or {}) do out.lines[k] = { leftText = t } end
+		return out
+	end }
+	eq(H:NotDisenchantable(11288), true, "baguette fabriquée")
+	eq(H:OtherDisenchantable(11288), false, "pas désenchantable pour autant")
+	eq(H:NotDisenchantable(247883), false, "effigie")
+	eq(H:NotDisenchantable(2589), false, "étoffe")
+	eq(H:OtherDisenchantable(2589), false, "étoffe pas désenchantable")
+	_G.C_TooltipInfo = was
+end)
+
 ---------------------------------------------------------------------------
 -- Lancement
 ---------------------------------------------------------------------------

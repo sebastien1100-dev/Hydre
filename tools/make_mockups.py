@@ -2892,6 +2892,48 @@ def mockup_disenchant_compact():
     cv.text((tx + 16, ty + 226), "niv. 28 requis 50", 14, "text3")
     return cv.img
 
+
+def mockup_disenchant_kept():
+    """Désenchanter, seulement des objets « à garder » (07/12/2026, choix B du joueur) : le panneau s'ouvre quand même,
+    objets grisés ; clic droit : le rendre au panneau ; bouton grisé (rien à désenchanter)."""
+    cv = Canvas()
+    img_w, img_h = 1000, 620
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.d.rectangle((600, 60, 960, 560), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text((780, 120), "Sacs", 26, "#c8b48a", anchor="ms")
+    cv.text((780, 160), "(fenêtre du jeu)", 18, "#8a7a5a", anchor="ms")
+    X0, Y0, X1 = 160, 60, 580
+    S, G, per = 64, 14, 5
+    Y1 = Y0 + 84 + S + 140
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 20, Y0 + 20, 28)
+    cv.label((X0 + 60, Y0 + 40), "Désenchanter · 0", 15)
+    cv.text((X1 - 20, Y0 + 40), "Ench. 76", 16, "text3", anchor="rs")
+    cv.hline(X0 + 20, X1 - 20, Y0 + 62)
+    gx = X0 + (X1 - X0 - (per * S + (per - 1) * G)) // 2
+    x, y = gx, Y0 + 84
+    cv.rrect((x - 6, y - 6, x + S + 6, y + S + 6), 12, "hover")
+    cv.rrect((x, y, x + S, y + S), 10, "bg")
+    cv.rrect((x, y, x + S, y + S), 10, "line2", width=3)
+    cv.text((x + S + 20, y + 40), "1 objet à garder", 17, "text3")
+    by = Y1 - 94
+    cv.rrect((X0 + 20, by - 24, X1 - 20, by + 24), 9, "line2", width=2)
+    cv.text(((X0 + X1) / 2, by), "Désenchanter", 18, "text3", anchor="mm")
+    cv.text((X0 + 20, Y1 - 28), "Proposer aussi les bleus et violets", 15, "text2")
+    cv.switch(X1 - 20, Y1 - 36, True, state_text=False)
+    tx, ty = x - 20, Y1 + 16
+    tw, th = 380, 150
+    cv.d.rectangle((tx, ty, tx + tw, ty + th), fill=rgb("bg"), outline=(105, 107, 114), width=2)
+    cv.text((tx + 16, ty + 32), "Baguette magique supérieure", 19, "Q2")
+    cv.text((tx + 16, ty + 58), "(infobulle du jeu)", 14, "text3")
+    cv.hline(tx + 16, tx + tw - 16, ty + 76)
+    cv.text((tx + 16, ty + 104), "À garder : pas proposée au désenchantement.", 15, "gold")
+    cv.text((tx + 16, ty + 130), "Clic droit : la rendre au panneau.", 15, "text2")
+    return cv.img
+
+
 QUEST_ZONES = [("Forêt d'Elwynn", "1-10", 38, 42), ("Marche de l'Ouest", "10-20", 12, 56),
                ("Bois de la Pénombre", "18-30", 0, 47), ("Les Carmines", "15-25", 3, 41),
                ("Loch Modan", "10-20", 0, 34), ("Dun Morogh", "1-10", 0, 38), ("Classe : Prêtre", "", 4, 9)]

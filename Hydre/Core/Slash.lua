@@ -132,6 +132,9 @@ local COMMANDS = {
 	buffsgroupe = function()
 		Hydre.Dev:ProbeBuffsGroup()
 	end,
+	deliste = function()
+		Hydre.Dev:ProbeDisenchantList()
+	end,
 	bouclier = function()
 		Hydre.Dev:ProbeShield()
 	end,

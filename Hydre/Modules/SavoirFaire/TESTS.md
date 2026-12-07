@@ -193,3 +193,8 @@
    métier reste ouvert ; fermer puis rouvrir le métier : il revient.
 8. (0.7.64) Liste d'achat faite pour un perso : chez un marchand qui vend un de ses objets, le panneau s'affiche sur ce
    perso, jamais sur un autre ; « Place dans les sacs » et sa valeur ne se chevauchent pas.
+9. (0.7.68) Enchanteur, seulement des objets « à garder » dans les sacs : le panneau Désenchanter s'ouvre,
+   « DÉSENCHANTER · 0 », objets grisés, « 1 objet à garder », bouton grisé ; infobulle « À garder... » ; clic droit :
+   l'objet redevient normal et le bouton s'active.
+10. (0.7.68) Baguette magique supérieure (« Ne peut pas être désenchanté ») dans les sacs : jamais dans le panneau,
+    ni normale ni « à garder ».

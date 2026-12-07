@@ -81,7 +81,7 @@ local function readBags()
 			local q = id and safe(info.quality)
 			if id and q and q >= 2 and q <= 4 then
 				local okT, _, _, _, _, _, classID = call(CI and CI.GetItemInfoInstant, id)
-				if okT and (classID == 2 or classID == 4 or Hydre:OtherDisenchantable(id)) then
+				if okT and (classID == 2 or classID == 4 or Hydre:OtherDisenchantable(id)) and not Hydre:NotDisenchantable(id) then
 					local link = safe(info.hyperlink)
 					local okL, ilvl = call(CI and CI.GetDetailedItemLevelInfo, link or id)
 					local okP, _, _, _, _, _, _, _, _, _, _, sell = call(CI and CI.GetItemInfo, id)
@@ -94,6 +94,8 @@ local function readBags()
 	end
 	return out
 end
+
+UI.ReadBags = readBags -- pour le relevé /hydre deliste
 
 ---------------------------------------------------------------------------
 -- Bouton protégé par-dessus « Désenchanter »
@@ -147,7 +149,7 @@ local function resText(r)
 end
 
 local function tipLines(it, skill)
-	if it.kept then return { { L.SF_DE_KEPT_TIP, "text2" } } end
+	if it.kept then return { { L.SF_DE_KEPT_TIP, "gold" }, { L.SF_DE_KEPT_BACK, "text2" } } end
 	local main, second = DE:Result(it.ilvl, it.quality, it.weapon)
 	local lines = {
 		{ T:SmallCaps(L.SF_DE_TIP_GIVES), "text2" },
@@ -216,6 +218,8 @@ local function build()
 	panel.title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
 	panel.skill = Widgets:Text(panel, "small", "text3")
 	panel.skill:SetPoint("TOPRIGHT", -12, -15)
+	panel.keptNote = Widgets:Text(panel, "text", "text3")
+	panel.keptNote:Hide()
 	panel.fold = CreateFrame("Button", nil, panel)
 	panel.fold.text = Widgets:Text(panel.fold, "small", "accent", L.SF_DE_FOLD)
 	panel.fold.text:SetPoint("RIGHT")
@@ -370,8 +374,9 @@ function UI:Refresh(reset)
 	panel.skillRank = skill
 	local list = DE:List(readBags(), skill, db.deKeep, db.deRare)
 	-- objet qui part au prochain clic : celui choisi d'un clic, sinon le premier faisable
-	local count, nextIt, first = 0, nil, nil
+	local count, nextIt, first, keptN = 0, nil, nil, 0
 	for _, it in ipairs(list) do
+		if it.kept then keptN = keptN + 1 end
 		if not it.kept and (it.ok or skill == nil) then
 			count = count + 1
 			first = first or it
@@ -381,8 +386,9 @@ function UI:Refresh(reset)
 	nextIt = nextIt or first
 	if skill == nil then nextIt = nil end
 	panel.next = nextIt
-	-- rien à désenchanter : pas de panneau (choix du joueur, 4.6b)
-	if count == 0 then
+	-- rien à désenchanter : pas de panneau (choix du joueur, 4.6b) ; sauf s'il reste des objets « à garder » : panneau
+	-- quand même, objets grisés, pour pouvoir les rendre d'un clic droit (0.7.68, docs/maquette-desenchanter-garder.png)
+	if count == 0 and keptN == 0 then
 		panel:Hide()
 		placeSecure(nil)
 		return
@@ -408,6 +414,14 @@ function UI:Refresh(reset)
 		r:ClearAllPoints()
 		r:SetPoint("TOPLEFT", ((k - 1) % PER) * (S + GAP), -math.floor((k - 1) / PER) * (S + GAP))
 		r:Show()
+	end
+	-- seulement des objets « à garder » : leur nombre à côté, sur la première ligne
+	local note = count == 0 and keptN > 0 and keptN < PER
+	panel.keptNote:SetShown(note)
+	if note then
+		panel.keptNote:SetText(keptN == 1 and L.SF_DE_KEPT_1 or L.SF_DE_KEPT_N:format(keptN))
+		panel.keptNote:ClearAllPoints()
+		panel.keptNote:SetPoint("LEFT", panel.grid, "TOPLEFT", keptN * (S + GAP) + 6, -S / 2)
 	end
 	local gridH = shown * S + (shown - 1) * GAP
 	panel.grid:SetHeight(gridH)

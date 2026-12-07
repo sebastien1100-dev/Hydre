@@ -2008,6 +2008,56 @@ function Dev:ProbeShield()
 	Hydre:Print(L.PROBE_SAVED)
 end
 
+-- /hydre deliste : pourquoi un objet n'est pas proposé dans le panneau Désenchanter (demande du joueur, 0.7.67 : objets
+-- fabriqués, équipés puis rangés). Pour chaque objet vert, bleu ou violet des sacs : ce que le jeu en dit (qualité,
+-- sorte, niveau, lié) et ce qu'en fait le panneau (gardé, niveau d'Enchantement requis, proposé). Rien changé.
+function Dev:ProbeDisenchantList()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.deliste = lines
+	Hydre:Print(L.PROBE_DELISTE)
+	local C, CI = _G.C_Container, _G.C_Item
+	local P = Hydre.SavoirFaire
+	local UI, DE = P and P.DisenchantUI, P and P.Disenchant
+	local c = Hydre.Data:Current()
+	local prof = c and c.professions and c.professions[L.SF_ENCHANTING]
+	out(lines, ("Enchantement : %s"):format(prof and show(prof.rank) or "non"))
+	local n = 0
+	for bag = 0, 5 do
+		local okS, slots = call(C and C.GetContainerNumSlots, bag)
+		for slot = 1, (okS and tonumber(slots) or 0) do
+			local okI, info = call(C.GetContainerItemInfo, bag, slot)
+			if okI and type(info) == "table" and info.itemID and (tonumber(info.quality) or 0) >= 2 then
+				local okT, _, _, _, _, _, classID = call(CI and CI.GetItemInfoInstant, info.itemID)
+				local okL, ilvl = call(CI and CI.GetDetailedItemLevelInfo, info.hyperlink or info.itemID)
+				n = n + 1
+				out(lines, ("sac %d case %d : %s · n° %s · qualité %s · sorte %s · niv. d'objet %s · lié %s"):format(bag, slot,
+					show(info.hyperlink), show(info.itemID), show(info.quality), okT and show(classID) or "?",
+					okL and show(ilvl) or "?", show(info.isBound)))
+			end
+		end
+	end
+	out(lines, ("%d objet(s) vert(s) ou mieux dans les sacs"):format(n))
+	if UI and UI.ReadBags and DE then
+		local db = Hydre.DB:ModuleSettings("savoirfaire") or {}
+		local okR, items = pcall(UI.ReadBags)
+		if not okR then
+			out(lines, "lecture du panneau : erreur (" .. tostring(items) .. ")")
+		else
+			local list = DE:List(items, prof and prof.rank or nil, db.deKeep or {}, db.deRare)
+			out(lines, ("panneau : %d objet(s) lus, %d gardé(s) dans la liste"):format(#items, #list))
+			for i, it in ipairs(list) do
+				if i > 20 then break end
+				out(lines, ("  %d. %s · requis %s · faisable %s · à garder %s · lié %s"):format(i, show(it.link), show(it.req),
+					show(it.ok), show(it.kept), show(it.bound)))
+			end
+		end
+	else
+		out(lines, "module Métiers coupé : pas de panneau")
+	end
+	Hydre:Print(L.PROBE_SAVED)
+end
+
 -- /hydre buffsgroupe : pourquoi le bouton des buffs ne propose que soi en donjon (demande du joueur, 0.7.66). Pour
 -- chaque membre du groupe : ce que le jeu dit de lui (présent, mort, connecté, aidable, nom, classe, niveau, effets
 -- lisibles, portée), puis la file calculée par le module Buffs (s'il est actif). Rien changé.
