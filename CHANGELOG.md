@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.64 · 07/12/2026
+
+- Métiers, liste d'achat : le panneau ne s'affiche plus chez le marchand quand tu joues un autre perso que celui à qui
+  est la liste (la liste de la forge de Bière Bénite n'apparaît plus sur ton travailleur du cuir).
+- Métiers, liste d'achat : « Place dans les sacs » ne chevauche plus sa valeur (« 6 à prendre · 23 libre(s) »).
+
 ## 0.7.62 · 07/12/2026
 
 - Essai /hydre lfgliste (pour inscrire son groupe depuis le LFG) : Hydre inscrit le groupe (ou toi seul) dans la

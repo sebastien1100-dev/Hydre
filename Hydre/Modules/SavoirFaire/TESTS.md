@@ -191,3 +191,5 @@
 6. Aucune erreur Lua.
 7. (0.7.20) Croix en haut à droite du panneau « monter le métier » : il se ferme et ne revient pas tant que le
    métier reste ouvert ; fermer puis rouvrir le métier : il revient.
+8. (0.7.64) Liste d'achat faite pour un perso : chez un marchand qui vend un de ses objets, le panneau s'affiche sur ce
+   perso, jamais sur un autre ; « Place dans les sacs » et sa valeur ne se chevauchent pas.

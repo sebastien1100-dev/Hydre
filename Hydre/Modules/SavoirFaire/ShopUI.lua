@@ -228,6 +228,8 @@ end
 local function content()
 	local shop = module.db.shop
 	if not (shop and shop.items) then return nil end
+	-- la liste est à un perso (celui dont on monte le métier) : rien chez le marchand pour un autre (0.7.64)
+	if shop.key and shop.key ~= Data:Key() then return nil end
 	local sold = readMerchant()
 	local out = { here = {}, other = {}, cost = 0, slots = 0 }
 	for id, n in pairs(shop.items) do
@@ -308,6 +310,14 @@ function UI:Refresh()
 		l[2]:ClearAllPoints()
 		l[2]:SetPoint("TOPRIGHT", -14, -y)
 		l[2]:SetText(l[3])
+		-- valeur coupée avant l'étiquette, jamais par-dessus (0.7.64)
+		l[2]:SetWidth(0)
+		local room = W - 28 - math.ceil(l[1]:GetStringWidth()) - 12
+		if l[2]:GetStringWidth() > room then
+			l[2]:SetWidth(room)
+			l[2]:SetWordWrap(false)
+			l[2]:SetJustifyH("RIGHT")
+		end
 		y = y + 22
 	end
 	local why
