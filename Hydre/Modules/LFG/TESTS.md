@@ -61,3 +61,7 @@
 24. En groupe : « ton rôle : ... » sous « manque » ; clic : menu des rôles de ta classe (le tien coché) ; un autre
     choisi : ta pastille, ce qui manque et les groupes proposés suivent ; le cadre du groupe du jeu montre le nouveau
     rôle (si le jeu le permet).
+25. Ton annonce : aucun donjon choisi à gauche : « Inscrire » grisé (infobulle : choisis un donjon) ; un donjon
+    choisi : « Inscrire · Nom » ; clic : « en ligne · Nom », « depuis 0 min · 0 candidats », bouton « Retirer » ; ton
+    annonce visible dans la fenêtre de recherche du jeu ; un candidat : le nombre monte ; « Retirer » : « pas en ligne ».
+    En groupe sans être chef : « c'est le chef qui inscrit », sans bouton ; « Je cherche » ne chevauche pas le bloc.

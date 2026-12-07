@@ -163,10 +163,18 @@ function B:Units(targetFirst, pets, around)
 	local function add(unit, kind)
 		if not usable(unit) then return end
 		for _, u in ipairs(seen) do
-			if _G.UnitIsUnit(u, unit) then return end
+			if flag(function(x) return _G.UnitIsUnit(u, x) end, unit) then return end
+		end
+		-- en donjon, le jeu ne reconnaît pas toujours une barre de nom comme le membre du groupe (relevé
+		-- /hydre buffsgroupe, 0.7.66) : aussi écarté par son nom
+		local info = unitInfo(unit, kind)
+		if info.name ~= "?" then
+			for _, x in ipairs(list) do
+				if x.name == info.name then return end
+			end
 		end
 		seen[#seen + 1] = unit
-		list[#list + 1] = unitInfo(unit, kind)
+		list[#list + 1] = info
 	end
 	-- cible : un joueur ; paladin, aussi un familier de joueur (jamais un PNJ allié : demande du joueur, 0.7.55)
 	local function target()
@@ -188,7 +196,8 @@ function B:Units(targetFirst, pets, around)
 		local now = _G.GetTime()
 		for i = 1, 40 do
 			local unit = "nameplate" .. i
-			if _G.UnitExists(unit) and strangerOk(unit, mePvp) then
+			if _G.UnitExists(unit) and strangerOk(unit, mePvp) and not flag(_G.UnitInParty, unit)
+				and not flag(_G.UnitInRaid, unit) then
 				local n = #list
 				add(unit, "around")
 				local u = list[#list]
@@ -201,11 +210,21 @@ function B:Units(targetFirst, pets, around)
 	return list
 end
 
+-- À portée ? Hors de vue (loin, autre partie du donjon) : non. Le jeu ne sait pas dire (portée rendue nil) : pour un
+-- membre du groupe, sa distance (UnitInRange, env. 40 m) ; sinon on essaie (0.7.66 : avant, un membre loin restait
+-- proposé et le bouton ne partait pas).
 local function inRange(id, unit)
 	if unit == "player" then return true end
+	local okV, visible = call(_G.UnitIsVisible, unit)
+	if okV and readable(visible) == false then return false end
 	local S = _G.C_Spell
 	local ok, r = call(S and S.IsSpellInRange, id, unit)
-	if ok and r == false then return false end
+	r = ok and readable(r)
+	if r ~= nil then return r == true end
+	if unit:find("^party") or unit:find("^raid") then
+		local okR, near, checked = call(_G.UnitInRange, unit)
+		if okR and readable(checked) == true and readable(near) == false then return false end
+	end
 	return true
 end
 

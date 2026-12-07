@@ -129,6 +129,9 @@ local COMMANDS = {
 	lfgliste = function()
 		Hydre.Dev:ProbeLFGListing()
 	end,
+	buffsgroupe = function()
+		Hydre.Dev:ProbeBuffsGroup()
+	end,
 	bouclier = function()
 		Hydre.Dev:ProbeShield()
 	end,

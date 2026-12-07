@@ -2,6 +2,21 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.66 · 07/12/2026
+
+- Relevé /hydre buffsgroupe (le bouton des buffs ne propose que toi en donjon) : pour chaque membre du groupe, ce que
+  le jeu en dit (nom, classe, niveau, effets lisibles, portée), puis ce que le module Buffs en garde.
+- Buffs et auras : un membre du groupe hors de vue ou trop loin n'est plus proposé (le bouton restait bloqué sur lui
+  et le sort ne partait pas) ; le bouton passe à ceux qui sont à portée.
+- Buffs et auras : en donjon, les membres du groupe ne reviennent plus en double comme « joueurs croisés ».
+
+## 0.7.65 · 07/12/2026
+
+- LFG : bloc « Ton annonce » en haut à droite. « Inscrire · Cimetière » met ton groupe (ou toi seul) dans la
+  recherche de groupe du jeu pour le donjon choisi à gauche (nom coupé s'il est trop long) ; ensuite « en ligne »
+  et depuis combien de temps, le donjon, le nombre de candidats, et « Retirer ». En groupe, seul le chef a les
+  boutons.
+
 ## 0.7.64 · 07/12/2026
 
 - Métiers, liste d'achat : le panneau ne s'affiche plus chez le marchand quand tu joues un autre perso que celui à qui

@@ -225,7 +225,7 @@ end
 ---------------------------------------------------------------------------
 -- En groupe : bandeau « Ton groupe » à la place de « Je joue » (maquette : docs/maquette-lfg-groupe.png)
 ---------------------------------------------------------------------------
-local PARTY_TILE, PARTY_STEP = 28, 33
+local PARTY_TILE, PARTY_STEP, PARTY_W = 28, 33, 300 -- bandeau : laisse la place à « Ton annonce »
 
 -- Mon rôle dans le groupe : gardé dans Hydre et donné au jeu quand il le permet (le groupe le voit).
 local GAME_ROLE = { tank = "TANK", heal = "HEALER", dps = "DAMAGER" }
@@ -253,7 +253,7 @@ end
 local function buildParty(root)
 	local band = CreateFrame("Frame", nil, root)
 	band:SetPoint("TOPLEFT", 0, -60)
-	band:SetSize(390, 48)
+	band:SetSize(PARTY_W, 48)
 	band.label = Widgets:Label(band, "")
 	band.label:SetPoint("TOPLEFT", 0, 0)
 	band.tiles, band.slots = {}, {}
@@ -583,7 +583,7 @@ local function refreshParty(party)
 	for _, b in ipairs(page.chips) do b:SetShown(not party) end
 	band:SetShown(party ~= nil)
 	page.sub:SetText(party and L.LFG_SUB_US or L.LFG_SUB)
-	placeLook(party and 400 or 280)
+	placeLook(party and PARTY_W + 10 or 280)
 	if not party then return end
 	local lead = partyLead(party)
 	band.label:SetText(T:SmallCaps(L.LFG_PARTY:format(party.size) .. " · "
@@ -613,7 +613,7 @@ local function refreshParty(party)
 	end
 	band.need:ClearAllPoints()
 	band.need:SetPoint("TOPLEFT", x + 6, -17)
-	fit(band.need, 390 - x - 6)
+	fit(band.need, PARTY_W - x - 6)
 	band.need:SetText(#party.need > 0 and L.LFG_PARTY_NEED:format(rolesText(party.need)) or L.LFG_PARTY_COMPLETE)
 	band.mine:ClearAllPoints()
 	band.mine:SetPoint("TOPLEFT", x + 6, -31)
@@ -1210,6 +1210,82 @@ local function buildRight(root)
 end
 
 ---------------------------------------------------------------------------
+-- Ton annonce (0.7.65, maquettes : docs/maquette-lfg-inscrire.png, maquette-lfg-inscrit.png) : inscrire le groupe
+-- (ou toi seul) pour le donjon choisi à gauche, la retirer ; dans un clic seulement (le jeu bloque sinon).
+---------------------------------------------------------------------------
+local function buildListing(root)
+	local l = Widgets:Label(root, L.LFG_LISTING)
+	l:SetPoint("TOPLEFT", RX, -60)
+	root.listOn = Widgets:Button(root, L.LFG_LIST, true, function()
+		local a = page.focus
+		if not a then return end
+		if not S:List(a) then Hydre:Print(L.LFG_LIST_FAILED) end
+	end)
+	root.listOn:SetPoint("TOPRIGHT", 0, -74)
+	root.listOff = Widgets:Button(root, L.LFG_UNLIST, false, function() S:Unlist() end)
+	root.listOff:SetPoint("TOPRIGHT", 0, -74)
+	Widgets:SetTooltip(root.listOff, L.LFG_UNLIST, L.LFG_UNLIST_TIP)
+	-- état, aligné à droite contre le bouton (« Je cherche » occupe la gauche de la ligne)
+	root.listState = Widgets:Text(root, "small", "text3")
+	root.listState:SetJustifyH("RIGHT")
+	root.listSub = Widgets:Text(root, "text", "text")
+	root.listSub2 = Widgets:Text(root, "small", "accent")
+	root.listDot = root:CreateTexture(nil, "ARTWORK")
+	root.listDot:SetSize(6, 6)
+	root.listDot:SetColorTexture(T:RGB("accent"))
+end
+
+local function refreshListing(party)
+	local info = S:Listing()
+	local lead = partyLead(party)
+	local can = not party or (lead ~= nil and lead.me == true) -- en groupe : le chef inscrit
+	local a = page.focus and S:Activity(page.focus)
+	local on, off = page.listOn, page.listOff
+	local colW = math.max(120, (page:GetWidth() or 870) - RX) -- largeur de la colonne de droite
+	on:SetShown(not info.active and can)
+	off:SetShown(info.active and can)
+	-- ligne de l'étiquette : l'état, à droite (point de la couleur d'Hydre quand l'annonce est en ligne)
+	page.listState:ClearAllPoints()
+	page.listState:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -60)
+	fit(page.listState, colW - 90)
+	page.listDot:SetShown(info.active)
+	page.listSub:ClearAllPoints()
+	page.listSub:SetShown(info.active)
+	page.listSub2:SetShown(info.active)
+	if info.active then
+		local since = info.since and (_G.time() - info.since) or nil
+		page.listState:SetText(since and since >= 60 and L.LFG_ON_LINE_FOR:format(Hydre:FormatDuration(since))
+			or L.LFG_ON_LINE)
+		page.listState:SetTextColor(T:RGB("accent"))
+		page.listDot:ClearAllPoints()
+		page.listDot:SetPoint("RIGHT", page.listState, "RIGHT", -(math.ceil(page.listState:GetStringWidth()) + 6), 0)
+		-- sous l'étiquette, à gauche : donjon, puis candidats ; « Retirer » à droite
+		local room = colW - (can and (math.ceil(off:GetWidth()) + 10) or 0)
+		local act = info.activity and S:Activity(info.activity)
+		page.listSub:SetPoint("TOPLEFT", page, "TOPLEFT", RX, -77)
+		fit(page.listSub, room)
+		page.listSub:SetText(act and act.name or "?")
+		local n = info.applicants or 0
+		page.listSub2:ClearAllPoints()
+		page.listSub2:SetPoint("TOPLEFT", page, "TOPLEFT", RX, -93)
+		fit(page.listSub2, room)
+		page.listSub2:SetText(n == 1 and L.LFG_APPLICANTS_1 or L.LFG_APPLICANTS_N:format(n))
+	else
+		page.listState:SetText(can and L.LFG_NOT_LISTED or L.LFG_LEADER_LISTS)
+		page.listState:SetTextColor(T:RGB("text3"))
+		-- bouton : toute la largeur de la colonne au plus, nom du donjon coupé s'il est trop long
+		on.label:SetWidth(0)
+		on.label:SetText(a and L.LFG_LIST_N:format(a.name) or L.LFG_LIST)
+		local w = math.min(colW, math.ceil(on.label:GetStringWidth()) + 28)
+		fit(on.label, w - 28)
+		on:SetWidth(w)
+		on:SetEnabled(a ~= nil)
+		on:SetAlpha(a and 1 or 0.45)
+		Widgets:SetTooltip(on, a and a.full or L.LFG_LIST, a and L.LFG_LIST_TIP or L.LFG_LIST_PICK)
+	end
+end
+
+---------------------------------------------------------------------------
 -- Page
 ---------------------------------------------------------------------------
 local function refresh()
@@ -1257,6 +1333,7 @@ local function refresh()
 	end
 	-- les groupes d'une autre catégorie (recherche faite dans la fenêtre du jeu) ne sont pas les nôtres
 	local counts = M:CountByActivity(S.results)
+	refreshListing(party)
 	refreshLeft(counts, party)
 	refreshCentre(roles, S:Requests(), party)
 	refreshRight()
@@ -1301,6 +1378,7 @@ local function build(root)
 	root.centreNone:SetWidth(CW)
 	root.centreNone:SetJustifyH("LEFT")
 	buildRight(root)
+	buildListing(root)
 	-- âges et « actualisé il y a » remis à jour tant que la page est ouverte
 	local acc = 0
 	root:SetScript("OnUpdate", function(_, elapsed)
@@ -1365,6 +1443,11 @@ module = Hydre:RegisterModule({
 		self:On("HYDRE_DATA_CHANGED", refresh)
 		self:On("PLAYER_ROLES_ASSIGNED", refresh)
 		self:On("PARTY_LEADER_CHANGED", refresh)
+		self:On("LFG_LIST_ACTIVE_ENTRY_UPDATE", function(created)
+			if created == true and not S.listedAt then S.listedAt = _G.time() end
+			refresh()
+		end)
+		self:On("LFG_LIST_APPLICANT_LIST_UPDATED", refresh)
 		Hydre:After(3, function() if self.running then S:Roster() end end)
 		-- raccourci du micro-menu (module Interface, par le noyau) : ouvrir cette page
 		Hydre:SetShortcut("lfg", { run = function() Hydre:OpenPage("lfg") end })

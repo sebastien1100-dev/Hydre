@@ -2008,6 +2008,70 @@ function Dev:ProbeShield()
 	Hydre:Print(L.PROBE_SAVED)
 end
 
+-- /hydre buffsgroupe : pourquoi le bouton des buffs ne propose que soi en donjon (demande du joueur, 0.7.66). Pour
+-- chaque membre du groupe : ce que le jeu dit de lui (présent, mort, connecté, aidable, nom, classe, niveau, effets
+-- lisibles, portée), puis la file calculée par le module Buffs (s'il est actif). Rien changé.
+function Dev:ProbeBuffsGroup()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.buffsgroupe = lines
+	Hydre:Print(L.PROBE_BUFFSGROUPE)
+	local function sv(fn, ...)
+		local ok, v = call(fn, ...)
+		if not ok then return "erreur" end
+		if _G.issecretvalue and _G.issecretvalue(v) then return "SECRET" end
+		return show(v)
+	end
+	local okI, inInst, kind = call(_G.IsInInstance)
+	out(lines, ("en instance : %s (%s) · en combat : %s · en raid : %s"):format(okI and show(inInst) or "?",
+		okI and show(kind) or "?", show(_G.InCombatLockdown()), sv(_G.IsInRaid)))
+	local raid = select(2, call(_G.IsInRaid)) == true
+	local units = { "player" }
+	for i = 1, raid and 40 or 4 do units[#units + 1] = (raid and "raid" or "party") .. i end
+	local A = _G.C_UnitAuras
+	for _, u in ipairs(units) do
+		if select(2, call(_G.UnitExists, u)) then
+			local nAuras, nSecret = 0, 0
+			for i = 1, 40 do
+				local ok, a = call(A and A.GetAuraDataByIndex, u, i, "HELPFUL")
+				if not (ok and a ~= nil) then break end
+				nAuras = nAuras + 1
+				if (_G.issecretvalue and _G.issecretvalue(a)) or (type(a) == "table" and _G.issecretvalue
+					and _G.issecretvalue(a.spellId)) then
+					nSecret = nSecret + 1
+				end
+			end
+			out(lines, ("%s : nom %s · classe %s · niv. %s · mort %s · connecté %s · aidable %s · visible %s"):format(u,
+				sv(_G.GetUnitName, u, true), sv(function(x) return select(2, _G.UnitClass(x)) end, u), sv(_G.UnitLevel, u),
+				sv(_G.UnitIsDeadOrGhost, u), sv(_G.UnitIsConnected, u), sv(_G.UnitCanAssist, "player", u),
+				sv(_G.UnitIsVisible, u)))
+			out(lines, ("   effets : %d (dont %d secrets) · portée (sort 1459, Intelligence) %s · portée (sort 1243, Mot de"
+				.. " pouvoir : Robustesse) %s"):format(nAuras, nSecret,
+				sv(_G.C_Spell and _G.C_Spell.IsSpellInRange, 1459, u), sv(_G.C_Spell and _G.C_Spell.IsSpellInRange, 1243, u)))
+		end
+	end
+	local B = Hydre.Buffs and Hydre.Buffs.Button
+	if B and B.Compute then
+		local ok, q, us, all = pcall(B.Compute, B)
+		if not ok then
+			out(lines, "file des buffs : erreur (" .. tostring(q) .. ")")
+		else
+			out(lines, ("module Buffs : %d unité(s) gardée(s), %d buff(s) à donner, %d à portée"):format(#(us or {}),
+				#(all or {}), #(q or {})))
+			for _, x in ipairs(us or {}) do
+				out(lines, ("   unité %s (%s) : %s, %s"):format(show(x.unit), show(x.kind), show(x.name), show(x.class)))
+			end
+			for i, e in ipairs(all or {}) do
+				if i > 10 then break end
+				out(lines, ("   buff %s sur %s (%s)"):format(show(e.key), show(e.name), show(e.unit)))
+			end
+		end
+	else
+		out(lines, "module Buffs coupé : pas de file")
+	end
+	Hydre:Print(L.PROBE_SAVED)
+end
+
 -- /hydre lfgliste : peut-on inscrire son groupe (ou soi seul) dans la recherche du jeu ? (ROADMAP idée 18, 0.7.62)
 -- Deux essais, chacun retiré 3 s après : 1. dans la commande tapée (comme un clic) ; 2. lancé par une minuterie, sans
 -- clic. Écrit pour chacun si l'annonce est apparue, si le jeu a bloqué l'appel, et si le retrait a marché. Rien

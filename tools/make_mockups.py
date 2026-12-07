@@ -6430,7 +6430,7 @@ def mockup_lfg(flash=False):
     return cv.img
 
 
-def mockup_lfg_group():
+def mockup_lfg_group(listing=None):
     """LFG en groupe (07/12/2026) : bandeau « Ton groupe » (rôles, places libres, chef), groupes qui ont la place pour
     vous tous et les rôles qu'il vous faut, joueurs seuls rangés par rôle manquant. Persos inventés."""
     cv = Canvas()
@@ -6477,10 +6477,20 @@ def mockup_lfg_group():
     cv.d.polygon([(LX + 270, 390), (LX + 284, 390), (LX + 277, 400)], fill=rgb("text2"))
     cv.rrect((LX + 316, 372, LX + 480, 418), 10, "line2", width=2)
     cv.text((LX + 398, 403), "Affiner · 1", 20, "text2", anchor="ms")
-    cv.hline(CX0, CX1, 446)
     L1 = CX0 + 400
     C0, C1 = CX0 + 450, CX0 + 1240
     R0 = CX0 + 1290
+    if listing:  # ton annonce dans la recherche du jeu (07/12/2026) : inscrire / retirer, dans un clic
+        cv.label((R0, 356), "Ton annonce")
+        if listing == "on":
+            cv.d.ellipse((R0, 388, R0 + 12, 400), fill=rgb("accent"))
+            cv.text((R0 + 22, 400), "en ligne · Cimetière", 20, "text")
+            cv.text((R0 + 22, 426), "depuis 3 min · 2 candidats", 17, "accent")
+            cv.button(CX1, 395, "Retirer", False)
+        else:
+            cv.text((R0, 400), "pas en ligne", 20, "text3")
+            cv.button(CX1, 395, "Inscrire · Cimetière", True)
+    cv.hline(CX0, CX1, 446)
     # ---- donjons : pour le groupe entier
     cv.label((CX0, 490), "Donjons")
     cv.label((L1, 490), "groupes", right=True)
@@ -6574,6 +6584,57 @@ def mockup_lfg_group():
     cv.text((R0 + 18, 794), "Hi! Hunter 27, dps, available", 19, "text")
     cv.text((R0 + 18, 826), "for Scarlet Monastery.", 19, "text")
     cv.text((CX1 - 16, 850), "en anglais", 15, "text3", anchor="rs")
+    return cv.img
+
+
+def mockup_lfg_applicants():
+    """Candidats à ton annonce (07/12/2026) : petite fenêtre d'Hydre à l'écran (déplaçable, mode édition), montrée
+    tant que ton annonce est en ligne et qu'il y a des candidats ; Inviter / Refuser dans un clic. Persos inventés."""
+    cv = Canvas()
+    img_w, img_h = 1000, 720
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.text((img_w - 40, img_h - 30), "(écran du jeu)", 18, "#55575d", anchor="rs")
+    X0, Y0, X1 = 100, 60, 860
+    Y1 = 640
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 20, Y0 + 20, 28)
+    cv.label((X0 + 60, Y0 + 40), "Candidats · 3", 15)
+    cv.text((X1 - 20, Y0 + 40), "Cimetière · 3 min", 16, "text3", anchor="rs")
+    cv.hline(X0 + 20, X1 - 20, Y0 + 62)
+    cv.text((X0 + 20, Y0 + 96), "Ton groupe 3 / 5 · manque : tank, 1 dégâts", 17, "text2")
+    y = Y0 + 124
+    rows = (
+        ([("Chêne Rude", "WARRIOR", "guerrier · niv. 28", "tank")], "salut, tank dispo", True, "ask"),
+        ([("Lys Ardent", "MAGE", "mage · niv. 27", "dps"), ("Noé Brise", "PRIEST", "prêtre · niv. 27", "heal")],
+         "on est deux", False, "ask"),
+        ([("Gaspard Noirval", "MAGE", "mage · niv. 26", "dps")], "", False, "invited"),
+    )
+    for members, note, new, state in rows:
+        h = 64 * len(members) + (26 if note else 0) + 10
+        if new:  # nouveau candidat : trait et « nouveau » de la couleur d'Hydre
+            cv.d.rectangle((X0 + 8, y + 4, X0 + 11, y + h - 8), fill=rgb("accent"))
+            cv.label((X0 + 90 + cv.width(members[0][0], 20), y + 24), "nouveau", 14, "accent")
+        yy = y
+        for name, cls, sub, role in members:
+            dim = state == "invited"
+            _cls_tile(cv, X0 + 24, yy + 30, cls, 36, dim)
+            cv.text((X0 + 74, yy + 26), name, 20, "text3" if dim else cls)
+            cv.text((X0 + 74, yy + 50), sub, 16, "text3")
+            _role_icon(cv, X0 + 370, yy + 30, role, "text3" if dim else "text", r=9)
+            yy += 64
+        if note:
+            cv.text((X0 + 74, yy + 8), "« " + note + " »", 16, "text2")
+        cy = y + (64 * len(members)) // 2 - 2
+        if state == "ask":
+            bx = cv.button(X1 - 20, cy, "Inviter", True)
+            cv.button(bx - 14, cy, "Refuser", False)
+        else:
+            cv.text((X1 - 20, cy + 8), "invité", 18, "text3", anchor="rs")
+        y += h
+        cv.hline(X0 + 20, X1 - 20, y - 4)
+    cv.button(X1 - 20, Y1 - 40, "Retirer l'annonce", False)
     return cv.img
 
 
@@ -7033,7 +7094,10 @@ def main() -> int:
                       lambda: mockup_buffs(around=True, thanks=True, shaman=True)),
                      ("maquette-progression-talents-curseur.png", lambda: mockup_progression(timeline=True)),
                      ("maquette-lfg-nouveau.png", lambda: mockup_lfg(flash=True)),
-                     ("maquette-lfg-groupe.png", mockup_lfg_group)):
+                     ("maquette-lfg-groupe.png", mockup_lfg_group),
+                     ("maquette-lfg-inscrire.png", lambda: mockup_lfg_group(listing="off")),
+                     ("maquette-lfg-inscrit.png", lambda: mockup_lfg_group(listing="on")),
+                     ("maquette-lfg-candidats.png", mockup_lfg_applicants)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

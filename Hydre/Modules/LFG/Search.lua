@@ -451,6 +451,49 @@ function S:Roster()
 	changed()
 end
 
+---------------------------------------------------------------------------
+-- Mon annonce dans la recherche du jeu (0.7.65) : inscrire et retirer seulement dans un clic du joueur (relevé
+-- /hydre lfgliste, 0.7.62 : bloqués par une minuterie).
+---------------------------------------------------------------------------
+-- { active, activity, applicants, since } ; since : heure de l'inscription vue par Hydre (nil sinon).
+function S:Listing()
+	local A = api()
+	local okH, has = call(A and A.HasActiveEntryInfo)
+	if not (okH and readable(has) == true) then
+		self.listedAt = nil
+		return { active = false }
+	end
+	local out = { active = true, since = self.listedAt }
+	local okE, e = call(A.GetActiveEntryInfo)
+	if okE and type(e) == "table" then
+		local ids = readable(e.activityIDs)
+		out.activity = readable(e.activityID) or (type(ids) == "table" and readable(ids[1])) or nil
+	end
+	local okA, list = call(A.GetApplicants)
+	out.applicants = (okA and type(readable(list)) == "table") and #list or 0
+	return out
+end
+
+-- Dans le OnClick du bouton « Inscrire », jamais plus tard. true si le jeu a accepté.
+function S:List(activity)
+	local A = api()
+	if not (A and type(A.CreateListing) == "function" and activity) then return false end
+	local ok, res = pcall(A.CreateListing, { activityIDs = { activity } })
+	if ok and readable(res) ~= false then
+		self.listedAt = _G.time()
+		changed()
+		return true
+	end
+	return false
+end
+
+-- Dans le OnClick du bouton « Retirer ».
+function S:Unlist()
+	local A = api()
+	if A then call(A.RemoveListing) end
+	changed()
+end
+
 -- Mon groupe (pas en raid) : { { name, class, level, role, me, leader } }, nil si seul. Rôle : celui corrigé par le
 -- joueur dans Hydre (fixed[nom]), sinon celui donné par le jeu, sinon nil (deviné par M:Party).
 function S:PartyMembers(fixed)

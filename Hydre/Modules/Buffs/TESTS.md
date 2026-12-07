@@ -102,3 +102,5 @@ PNJ alliés (0.7.55)
     ta bénédiction est proposée quand elle finit bientôt.
 50. Prêtre (ou druide, mage) : un joueur qui porte la Robustesse d'un prêtre plus haut niveau, ou la Prière de
     robustesse : rien n'est proposé pour lui, même quand elle finit bientôt.
+51. (0.7.66) En donjon, groupé : un membre loin (hors de vue) n'est pas proposé, le bouton propose le suivant à
+   portée ; revenu près de toi, il est proposé. /hydre buffsgroupe : aucun membre du groupe en « around ».
