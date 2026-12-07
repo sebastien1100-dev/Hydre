@@ -48,3 +48,7 @@
     et dans « Une place pour toi » ; un nouveau joueur seul a sa ligne éclairée ; Actualiser encore : plus de marque
     sur ceux déjà vus.
 19. /hydre lfgauto : dans le chat, au bout de quelques secondes, « BLOQUÉE » ou « ACCEPTÉE ».
+20. Double clic rapide sur « Demander » : un seul chuchotement part. En groupe sans être chef, « Inviter » : message
+    « invitation impossible » dans le chat, joueur pas noté « invité » ; pareil avec un groupe de 5 plein.
+21. Langues : la langue du jeu est cochée, grisée, « · toujours » ; un clic dessus ne la décoche pas ; « aucun » :
+    toutes les langues ; une autre langue cochée : le bouton montre les deux codes.

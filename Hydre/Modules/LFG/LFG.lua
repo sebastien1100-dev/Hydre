@@ -132,14 +132,18 @@ local function refineMenu(owner)
 end
 
 -- Langues cherchées : celles choisies dans Hydre (aucune cochée : toutes), sinon au départ le filtre du jeu.
-local function chosenLangs()
-	local saved = module.db.langs
-	if saved then return saved end
-	local copy = {}
-	for code, on in pairs(S:GameLanguages()) do
-		if on then copy[code] = true end
+-- Langue du jeu (« enGB » compte comme « enUS ») : le jeu la renvoie toujours, cochée ou non.
+local function ownLang()
+	local loc = _G.GetLocale and _G.GetLocale()
+	if loc == "enGB" then loc = "enUS" end
+	for _, code in ipairs(S:Languages()) do
+		if code == loc then return loc end
 	end
-	return copy
+	return nil
+end
+
+local function chosenLangs()
+	return M:WithOwnLanguage(module.db.langs or S:GameLanguages(), ownLang())
 end
 
 -- Seul le français est cherché : message en français.
@@ -155,16 +159,23 @@ local function langMenu(owner)
 	local codes = S:Languages()
 	if #codes == 0 then return end
 	local list = { width = 190, row = 20, actions = { { "*all", L.LFG_LANG_ALL }, { "*none", L.LFG_LANG_NONE } } }
-	for _, code in ipairs(codes) do list[#list + 1] = { code, langName(code), check = langs[code] == true } end
+	local own = ownLang()
+	for _, code in ipairs(codes) do
+		if code == own then -- toujours cherchée par le jeu : cochée, verrouillée
+			list[#list + 1] = { code, langName(code) .. " · " .. L.LFG_LANG_ALWAYS, check = true, disabled = true }
+		else
+			list[#list + 1] = { code, langName(code), check = langs[code] == true }
+		end
+	end
 	Widgets:Menu(owner, L.LFG_LANG_TITLE, list, nil, function(v)
 		local set = {}
 		if v == "*all" then
 			for _, code in ipairs(codes) do set[code] = true end
-		elseif v ~= "*none" then
+		elseif v ~= "*none" and v ~= own then
 			for code, on in pairs(langs) do set[code] = on or nil end
 			set[v] = not set[v] or nil
 		end
-		module.db.langs = set -- aucune cochée : toutes les langues
+		module.db.langs = M:WithOwnLanguage(set, own) -- aucune cochée : toutes les langues
 		Hydre.LFG.Refresh()
 		langMenu(owner) -- reste ouvert : on coche plusieurs langues
 	end)

@@ -372,7 +372,7 @@ end
 
 -- Demander à rejoindre : chuchotement préparé au chef (dans le clic du joueur).
 function S:Ask(r, role, fr)
-	if not r.leader then return end
+	if not r.leader or self:Requests()[r.leader] then return end -- déjà demandé (double clic)
 	if not whisper(r.leader, self:Message(r.activity, role, fr)) then
 		Hydre:Print(L.LFG_ASK_FAILED)
 		openTell(r.leader)
@@ -384,7 +384,16 @@ end
 
 -- Inviter un joueur seul.
 function S:Invite(r)
-	if not r.leader then return end
+	if not r.leader or self:Requests()[r.leader] then return end -- déjà invité (double clic)
+	local function is(fn, ...) local ok, v = call(fn, ...) return ok and readable(v) == true end
+	local inGroup, inRaid = is(_G.IsInGroup), is(_G.IsInRaid)
+	local okN, n = call(_G.GetNumGroupMembers)
+	local can, why = M:CanInvite(inGroup, inRaid, is(_G.UnitIsGroupLeader, "player"),
+		is(_G.UnitIsGroupAssistant, "player"), okN and tonumber(readable(n)) or 0)
+	if not can then
+		Hydre:Print(why == "full" and L.LFG_INV_FULL or L.LFG_INV_NOT_LEADER)
+		return
+	end
 	local PI = _G.C_PartyInfo
 	if not call(PI and PI.InviteUnit, r.leader) then call(_G.InviteUnit, r.leader) end
 	self:Requests()[r.leader] = { t = _G.time(), activity = r.activity, class = r.class, state = "invited" }

@@ -262,6 +262,25 @@ function M:FrenchOnly(langs)
 	return any
 end
 
+-- Langues cherchées : la langue du jeu (own) est toujours comprise, le jeu la renvoie quoi qu'on coche. Vide :
+-- toutes les langues.
+function M:WithOwnLanguage(langs, own)
+	local out = {}
+	for code, on in pairs(langs or {}) do
+		if on then out[code] = true end
+	end
+	if own and next(out) then out[own] = true end
+	return out
+end
+
+-- Peut-on inviter ? false + raison (« leader » : pas chef ni assistant, « full » : groupe de 5 plein).
+function M:CanInvite(inGroup, inRaid, leader, assist, count)
+	if not inGroup then return true end
+	if not (leader or (inRaid and assist)) then return false, "leader" end
+	if not inRaid and (count or 0) >= 5 then return false, "full" end
+	return true
+end
+
 -- Noms anglais des donjons et raids (écrits pour Hydre) : motif cherché dans le nom français (en minuscules),
 -- les ailes avant le donjon entier.
 M.EN = {

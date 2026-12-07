@@ -2,6 +2,14 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.60 · 07/12/2026
+
+- LFG : un double clic sur « Demander » ou « Inviter » n'envoie plus deux fois la même chose.
+- LFG : « Inviter » vérifie d'abord que tu peux inviter : pas chef du groupe (ni assistant en raid) ou groupe de 5
+  plein, un message le dit dans le chat et le joueur n'est pas noté « invité ».
+- LFG, Langues : la langue de ton jeu est toujours cochée et verrouillée (« toujours ») : le jeu la renvoie de toute
+  façon, cochée ou non.
+
 ## 0.7.59 · 07/12/2026
 
 - Leveling, Talents : curseur « Points dépensés » sous les arbres. Il fait défiler le plan suivi niveau par niveau : les
