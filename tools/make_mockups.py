@@ -6680,6 +6680,66 @@ def mockup_lfg_applicants():
     return cv.img
 
 
+def mockup_lfg_whispers():
+    """Messages reçus pendant que ton annonce est en ligne (07/12/2026, remplace la fenêtre des candidats : sur
+    Forever on ne postule pas, on chuchote au chef). Petite fenêtre d'Hydre à l'écran (déplaçable, mode édition),
+    montrée tant que l'annonce est en ligne et qu'un joueur t'a écrit. Classe et niveau : connus seulement si le
+    joueur est dans la dernière recherche (sinon « classe inconnue ») ; rôle deviné des mots du message (tank, heal,
+    dps...), en vert s'il comble ce qui manque. Inviter (dans un clic), Répondre (ouvre le chuchotement), Ignorer
+    (retiré de la liste). Persos inventés."""
+    cv = Canvas()
+    img_w, img_h = 1000, 720
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.text((img_w - 40, img_h - 30), "(écran du jeu)", 18, "#55575d", anchor="rs")
+    X0, Y0, X1 = 100, 60, 860
+    Y1 = 640
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 20, Y0 + 20, 28)
+    cv.label((X0 + 60, Y0 + 40), "Messages reçus · 3", 15)
+    cv.text((X1 - 20, Y0 + 40), "Mortemines · en ligne · 6 min", 16, "accent", anchor="rs")
+    cv.hline(X0 + 20, X1 - 20, Y0 + 62)
+    cv.text((X0 + 20, Y0 + 96), "Ton groupe 3 / 5 · manque : tank, 1 dégâts", 17, "text2")
+    y = Y0 + 124
+    rows = (
+        ("Chêne Rude", "WARRIOR", "guerrier · niv. 19", "tank", "need", "salut, tank dispo pour mortemines ?",
+         "il y a 1 min", True, "ask"),
+        ("Lys Ardent", None, "classe inconnue", "heal", "have", "heal ici si besoin", "il y a 3 min", False, "ask"),
+        ("Gaspard Noirval", "MAGE", "mage · niv. 18", "dps", "need", "dps dispo", "il y a 5 min", False, "invited"),
+    )
+    for name, cls, sub, role, fit, msg, ago, new, state in rows:
+        h = 128
+        dim = state == "invited"
+        if new:  # message pas encore vu : trait et « nouveau » de la couleur d'Hydre
+            cv.d.rectangle((X0 + 8, y + 4, X0 + 11, y + h - 12), fill=rgb("accent"))
+            cv.label((X0 + 90 + cv.width(name, 20), y + 24), "nouveau", 14, "accent")
+        if cls:
+            _cls_tile(cv, X0 + 24, y + 30, cls, 36, dim)
+        else:
+            _spell_tile(cv, X0 + 24, y + 30, 36, "line2", dim)
+            cv.text((X0 + 42, y + 37), "?", 18, "text3", anchor="ms")
+        cv.text((X0 + 74, y + 26), name, 20, "text3" if dim else (cls or "text"))
+        tag = {"need": ("comble " + {"tank": "le tank", "heal": "les soins", "dps": "les dégâts"}[role] + " qui manque",
+                        "gain"),
+               "have": ("soins déjà là", "text3")}[fit]
+        cv.text((X0 + 74, y + 50), sub + " · " + ago, 16, "text3")
+        _role_icon(cv, X0 + 84, y + 70, role, "text3" if dim else "text", r=8)
+        cv.text((X0 + 100, y + 76), tag[0] + " (deviné du message)", 16, "text3" if dim else tag[1])
+        cv.text((X0 + 74, y + 106), "« " + msg + " »", 17, "text3" if dim else "text2")
+        cy = y + 28
+        if state == "ask":
+            bx = cv.button(X1 - 20, cy, "Inviter", True)
+            bx = cv.button(bx - 12, cy, "Répondre", False)
+            cv.text((X1 - 20, y + 76), "Ignorer", 16, "text3", anchor="rs")
+        else:
+            cv.text((X1 - 20, cy + 8), "invité", 18, "text3", anchor="rs")
+        y += h
+        cv.hline(X0 + 20, X1 - 20, y - 6)
+    cv.button(X1 - 20, Y1 - 40, "Retirer l'annonce", False)
+    return cv.img
+
+
 # --------------------------------------------------------------------------- buffs à la volée (idée 10)
 def _spell_tile(cv, x, cy, size, color="line2", dim=False):
     """Emplacement d'une icône de sort du jeu (lue dans le client) : carré sombre à liseré."""
@@ -7139,7 +7199,8 @@ def main() -> int:
                      ("maquette-lfg-groupe.png", mockup_lfg_group),
                      ("maquette-lfg-inscrire.png", lambda: mockup_lfg_group(listing="off")),
                      ("maquette-lfg-inscrit.png", lambda: mockup_lfg_group(listing="on")),
-                     ("maquette-lfg-candidats.png", mockup_lfg_applicants)):
+                     ("maquette-lfg-candidats.png", mockup_lfg_applicants),
+                     ("maquette-lfg-messages.png", mockup_lfg_whispers)):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

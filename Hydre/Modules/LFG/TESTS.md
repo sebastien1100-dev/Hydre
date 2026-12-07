@@ -62,6 +62,13 @@
     choisi : ta pastille, ce qui manque et les groupes proposés suivent ; le cadre du groupe du jeu montre le nouveau
     rôle (si le jeu le permet).
 25. Ton annonce : aucun donjon choisi à gauche : « Inscrire » grisé (infobulle : choisis un donjon) ; un donjon
-    choisi : « Inscrire · Nom » ; clic : « en ligne · Nom », « depuis 0 min · 0 candidats », bouton « Retirer » ; ton
-    annonce visible dans la fenêtre de recherche du jeu ; un candidat : le nombre monte ; « Retirer » : « pas en ligne ».
+    choisi : « Inscrire · Nom » ; clic : « en ligne », le nom du donjon dessous, bouton « Retirer » ; ton annonce
+    visible dans la fenêtre de recherche du jeu ; « Retirer » : « pas en ligne ».
     En groupe sans être chef : « c'est le chef qui inscrit », sans bouton ; « Je cherche » ne chevauche pas le bloc.
+26. Messages reçus : annonce en ligne, un joueur te chuchote : la fenêtre « Messages reçus · 1 » s'ouvre (donjon,
+    « en ligne · X », ton groupe et ce qui manque) ; sa ligne : trait et « nouveau » (partis au survol), classe et
+    niveau s'il est dans ta dernière recherche (sinon « classe inconnue » et « ? »), rôle deviné (« tank », « heal »,
+    « dps »...) en vert s'il manque, son message. Il réécrit : une seule ligne, nouveau message. « Répondre » ouvre le
+    chuchotement ; « Inviter » l'invite, ligne grisée « invité » ; il entre dans le groupe : la ligne part ;
+    « Ignorer » retire la ligne. Mode édition : la fenêtre se déplace. « Retirer l'annonce » : la fenêtre se ferme ;
+    aucun message reçu sans annonce en ligne.

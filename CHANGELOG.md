@@ -2,6 +2,23 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.76 · 07/12/2026
+
+- Buffs et auras : en groupe, un membre trop loin n'est plus proposé, même quand il est ta cible ; la portée est
+  revue chaque seconde en groupe (avant : toutes les 5 s), le bouton suit quand on s'éloigne ou se rapproche.
+
+## 0.7.75 · 07/12/2026
+
+- LFG : fenêtre « Messages reçus » (nouvelle, à placer en mode édition), montrée tant que ton annonce est en ligne et
+  qu'un joueur t'a chuchoté : une ligne par joueur, avec sa classe et son niveau quand il est dans ta dernière
+  recherche, le rôle deviné de son message (en vert s'il comble ce qui manque) et son message ; « Inviter »,
+  « Répondre » (ouvre le chuchotement), « Ignorer ». Se ferme quand tu retires l'annonce.
+
+## 0.7.74 · 07/12/2026
+
+- LFG, « Ton annonce » : plus de ligne « 0 candidat » (sur Forever, on ne postule pas à un groupe, on chuchote au
+  chef) ; l'infobulle d'« Inscrire » le dit.
+
 ## 0.7.73 · 07/12/2026
 
 - LFG : le nombre à côté de chaque donjon compte seulement les groupes où tu peux aller (en groupe : ceux qui vous

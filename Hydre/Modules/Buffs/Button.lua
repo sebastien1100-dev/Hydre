@@ -221,7 +221,8 @@ local function inRange(id, unit)
 	local ok, r = call(S and S.IsSpellInRange, id, unit)
 	r = ok and readable(r)
 	if r ~= nil then return r == true end
-	if unit:find("^party") or unit:find("^raid") then
+	-- membre du groupe, aussi quand il est pris comme cible (0.7.76 : la cible loin restait proposée)
+	if unit:find("^party") or unit:find("^raid") or flag(_G.UnitInParty, unit) or flag(_G.UnitInRaid, unit) then
 		local okR, near, checked = call(_G.UnitInRange, unit)
 		if okR and readable(checked) == true and readable(near) == false then return false end
 	end
@@ -547,14 +548,16 @@ function B:Stop()
 	if InCombatLockdown() then Hydre:AfterCombat(off) else off() end
 end
 
--- Toutes les 5 s (effets qui finissent) tant que le module tourne ; chaque seconde avec les joueurs croisés (ils
--- entrent et sortent de portée sans que le jeu le dise).
+-- Toutes les 5 s (effets qui finissent) tant que le module tourne ; chaque seconde en groupe ou avec les joueurs
+-- croisés (ils entrent et sortent de portée sans que le jeu le dise ; 0.7.76 : en groupe, un membre parti loin
+-- restait proposé jusqu'à 5 s).
 local tickToken
 function B:Tick()
 	local token = {}
 	tickToken = token
 	local function loop()
-		local every = (module and module.db.around and B.AroundAllowed()) and 1 or 5
+		local grouped = flag(_G.IsInGroup)
+		local every = (grouped or (module and module.db.around and B.AroundAllowed())) and 1 or 5
 		Hydre:After(every, function()
 			if tickToken ~= token or not (module and module.running) then return end
 			if not InCombatLockdown() then B:Update() end

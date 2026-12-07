@@ -35,6 +35,16 @@ local function readParty()
 	return members and M:Party(members, M:Roles(Data:Key() and module.db.roles[Data:Key()], me().class)) or nil
 end
 
+-- Mon groupe, ou moi seul (un membre) : pour la fenêtre des messages reçus (Inbox.lua).
+function Hydre.LFG.PartyOrMe()
+	if not module then return nil end
+	local party = readParty()
+	if party then return party end
+	local c = me()
+	local mine = M:Roles(Data:Key() and module.db.roles[Data:Key()], c.class)
+	return M:Party({ { name = Data:Key(), class = c.class, level = c.level, me = true } }, mine)
+end
+
 -- Mon rôle dans le groupe (nil : seul).
 local function partyRole(party)
 	for _, e in ipairs(party and party.list or {}) do
@@ -59,6 +69,7 @@ local function rolesText(roles)
 	end
 	return table.concat(out, ", ")
 end
+Hydre.LFG.RolesText = rolesText
 
 local function myRoles()
 	local key = Data:Key()
@@ -1237,7 +1248,6 @@ local function buildListing(root)
 	root.listState = Widgets:Text(root, "small", "text3")
 	root.listState:SetJustifyH("RIGHT")
 	root.listSub = Widgets:Text(root, "text", "text")
-	root.listSub2 = Widgets:Text(root, "small", "accent")
 	root.listDot = root:CreateTexture(nil, "ARTWORK")
 	root.listDot:SetSize(6, 6)
 	root.listDot:SetColorTexture(T:RGB("accent"))
@@ -1259,7 +1269,6 @@ local function refreshListing(party)
 	page.listDot:SetShown(info.active)
 	page.listSub:ClearAllPoints()
 	page.listSub:SetShown(info.active)
-	page.listSub2:SetShown(info.active)
 	if info.active then
 		local since = info.since and (_G.time() - info.since) or nil
 		page.listState:SetText(since and since >= 60 and L.LFG_ON_LINE_FOR:format(Hydre:FormatDuration(since))
@@ -1267,17 +1276,12 @@ local function refreshListing(party)
 		page.listState:SetTextColor(T:RGB("accent"))
 		page.listDot:ClearAllPoints()
 		page.listDot:SetPoint("RIGHT", page.listState, "RIGHT", -(math.ceil(page.listState:GetStringWidth()) + 6), 0)
-		-- sous l'étiquette, à gauche : donjon, puis candidats ; « Retirer » à droite
+		-- sous l'étiquette, à gauche : le donjon ; « Retirer » à droite (pas de candidatures sur Forever : on chuchote)
 		local room = colW - (can and (math.ceil(off:GetWidth()) + 10) or 0)
 		local act = info.activity and S:Activity(info.activity)
 		page.listSub:SetPoint("TOPLEFT", page, "TOPLEFT", RX, -77)
 		fit(page.listSub, room)
 		page.listSub:SetText(act and act.name or "?")
-		local n = info.applicants or 0
-		page.listSub2:ClearAllPoints()
-		page.listSub2:SetPoint("TOPLEFT", page, "TOPLEFT", RX, -93)
-		fit(page.listSub2, room)
-		page.listSub2:SetText(n == 1 and L.LFG_APPLICANTS_1 or L.LFG_APPLICANTS_N:format(n))
 	else
 		page.listState:SetText(can and L.LFG_NOT_LISTED or L.LFG_LEADER_LISTS)
 		page.listState:SetTextColor(T:RGB("text3"))
@@ -1483,13 +1487,16 @@ module = Hydre:RegisterModule({
 		self:On("LFG_LIST_ACTIVE_ENTRY_UPDATE", function(created)
 			if created == true and not S.listedAt then S.listedAt = _G.time() end
 			refresh()
+			Hydre.LFG.InboxRefresh() -- annonce retirée : la fenêtre des messages se ferme
 		end)
 		self:On("LFG_LIST_APPLICANT_LIST_UPDATED", refresh)
 		Hydre:After(3, function() if self.running then S:Roster() end end)
 		-- raccourci du micro-menu (module Interface, par le noyau) : ouvrir cette page
 		Hydre:SetShortcut("lfg", { run = function() Hydre:OpenPage("lfg") end })
+		Hydre.LFG.InboxEnable()
 	end,
 	OnDisable = function()
 		Hydre:SetShortcut("lfg", nil)
+		Hydre.LFG.InboxDisable()
 	end,
 })

@@ -42,6 +42,7 @@ local function changed()
 	Hydre:After(0.2, function()
 		pending = false
 		if Hydre.LFG.Refresh then Hydre.LFG.Refresh() end
+		if Hydre.LFG.InboxRefresh then Hydre.LFG.InboxRefresh() end -- fenêtre des messages reçus (même page fermée)
 	end)
 end
 
@@ -391,9 +392,8 @@ function S:Ask(r, role, fr)
 	changed()
 end
 
--- Inviter un joueur seul.
-function S:Invite(r)
-	if not r.leader or self:Requests()[r.leader] then return end -- déjà invité (double clic)
+-- Invitation dans un clic du joueur ; false (et la raison dite dans le chat) quand on ne peut pas inviter.
+local function inviteName(name)
 	local function is(fn, ...) local ok, v = call(fn, ...) return ok and readable(v) == true end
 	local inGroup, inRaid = is(_G.IsInGroup), is(_G.IsInRaid)
 	local okN, n = call(_G.GetNumGroupMembers)
@@ -401,10 +401,17 @@ function S:Invite(r)
 		is(_G.UnitIsGroupAssistant, "player"), okN and tonumber(readable(n)) or 0)
 	if not can then
 		Hydre:Print(why == "full" and L.LFG_INV_FULL or L.LFG_INV_NOT_LEADER)
-		return
+		return false
 	end
 	local PI = _G.C_PartyInfo
-	if not call(PI and PI.InviteUnit, r.leader) then call(_G.InviteUnit, r.leader) end
+	if not call(PI and PI.InviteUnit, name) then call(_G.InviteUnit, name) end
+	return true
+end
+
+-- Inviter un joueur seul.
+function S:Invite(r)
+	if not r.leader or self:Requests()[r.leader] then return end -- déjà invité (double clic)
+	if not inviteName(r.leader) then return end
 	self:Requests()[r.leader] = { t = _G.time(), activity = r.activity, class = r.class, state = "invited" }
 	changed()
 end
@@ -413,6 +420,93 @@ function S:OnWhisper(text, sender)
 	text, sender = readable(text), readable(sender)
 	if type(text) ~= "string" or type(sender) ~= "string" then return end
 	if M:Reply(self:Requests(), sender, text, _G.time()) then changed() end
+	self:InboxReceive(text, sender)
+end
+
+---------------------------------------------------------------------------
+-- Messages reçus pendant que mon annonce est en ligne (0.7.75, docs/maquette-lfg-messages.png). Gardés en mémoire
+-- seulement ; vidés quand l'annonce n'est plus en ligne.
+---------------------------------------------------------------------------
+S.inbox = {}
+
+function S:Listed()
+	local A = api()
+	local ok, has = call(A and A.HasActiveEntryInfo)
+	return ok and readable(has) == true
+end
+
+function S:InboxReceive(text, sender)
+	if not self:Listed() then return end
+	local okM, mine = call(_G.GetUnitName, "player", true)
+	if okM and M:SameName(readable(mine), sender) then return end
+	for _, e in ipairs(self:PartyMembers() or {}) do
+		if M:SameName(e.name, sender) then return end -- déjà dans le groupe
+	end
+	M:InboxAdd(self.inbox, sender, text, _G.time())
+	changed()
+end
+
+-- Lignes à montrer (les plus récentes d'abord) ; vide quand l'annonce n'est plus en ligne.
+function S:Inbox()
+	if not self:Listed() then
+		if #self.inbox > 0 then self.inbox = {} end
+		return {}
+	end
+	-- entré dans le groupe depuis : plus montré
+	local inParty = {}
+	for _, e in ipairs(self:PartyMembers() or {}) do inParty[#inParty + 1] = e.name end
+	local keep = {}
+	for _, e in ipairs(self.inbox) do
+		local joined = false
+		for _, n in ipairs(inParty) do
+			if M:SameName(n, e.name) then joined = true end
+		end
+		if not joined then keep[#keep + 1] = e end
+	end
+	self.inbox = keep
+	return M:InboxSorted(keep)
+end
+
+-- Classe et niveau d'un joueur : vu dans la dernière recherche (chef ou membre d'un groupe, joueur seul), sinon parmi
+-- les joueurs croisés ; nil s'il est inconnu.
+function S:WhoIs(name)
+	for _, r in ipairs(self.results or {}) do
+		if M:SameName(r.leader, name) then
+			local class = r.leaderClass or r.class
+			local level = r.solo and r.level or nil
+			for _, m in ipairs(r.list or {}) do
+				if M:SameName(m.name, name) then class, level = m.class or class, m.level or level end
+			end
+			if class then return class, level end
+		end
+		for _, m in ipairs(r.list or {}) do
+			if M:SameName(m.name, name) and m.class then return m.class, m.level end
+		end
+	end
+	for n, e in pairs(module and module.db.met or {}) do
+		if M:SameName(n, name) and e.class then return e.class, e.level end
+	end
+	return nil
+end
+
+function S:InboxInvite(e)
+	if e.state == "invited" then return end -- double clic
+	if not inviteName(e.name) then return end
+	e.state, e.new = "invited", false
+	changed()
+end
+
+function S:InboxReply(e)
+	e.new = false
+	openTell(e.name)
+	changed()
+end
+
+function S:InboxIgnore(e)
+	for i, x in ipairs(self.inbox) do
+		if x == e then table.remove(self.inbox, i) end
+	end
+	changed()
 end
 
 ---------------------------------------------------------------------------
@@ -464,7 +558,7 @@ end
 -- Mon annonce dans la recherche du jeu (0.7.65) : inscrire et retirer seulement dans un clic du joueur (relevé
 -- /hydre lfgliste, 0.7.62 : bloqués par une minuterie).
 ---------------------------------------------------------------------------
--- { active, activity, applicants, since } ; since : heure de l'inscription vue par Hydre (nil sinon).
+-- { active, activity, since } ; since : heure de l'inscription vue par Hydre (nil sinon).
 function S:Listing()
 	local A = api()
 	local okH, has = call(A and A.HasActiveEntryInfo)
@@ -478,8 +572,6 @@ function S:Listing()
 		local ids = readable(e.activityIDs)
 		out.activity = readable(e.activityID) or (type(ids) == "table" and readable(ids[1])) or nil
 	end
-	local okA, list = call(A.GetApplicants)
-	out.applicants = (okA and type(readable(list)) == "table") and #list or 0
 	return out
 end
 

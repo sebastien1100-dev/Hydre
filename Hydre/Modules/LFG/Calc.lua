@@ -596,6 +596,58 @@ function M:SortedRequests(requests)
 end
 
 ---------------------------------------------------------------------------
+-- Messages reçus pendant que mon annonce est en ligne (0.7.75, docs/maquette-lfg-messages.png) : sur Forever on ne
+-- postule pas à un groupe, on chuchote au chef.
+---------------------------------------------------------------------------
+-- Mots d'un message qui disent le rôle (anglais et français, en minuscules ; mots entiers).
+M.ROLE_WORDS = {
+	tank = { "tank", "tanks", "tanker", "tanking", "mt" },
+	heal = { "heal", "heals", "healer", "healz", "soin", "soins", "soigneur", "soigneuse", "hps" },
+	dps = { "dps", "dd", "damage", "dmg", "degat", "degats", "dégât", "dégâts", "dégat", "dégats" },
+}
+
+-- Rôle deviné des mots du message (le premier dans l'ordre tank, soins, dégâts), nil si aucun.
+function M:GuessRole(text)
+	if type(text) ~= "string" then return nil end
+	-- ponctuation » espaces ; les lettres accentuées (octets >= 0x80) restent
+	local t = " " .. (text:lower():gsub("[%c%p]", " ")) .. " "
+	for _, role in ipairs(self.ROLES) do
+		for _, w in ipairs(self.ROLE_WORDS[role]) do
+			if t:find(" " .. w .. " ", 1, true) then return role end
+		end
+	end
+	return nil
+end
+
+-- Un chuchotement reçu : une ligne par joueur (le dernier message remplace l'ancien et redevient « nouveau »).
+-- list : { { name, text, t, new, state } } ; state : nil ou "invited". Rend la ligne.
+function M:InboxAdd(list, sender, text, now)
+	for _, e in ipairs(list) do
+		if self:SameName(e.name, sender) then
+			e.text, e.t, e.new = text, now, true
+			return e
+		end
+	end
+	local e = { name = sender, text = text, t = now, new = true }
+	list[#list + 1] = e
+	return e
+end
+
+-- Les plus récents d'abord.
+function M:InboxSorted(list)
+	local out = {}
+	for _, e in ipairs(list or {}) do out[#out + 1] = e end
+	table.sort(out, function(a, b) return (a.t or 0) > (b.t or 0) end)
+	return out
+end
+
+-- Le rôle deviné vu depuis mon groupe : "need" (il manque), "have" (déjà pris), nil (rôle inconnu).
+function M:InboxFit(role, party)
+	if not (role and party and party.have and party.have[role]) then return nil end
+	return party.have[role] < self.NEED[role] and "need" or "have"
+end
+
+---------------------------------------------------------------------------
 -- Joueurs croisés : { [nom] = { class, level, t, where, stars } } ; les plus anciens oubliés au-delà de MET_MAX
 -- (sauf ceux notés). Rend true si le joueur est nouveau dans le groupe et noté une étoile (à prévenir).
 ---------------------------------------------------------------------------

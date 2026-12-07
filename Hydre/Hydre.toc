@@ -3,7 +3,7 @@
 ## Notes: Account management: all your characters seen and managed from one place.
 ## Notes-frFR: Gestion de compte : tous vos personnages vus et gérés d'un seul endroit.
 ## Author: sebastien1100-dev
-## Version: 0.7.73
+## Version: 0.7.76
 ## IconTexture: Interface\AddOns\Hydre\Media\Textures\Logo64
 ## OptionalDeps: QuestieDB
 ## SavedVariables: HydreDB
@@ -85,6 +85,7 @@ Modules\Marchand\Marchand.lua
 Modules\LFG\Calc.lua
 Modules\LFG\Search.lua
 Modules\LFG\LFG.lua
+Modules\LFG\Inbox.lua
 Modules\Buffs\Calc.lua
 Modules\Buffs\Comm.lua
 Modules\Buffs\Button.lua
