@@ -17,7 +17,7 @@ local S = Hydre.LFG.Search
 local module, page
 local LW, CX, CW, RX = 200, 225, 395, 645 -- colonne de gauche ; colonne du milieu (début, largeur) ; colonne de droite
 local COL_Y = 128                         -- étiquettes des colonnes
-local CARD_H, SOLO_H, ROW_H, SIDE_H = 82, 42, 22, 34
+local CARD_H, SOLO_H, ROW_H, SIDE_H, OTHER_H = 82, 42, 22, 34, 26
 local TILE, TILE_STEP = 28, 33 -- membres et places libres des cartes (agrandis à la demande du joueur)
 local MAX_REQ, MAX_MET = 3, 4
 -- cartes montrées au plus (le titre garde le nombre total) : des centaines de groupes avec plusieurs langues
@@ -28,6 +28,37 @@ local ROLE_TEX = { tank = "roleTank", heal = "roleHeal", dps = "roleDps" }
 -- Réglages du perso en jeu
 ---------------------------------------------------------------------------
 local function me() return Data:Get(Data:Key()) or {} end
+
+-- En groupe (pas en raid) : rôles de chacun et ce qui manque (M:Party) ; nil si seul.
+local function readParty()
+	local members = S:PartyMembers(module.db.partyRoles)
+	return members and M:Party(members, M:Roles(Data:Key() and module.db.roles[Data:Key()], me().class)) or nil
+end
+
+-- Mon rôle dans le groupe (nil : seul).
+local function partyRole(party)
+	for _, e in ipairs(party and party.list or {}) do
+		if e.me then return e.role end
+	end
+	return nil
+end
+
+local function partyLead(party)
+	for _, e in ipairs(party and party.list or {}) do
+		if e.leader then return e end
+	end
+	return nil
+end
+
+-- « tank, 2 dégâts »
+local function rolesText(roles)
+	local out = {}
+	for _, x in ipairs(M:Count(roles)) do
+		local name = L["LFG_ROLE_LOW_" .. x.role:upper()]
+		out[#out + 1] = x.n > 1 and (x.n .. " " .. name) or name
+	end
+	return table.concat(out, ", ")
+end
 
 local function myRoles()
 	local key = Data:Key()
@@ -191,11 +222,66 @@ local function search()
 	S:Search(cat, ids, chosenLangs()) -- dans le clic du joueur, jamais différée
 end
 
+---------------------------------------------------------------------------
+-- En groupe : bandeau « Ton groupe » à la place de « Je joue » (maquette : docs/maquette-lfg-groupe.png)
+---------------------------------------------------------------------------
+local PARTY_TILE, PARTY_STEP = 28, 33
+
+-- Mon rôle dans le groupe : gardé dans Hydre et donné au jeu quand il le permet (le groupe le voit).
+local GAME_ROLE = { tank = "TANK", heal = "HEALER", dps = "DAMAGER" }
+
+local function myRoleMenu(owner)
+	local party = readParty()
+	local mine
+	for _, e in ipairs(party and party.list or {}) do
+		if e.me then mine = e end
+	end
+	if not (mine and mine.name) then return end
+	local list = { width = 150, row = 20 }
+	for _, role in ipairs(M.ROLES) do
+		if M:CanPlay(mine.class, role) then
+			list[#list + 1] = { role, L["LFG_ROLE_" .. role:upper()], check = mine.role == role }
+		end
+	end
+	Widgets:Menu(owner, L.LFG_PARTY_MYROLE_T, list, nil, function(role)
+		module.db.partyRoles[mine.name] = role
+		if type(_G.UnitSetRole) == "function" then pcall(_G.UnitSetRole, "player", GAME_ROLE[role]) end
+		Hydre.LFG.Refresh()
+	end)
+end
+
+local function buildParty(root)
+	local band = CreateFrame("Frame", nil, root)
+	band:SetPoint("TOPLEFT", 0, -60)
+	band:SetSize(390, 48)
+	band.label = Widgets:Label(band, "")
+	band.label:SetPoint("TOPLEFT", 0, 0)
+	band.tiles, band.slots = {}, {}
+	band.need = Widgets:Text(band, "text", "text")
+	-- ton rôle dans le groupe : clic, menu des rôles de ta classe
+	band.mine = CreateFrame("Button", nil, band)
+	band.mine.text = Widgets:Text(band.mine, "small", "text2")
+	band.mine.text:SetPoint("LEFT")
+	band.mine:SetHeight(16)
+	band.mine:SetScript("OnClick", function(self) myRoleMenu(self) end)
+	band.mine:SetScript("OnEnter", function(self)
+		self.text:SetTextColor(T:RGB("white"))
+		Widgets:ShowTooltip(self, L.LFG_PARTY_MYROLE_T, L.LFG_PARTY_MYROLE_TIP)
+	end)
+	band.mine:SetScript("OnLeave", function(self)
+		self.text:SetTextColor(T:RGB("text2"))
+		Widgets:HideTooltip(self)
+	end)
+	band:Hide()
+	root.party = band
+end
+
 local function buildTop(root)
 	local title = Widgets:Text(root, "hero", "text", L.LFG_TITLE)
 	title:SetPoint("TOPLEFT", 0, -20)
 	local sub = Widgets:Text(root, "text", "text2", L.LFG_SUB)
 	sub:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 10, 1)
+	root.sub = sub
 	root.refresh = Widgets:Button(root, L.LFG_REFRESH, true, function()
 		if S.searching then return end
 		search()
@@ -207,6 +293,7 @@ local function buildTop(root)
 
 	local play = Widgets:Label(root, L.LFG_PLAY)
 	play:SetPoint("TOPLEFT", 0, -60)
+	root.play = play
 	root.chips = {}
 	local x = 0
 	for _, r in ipairs({ { "tank", L.LFG_ROLE_TANK }, { "heal", L.LFG_ROLE_HEAL }, { "dps", L.LFG_ROLE_DPS } }) do
@@ -218,6 +305,7 @@ local function buildTop(root)
 
 	local look = Widgets:Label(root, L.LFG_LOOK)
 	look:SetPoint("TOPLEFT", 280, -60)
+	root.look = look
 	root.cat = Widgets:Dropdown(root, 150, function()
 		local list = {}
 		for _, c in ipairs(S:Categories()) do list[#list + 1] = { c.id, c.name } end
@@ -238,6 +326,16 @@ local function buildTop(root)
 	local line = Widgets:Line(root, "line")
 	line:SetPoint("TOPLEFT", 0, -110)
 	line:SetPoint("TOPRIGHT", 0, -110)
+	buildParty(root)
+end
+
+-- « Je cherche » : plus à droite en groupe, à côté du bandeau « Ton groupe ».
+local function placeLook(x)
+	if page.lookX == x then return end
+	page.lookX = x
+	page.look:SetPoint("TOPLEFT", x, -60)
+	page.cat:SetPoint("TOPLEFT", x, -75)
+	page.refine:SetPoint("TOPLEFT", x + 158, -74)
 end
 
 ---------------------------------------------------------------------------
@@ -291,11 +389,12 @@ local function sectionLabel(i, text, color)
 	return s
 end
 
-local function refreshLeft(counts)
+local function refreshLeft(counts, party)
 	local c = me()
-	local level = c.level or 1
+	local level = party and party.min or c.level or 1
+	local top = party and party.max or level
 	local cat = category()
-	local ladder = M:Ladder(S:Activities(cat), level)
+	local ladder = M:Ladder(S:Activities(cat), level, top)
 	for _, r in ipairs(page.dungeons) do r:Hide() end
 	for _, s in ipairs(page.ladderLabels) do s:Hide() end
 	page.youText:Hide()
@@ -334,10 +433,11 @@ local function refreshLeft(counts)
 		rows(list, dim)
 		y = y + 8
 	end
-	section(L.LFG_FOR_YOU, "gain", ladder.mine, false)
+	section(party and L.LFG_FOR_US or L.LFG_FOR_YOU, "gain", ladder.mine, false)
 	-- repère « toi · niv. 27 » entre ce qui est pour toi et ce qui vient
 	if #ladder.soon > 0 or #ladder.easy > 0 then
-		page.youText:SetText(L.LFG_YOU:format(level))
+		page.youText:SetText(not party and L.LFG_YOU:format(level)
+			or (level == top and L.LFG_US:format(level) or L.LFG_US_RANGE:format(level, top)))
 		page.youText:SetTextColor(T:RGB(c.class or "text"))
 		page.youText:ClearAllPoints()
 		page.youText:SetPoint("TOPLEFT", 0, -y)
@@ -390,11 +490,11 @@ local function placeHeader(i, y, text, right)
 	return y + 26
 end
 
-local function slot(card, i)
+local function slot(card, i, size)
 	local s = card.slots[i]
 	if s then return s end
 	s = CreateFrame("Frame", nil, card)
-	s:SetSize(TILE, TILE)
+	s:SetSize(size or TILE, size or TILE)
 	-- même liseré arrondi que les icônes de classe
 	s.border = s:CreateTexture(nil, "BORDER")
 	s.border:SetAllPoints()
@@ -404,18 +504,121 @@ local function slot(card, i)
 		s.border:SetSnapToPixelGrid(false)
 		s.border:SetTexelSnappingBias(0)
 	end
-	s.icon = roleIcon(s, 14)
+	s.icon = roleIcon(s, size and 10 or 14)
 	s.icon:SetPoint("CENTER")
 	card.slots[i] = s
 	return s
 end
 
-local function tile(card, i)
+local function tile(card, i, size)
 	local t = card.tiles[i]
 	if t then return t end
-	t = Widgets:ClassIcon(card, TILE)
+	t = Widgets:ClassIcon(card, size or TILE)
 	card.tiles[i] = t
 	return t
+end
+
+local function partyTip(self)
+	local e = self.e
+	if not e then return end
+	local cls = e.class and (_G.LOCALIZED_CLASS_NAMES_MALE or {})[e.class] or "?"
+	local role = L["LFG_ROLE_" .. e.role:upper()] .. (e.guessed and (" " .. L.LFG_PARTY_GUESSED) or "")
+	Widgets:ShowTooltip(self, T:Wrap(e.name or L.LFG_UNKNOWN, e.class or "text"),
+		L.LFG_PARTY_TIP:format(cls, e.level or 0, role))
+end
+
+local function partyTile(band, i)
+	local b = band.tiles[i]
+	if b then return b end
+	b = CreateFrame("Button", nil, band)
+	b:SetSize(PARTY_TILE, PARTY_TILE)
+	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	b.icon = Widgets:ClassIcon(b, PARTY_TILE)
+	b.icon:SetPoint("CENTER")
+	-- pastille et point au-dessus de l'icône (cadre enfant : sinon cachés dessous)
+	b.over = CreateFrame("Frame", nil, b)
+	b.over:SetAllPoints()
+	b.over:SetFrameLevel(b.icon:GetFrameLevel() + 2)
+	-- rôle en pastille dans le coin
+	b.badgeBg = b.over:CreateTexture(nil, "OVERLAY")
+	b.badgeBg:SetSize(13, 13)
+	b.badgeBg:SetPoint("BOTTOMRIGHT", 4, -4)
+	b.badgeBg:SetColorTexture(T:RGB("bg"))
+	b.badge = b.over:CreateTexture(nil, "OVERLAY", nil, 1)
+	b.badge:SetSize(9, 9)
+	b.badge:SetPoint("CENTER", b.badgeBg, "CENTER")
+	-- toi : petit point de la couleur d'Hydre dessous
+	b.dot = b.over:CreateTexture(nil, "OVERLAY")
+	b.dot:SetSize(4, 4)
+	b.dot:SetPoint("TOP", b, "BOTTOM", -3, -1)
+	b.dot:SetColorTexture(T:RGB("accent"))
+	-- clic : rôle suivant que sa classe peut tenir ; clic droit : rôle du jeu ou deviné
+	b:SetScript("OnClick", function(self, button)
+		local e = self.e
+		if not (e and e.name) then return end
+		if button == "RightButton" then
+			module.db.partyRoles[e.name] = nil
+		else
+			local k = M.ORDER[e.role] or 0
+			for step = 1, 3 do
+				local role = M.ROLES[(k + step - 1) % 3 + 1]
+				if M:CanPlay(e.class, role) then
+					module.db.partyRoles[e.name] = role
+					break
+				end
+			end
+		end
+		Hydre.LFG.Refresh()
+		partyTip(self)
+	end)
+	b:SetScript("OnEnter", partyTip)
+	b:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+	band.tiles[i] = b
+	return b
+end
+
+local function refreshParty(party)
+	local band = page.party
+	page.play:SetShown(not party)
+	for _, b in ipairs(page.chips) do b:SetShown(not party) end
+	band:SetShown(party ~= nil)
+	page.sub:SetText(party and L.LFG_SUB_US or L.LFG_SUB)
+	placeLook(party and 400 or 280)
+	if not party then return end
+	local lead = partyLead(party)
+	band.label:SetText(T:SmallCaps(L.LFG_PARTY:format(party.size) .. " · "
+		.. ((lead and lead.me) and L.LFG_PARTY_LEAD or L.LFG_PARTY_CHIEF:format(lead and lead.name or "?"))))
+	for _, b in ipairs(band.tiles) do b:Hide() end
+	for _, s in ipairs(band.slots) do s:Hide() end
+	local x, mine = 0, nil
+	for i, e in ipairs(party.list) do
+		local b = partyTile(band, i)
+		b.e = e
+		b.icon:SetClass(e.class)
+		setRole(b.badge, e.role, e.guessed and "text2" or "text")
+		b.dot:SetShown(e.me == true)
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", x, -16)
+		b:Show()
+		x = x + PARTY_STEP
+		if e.me then mine = e end
+	end
+	for i, role in ipairs(party.need) do
+		local s = slot(band, i)
+		setRole(s.icon, role, "text2")
+		s:ClearAllPoints()
+		s:SetPoint("TOPLEFT", x, -16)
+		s:Show()
+		x = x + PARTY_STEP
+	end
+	band.need:ClearAllPoints()
+	band.need:SetPoint("TOPLEFT", x + 6, -17)
+	fit(band.need, 390 - x - 6)
+	band.need:SetText(#party.need > 0 and L.LFG_PARTY_NEED:format(rolesText(party.need)) or L.LFG_PARTY_COMPLETE)
+	band.mine:ClearAllPoints()
+	band.mine:SetPoint("TOPLEFT", x + 6, -31)
+	band.mine.text:SetText(L.LFG_PARTY_MYROLE:format(mine and L["LFG_ROLE_LOW_" .. mine.role:upper()] or "?"))
+	band.mine:SetWidth(math.ceil(band.mine.text:GetStringWidth()) + 4)
 end
 
 local function cardTip(self)
@@ -549,6 +752,64 @@ local function fillCard(c, r, roles, dim, requests)
 	c.state:SetText(dim and (M:Full(r) and L.LFG_FULL or L.LFG_NO_PLACE) or L.LFG_NO_LEADER)
 end
 
+-- En groupe, un groupe qui ne nous prend pas tous : ligne courte grisée, la raison à droite.
+local function whyText(r, party)
+	if r.why == "full" then return L.LFG_FULL end
+	if r.why == "size" then return L.LFG_WHY_SIZE:format(r.whyN or 0, party.size) end
+	if r.why and L["LFG_ROLE_LOW_" .. r.why:upper()] then return L.LFG_WHY_ROLE:format(L["LFG_ROLE_LOW_" .. r.why:upper()]) end
+	return L.LFG_NO_PLACE
+end
+
+local function otherRow(i)
+	local list = page.others
+	if list[i] then return list[i] end
+	local o = CreateFrame("Frame", nil, page.child)
+	o:SetHeight(OTHER_H)
+	o.leader = Widgets:Text(o, "text", "text3")
+	o.leader:SetPoint("LEFT", 0, 0)
+	fit(o.leader, 110)
+	o.tiles, o.slots = {}, {}
+	o.why = Widgets:Text(o, "small", "text3")
+	o.why:SetPoint("RIGHT", 0, 0)
+	o.why:SetJustifyH("RIGHT")
+	o.line = Widgets:Line(o, "line")
+	o.line:SetPoint("BOTTOMLEFT")
+	o.line:SetPoint("BOTTOMRIGHT")
+	o:EnableMouse(true)
+	o:SetScript("OnEnter", cardTip)
+	o:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+	list[i] = o
+	return o
+end
+
+local function fillOther(o, r, party)
+	o.r, o.buffList = r, nil
+	o.leader:SetText(r.leader or r.leaderSecret or L.LFG_UNKNOWN)
+	for _, t in ipairs(o.tiles) do t:Hide() end
+	for _, s in ipairs(o.slots) do s:Hide() end
+	local x, nt, ns = 116, 0, 0
+	for i, p in ipairs(M:Layout(r)) do
+		if i > 5 then break end
+		local f
+		if p.empty then
+			ns = ns + 1
+			f = slot(o, ns, 18)
+			setRole(f.icon, p.role, "text3")
+		else
+			nt = nt + 1
+			f = tile(o, nt, 18)
+			f:SetClass(p.member and p.member.class or nil)
+			f:SetAlpha(0.5)
+		end
+		f:ClearAllPoints()
+		f:SetPoint("LEFT", x, 0)
+		f:Show()
+		x = x + 22
+	end
+	fit(o.why, CW - x - 8)
+	o.why:SetText(whyText(r, party))
+end
+
 local function soloRow(i)
 	local list = page.solos
 	if list[i] then return list[i] end
@@ -598,7 +859,12 @@ local function soloRow(i)
 	return r
 end
 
-local function refreshCentre(roles, requests)
+local function minLevel(id)
+	local a = S:Activity(id)
+	return a and a.min or nil
+end
+
+local function refreshCentre(roles, requests, party)
 	local child = page.child
 	for _, h in ipairs(page.heads) do
 		h.label:Hide()
@@ -607,7 +873,10 @@ local function refreshCentre(roles, requests)
 	end
 	for _, c in ipairs(page.cards) do c:Hide() end
 	for _, r in ipairs(page.solos) do r:Hide() end
-	local split = M:Split(S.results, roles, page.focus)
+	for _, o in ipairs(page.others) do o:Hide() end
+	local split = party and M:SplitParty(S.results, party, page.focus, minLevel) or M:Split(S.results, roles, page.focus)
+	local lead = partyLead(party)
+	local canInvite = not party or (lead ~= nil and lead.me == true)
 	local focus = page.focus and S:Activity(page.focus)
 	local where = focus and (" · " .. focus.name) or ""
 	local wanted = {}
@@ -619,7 +888,12 @@ local function refreshCentre(roles, requests)
 	for _, r in ipairs(split.fit) do
 		if r.new then fresh = fresh + 1 end
 	end
-	y = placeHeader(1, y, L.LFG_FIT, L.LFG_FIT_N:format(#split.fit, table.concat(wanted, " / ")) .. where
+	local fitText = party and L.LFG_FIT_US_N:format(#split.fit, rolesText((function()
+		local list = {}
+		for _, e in ipairs(party.list) do list[#list + 1] = e.role end
+		return list
+	end)())) or L.LFG_FIT_N:format(#split.fit, table.concat(wanted, " / "))
+	y = placeHeader(1, y, party and L.LFG_FIT_US or L.LFG_FIT, fitText .. where
 		.. (fresh > 0 and (" · " .. (fresh == 1 and L.LFG_NEW_1 or L.LFG_NEW_N:format(fresh))) or ""))
 	for k, r in ipairs(split.fit) do
 		if k > MAX_FIT then break end
@@ -633,7 +907,19 @@ local function refreshCentre(roles, requests)
 		y = y + CARD_H + 8
 	end
 	if #split.fit == 0 then y = y + 4 end
-	if #split.other > 0 then
+	if #split.other > 0 and party then
+		y = placeHeader(2, y + 14, L.LFG_OTHERS_US, L.LFG_OTHERS_US_N:format(#split.other))
+		for k, r in ipairs(split.other) do
+			if k > MAX_OTHER then break end
+			local o = otherRow(k)
+			fillOther(o, r, party)
+			o:ClearAllPoints()
+			o:SetPoint("TOPLEFT", 0, -y)
+			o:SetPoint("TOPRIGHT", 0, -y)
+			o:Show()
+			y = y + OTHER_H + 2
+		end
+	elseif #split.other > 0 then
 		y = placeHeader(2, y + 14, L.LFG_OTHERS, L.LFG_OTHERS_N:format(#split.other))
 		for k, r in ipairs(split.other) do
 			if k > MAX_OTHER then break end
@@ -648,19 +934,43 @@ local function refreshCentre(roles, requests)
 		end
 	end
 	if #split.solo > 0 then
-		y = placeHeader(3, y + 14, L.LFG_SOLO, L.LFG_SOLO_N:format(#split.solo) .. where)
+		if party then
+			y = placeHeader(3, y + 14, L.LFG_SOLO_US, #party.need > 0 and L.LFG_PARTY_NEED:format(rolesText(party.need))
+				or L.LFG_PARTY_COMPLETE)
+		else
+			y = placeHeader(3, y + 14, L.LFG_SOLO, L.LFG_SOLO_N:format(#split.solo) .. where)
+		end
 		for i, r in ipairs(split.solo) do
 			if i > MAX_SOLO then break end
 			local row = soloRow(i)
 			row.r = r
+			-- en groupe : trait vert s'il comble un rôle qui manque, grisé si ses rôles sont pris ou s'il est trop bas
+			local good = party and r.forUs == "need"
+			local dimmed = party and (r.forUs == "have" or r.forUs == "low")
 			row.hl:SetShown(r.new == true)
-			row.bar:SetShown(r.new == true)
+			row.bar:SetShown(r.new == true or good == true)
+			row.bar:SetColorTexture(T:RGB(r.new and "accent" or "gain"))
 			row.newTag:SetShown(r.new == true)
 			row.icon:SetClass(r.class)
+			row.icon:SetAlpha(dimmed and 0.5 or 1)
 			row.name:SetText(r.leader or r.leaderSecret or L.LFG_UNKNOWN)
-			row.name:SetTextColor(T:RGB(r.class or "text"))
+			row.name:SetTextColor(T:RGB(dimmed and "text3" or (r.class or "text")))
 			local cls = r.class and (_G.LOCALIZED_CLASS_NAMES_MALE or {})[r.class] or "?"
-			row.sub:SetText(L.LFG_SOLO_SUB:format(cls:lower(), r.level or 0))
+			if party then
+				local tag
+				if good then
+					tag = T:Wrap(L.LFG_SOLO_NEED:format(L["LFG_ROLE_LOW_" .. r.forRole:upper()]), "gain")
+				elseif r.forUs == "have" then
+					tag = L.LFG_SOLO_HAVE:format(L["LFG_ROLE_LOW_" .. r.forRole:upper()])
+				elseif r.forUs == "low" then
+					local a = S:Activity(r.activity)
+					tag = L.LFG_SOLO_LOW:format(a and a.name or "?")
+				end
+				row.sub:SetText(L.LFG_LEVEL_N:format(r.level or 0) .. (tag and (" · " .. tag) or ""))
+				fit(row.sub, 195)
+			else
+				row.sub:SetText(L.LFG_SOLO_SUB:format(cls:lower(), r.level or 0))
+			end
 			local k = 0
 			for _, t in ipairs(row.roles) do t:Hide() end
 			for _, role in ipairs(M.ROLES) do
@@ -670,7 +980,7 @@ local function refreshCentre(roles, requests)
 				end
 			end
 			local done = r.leader and requests[r.leader]
-			row.invite:SetShown(r.leader ~= nil and not done)
+			row.invite:SetShown(canInvite and r.leader ~= nil and not done)
 			row.invited:SetShown(done ~= nil)
 			row:ClearAllPoints()
 			row:SetPoint("TOPLEFT", 0, -y)
@@ -720,7 +1030,7 @@ end
 
 local function preview()
 	local roles = myRoles()
-	local role
+	local role = partyRole(readParty())
 	for _, k in ipairs(M.ROLES) do
 		if roles[k] and not role then role = k end
 	end
@@ -906,7 +1216,10 @@ local function refresh()
 	if not (page and page:IsVisible() and module) then return end
 	local cat = category()
 	-- haut
+	local party = readParty()
+	refreshParty(party)
 	local roles = myRoles()
+	if party then roles = { [partyRole(party)] = true } end -- mon rôle dans le groupe
 	local c = me()
 	for _, b in ipairs(page.chips) do
 		local can, on = M:CanPlay(c.class, b.role), roles[b.role] == true
@@ -944,8 +1257,8 @@ local function refresh()
 	end
 	-- les groupes d'une autre catégorie (recherche faite dans la fenêtre du jeu) ne sont pas les nôtres
 	local counts = M:CountByActivity(S.results)
-	refreshLeft(counts)
-	refreshCentre(roles, S:Requests())
+	refreshLeft(counts, party)
+	refreshCentre(roles, S:Requests(), party)
 	refreshRight()
 end
 
@@ -953,7 +1266,7 @@ Hydre.LFG.Refresh = refresh
 
 local function build(root)
 	page = root
-	root.dungeons, root.ladderLabels, root.heads, root.cards, root.solos = {}, {}, {}, {}, {}
+	root.dungeons, root.ladderLabels, root.heads, root.cards, root.solos, root.others = {}, {}, {}, {}, {}, {}
 	buildTop(root)
 	-- colonne de gauche
 	-- titre de la colonne : la catégorie cherchée (« Donjons », « Quêtes et zones »...)
@@ -1017,6 +1330,7 @@ module = Hydre:RegisterModule({
 		met = {},      -- [nom] = { class, level, t, where, stars } : joueurs croisés en groupe
 		message = "",  -- modèle du message ; vide : celui d'Hydre (M.TEMPLATE)
 		messageFr = "", -- modèle en français, quand seul le français est cherché ; vide : M.TEMPLATE_FR
+		partyRoles = {}, -- [nom] = rôle : rôle d'un membre du groupe corrigé dans « Ton groupe »
 	},
 	pages = {
 		{
@@ -1036,6 +1350,7 @@ module = Hydre:RegisterModule({
 		self.db.met = self.db.met or {}
 		self.db.message = self.db.message or ""
 		self.db.messageFr = self.db.messageFr or ""
+		self.db.partyRoles = self.db.partyRoles or {}
 		S:SetModule(self)
 		self:On("LFG_LIST_SEARCH_RESULTS_RECEIVED", function() S:Read() end)
 		self:On("LFG_LIST_AVAILABILITY_UPDATE", function() S:ResetCatalog() end) -- liste des donjons changée
@@ -1048,6 +1363,8 @@ module = Hydre:RegisterModule({
 			if _G.IsInGroup and _G.IsInGroup() then S:Roster() end
 		end)
 		self:On("HYDRE_DATA_CHANGED", refresh)
+		self:On("PLAYER_ROLES_ASSIGNED", refresh)
+		self:On("PARTY_LEADER_CHANGED", refresh)
 		Hydre:After(3, function() if self.running then S:Roster() end end)
 		-- raccourci du micro-menu (module Interface, par le noyau) : ouvrir cette page
 		Hydre:SetShortcut("lfg", { run = function() Hydre:OpenPage("lfg") end })

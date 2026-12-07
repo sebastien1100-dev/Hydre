@@ -451,6 +451,29 @@ function S:Roster()
 	changed()
 end
 
+-- Mon groupe (pas en raid) : { { name, class, level, role, me, leader } }, nil si seul. Rôle : celui corrigé par le
+-- joueur dans Hydre (fixed[nom]), sinon celui donné par le jeu, sinon nil (deviné par M:Party).
+function S:PartyMembers(fixed)
+	local function is(fn, ...) local ok, v = call(fn, ...) return ok and readable(v) == true end
+	if not is(_G.IsInGroup) or is(_G.IsInRaid) then return nil end
+	local out = {}
+	for i = 0, 4 do
+		local unit = i == 0 and "player" or ("party" .. i)
+		if is(_G.UnitExists, unit) then
+			local okN, name = call(_G.GetUnitName, unit, true)
+			name = okN and readable(name) or nil
+			if type(name) ~= "string" or name == "" then name = nil end
+			local okC, _, class = call(_G.UnitClass, unit)
+			local okL, level = call(_G.UnitLevel, unit)
+			local okR, given = call(_G.UnitGroupRolesAssigned, unit)
+			local role = name and fixed and fixed[name] or (okR and M.ROLE_OF[readable(given) or ""]) or nil
+			out[#out + 1] = { name = name, class = okC and readable(class) or nil, level = okL and tonumber(readable(level)) or nil,
+				role = role, me = i == 0, leader = is(_G.UnitIsGroupLeader, unit) }
+		end
+	end
+	return #out > 1 and out or nil
+end
+
 function S:Rate(name, stars)
 	local e = module and module.db.met[name]
 	if not e then return end

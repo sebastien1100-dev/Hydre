@@ -2089,6 +2089,39 @@ test("lfg : message en anglais, buffs, demandes, joueurs croisés", function()
 	eq(select(2, M:CanInvite(true, false, false, false, 2)), "leader", "pas chef")
 	eq(select(2, M:CanInvite(true, false, true, false, 5)), "full", "groupe plein")
 	eq(M:CanInvite(true, true, false, true, 12), true, "assistant en raid")
+	-- en groupe : rôles devinés, ce qui manque, groupes qui nous prennent tous, joueurs seuls utiles
+	local party = M:Party({
+		{ name = "Moi", class = "HUNTER", level = 27, me = true, leader = true },
+		{ name = "Lin Clair", class = "PRIEST", level = 28 },
+		{ name = "Bastien Roc", class = "MAGE", level = 26, role = "dps" },
+	}, { dps = true })
+	eq(party.size, 3, "groupe de 3")
+	eq(party.list[1].name, "Lin Clair", "rangé tank, soins, dégâts : prêtre deviné soigneur")
+	eq(party.list[1].guessed, true, "rôle deviné")
+	eq(table.concat(party.need, ","), "tank,dps", "manque : tank, 1 dégâts")
+	eq(party.min .. "-" .. party.max, "26-28", "niveaux du groupe")
+	local paladin = M:Party({ { name = "A", class = "PALADIN", me = true }, { name = "B", class = "WARRIOR" } }, { heal = true })
+	eq(paladin.list[1].role .. "," .. paladin.list[2].role, "tank,heal", "guerrier tank, paladin soins (son choix)")
+	eq(M:FitsParty({ members = 2, counts = { tank = 1, heal = 0, dps = 1 } }, party), true, "3 places : soins et 2 dégâts")
+	eq(select(2, M:FitsParty({ members = 3, counts = { tank = 1, heal = 1, dps = 1 } }, party)), "size", "2 places pour 3")
+	eq(select(2, M:FitsParty({ members = 2, counts = { tank = 0, heal = 0, dps = 2 } }, party)), "dps", "dégâts en trop")
+	eq(select(2, M:FitsParty({ members = 5 }, party)), "full", "complet")
+	eq(M:FitsParty({ members = 1 }, party), true, "comptes illisibles : seules les places comptent")
+	eq(M:SoloFor({ level = 28, roles = { tank = true, dps = true } }, party, 26), "need", "tank qui manque")
+	eq(select(2, M:SoloFor({ level = 28, roles = { heal = true } }, party, 26)), "heal", "soins déjà là : rôle rendu")
+	eq(M:SoloFor({ level = 28, roles = { heal = true } }, party, 26), "have", "soins déjà là")
+	eq(M:SoloFor({ level = 21, roles = { tank = true } }, party, 26), "low", "trop bas")
+	eq(M:SoloFor({ level = 28 }, party, 26), nil, "rôles inconnus")
+	local sp = M:SplitParty({
+		{ id = 1, solo = true, level = 28, roles = { heal = true } },
+		{ id = 2, solo = true, level = 28, roles = { tank = true } },
+		{ id = 3, members = 3, counts = { tank = 1, heal = 1, dps = 1 } },
+	}, party, nil, function() return 26 end)
+	eq(sp.solo[1].id, 2, "le tank qui manque d'abord")
+	eq(#sp.other, 1, "groupe trop petit dans les autres")
+	eq(sp.other[1].why, "size", "raison gardée")
+	local ladder = M:Ladder({ { id = 1, name = "a", min = 22, max = 30 }, { id = 2, name = "b", min = 17, max = 26 } }, 21, 28)
+	eq(#ladder.soon .. "," .. #ladder.easy, "1,1", "échelle du groupe : le plus bas et le plus haut")
 	eq(M:Message("", "WARLOCK", 27, "dps", "Kraal de Tranchebauge", true),
 		"Salut ! Démoniste 27, DPS, dispo pour Kraal de Tranchebauge.", "message en français")
 	eq(M:Message("", "PRIEST", 30, "heal", nil, true), "Salut ! Prêtre 30, soigneur, dispo pour un groupe.", "sans donjon")

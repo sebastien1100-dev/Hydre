@@ -224,6 +224,10 @@ Idées notées pendant le travail, pas encore commencées.
   17. Roue des émotes (demande du joueur, 05/12/2026) : une roue autour de la souris, ouverte par une touche, pour
       lancer une émote (/danse, /salut, /rire...) d'un geste. Émotes choisies dans les réglages. À voir : la touche (le
       jeu peut demander un bouton protégé), et si les émotes passent par une macro.
+  18. LFG, inscrire notre groupe (demande du joueur, 07/12/2026) : un bouton dans « Ton groupe » pour mettre le groupe
+      dans la recherche du jeu (donjon choisi, rôles qui manquent, annonce préparée). À vérifier d'abord en jeu par un
+      relevé : C_LFGList.CreateListing est peut-être protégée comme Search (alors seulement dans un clic du joueur, ou
+      impossible) ; les candidatures restent dans la fenêtre du jeu.
 
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

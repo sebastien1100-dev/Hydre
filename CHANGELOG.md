@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.61 · 07/12/2026
+
+- LFG en groupe : « Ton groupe » remplace « Je joue » : chaque membre avec son rôle (celui du jeu, sinon deviné
+  d'après sa classe ; un clic le change, clic droit le rend), les places libres, ce qui manque, qui est chef.
+- LFG en groupe : « Une place pour vous » ne garde que les groupes qui ont assez de places pour vous tous et de la
+  place pour vos rôles ; « Les autres » en lignes courtes grisées, avec la raison (« 2 place(s), vous êtes 3 »).
+- LFG en groupe : « Pour compléter ton groupe » range les joueurs seuls : ceux qui comblent un rôle manquant d'abord
+  (trait vert), grisés si leur rôle est déjà là ou s'ils sont trop bas pour le donjon ; « Inviter » seulement si tu
+  es chef. Les donjons « Pour vous » tiennent compte du niveau de tout le groupe.
+- LFG en groupe : « ton rôle : dégâts » sous ce qui manque : un clic ouvre les rôles de ta classe ; le rôle choisi
+  est aussi donné au jeu quand il le permet, pour que le groupe le voie.
+
 ## 0.7.60 · 07/12/2026
 
 - LFG : un double clic sur « Demander » ou « Inviter » n'envoie plus deux fois la même chose.

@@ -52,3 +52,12 @@
     « invitation impossible » dans le chat, joueur pas noté « invité » ; pareil avec un groupe de 5 plein.
 21. Langues : la langue du jeu est cochée, grisée, « · toujours » ; un clic dessus ne la décoche pas ; « aucun » :
     toutes les langues ; une autre langue cochée : le bouton montre les deux codes.
+22. En groupe (pas en raid) : « Ton groupe · 3 / 5 · tu es chef » à la place de « Je joue », icônes des membres avec
+    leur rôle, point turquoise sous toi, places libres et « manque : ... » ; clic sur un membre : rôle suivant, clic
+    droit : rôle d'origine ; pas chef : « chef : Nom » et aucun bouton « Inviter ».
+23. En groupe, Actualiser : « Une place pour vous » n'a que des groupes avec assez de places et de la place pour vos
+    rôles ; « Les autres » en lignes grisées avec la raison ; « Pour compléter ton groupe » : rôle manquant d'abord,
+    trait vert, autres grisés (rôle déjà là, trop bas). Quitter le groupe : retour à l'affichage seul.
+24. En groupe : « ton rôle : ... » sous « manque » ; clic : menu des rôles de ta classe (le tien coché) ; un autre
+    choisi : ta pastille, ce qui manque et les groupes proposés suivent ; le cadre du groupe du jeu montre le nouveau
+    rôle (si le jeu le permet).
