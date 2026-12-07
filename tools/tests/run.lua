@@ -115,6 +115,23 @@ test("ancienne fiche sous le prénom seul reprise", function()
 	eq(H.db.chars["Arsène Lupink-"].played, 55800, "temps de jeu repris")
 end)
 
+test("liste « à vendre » dans le noyau, reprise de celle de Marchand (0.7.77)", function()
+	load()
+	_G.HydreDB.schema = 1
+	_G.HydreDB.sellList = nil
+	_G.HydreDB.moduleSettings.marchand = { sell = { [20] = true, [21] = true }, keep = { [11] = true } }
+	local H = load(true)
+	eq(H.db.schema, 2, "schéma monté")
+	eq(H:IsMarkedSell(20) and H:IsMarkedSell(21), true, "liste reprise")
+	eq(H.db.moduleSettings.marchand.sell, nil, "ancienne liste retirée")
+	eq(H.db.moduleSettings.marchand.keep[11], true, "« jamais vendre » gardé dans Marchand")
+	H:MarkSell(30, "de")
+	eq(H.db.sellList[30].from .. "," .. tostring(H.db.sellList[30].new), "de,true", "d'où il vient, tout juste ajouté")
+	H:UnmarkSell(30)
+	eq(H:IsMarkedSell(30), false, "retiré")
+	eq(H:CanSell(), false, "Marchand pas chargé : pas de « à vendre » proposé")
+end)
+
 test("rien n'est relu à la déconnexion (fausses valeurs de Forever)", function()
 	local H = load()
 	W.state.money, W.state.xp, W.state.level = 0, 0, 15

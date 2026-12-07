@@ -198,3 +198,7 @@
    l'objet redevient normal et le bouton s'active.
 10. (0.7.68) Baguette magique supérieure (« Ne peut pas être désenchanté ») dans les sacs : jamais dans le panneau,
     ni normale ni « à garder ».
+11. (0.7.77, Marchand activé) Survol d'un objet du panneau : l'infobulle finit par « Maj + clic droit : à vendre »
+    (en or). Maj + clic droit : l'objet quitte le panneau, une case « à vendre » avec une pièce reste 3 s. Baguette
+    « Ne peut pas être désenchanté » dans les sacs : ligne « 1 objet impossible à désenchanter · Mettre à vendre » ;
+    clic : la ligne part. Marchand coupé : ni la ligne, ni la phrase de l'infobulle, Maj + clic droit = à garder.

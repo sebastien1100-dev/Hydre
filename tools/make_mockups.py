@@ -5967,6 +5967,102 @@ def mockup_merchant_panel():
     return cv.img
 
 
+def mockup_sell_list():
+    """Idée 20 (07/12/2026, choix A) : liste « à vendre » dans le noyau, remplie par tous les modules, vendue par
+    Marchand. À gauche, le panneau Désenchanter : Maj + clic droit sur un objet le met « à vendre » (il quitte le
+    panneau) ; en bas, les objets des sacs qui ne peuvent pas être désenchantés, mis à vendre d'un clic. À droite, le
+    panneau Marchand : l'objet arrive dans « À vendre », avec d'où il vient. Marchand coupé : ni la ligne du bas ni
+    le Maj + clic droit (l'infobulle ne le propose pas). Persos inventés."""
+    cv = Canvas()
+    img_w, img_h = 1400, 860
+    cv.img = Image.new("RGB", (img_w, img_h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    # --- panneau Désenchanter (près des sacs)
+    X0, Y0, X1 = 40, 60, 460
+    items = ["Q2", "Q2", "Q3", "Q2"]
+    S, G, per = 64, 14, 5
+    Y1 = Y0 + 84 + (S + G) + 196
+    cv.d.rectangle((X0, Y0, X1, Y1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(X0 + 20, Y0 + 20, 28)
+    cv.label((X0 + 60, Y0 + 40), "Désenchanter · %d" % len(items), 15)
+    cv.text((X1 - 20, Y0 + 40), "Ench. 76", 16, "text3", anchor="rs")
+    cv.hline(X0 + 20, X1 - 20, Y0 + 62)
+    gx = X0 + (X1 - X0 - (per * S + (per - 1) * G)) // 2
+    for k, q in enumerate(items):
+        x = gx + k * (S + G)
+        y = Y0 + 84
+        if k == 2:
+            cv.rrect((x - 6, y - 6, x + S + 6, y + S + 6), 12, "hover")
+        cv.rrect((x, y, x + S, y + S), 10, "tile")
+        cv.rrect((x, y, x + S, y + S), 10, q, width=3)
+    # objet tout juste mis à vendre : sa case vide, « à vendre » et une petite pièce
+    x = gx + 4 * (S + G)
+    y = Y0 + 84
+    cv.rrect((x, y, x + S, y + S), 10, "bg")
+    cv.rrect((x, y, x + S, y + S), 10, "line2", width=2)
+    cv.coin(x + S // 2, y + S // 2 - 6, 9, "gold")
+    cv.text((x + S // 2, y + S - 10), "à vendre", 12, "text3", anchor="ms")
+    by = Y0 + 84 + S + 52
+    cv.rrect((X0 + 20, by - 24, X1 - 20, by + 24), 9, "accent", width=2)
+    cv.text(((X0 + X1) / 2, by), "Désenchanter", 18, "accent", anchor="mm")
+    # ligne : objets qui ne peuvent pas être désenchantés
+    ly = by + 52
+    cv.hline(X0 + 20, X1 - 20, ly - 22, "line")
+    cv.text((X0 + 20, ly + 6), "2 objets impossibles à désenchanter", 15, "text2")
+    cv.text((X1 - 20, ly + 6), "Mettre à vendre", 15, "accent", anchor="rs")
+    cv.text((X0 + 20, Y1 - 28), "Proposer aussi les bleus et violets", 15, "text2")
+    cv.switch(X1 - 20, Y1 - 36, True, state_text=False)
+    # infobulle au survol de la troisième icône
+    tx, ty = gx + 2 * (S + G) - 60, Y1 + 16
+    tw, th = 400, 196
+    cv.d.rectangle((tx, ty, tx + tw, ty + th), fill=rgb("bg"), outline=(105, 107, 114), width=2)
+    cv.text((tx + 16, ty + 32), "Cape de l'aigle", 19, "Q3")
+    cv.text((tx + 16, ty + 58), "(infobulle du jeu)", 14, "text3")
+    cv.hline(tx + 16, tx + tw - 16, ty + 76)
+    cv.text((tx + 16, ty + 104), "Clic : la choisir.", 15, "text2")
+    cv.text((tx + 16, ty + 130), "Clic droit : à garder.", 15, "text2")
+    cv.text((tx + 16, ty + 156), "Maj + clic droit : à vendre (chez un marchand).", 15, "gold")
+    cv.text((tx + 16, ty + 182), "Liste dans Marchand, onglet Vente.", 14, "text3")
+    # --- panneau Marchand (collé au marchand du jeu)
+    M0, MY0, M1, MY1 = 560, 60, 1360, 760
+    cv.d.rectangle((M0, MY0, M1, MY1), fill=rgb("bg"), outline=rgb("edge"), width=2)
+    cv.logo(M0 + 28, MY0 + 26, 40)
+    cv.label((M0 + 84, MY0 + 54), "Hydre · chez ce marchand", 17)
+    cv.text((M0 + 28, MY0 + 116), "Sauge Vivace", 22, "HUNTER")
+    cv.text((M1 - 28, MY0 + 116), "Fournitures générales", 18, "text2", anchor="rs")
+    cv.hline(M0 + 28, M1 - 28, MY0 + 140)
+    y = MY0 + 196
+    cv.label((M0 + 28, y), "À vendre")
+    cv.text((M1 - 28, y + 2), "4 objets", 17, "text3", anchor="rs")
+    cv.hline(M0 + 28, M1 - 28, y + 18)
+    y += 64
+    rows = (("Q0", "Peau de loup déchirée", "×5", [("45", "copper")], None, False),
+            ("Q2", "Gants du chasseur", "×1", [("38", "silver")], "à vendre · depuis Désenchanter", True),
+            ("Q1", "Baguette d'ébène", "×1", [("12", "silver")], "à vendre · ne peut pas être désenchanté", True),
+            ("Q1", "Talisman fêlé", "×1", [("9", "silver")], "à vendre · ne peut pas être désenchanté", True))
+    for q, name, cnt, parts, sub, new in rows:
+        if new and name == "Gants du chasseur":
+            cv.d.rectangle((M0 + 10, y - 22, M0 + 13, y + 22), fill=rgb("accent"))
+        _item(cv, M0 + 28, y, q, 32)
+        cv.text((M0 + 76, y + (1 if sub else 8)), name, 20, q)
+        if sub:
+            cv.text((M0 + 76, y + 25), sub, 15, "text3")
+        cv.text((M0 + 560, y + 8), cnt, 20, "text2", anchor="rs")
+        money_text(cv, M1 - 28, y + 8, parts, size=20, color="gain")
+        y += 58
+    y += 10
+    cv.hline(M0 + 28, M1 - 28, y)
+    cv.label((M0 + 28, y + 44), "Vente")
+    money_text(cv, M1 - 28, y + 46, [("59", "silver"), ("45", "copper")], size=21, color="gain")
+    by = y + 110
+    cv.rrect((M0 + 28, by - 30, M1 - 28, by + 30), 10, "accent", width=2)
+    cv.text(((M0 + M1) / 2, by), "Vendre", 22, "accent", anchor="mm")
+    cv.text((M0 + 28, MY1 + 36), "(panneau Marchand, déjà validé : seule la provenance des objets est nouvelle)", 16,
+            "text3")
+    return cv.img
+
+
 # --------------------------------------------------------------------------- cercle autour du curseur (idée 13)
 def _ring(cv, cx, cy, r, width, color, alpha=255, style="ring"):
     """Cercle autour du curseur, dessiné en transparence ; style : ring (anneau), dot (anneau + point), halo."""
@@ -7183,6 +7279,7 @@ def main() -> int:
                      ("maquette-marchand-reassort.png", mockup_merchant_restock),
                      ("maquette-marchand-vente.png", mockup_merchant_sell),
                      ("maquette-marchand-panneau.png", mockup_merchant_panel),
+                     ("maquette-liste-a-vendre.png", mockup_sell_list),
                      ("maquette-curseur.png", mockup_cursor_ring),
                      ("maquette-curseur-trainee.png", mockup_cursor_trails),
                      ("maquette-lfg.png", mockup_lfg),

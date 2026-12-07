@@ -66,3 +66,6 @@
 8. « Vendre tout seul » activé (et « Acheter tout seul » aussi) : à l'ouverture, Hydre vend puis achète, sans clic.
 9. Objets à vendre et réassort en même temps : boutons « Vendre » à gauche, « Acheter » à droite.
 10. Aucune erreur Lua (et aucun message « action bloquée » en vendant).
+11. (0.7.77) Ta liste « à vendre » d'avant est toujours là (onglet Vente). Un objet mis à vendre depuis
+    Désenchanter : « depuis Désenchanter » sous son nom (onglet Vente) ; chez un marchand, « à vendre · depuis
+    Désenchanter » et un trait turquoise, parti à la réouverture du marchand ; il est vendu. « retirer » l'enlève.

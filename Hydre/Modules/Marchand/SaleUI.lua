@@ -62,7 +62,8 @@ local function itemRow(list, i, parent, which)
 	r.del:SetScript("OnEnter", function(self) self.text:SetTextColor(T:RGB("white")) end)
 	r.del:SetScript("OnLeave", function(self) self.text:SetTextColor(T:RGB("text3")) end)
 	r.del:SetScript("OnClick", function(self)
-		module.db[which][self:GetParent().id] = nil
+		local id = self:GetParent().id
+		if which == "sell" then Hydre:UnmarkSell(id) else module.db[which][id] = nil end -- « à vendre » : liste du noyau
 		UI:Refresh()
 	end)
 	local line = Widgets:Line(r, "line")
@@ -193,13 +194,13 @@ function UI:Build(root, m)
 	root.sell = section(root, L.MAR_SELL)
 	root.keep = section(root, L.MAR_KEEP)
 	root.sellSearch = Hydre.Marchand.RestockUI.SearchBox(root, function(id)
-		module.db.sell[id] = true
+		Hydre:MarkSell(id)
 		module.db.keep[id] = nil
 		UI:Refresh()
 	end)
 	root.keepSearch = Hydre.Marchand.RestockUI.SearchBox(root, function(id)
 		module.db.keep[id] = true
-		module.db.sell[id] = nil
+		Hydre:UnmarkSell(id)
 		UI:Refresh()
 	end)
 end
@@ -246,7 +247,10 @@ function UI:Refresh()
 	end
 	-- listes « À vendre » et « Jamais vendre »
 	local y = TOP
-	y = layout(page.sell, y, sortedIds(d.sell), "sell", MAX_SELL)
+	y = layout(page.sell, y, sortedIds(Hydre.db.sellList), "sell", MAX_SELL, function(id)
+		local e = Hydre.db.sellList[id]
+		return e and (e.from == "de" and L.MAR_FROM_DE or (e.from == "notde" and L.MAR_FROM_NOTDE)) or ""
+	end)
 	page.sellSearch:ClearAllPoints()
 	page.sellSearch:SetPoint("TOPLEFT", RX, -y)
 	y = y + 60

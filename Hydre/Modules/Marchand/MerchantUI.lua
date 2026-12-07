@@ -172,7 +172,7 @@ end
 
 local function sellContent()
 	local d = module.db
-	return M:SellPlan(readBags(), { grey = d.sellGrey, marked = d.sellMarked, sell = d.sell, keep = d.keep })
+	return M:SellPlan(readBags(), { grey = d.sellGrey, marked = d.sellMarked, sell = Hydre.db.sellList, keep = d.keep })
 end
 
 ---------------------------------------------------------------------------
@@ -196,6 +196,12 @@ local function row(list, i)
 	r.n:SetJustifyH("RIGHT")
 	r.price = Widgets:Coins(r, "text")
 	r.price:SetPoint("TOPRIGHT", 0, -1)
+	r.bar = r:CreateTexture(nil, "ARTWORK")
+	r.bar:SetColorTexture(T:RGB("accent"))
+	r.bar:SetPoint("TOPLEFT", -9, 0)
+	r.bar:SetPoint("BOTTOMLEFT", -9, 4)
+	r.bar:SetWidth(2)
+	r.bar:Hide()
 	r:EnableMouse(true)
 	r:SetScript("OnEnter", function(self)
 		if self.id then Widgets:ShowGameTip(self, "item", self.id, { "TOPLEFT", panel, "TOPRIGHT", 6, 0 }) end
@@ -303,8 +309,17 @@ local function bilan(label, value, y)
 	label:SetPoint("TOPLEFT", 14, -(y + 2))
 	label:Show()
 	value:ClearAllPoints()
-	value:SetPoint("TOPRIGHT", -14, -y)
 	value:Show()
+	-- texte trop long pour tenir à droite de l'étiquette (« Place dans les sacs », 0.7.78) : sur la ligne dessous
+	if value.GetStringWidth then
+		value:SetWidth(0)
+		local room = W - 28 - math.ceil(label:GetStringWidth()) - 12
+		if math.ceil(value:GetStringWidth()) > room then
+			value:SetPoint("TOPRIGHT", -14, -(y + 18))
+			return y + 42
+		end
+	end
+	value:SetPoint("TOPRIGHT", -14, -y)
 	return y + 24
 end
 
@@ -336,6 +351,7 @@ function UI:Refresh()
 		r.name:SetText(itemName(it.id))
 		r.name:SetTextColor(T:RGB(look.color or "text"))
 		r.sub:SetText(look.sub or "")
+		r.bar:SetShown(look.bar == true)
 		r.n:SetText("×" .. Hydre:FormatNumber(look.qty))
 		r.n:SetTextColor(T:RGB(look.dim and "text3" or "text2"))
 		if look.price and look.price > 0 then
@@ -365,9 +381,13 @@ function UI:Refresh()
 				break
 			end
 			local q = it.quality or 1
+			-- d'où vient l'objet « à vendre » (liste du noyau, 0.7.77) ; trait turquoise : tout juste ajouté
+			local mark = q ~= 0 and Hydre.db.sellList[it.id] or nil
 			put(panel.sellRows, i, it, {
 				qty = it.count, price = it.value, priceColor = "gain", color = q >= 2 and ("q" .. q) or (q == 0 and "q0" or "text"),
-				sub = q ~= 0 and module.db.sell[it.id] and L.MAR_P_MARKED or nil,
+				sub = mark and (mark.from == "de" and L.MAR_P_MARKED_DE or (mark.from == "notde" and L.MAR_P_MARKED_NOTDE)
+					or L.MAR_P_MARKED) or nil,
+				bar = mark and mark.new == true,
 			})
 		end
 		y = y + 8
@@ -566,6 +586,10 @@ function UI:BagsChanged()
 end
 
 function UI:MerchantClosed()
+	-- objets « à vendre » vus chez ce marchand : plus « tout juste ajoutés »
+	if open then
+		for _, e in pairs(Hydre.db.sellList) do e.new = nil end
+	end
 	open, busy = false, false
 	self:Hide()
 end

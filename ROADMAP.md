@@ -239,7 +239,7 @@ Idées notées pendant le travail, pas encore commencées.
       passe dans le noyau, lue et remplie par tous les modules. Le panneau Désenchanter (Métiers) y ajoute un objet
       d'un clic (Maj + clic droit, par exemple les objets « Ne peut pas être désenchanté »), Marchand les vend comme
       aujourd'hui. Marchand coupé : le clic n'est pas proposé. Reprendre la liste actuelle (db.sell de Marchand) à la
-      migration. Maquette avant le code.
+      migration. Maquette validée (docs/maquette-liste-a-vendre.png) ; fait en 0.7.77 (Hydre.db.sellList, schéma 2).
 
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

@@ -2,6 +2,32 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.80 · 07/12/2026
+
+- Métiers, Désenchanter : lien « Tout mettre à vendre » en bas du panneau : tous les objets du panneau passent dans
+  la liste « à vendre », sauf ceux « à garder ». Seulement quand le module Marchand est activé.
+
+## 0.7.79 · 07/12/2026
+
+- Métiers, Désenchanter (perso pas enchanteur) : avec seulement des objets liés dans les sacs (qu'on ne peut pas
+  envoyer à l'enchanteur), la ligne sous les sacs apparaît quand même (« 3 objets liés à vendre ou désenchanter »),
+  pour ouvrir le panneau et les mettre à vendre. Seulement quand le module Marchand est activé.
+
+## 0.7.78 · 07/12/2026
+
+- Marchand, panneau chez le marchand : « Place dans les sacs » ne chevauche plus sa valeur (passée à la ligne quand
+  elle est trop longue).
+
+## 0.7.77 · 07/12/2026
+
+- Liste « à vendre » partagée : elle passe dans Hydre lui-même (ta liste actuelle est reprise), Marchand la vend
+  comme avant.
+- Métiers, Désenchanter : Maj + clic droit sur un objet le met « à vendre » (il quitte le panneau, sa case montre
+  « à vendre » un instant) ; ligne « N objets impossibles à désenchanter · Mettre à vendre » pour les objets que le
+  jeu refuse de désenchanter. Seulement quand le module Marchand est activé.
+- Marchand : sous chaque objet « à vendre », d'où il vient (depuis Désenchanter, ne peut pas être désenchanté) ; un
+  trait turquoise marque ceux tout juste ajoutés, jusqu'à la fermeture du marchand.
+
 ## 0.7.76 · 07/12/2026
 
 - Buffs et auras : en groupe, un membre trop loin n'est plus proposé, même quand il est ta cible ; la portée est

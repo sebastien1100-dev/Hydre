@@ -226,7 +226,6 @@ module = Hydre:RegisterModule({
 		suggest = {}, -- [clé du perso] = { [itemID] = nom du sort }
 		prices = {},  -- [itemID] = prix d'achat à l'unité, relevé chez les marchands
 		vendors = {}, -- [itemID] = { who, zone } : dernier marchand vu qui le vend
-		sell = {},    -- [itemID] = true : liste « à vendre » (compte)
 		keep = {},    -- [itemID] = true : liste « jamais vendre » (compte)
 		sales = {},   -- { { t, key, copper, n } } : ventes des 30 derniers jours
 		sellGrey = true, -- vendre les objets gris

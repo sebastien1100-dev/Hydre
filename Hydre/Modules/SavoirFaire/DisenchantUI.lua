@@ -81,7 +81,9 @@ local function readBags()
 			local q = id and safe(info.quality)
 			if id and q and q >= 2 and q <= 4 then
 				local okT, _, _, _, _, _, classID = call(CI and CI.GetItemInfoInstant, id)
-				if okT and (classID == 2 or classID == 4 or Hydre:OtherDisenchantable(id)) and not Hydre:NotDisenchantable(id) then
+				-- un objet mis « à vendre » quitte le panneau (liste du noyau, 0.7.77)
+				if okT and (classID == 2 or classID == 4 or Hydre:OtherDisenchantable(id)) and not Hydre:NotDisenchantable(id)
+					and not Hydre:IsMarkedSell(id) then
 					local link = safe(info.hyperlink)
 					local okL, ilvl = call(CI and CI.GetDetailedItemLevelInfo, link or id)
 					local okP, _, _, _, _, _, _, _, _, _, _, sell = call(CI and CI.GetItemInfo, id)
@@ -96,6 +98,30 @@ local function readBags()
 end
 
 UI.ReadBags = readBags -- pour le relevé /hydre deliste
+
+-- Armes et armures vertes à violettes des sacs qui ne peuvent pas être désenchantées (infobulle du jeu), pas encore
+-- « à vendre » et qui se vendent : { [itemID] = true } (0.7.77, ligne « Mettre à vendre » du panneau).
+local function readNotDisenchantable()
+	local C, CI = _G.C_Container, _G.C_Item
+	local out, n = {}, 0
+	for bag = 0, 4 do
+		local okS, slots = call(C and C.GetContainerNumSlots, bag)
+		for slot = 1, (okS and safe(slots) or 0) do
+			local okI, raw = call(C.GetContainerItemInfo, bag, slot)
+			local info = okI and type(raw) == "table" and raw or {} --[[@as table]]
+			local id = safe(info.itemID)
+			local q = id and safe(info.quality)
+			if id and q and q >= 2 and q <= 4 and not out[id] and not Hydre:IsMarkedSell(id) and Hydre:NotDisenchantable(id) then
+				local okP, _, _, _, _, _, _, _, _, _, _, sell = call(CI and CI.GetItemInfo, id)
+				if okP and (safe(sell) or 0) > 0 then
+					out[id] = true
+					n = n + 1
+				end
+			end
+		end
+	end
+	return out, n
+end
 
 ---------------------------------------------------------------------------
 -- Bouton protégé par-dessus « Désenchanter »
@@ -161,6 +187,8 @@ local function tipLines(it, skill)
 	lines[#lines + 1] = { info, (skill ~= nil and not it.ok) and "gold" or "text3" }
 	if skill ~= nil then lines[#lines + 1] = { L.SF_DE_PICK_TIP, "text3" } end
 	lines[#lines + 1] = { L.SF_DE_KEEP_TIP, "text3" }
+	-- Maj + clic droit : « à vendre », seulement quand Marchand tourne (lui seul vend)
+	if Hydre:CanSell() then lines[#lines + 1] = { L.SF_DE_SELL_TIP, "gold" } end
 	return lines
 end
 
@@ -179,7 +207,21 @@ local function cell(i)
 	r:SetScript("OnClick", function(self, button)
 		local it = self.it
 		if not it then return end
-		if button == "RightButton" then
+		if button == "RightButton" and _G.IsShiftKeyDown() and Hydre:CanSell() then
+			Hydre:MarkSell(it.id, "de")
+			Widgets:HideGameTip(self)
+			-- sa case montre « à vendre » un instant (docs/maquette-liste-a-vendre.png)
+			local at = _G.GetTime()
+			panel.soldAt = at
+			Hydre:After(3, function()
+				if panel.soldAt == at then
+					panel.soldAt = nil
+					UI:Refresh()
+				end
+			end)
+			UI:Refresh()
+			return
+		elseif button == "RightButton" then
 			module.db.deKeep[it.id] = not module.db.deKeep[it.id] or nil
 		elseif not it.kept and it.ok then
 			chosen = itemKey(it)
@@ -243,6 +285,59 @@ local function build()
 		UI:Refresh()
 	end)
 	panel.cells, panel.offset = {}, 0
+	-- case « à vendre » montrée un instant après Maj + clic droit
+	panel.sold = CreateFrame("Frame", nil, panel.grid)
+	panel.sold:SetSize(S, S)
+	Widgets:Border(panel.sold, "line2")
+	panel.sold.coin = panel.sold:CreateTexture(nil, "ARTWORK")
+	panel.sold.coin:SetTexture(T.tex.coin)
+	panel.sold.coin:SetVertexColor(T:RGB("gold"))
+	panel.sold.coin:SetSize(12, 12)
+	panel.sold.coin:SetPoint("CENTER", 0, 4)
+	panel.sold.text = Widgets:Text(panel.sold, "small", "text3", L.SF_DE_SOLD)
+	panel.sold.text:SetPoint("BOTTOM", 0, 2)
+	panel.sold:Hide()
+	-- objets impossibles à désenchanter : « Mettre à vendre » (Marchand activé seulement)
+	panel.notDE = Widgets:Text(panel, "small", "text2")
+	panel.notDE:SetJustifyH("LEFT")
+	panel.notDEBtn = CreateFrame("Button", nil, panel)
+	panel.notDEBtn.text = Widgets:Text(panel.notDEBtn, "small", "accent", L.SF_DE_TO_SELL)
+	panel.notDEBtn.text:SetPoint("RIGHT")
+	panel.notDEBtn:SetSize(math.ceil(panel.notDEBtn.text:GetStringWidth()) + 4, 16)
+	panel.notDEBtn:SetScript("OnClick", function()
+		for id in pairs(readNotDisenchantable()) do Hydre:MarkSell(id, "notde") end
+		Widgets:HideTooltip(panel.notDEBtn)
+		UI:Refresh()
+	end)
+	panel.notDEBtn:SetScript("OnEnter", function(self)
+		self.text:SetTextColor(T:RGB("white"))
+		Widgets:ShowTooltip(self, L.SF_DE_TO_SELL, L.SF_DE_TO_SELL_TIP)
+	end)
+	panel.notDEBtn:SetScript("OnLeave", function(self)
+		self.text:SetTextColor(T:RGB("accent"))
+		Widgets:HideTooltip(self)
+	end)
+	panel.notDELine = Widgets:Line(panel, "line")
+	-- « Tout mettre à vendre » : tous les objets du panneau, sauf ceux « à garder » (demande du joueur, 0.7.80)
+	panel.allSell = CreateFrame("Button", nil, panel)
+	panel.allSell.text = Widgets:Text(panel.allSell, "small", "accent", L.SF_DE_ALL_SELL)
+	panel.allSell.text:SetPoint("RIGHT")
+	panel.allSell:SetSize(math.ceil(panel.allSell.text:GetStringWidth()) + 4, 16)
+	panel.allSell:SetScript("OnClick", function(self)
+		for _, it in ipairs(panel.list or {}) do
+			if not it.kept then Hydre:MarkSell(it.id, "de") end
+		end
+		Widgets:HideTooltip(self)
+		UI:Refresh()
+	end)
+	panel.allSell:SetScript("OnEnter", function(self)
+		self.text:SetTextColor(T:RGB("white"))
+		Widgets:ShowTooltip(self, L.SF_DE_ALL_SELL, L.SF_DE_ALL_SELL_TIP)
+	end)
+	panel.allSell:SetScript("OnLeave", function(self)
+		self.text:SetTextColor(T:RGB("accent"))
+		Widgets:HideTooltip(self)
+	end)
 	panel.btn = Widgets:Button(panel, L.SF_DE_BTN_TITLE, true)
 	panel.btn:SetHeight(26)
 	-- clic sur notre bouton (le bouton protégé n'est pas posé) : confirmer un bleu ou un violet
@@ -303,12 +398,13 @@ end
 local function summary()
 	local c, key = Data:Current(), Data:Key()
 	local list = DE:List(readBags(), nil, module.db.deKeep, module.db.deRare)
-	local n = 0
+	local n, boundN = 0, 0
 	for _, it in ipairs(list) do
-		-- un objet lié ne s'envoie pas à l'enchanteur (0.7.27)
+		-- un objet lié ne s'envoie pas à l'enchanteur (0.7.27) ; compté à part, pour le mettre à vendre (0.7.79)
 		if not it.kept and not it.bound then n = n + 1 end
+		if not it.kept and it.bound then boundN = boundN + 1 end
 	end
-	return n, DE:BestEnchanter(Hydre.db.chars, L.SF_ENCHANTING, key), c
+	return n, DE:BestEnchanter(Hydre.db.chars, L.SF_ENCHANTING, key), c, boundN
 end
 
 local function isEnchanter()
@@ -323,13 +419,19 @@ function UI:Show()
 	if not isEnchanter() and not expanded then
 		if panel then panel:Hide() end
 		placeSecure(nil)
-		local n, best = summary()
-		if n == 0 then
+		local n, best, _, boundN = summary()
+		-- seulement des objets liés (pas envoyables) : la ligne reste, pour les mettre à vendre (Marchand activé)
+		local sellBound = n == 0 and boundN > 0 and Hydre:CanSell()
+		if n == 0 and not sellBound then
 			if bar then bar:Hide() end
 			return
 		end
 		if not bar then buildBar() end
-		bar.text:SetText(best and L.SF_DE_BAR:format(n, Data:DisplayName(best.c)) or L.SF_DE_BAR_NONE:format(n))
+		if sellBound then
+			bar.text:SetText(boundN == 1 and L.SF_DE_BAR_BOUND_1 or L.SF_DE_BAR_BOUND_N:format(boundN))
+		else
+			bar.text:SetText(best and L.SF_DE_BAR:format(n, Data:DisplayName(best.c)) or L.SF_DE_BAR_NONE:format(n))
+		end
 		bar:ClearAllPoints()
 		bar:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -6)
 		bar:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -6)
@@ -386,9 +488,13 @@ function UI:Refresh(reset)
 	nextIt = nextIt or first
 	if skill == nil then nextIt = nil end
 	panel.next = nextIt
+	panel.list = list
 	-- rien à désenchanter : pas de panneau (choix du joueur, 4.6b) ; sauf s'il reste des objets « à garder » : panneau
 	-- quand même, objets grisés, pour pouvoir les rendre d'un clic droit (0.7.68, docs/maquette-desenchanter-garder.png)
-	if count == 0 and keptN == 0 then
+	-- objets impossibles à désenchanter, à mettre « à vendre » (Marchand activé, 0.7.77)
+	local notN = 0
+	if Hydre:CanSell() then notN = select(2, readNotDisenchantable()) end
+	if count == 0 and keptN == 0 and notN == 0 and not panel.soldAt then
 		panel:Hide()
 		placeSecure(nil)
 		return
@@ -398,7 +504,7 @@ function UI:Refresh(reset)
 	panel.skill:SetShown(skill ~= nil)
 	panel.fold:SetShown(skill == nil)
 	-- grille : 5 par ligne, 2 lignes visibles, molette
-	local lines = math.ceil(#list / PER)
+	local lines = math.ceil((#list + (panel.soldAt and 1 or 0)) / PER)
 	panel.offset = math.max(0, math.min(panel.offset or 0, lines - ROWS))
 	local shown = math.min(ROWS, lines)
 	for _, r in ipairs(panel.cells) do r:Hide() end
@@ -415,6 +521,14 @@ function UI:Refresh(reset)
 		r:SetPoint("TOPLEFT", ((k - 1) % PER) * (S + GAP), -math.floor((k - 1) / PER) * (S + GAP))
 		r:Show()
 	end
+	-- la case « à vendre », juste après le dernier objet, quand elle tient dans les lignes montrées
+	local sk = #list - panel.offset * PER + 1
+	local showSold = panel.soldAt ~= nil and sk >= 1 and sk <= shown * PER
+	panel.sold:SetShown(showSold)
+	if showSold then
+		panel.sold:ClearAllPoints()
+		panel.sold:SetPoint("TOPLEFT", ((sk - 1) % PER) * (S + GAP), -math.floor((sk - 1) / PER) * (S + GAP))
+	end
 	-- seulement des objets « à garder » : leur nombre à côté, sur la première ligne
 	local note = count == 0 and keptN > 0 and keptN < PER
 	panel.keptNote:SetShown(note)
@@ -423,18 +537,19 @@ function UI:Refresh(reset)
 		panel.keptNote:ClearAllPoints()
 		panel.keptNote:SetPoint("LEFT", panel.grid, "TOPLEFT", keptN * (S + GAP) + 6, -S / 2)
 	end
-	local gridH = shown * S + (shown - 1) * GAP
-	panel.grid:SetHeight(gridH)
-	local y = 50 + gridH + 14
+	local gridH = shown > 0 and (shown * S + (shown - 1) * GAP) or 0
+	panel.grid:SetHeight(math.max(1, gridH))
+	local y = shown > 0 and (50 + gridH + 14) or 50
 	panel.rare:SetChecked(db.deRare)
 	-- enchanteur : bouton ; sinon : à qui envoyer
+	local bottom
 	if skill then
 		panel.sendTo:Hide()
 		panel.btn:ClearAllPoints()
 		panel.btn:SetPoint("TOPLEFT", 12, -y)
 		panel.btn:SetPoint("TOPRIGHT", -12, -y)
 		panel.btn:Show()
-		panel:SetHeight(y + 26 + 52)
+		bottom = y + 26
 		local why
 		if not nextIt then
 			why = L.SF_DE_NOTHING
@@ -461,8 +576,35 @@ function UI:Refresh(reset)
 		panel.sendTo:ClearAllPoints()
 		panel.sendTo:SetPoint("TOPLEFT", 12, -y)
 		panel.sendTo:Show()
-		panel:SetHeight(y + math.ceil(panel.sendTo:GetStringHeight()) + 52)
+		bottom = y + math.ceil(panel.sendTo:GetStringHeight())
 	end
+	-- ligne « N objets impossibles à désenchanter · Mettre à vendre », au-dessus de l'interrupteur
+	local showNot = notN > 0
+	panel.notDE:SetShown(showNot)
+	panel.notDEBtn:SetShown(showNot)
+	panel.notDELine:SetShown(showNot)
+	if showNot then
+		panel.notDELine:ClearAllPoints()
+		panel.notDELine:SetPoint("TOPLEFT", 12, -(bottom + 10))
+		panel.notDELine:SetPoint("TOPRIGHT", -12, -(bottom + 10))
+		panel.notDEBtn:ClearAllPoints()
+		panel.notDEBtn:SetPoint("TOPRIGHT", -12, -(bottom + 18))
+		panel.notDE:ClearAllPoints()
+		panel.notDE:SetPoint("TOPLEFT", 12, -(bottom + 19))
+		panel.notDE:SetWidth(W - 24 - panel.notDEBtn:GetWidth() - 6)
+		panel.notDE:SetWordWrap(false)
+		panel.notDE:SetText(notN == 1 and L.SF_DE_NOT_1 or L.SF_DE_NOT_N:format(notN))
+		bottom = bottom + 32
+	end
+	-- « Tout mettre à vendre », à droite, sous le reste (Marchand activé, au moins un objet pas « à garder »)
+	local showAll = count > 0 and Hydre:CanSell()
+	panel.allSell:SetShown(showAll)
+	if showAll then
+		panel.allSell:ClearAllPoints()
+		panel.allSell:SetPoint("TOPRIGHT", -12, -(bottom + (showNot and 0 or 10)))
+		bottom = bottom + (showNot and 20 or 28)
+	end
+	panel:SetHeight(bottom + 52)
 end
 
 ---------------------------------------------------------------------------

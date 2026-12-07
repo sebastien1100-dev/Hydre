@@ -6,7 +6,7 @@ local DB = {}
 Hydre.DB = DB
 
 -- Numéro de schéma : monté quand la forme des sauvegardes change, avec une migration ci-dessous.
-local SCHEMA = 1
+local SCHEMA = 2
 
 local ACCOUNT_DEFAULTS = {
 	schema = SCHEMA,
@@ -27,6 +27,7 @@ local ACCOUNT_DEFAULTS = {
 	moduleSettings = {},   -- [clé] = réglages du module
 	chars = {},            -- ["Nom-Royaume"] = fiche du perso (Core/Data.lua)
 	itemNames = {},        -- [itemID] = nom de l'objet (Core/DataInventory.lua, pour la recherche)
+	sellList = {},         -- [itemID] = { from, t, new } : liste « à vendre » du compte (voir plus bas, 0.7.77)
 }
 
 local CHAR_DEFAULTS = {
@@ -35,7 +36,16 @@ local CHAR_DEFAULTS = {
 
 -- Migrations : MIGRATIONS[n] fait passer une sauvegarde du schéma n - 1 au schéma n.
 local MIGRATIONS = {
-	-- [2] = function(db) end,
+	-- 0.7.77 : la liste « à vendre » du module Marchand passe dans le noyau (idée 20)
+	[2] = function(db)
+		local ms = type(db.moduleSettings) == "table" and db.moduleSettings.marchand
+		if type(ms) ~= "table" or type(ms.sell) ~= "table" then return end
+		db.sellList = type(db.sellList) == "table" and db.sellList or {}
+		for id in pairs(ms.sell) do
+			if type(id) == "number" then db.sellList[id] = db.sellList[id] or {} end
+		end
+		ms.sell = nil
+	end,
 }
 
 -- Complète t avec les valeurs de defaults qui manquent (sans écraser l'existant).
@@ -81,4 +91,29 @@ function DB:ModuleSettings(key, defaults)
 	if type(all[key]) ~= "table" then all[key] = {} end
 	if defaults then fillDefaults(all[key], defaults) end
 	return all[key]
+end
+
+---------------------------------------------------------------------------
+-- Liste « à vendre » du compte (0.7.77, idée 20, docs/maquette-liste-a-vendre.png) : remplie par tous les modules
+-- (Marchand, Désenchanter de Métiers...), vendue par Marchand. Hydre.db.sellList[itemID] = { from, t, new } ;
+-- from : d'où vient l'objet ("de" : mis à vendre depuis Désenchanter, "notde" : ne peut pas être désenchanté, nil :
+-- ajouté dans Marchand) ; new : pas encore vu chez un marchand.
+---------------------------------------------------------------------------
+function Hydre:IsMarkedSell(id)
+	return id ~= nil and Hydre.db.sellList[id] ~= nil
+end
+
+function Hydre:MarkSell(id, from)
+	if type(id) ~= "number" then return end
+	Hydre.db.sellList[id] = { from = from, t = _G.time(), new = from ~= nil or nil }
+end
+
+function Hydre:UnmarkSell(id)
+	if id then Hydre.db.sellList[id] = nil end
+end
+
+-- Un module peut-il proposer « à vendre » ? Seulement quand Marchand tourne (lui seul vend).
+function Hydre:CanSell()
+	local m = Hydre.Modules and Hydre.Modules:Get("marchand")
+	return m ~= nil and m.running == true
 end
