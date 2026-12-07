@@ -2,6 +2,27 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.59 · 07/12/2026
+
+- Leveling, Talents : curseur « Points dépensés » sous les arbres. Il fait défiler le plan suivi niveau par niveau : les
+  arbres montrent les points prévus jusqu'au niveau choisi (« 1 » 3 » : rang à ce niveau » rang du plan entier), le
+  journal grise ce qui a été pris après, avec un repère « au niv. 31 ». « tout le plan » revient à l'affichage normal ;
+  pendant l'aperçu, un clic sur un talent ne change pas le plan.
+
+## 0.7.58 · 06/12/2026
+
+- LFG : catégories et donjons relus quand le jeu change sa liste (au premier affichage, à chaque niveau gagné) ;
+  avant, une liste encore vide à l'ouverture restait vide jusqu'au /reload. Une catégorie sans donjon n'est plus
+  proposée.
+- LFG : quand seul le français est coché dans « Langues », le message chuchoté au chef est en français (classe, rôle
+  et donjon compris), avec son propre modèle modifiable ; « en français » est écrit sous le message.
+- LFG, nouveaux groupes : après « Actualiser », un groupe apparu depuis la recherche précédente a un halo à la couleur
+  d'Hydre qui pulse trois fois, puis garde son liseré et « nouveau » jusqu'à la recherche suivante ; un nouveau
+  joueur seul a sa ligne éclairée. Le nombre de nouveaux est écrit à côté d'« Actualiser » et dans « Une place pour
+  toi ».
+- Essai /hydre lfgauto : une recherche de groupe sans clic, pour vérifier si le jeu la bloque (elle l'est : pas
+  d'actualisation automatique possible).
+
 ## 0.7.57 · 06/12/2026
 
 - LFG, « Demander » : la demande n'est plus notée « envoyée » quand le jeu n'a rien envoyé (pendant un combat de boss,

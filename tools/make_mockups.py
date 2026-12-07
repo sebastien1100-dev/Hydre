@@ -726,7 +726,7 @@ PALADIN_PLAN = {(2, 2, 5): 5, (2, 1, 2): 2, (2, 3, 2): 2, (2, 1, 6): 1}
 PALADIN_NEXT = (2, 2, 5)
 
 
-def mockup_progression():
+def mockup_progression(timeline=False):
     cv = Canvas()
     cv.coins = True
     frame(cv, "Progression", footer="9 persos",
@@ -753,7 +753,8 @@ def mockup_progression():
             cv.hline(x + 4, x + 36, 318, "text")
         x += 52
     cv.text((x + 20, 296), "Bière Bénite", 26, "PALADIN")
-    cv.text((x + 26 + cv.width("Bière Bénite", 26), 296), "niv. 34 · 25 points, 0 libre", 20, "text2")
+    cv.text((x + 26 + cv.width("Bière Bénite", 26), 296),
+            "niv. 34 · 25 points, 0 libre" if not timeline else "aperçu au niv. 31 · 22 points sur 25", 20, "text2")
     px = CX1
     for name, on in reversed([("Talents", True), ("Maître", False), ("XP", False)]):
         w = cv.width(name, 22)
@@ -765,15 +766,27 @@ def mockup_progression():
     # les trois arbres, en grand : 4 colonnes x 7 rangées au plus (toutes les classes y tiennent)
     TX, STEP, IC, TY, GAP = CX0, 92, 72, 410, 52
     TW = 3 * STEP + IC
+    # curseur de niveau (timeline) : rang de chaque talent au niveau choisi (points pris aux niv. 32 à 34 retirés)
+    AT = {(2, 3, 3): 1, (2, 2, 4): 2} if timeline else {}
     for t, (tname, nodes) in enumerate(PALADIN_TREES):
         x0 = TX + t * (TW + GAP)
-        spent = sum(n[2] for n in nodes)
+        spent = sum(AT.get((t, n[0], n[1]), n[2]) for n in nodes)
         cv.label((x0, 376), tname)
         cv.text((x0 + TW, 378), str(spent), 24, "text" if spent else "text3", anchor="rs")
         for col, row, rank, mx in nodes:
             ix, iy = x0 + col * STEP, TY + row * STEP
-            planned = PALADIN_PLAN.get((t, col, row))
-            nxt = (t, col, row) == PALADIN_NEXT
+            planned = PALADIN_PLAN.get((t, col, row)) if not timeline else None
+            nxt = (t, col, row) == PALADIN_NEXT and not timeline
+            later = (t, col, row) in AT  # points pris après le niveau choisi : « rang au niveau » » rang d'aujourd'hui
+            if later:
+                shown = AT[(t, col, row)]
+                cv.rrect((ix, iy, ix + IC, iy + IC), 14, "#3a3b40" if shown else "tile")
+                cv.rrect((ix, iy, ix + IC, iy + IC), 14, "PALADIN", width=3, alpha=255 if shown else 110)
+                tag = f"{shown} » {rank}"
+                tw = cv.width(tag, 18) + 14
+                cv.rrect((ix + IC - tw + 8, iy + IC - 16, ix + IC + 8, iy + IC + 10), 7, "bg")
+                cv.text((ix + IC + 1, iy + IC + 5), tag, 18, "text3", anchor="rs")
+                continue
             if rank > 0:
                 cv.rrect((ix, iy, ix + IC, iy + IC), 14, "#3a3b40")
                 cv.rrect((ix, iy, ix + IC, iy + IC), 14, "PALADIN", width=3)
@@ -787,14 +800,30 @@ def mockup_progression():
                 cv.rrect((ix + IC - tw + 8, iy + IC - 16, ix + IC + 8, iy + IC + 10), 7, "bg")
                 cv.text((ix + IC + 1, iy + IC + 5), tag, 18,
                         ("gold" if rank == mx else "text") if not planned else "text2", anchor="rs")
+    if timeline:
+        # curseur sous les arbres : niveau 10 (premier point) à 34 (maintenant) ; un cran par point dépensé
+        sy = 1104
+        cv.label((CX0, sy - 30), "Points dépensés")
+        cv.label((CX0 + 1144, sy - 30), "revenir à maintenant", right=True, color="text2", upper=False, size=19,
+                 track=0)
+        x0, x1 = CX0, CX0 + 1144 - 150
+        for lvl in range(10, 35):
+            tx = x0 + (x1 - x0) * (lvl - 10) / 24
+            cv.d.line((int(tx), sy + 14, int(tx), sy + 20), fill=rgb("line2"), width=2)
+        for lvl in (10, 20, 30, 34):
+            tx = x0 + (x1 - x0) * (lvl - 10) / 24
+            cv.text((int(tx), sy + 44), str(lvl), 16, "text3", anchor="ms")
+        cv.slider(x0, x1, sy, 21 / 24, "niv. 31")
     # plans de la classe : une liste (le plan suivi en blanc, avec un point) ; survol : renommer, supprimer
-    py = 1078
+    py = 1078 if not timeline else 1182
     cv.label((CX0, py), "Plans du paladin")
     cv.text((CX0 + 1144, py + 2), "+ nouveau plan", 20, "text2", anchor="rs")
     cv.hline(CX0, CX0 + 1144, py + 16)
     plans = [("Vindicte 2M", "31 étapes · niv. 10 à 40 · suivi par Bière Bénite", True, False),
-             ("Tank", "18 étapes · niv. 10 à 27", False, True),
+             ("Tank", "18 étapes · niv. 10 à 27", False, not timeline),
              ("Soins en donjon", "12 étapes · niv. 10 à 21", False, False)]
+    if timeline:
+        plans = plans[:2]
     y = py + 50
     for name, sub, on, hover in plans:
         if hover:
@@ -827,9 +856,16 @@ def mockup_progression():
         ("Sentence sacrée", "1/1", "niv. 31 · 25/11 · 1 j 20 h", "done"),
         ("Poursuite de la justice", "1/2", "niv. 30 · 24/11 · 1 j 17 h", "done"),
     ]
+    if timeline:  # étapes après le niveau choisi : grisées ; repère « niv. 31 » à la place du curseur
+        rows = [(n, r, sb, "undone" if st == "done" and (" 32 " in sb or " 33 " in sb or " 34 " in sb) else
+                 ("plan" if st == "next" else st)) for n, r, sb, st in rows]
     y = 572
     for name, rank, sub, state in rows:
-        col = {"plan": "text3", "next": "white", "done": "text"}[state]
+        if timeline and state == "done" and " 31 " in sub:
+            y += 22
+            cv.label((RX, y - 30), "au niv. 31", color="white")
+            cv.hline(RX + 150, CX1, y - 37, "text2")
+        col = {"plan": "text3", "next": "white", "done": "text", "undone": "text3"}[state]
         cv.rrect((RX, y - 16, RX + 36, y + 20), 8, "tile")
         cv.rrect((RX, y - 16, RX + 36, y + 20), 8, "PALADIN" if state == "done" else
                  ("white" if state == "next" else "line2"), width=2)
@@ -847,8 +883,9 @@ def mockup_progression():
         cv.text((RX, yy + 7), label, 19, "text2")
         cv.switch(CX1, yy, i == 0, state_text=False)
 
-    cv.text((CX0, 1272), "Clic sur un talent : l'ajouter au plan suivi · clic droit : retirer la dernière étape. "
-                         "Clic sur un plan : le suivre. Un perso par icône en haut (survol : son nom).", 18, "text3")
+    if not timeline:
+        cv.text((CX0, 1272), "Clic sur un talent : l'ajouter au plan suivi · clic droit : retirer la dernière étape. "
+                             "Clic sur un plan : le suivre. Un perso par icône en haut (survol : son nom).", 18, "text3")
     return cv.img
 
 
@@ -6207,14 +6244,20 @@ def _empty_slot(cv, x, cy, role, size=36):
     _role_icon(cv, x + h, cy, role, "text2", r=8)
 
 
-def _lfg_card(cv, x0, x1, y, leader, cls, members, slots, note, age, buffs, state):
-    """Carte d'un groupe : chef, membres (classes) et places libres (rôles), annonce, buffs, bouton."""
+def _lfg_card(cv, x0, x1, y, leader, cls, members, slots, note, age, buffs, state, new=False):
+    """Carte d'un groupe : chef, membres (classes) et places libres (rôles), annonce, buffs, bouton.
+    new : groupe apparu à la dernière recherche (flash : halo de la couleur d'Hydre qui s'éteint, « nouveau »)."""
     dim = state == "full"
+    if new:
+        for k, a in ((10, 30), (6, 60), (3, 110)):
+            cv.rrect((x0 - k, y - k, x1 + k, y + 128 + k), 12 + k, "accent", width=2, alpha=a)
     cv.rrect((x0, y, x1, y + 128), 12, "tile" if not dim else "bg")
-    cv.rrect((x0, y, x1, y + 128), 12, "line2", width=2)
+    cv.rrect((x0, y, x1, y + 128), 12, "accent" if new else "line2", width=2)
     cv.text((x0 + 24, y + 40), leader, 22, "text3" if dim else cls)
     cv.text((x0 + 30 + cv.width(leader, 22), y + 40), "· chef", 18, "text3")
     cv.text((x1 - 24, y + 40), age, 18, "text3", anchor="rs")
+    if new:
+        cv.label((x1 - 34 - cv.width(age, 18), y + 38), "nouveau", 15, "accent", right=True)
     x = x0 + 24
     for c in members:
         _cls_tile(cv, x, y + 76, c, 32, dim)
@@ -6233,7 +6276,7 @@ def _lfg_card(cv, x0, x1, y, leader, cls, members, slots, note, age, buffs, stat
         cv.text((x1 - 24, y + 104), "complet", 19, "text3", anchor="rs")
 
 
-def mockup_lfg():
+def mockup_lfg(flash=False):
     """Idée 14 (04/12/2026) : recherche de groupe. Idées de WarbandKeeper (Modules/LFG.lua), simplifiées. Rubrique
     « LFG » dans la section de Quêtes (nom choisi par le joueur). Persos inventés."""
     cv = Canvas()
@@ -6258,16 +6301,18 @@ def mockup_lfg():
     cv.text((CX0 + cv.width("LFG", 26) + 16, 296), "la recherche de groupe du jeu, vue depuis le perso en jeu", 20,
             "text2")
     bx = cv.button(CX1, 288, "Actualiser", True)
-    cv.text((bx - 20, 296), "actualisé il y a 2 min", 18, "text3", anchor="rs")
+    cv.text((bx - 20, 296), "actualisé à l'instant · 2 nouveaux" if flash else "actualisé il y a 2 min", 18,
+            "text3", anchor="rs")
     # je joue / je cherche
     cv.label((CX0, 356), "Je joue")
     x = CX0
     for role, name, on in (("tank", "Tank", False), ("heal", "Soins", False), ("dps", "Dégâts", True)):
         w = cv.width(name, 20) + 70
         cv.rrect((x, 372, x + w, 418), 10, "tile")
-        cv.rrect((x, 372, x + w, 418), 10, "text" if on else "line2", width=2)
-        _role_icon(cv, x + 24, 395, role, "white" if on else "text3", r=9)
-        cv.text((x + 46, 403), name, 20, "white" if on else "text3")
+        sel = ("accent" if flash else "text") if on else "line2"
+        cv.rrect((x, 372, x + w, 418), 10, sel, width=2)
+        _role_icon(cv, x + 24, 395, role, ("accent" if flash else "white") if on else "text3", r=9)
+        cv.text((x + 46, 403), name, 20, ("accent" if flash else "white") if on else "text3")
         x += w + 12
     LX = CX0 + 560
     cv.label((LX, 356), "Je cherche")
@@ -6320,10 +6365,12 @@ def mockup_lfg():
     dungeon("Donjon d'Ombrecroc", "22-30", 1, dim=True)
     # ---- groupes
     cv.label((C0, 490), "Une place pour toi")
-    cv.text((C1, 492), "2 groupes cherchent dégâts · Cimetière", 18, "text2", anchor="rs")
+    cv.text((C1, 492), "2 groupes cherchent dégâts · Cimetière" + (" · 1 nouveau" if flash else ""), 18, "text2",
+            anchor="rs")
     cv.hline(C0, C1, 506)
     _lfg_card(cv, C0, C1, 526, "Brume Ardente", "WARRIOR", ["WARRIOR", "PRIEST"], ["dps", "dps", "dps"],
-              "Cimetière rapide, on part dans 5 min", "il y a 3 min", "+2 buffs avec toi", "ask")
+              "Cimetière rapide, on part dans 5 min", "à l'instant" if flash else "il y a 3 min", "+2 buffs avec toi",
+              "ask", new=flash)
     _lfg_card(cv, C0, C1, 668, "Hugo Pierrefond", "PALADIN", ["PALADIN", "MAGE", "DRUID"], ["dps", "dps"],
               "Cimetière puis Bibli", "il y a 9 min", "+1 buff avec toi", "asked")
     cv.label((C0, 848), "Groupes")
@@ -6335,8 +6382,12 @@ def mockup_lfg():
     cv.text((C1, 1066), "2 pour Cimetière", 18, "text2", anchor="rs")
     cv.hline(C0, C1, 1080)
     y = 1100
-    for name, cls, sub, role in (("Tilleul Doux", "PRIEST", "prêtre · niv. 28", "heal"),
-                                 ("Gaspard Noirval", "MAGE", "mage · niv. 26", "dps")):
+    for i, (name, cls, sub, role) in enumerate((("Tilleul Doux", "PRIEST", "prêtre · niv. 28", "heal"),
+                                                ("Gaspard Noirval", "MAGE", "mage · niv. 26", "dps"))):
+        if flash and i == 0:  # joueur seul nouveau : fond éclairé de la couleur d'Hydre, « nouveau »
+            cv.rrect((C0 - 12, y - 6, C1 + 12, y + 58), 10, "accent", alpha=28)
+            cv.d.rectangle((C0 - 12, y - 6, C0 - 8, y + 58), fill=rgb("accent"))
+            cv.label((C0 + 480, y + 34), "nouveau", 15, "accent")
         _cls_tile(cv, C0, y + 26, cls, 36)
         cv.text((C0 + 52, y + 22), name, 21, cls)
         cv.text((C0 + 52, y + 48), sub, 17, "text3")
@@ -6832,7 +6883,9 @@ def main() -> int:
                      ("maquette-buffs-croises.png", lambda: mockup_buffs(allies=True, around=True)),
                      ("maquette-buffs-merci.png", lambda: mockup_buffs(allies=True, around=True, thanks=True)),
                      ("maquette-buffs-chaman.png",
-                      lambda: mockup_buffs(around=True, thanks=True, shaman=True))):
+                      lambda: mockup_buffs(around=True, thanks=True, shaman=True)),
+                     ("maquette-progression-talents-curseur.png", lambda: mockup_progression(timeline=True)),
+                     ("maquette-lfg-nouveau.png", lambda: mockup_lfg(flash=True))):
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

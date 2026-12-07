@@ -180,3 +180,7 @@
    défilement, le clic l'enseigne.
 3. Décocher un rang : il n'est pas enseigné. Fermer le Dressage : panneau et bouton partis (plus rien de cliquable
    à cet endroit).
+15. Talents, curseur « Points dépensés » : glisser vers la gauche fait disparaître les points du plan niveau par
+    niveau (« 1 » 3 » sur les talents montés plus tard), « aperçu au niv. N · x points sur y » sous le nom, journal grisé
+    après le repère « au niv. N » ; clic sur un talent sans effet ; « tout le plan » remet tout ; la liste des plans
+    reste entière dans la fenêtre (rien de coupé en bas).

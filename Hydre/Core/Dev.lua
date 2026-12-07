@@ -2007,3 +2007,54 @@ function Dev:ProbeShield()
 	out(lines, ("effets lus : %d"):format(n))
 	Hydre:Print(L.PROBE_SAVED)
 end
+
+-- /hydre lfgauto : une recherche de groupe lancée 3 s après la commande, sans clic (actualisation automatique du LFG,
+-- demande du joueur, 0.7.59). Écrit si le jeu l'a acceptée (résultats reçus) ou bloquée (ADDON_ACTION_BLOCKED /
+-- FORBIDDEN). Une seule recherche, première catégorie du jeu, tous ses donjons.
+local PROBE_OWNER = "Hydre.Dev.lfgauto"
+function Dev:ProbeLFGAuto()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.lfgauto = lines
+	Hydre:Print(L.PROBE_LFGAUTO)
+	local A = _G.C_LFGList
+	local okC, cats = call(A and A.GetAvailableCategories)
+	local cat = okC and type(cats) == "table" and cats[1]
+	if not cat then
+		out(lines, "aucune catégorie : recherche impossible")
+		Hydre:Print(L.PROBE_SAVED)
+		return
+	end
+	local okA, acts = call(A.GetAvailableActivities, cat)
+	acts = okA and type(acts) == "table" and acts or {}
+	out(lines, ("catégorie %s, %d donjon(s) ; recherche dans 3 s, sans clic..."):format(show(cat), #acts))
+	local function stop()
+		for _, e in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "LFG_LIST_SEARCH_RESULTS_RECEIVED",
+			"LFG_LIST_SEARCH_FAILED" }) do
+			Hydre:Off(e, PROBE_OWNER)
+		end
+	end
+	Hydre:On("ADDON_ACTION_BLOCKED", PROBE_OWNER, function(addon, fn)
+		out(lines, ("BLOQUÉE par le jeu (ADDON_ACTION_BLOCKED) : %s, %s"):format(show(addon), show(fn)))
+	end)
+	Hydre:On("ADDON_ACTION_FORBIDDEN", PROBE_OWNER, function(addon, fn)
+		out(lines, ("INTERDITE par le jeu (ADDON_ACTION_FORBIDDEN) : %s, %s"):format(show(addon), show(fn)))
+	end)
+	Hydre:On("LFG_LIST_SEARCH_RESULTS_RECEIVED", PROBE_OWNER, function()
+		local okR, n = call(A.GetSearchResults)
+		out(lines, ("ACCEPTÉE : résultats reçus (%s)"):format(okR and show(n) or "?"))
+	end)
+	Hydre:On("LFG_LIST_SEARCH_FAILED", PROBE_OWNER, function(reason)
+		out(lines, ("recherche ratée (LFG_LIST_SEARCH_FAILED) : %s"):format(show(reason)))
+	end)
+	Hydre:After(3, function()
+		local ok, err = pcall(A.Search, cat, 0, 0, nil, false, nil, acts)
+		out(lines, ("appel : %s%s"):format(ok and "sans erreur Lua" or "erreur Lua", ok and "" or (" (" .. tostring(err) .. ")")))
+		Hydre:After(6, function()
+			stop()
+			out(lines, "fin de l'essai")
+			Hydre:Print(L.PROBE_SAVED)
+		end)
+	end)
+end
+

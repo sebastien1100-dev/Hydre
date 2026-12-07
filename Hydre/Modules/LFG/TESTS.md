@@ -39,3 +39,12 @@
 15. « Demander » : le chef reçoit le message et la demande passe dans Mes demandes ; avec un modèle de message très long,
     le message part coupé proprement ; si le jeu n'envoie rien (combat de boss), message dans le chat, fenêtre de
     chuchotement ouverte vers le chef, et rien dans Mes demandes.
+16. LFG ouvert juste après la connexion : catégories et donjons présents (sans /reload) ; après un niveau gagné, la
+    liste des donjons suit ; aucune catégorie vide dans le menu.
+17. Langues : seul le français coché : le message (aperçu et chuchotement) est en français, « en français » dessous ;
+    son modèle se change à part ; une autre langue cochée en plus : retour au message anglais.
+18. Nouveaux groupes : première recherche, rien de « nouveau » ; Actualiser un peu plus tard : un groupe apparu
+    entre-temps pulse trois fois (halo turquoise), garde liseré et « nouveau », nombre de nouveaux à côté d'Actualiser
+    et dans « Une place pour toi » ; un nouveau joueur seul a sa ligne éclairée ; Actualiser encore : plus de marque
+    sur ceux déjà vus.
+19. /hydre lfgauto : dans le chat, au bout de quelques secondes, « BLOQUÉE » ou « ACCEPTÉE ».

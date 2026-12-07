@@ -246,6 +246,17 @@ function Talents:Planned(plan)
 	return count
 end
 
+-- Plan tel qu'il est au niveau donné (curseur « Points dépensés », 0.7.59) : ses étapes jusqu'à ce niveau
+-- (une par niveau dès le 10). Rend le plan lui-même si le niveau couvre tout.
+function Talents:PlanAt(plan, level)
+	local steps = plan and plan.steps or {}
+	local n = math.max(0, (level or 0) - FIRST_LEVEL + 1)
+	if n >= #steps then return plan end
+	local out = {}
+	for i = 1, n do out[i] = steps[i] end
+	return { name = plan.name, steps = out }
+end
+
 -- Étapes du plan pas encore prises par le perso (ranks), dans l'ordre : { { index, node, rank, level } }.
 -- Une étape est faite quand le perso a au moins ce rang dans ce nœud.
 function Talents:Upcoming(plan, ranks, limit)

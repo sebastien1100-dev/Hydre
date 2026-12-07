@@ -654,6 +654,12 @@ test("progression : arbres, journal des talents, plan", function()
 	eq(up[1].rank, 1, "rang visé")
 	eq(up[1].level, 15, "niveau de l'étape (6e point)")
 	eq(Tal:Planned(plan)[4], 5, "points prévus par nœud")
+	-- curseur « Points dépensés » : le plan au niveau choisi (une étape par niveau dès le 10)
+	local early = Tal:PlanAt(plan, 12)
+	eq(#early.steps, 3, "niv. 12 : trois étapes")
+	eq(early.steps[3], plan.steps[3], "les premières, dans l'ordre")
+	eq(Tal:PlanAt(plan, 9).steps[1], nil, "avant le niv. 10 : rien")
+	eq(Tal:PlanAt(plan, 60), plan, "tout le plan : le plan lui-même")
 end)
 
 test("progression : maître, un rang deviné en double est retiré (même sort, même niveau)", function()
@@ -2071,6 +2077,13 @@ test("lfg : message en anglais, buffs, demandes, joueurs croisés", function()
 	eq(M:Message("", "HUNTER", 27, "dps", "Kraal de Tranchebauge"),
 		"Hi! Hunter 27, dps, available for Razorfen Kraul.", "modèle d'Hydre")
 	eq(M:Message("LF {dungeon}, {role}", "PRIEST", 30, "heal", nil), "LF a group, healer", "modèle du joueur")
+	-- seul le français cherché : message en français
+	eq(M:FrenchOnly({ frFR = true }), true, "français seul")
+	eq(M:FrenchOnly({ frFR = true, enUS = true }), false, "français et anglais")
+	eq(M:FrenchOnly({}), false, "aucune cochée : toutes les langues")
+	eq(M:Message("", "WARLOCK", 27, "dps", "Kraal de Tranchebauge", true),
+		"Salut ! Démoniste 27, DPS, dispo pour Kraal de Tranchebauge.", "message en français")
+	eq(M:Message("", "PRIEST", 30, "heal", nil, true), "Salut ! Prêtre 30, soigneur, dispo pour un groupe.", "sans donjon")
 	-- 255 octets au plus : coupé sur un espace, jamais au milieu d'une lettre accentuée
 	eq(M:Fit("court"), "court", "message court gardé")
 	local long = string.rep("mot ", 100)

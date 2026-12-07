@@ -142,6 +142,9 @@ local function chosenLangs()
 	return copy
 end
 
+-- Seul le français est cherché : message en français.
+local function french() return M:FrenchOnly(chosenLangs()) end
+
 local function langName(code)
 	local k = "LFG_LANG_" .. code
 	return L[k] ~= k and L[k] or code
@@ -167,17 +170,24 @@ local function langMenu(owner)
 	end)
 end
 
+-- Recherche : seulement dans un clic du joueur (bouton « Actualiser »), jamais lancée par une minuterie (bloquée par
+-- le jeu, vérifié en jeu par /hydre lfgauto, 0.7.59).
+local function search()
+	local cat = category()
+	local ids = {}
+	for id in pairs(cat and chosen(cat) or {}) do ids[#ids + 1] = id end
+	table.sort(ids)
+	S:Search(cat, ids, chosenLangs()) -- dans le clic du joueur, jamais différée
+end
+
 local function buildTop(root)
 	local title = Widgets:Text(root, "hero", "text", L.LFG_TITLE)
 	title:SetPoint("TOPLEFT", 0, -20)
 	local sub = Widgets:Text(root, "text", "text2", L.LFG_SUB)
 	sub:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 10, 1)
 	root.refresh = Widgets:Button(root, L.LFG_REFRESH, true, function()
-		local cat = category()
-		local ids = {}
-		for id in pairs(cat and chosen(cat) or {}) do ids[#ids + 1] = id end
-		table.sort(ids)
-		S:Search(cat, ids, chosenLangs()) -- dans le clic du joueur, jamais différée
+		if S.searching then return end
+		search()
 	end)
 	root.refresh:SetPoint("TOPRIGHT", 0, -16)
 	Widgets:SetTooltip(root.refresh, L.LFG_REFRESH, L.LFG_REFRESH_TIP)
@@ -437,13 +447,29 @@ local function card(i)
 	c.tiles, c.slots = {}, {}
 	c.ask = Widgets:Button(c, L.LFG_ASK, true, function(self)
 		local cd = self:GetParent()
-		if cd.r then S:Ask(cd.r, cd.role) end
+		if cd.r then S:Ask(cd.r, cd.role, french()) end
 	end)
 	c.ask:SetPoint("BOTTOMRIGHT", -12, 8)
 	c.asked = Widgets:Button(c, L.LFG_ASKED, false)
 	c.asked:SetPoint("BOTTOMRIGHT", -12, 8)
 	c.state = Widgets:Text(c, "small", "text3")
 	c.state:SetPoint("BOTTOMRIGHT", -12, 10)
+	-- nouveau groupe (absent de la recherche précédente) : « nouveau » près de l'âge, liseré de la couleur d'Hydre et
+	-- halo qui pulse trois fois à son arrivée
+	c.newTag = Widgets:Label(c, L.LFG_NEW, "accent")
+	c.newTag:SetPoint("RIGHT", c.age, "LEFT", -8, 0)
+	c.glow = CreateFrame("Frame", nil, c)
+	c.glow:SetPoint("TOPLEFT", -3, 3)
+	c.glow:SetPoint("BOTTOMRIGHT", 3, -3)
+	Widgets:Border(c.glow, "accent")
+	c.glow:SetAlpha(0)
+	local pulse = c.glow:CreateAnimationGroup()
+	pulse:SetLooping("BOUNCE")
+	local fade = pulse:CreateAnimation("Alpha")
+	fade:SetFromAlpha(0)
+	fade:SetToAlpha(1)
+	fade:SetDuration(0.45)
+	c.pulse = pulse
 	c:EnableMouse(true)
 	c:SetScript("OnEnter", cardTip)
 	c:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
@@ -452,8 +478,23 @@ local function card(i)
 	return c
 end
 
+-- Halo d'un nouveau groupe : trois pulsations, une seule fois par groupe.
+local function flash(c, r)
+	if r.flashed then return end
+	r.flashed = true
+	c.pulse:Play()
+	Hydre:After(2.7, function()
+		c.pulse:Stop()
+		c.glow:SetAlpha(0)
+	end)
+end
+
 local function fillCard(c, r, roles, dim, requests)
 	c.r = r
+	local new = r.new and not dim
+	c:SetBorderColor(new and "accent" or "line2")
+	c.newTag:SetShown(new)
+	if new then flash(c, r) end
 	c.role = not dim and M:FitRole(r, roles) or nil
 	c.bg:SetColorTexture(T:RGB(dim and "bg" or "tile"))
 	c.leader:SetText(r.leader or r.leaderSecret or L.LFG_UNKNOWN)
@@ -521,6 +562,19 @@ local function soloRow(i)
 	r.invite:SetPoint("RIGHT", 0, 0)
 	r.invited = Widgets:Text(r, "small", "text3", L.LFG_INVITED)
 	r.invited:SetPoint("RIGHT", -12, 0)
+	-- nouveau joueur seul : fond légèrement éclairé, trait à gauche, « nouveau »
+	r.hl = r:CreateTexture(nil, "BACKGROUND")
+	r.hl:SetPoint("TOPLEFT", -6, 2)
+	r.hl:SetPoint("BOTTOMRIGHT", 6, -2)
+	r.hl:SetColorTexture(T:RGB("accent"))
+	r.hl:SetAlpha(0.1)
+	r.bar = r:CreateTexture(nil, "ARTWORK")
+	r.bar:SetPoint("TOPLEFT", -6, 2)
+	r.bar:SetPoint("BOTTOMLEFT", -6, -2)
+	r.bar:SetWidth(2)
+	r.bar:SetColorTexture(T:RGB("accent"))
+	r.newTag = Widgets:Label(r, L.LFG_NEW, "accent")
+	r.newTag:SetPoint("LEFT", 260, 0)
 	r.line = Widgets:Line(r, "line")
 	r.line:SetPoint("BOTTOMLEFT")
 	r.line:SetPoint("BOTTOMRIGHT")
@@ -550,7 +604,12 @@ local function refreshCentre(roles, requests)
 		if roles[role] then wanted[#wanted + 1] = L["LFG_ROLE_LOW_" .. role:upper()] end
 	end
 	local y, nc = 0, 0
-	y = placeHeader(1, y, L.LFG_FIT, L.LFG_FIT_N:format(#split.fit, table.concat(wanted, " / ")) .. where)
+	local fresh = 0
+	for _, r in ipairs(split.fit) do
+		if r.new then fresh = fresh + 1 end
+	end
+	y = placeHeader(1, y, L.LFG_FIT, L.LFG_FIT_N:format(#split.fit, table.concat(wanted, " / ")) .. where
+		.. (fresh > 0 and (" · " .. (fresh == 1 and L.LFG_NEW_1 or L.LFG_NEW_N:format(fresh))) or ""))
 	for k, r in ipairs(split.fit) do
 		if k > MAX_FIT then break end
 		nc = nc + 1
@@ -583,6 +642,9 @@ local function refreshCentre(roles, requests)
 			if i > MAX_SOLO then break end
 			local row = soloRow(i)
 			row.r = r
+			row.hl:SetShown(r.new == true)
+			row.bar:SetShown(r.new == true)
+			row.newTag:SetShown(r.new == true)
 			row.icon:SetClass(r.class)
 			row.name:SetText(r.leader or r.leaderSecret or L.LFG_UNKNOWN)
 			row.name:SetTextColor(T:RGB(r.class or "text"))
@@ -656,7 +718,7 @@ local function preview()
 		local ladder = M:Ladder(S:Activities(category()), me().level or 1)
 		act = ladder.mine[1] and ladder.mine[1].id
 	end
-	return S:Message(act, role)
+	return S:Message(act, role, french())
 end
 
 local function refreshRight()
@@ -700,6 +762,7 @@ local function refreshRight()
 	page.clear:SetShown(#req > 0)
 	-- message
 	if not page.msg:HasFocus() then page.msg:SetText(preview()) end
+	page.msgLang:SetText(french() and L.LFG_FRENCH or L.LFG_ENGLISH)
 	-- joueurs croisés
 	for _, r in ipairs(page.metRows) do r:Hide() end
 	y = page.metY + 26
@@ -790,12 +853,21 @@ local function buildRight(root)
 	T:Apply(msg, "small", "text")
 	local function save(self)
 		local t = (self:GetText() or ""):gsub("[\r\n]+", " ")
-		module.db.message = (t ~= "" and t ~= M.TEMPLATE) and t or ""
+		-- un modèle par langue : celui du français quand seul le français est cherché
+		if french() then
+			module.db.messageFr = (t ~= "" and t ~= M.TEMPLATE_FR) and t or ""
+		else
+			module.db.message = (t ~= "" and t ~= M.TEMPLATE) and t or ""
+		end
 		self:ClearFocus()
 	end
 	msg:SetScript("OnEditFocusGained", function(self)
 		box:SetBorderColor("accent")
-		self:SetText(module.db.message ~= "" and module.db.message or M.TEMPLATE)
+		if french() then
+			self:SetText(module.db.messageFr ~= "" and module.db.messageFr or M.TEMPLATE_FR)
+		else
+			self:SetText(module.db.message ~= "" and module.db.message or M.TEMPLATE)
+		end
 	end)
 	msg:SetScript("OnEditFocusLost", function(self)
 		box:SetBorderColor("line2")
@@ -806,8 +878,8 @@ local function buildRight(root)
 	msg:SetScript("OnEnter", function(self) Widgets:ShowTooltip(self, L.LFG_MESSAGE_T, L.LFG_MESSAGE_TIP) end)
 	msg:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
 	root.msg = msg
-	local en = Widgets:Text(box, "small", "text3", L.LFG_ENGLISH)
-	en:SetPoint("BOTTOMRIGHT", -8, 4)
+	root.msgLang = Widgets:Text(box, "small", "text3", L.LFG_ENGLISH)
+	root.msgLang:SetPoint("BOTTOMRIGHT", -8, 4)
 	-- joueurs croisés
 	root.metY = my + 26 + 58 + 22
 	head(L.LFG_MET, root.metY)
@@ -853,7 +925,9 @@ local function refresh()
 	elseif S.failed then
 		page.status:SetText(L.LFG_FAILED)
 	elseif S.last then
-		page.status:SetText(L.LFG_UPDATED:format(ago(_G.time() - S.last)))
+		local n = S.newCount or 0
+		page.status:SetText(L.LFG_UPDATED:format(ago(_G.time() - S.last))
+			.. (n > 0 and (" · " .. (n == 1 and L.LFG_NEW_1 or L.LFG_NEW_N:format(n))) or ""))
 	else
 		page.status:SetText("")
 	end
@@ -931,6 +1005,7 @@ module = Hydre:RegisterModule({
 		requests = {}, -- [clé du perso] = { [nom du chef] = { t, activity, class, state, reply } } (3 h)
 		met = {},      -- [nom] = { class, level, t, where, stars } : joueurs croisés en groupe
 		message = "",  -- modèle du message ; vide : celui d'Hydre (M.TEMPLATE)
+		messageFr = "", -- modèle en français, quand seul le français est cherché ; vide : M.TEMPLATE_FR
 	},
 	pages = {
 		{
@@ -949,8 +1024,11 @@ module = Hydre:RegisterModule({
 		self.db.requests = self.db.requests or {}
 		self.db.met = self.db.met or {}
 		self.db.message = self.db.message or ""
+		self.db.messageFr = self.db.messageFr or ""
 		S:SetModule(self)
 		self:On("LFG_LIST_SEARCH_RESULTS_RECEIVED", function() S:Read() end)
+		self:On("LFG_LIST_AVAILABILITY_UPDATE", function() S:ResetCatalog() end) -- liste des donjons changée
+		self:On("PLAYER_LEVEL_UP", function() S:ResetCatalog() end)
 		self:On("LFG_LIST_SEARCH_RESULT_UPDATED", function(id) S:Update(id) end)
 		self:On("LFG_LIST_SEARCH_FAILED", function() S:Failed() end)
 		self:On("CHAT_MSG_WHISPER", function(text, sender) S:OnWhisper(text, sender) end)

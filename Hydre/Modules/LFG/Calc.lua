@@ -241,6 +241,27 @@ M.CLASS_EN = {
 }
 M.ROLE_EN = { tank = "tank", heal = "healer", dps = "dps" }
 
+-- Message en français, quand seul le français est coché dans « Langues » (demande du joueur, 0.7.58).
+M.TEMPLATE_FR = "Salut ! {class} {level}, {role}, dispo pour {dungeon}."
+M.CLASS_FR = {
+	WARRIOR = "Guerrier", PALADIN = "Paladin", HUNTER = "Chasseur", ROGUE = "Voleur", PRIEST = "Prêtre",
+	SHAMAN = "Chaman", MAGE = "Mage", WARLOCK = "Démoniste", DRUID = "Druide",
+}
+M.ROLE_FR = { tank = "tank", heal = "soigneur", dps = "DPS" }
+
+-- Seul le français est cherché : langs = { [code] = true } avec frFR pour seule langue cochée.
+function M:FrenchOnly(langs)
+	if type(langs) ~= "table" then return false end
+	local any = false
+	for code, on in pairs(langs) do
+		if on then
+			if code ~= "frFR" then return false end
+			any = true
+		end
+	end
+	return any
+end
+
 -- Noms anglais des donjons et raids (écrits pour Hydre) : motif cherché dans le nom français (en minuscules),
 -- les ailes avant le donjon entier.
 M.EN = {
@@ -333,9 +354,15 @@ function M:English(name)
 	return findIn(self.EN_ZONES, low) or name
 end
 
-function M:Message(template, class, level, role, dungeon)
-	local t = (type(template) == "string" and template ~= "") and template or self.TEMPLATE
-	local values = {
+-- fr : message en français (modèle et valeurs ; le nom du donjon est celui du jeu, déjà en français).
+function M:Message(template, class, level, role, dungeon, fr)
+	local t = (type(template) == "string" and template ~= "") and template or (fr and self.TEMPLATE_FR or self.TEMPLATE)
+	local values = fr and {
+		class = self.CLASS_FR[class or ""] or "Joueur",
+		level = tostring(level or ""),
+		role = self.ROLE_FR[role or ""] or "DPS",
+		dungeon = (type(dungeon) == "string" and dungeon ~= "") and dungeon or "un groupe",
+	} or {
 		class = self.CLASS_EN[class or ""] or "Player",
 		level = tostring(level or ""),
 		role = self.ROLE_EN[role or ""] or "dps",

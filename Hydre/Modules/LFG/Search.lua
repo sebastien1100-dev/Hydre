@@ -48,6 +48,8 @@ end
 ---------------------------------------------------------------------------
 -- Catalogue : catégories (donjons, raids...) et activités (un donjon, une aile)
 ---------------------------------------------------------------------------
+-- Gardés en mémoire, sauf une liste vide (le jeu ne l'a peut-être pas encore envoyée) ; tout relu quand le jeu dit que
+-- la liste a changé (LFG_LIST_AVAILABILITY_UPDATE, aussi à chaque niveau gagné).
 local cats, acts, actById = nil, {}, {}
 
 function S:Categories()
@@ -55,13 +57,22 @@ function S:Categories()
 	local A = api()
 	local ok, ids = call(A and A.GetAvailableCategories)
 	if not (ok and type(ids) == "table") then return {} end
-	cats = {}
+	local out = {}
 	for _, id in ipairs(ids) do
 		local okI, info = call(A.GetLfgCategoryInfo, id)
 		local name = okI and type(info) == "table" and readable(info.name)
-		if type(name) == "string" and name ~= "" then cats[#cats + 1] = { id = id, name = name } end
+		-- une catégorie sans donjon pour l'instant n'est pas proposée (sa recherche ne trouverait rien)
+		if type(name) == "string" and name ~= "" and #self:Activities(id) > 0 then
+			out[#out + 1] = { id = id, name = name }
+		end
 	end
-	return cats
+	if #out > 0 then cats = out end
+	return out
+end
+
+function S:ResetCatalog()
+	cats, acts = nil, {}
+	changed()
 end
 
 function S:CategoryName(id)
@@ -95,7 +106,7 @@ function S:Activities(cat)
 			end
 		end
 	end
-	acts[cat] = out
+	if #out > 0 then acts[cat] = out end
 	return out
 end
 
@@ -163,7 +174,10 @@ function S:Search(cat, ids, langs)
 		changed()
 		return false
 	end
-	if self.category ~= cat then self.results = {} end
+	if self.category ~= cat then
+		self.results = {}
+		self.seen = nil -- autre catégorie : rien n'y est « nouveau » à la première recherche
+	end
 	self.category = cat
 	self.searching = true
 	local token = {}
@@ -191,6 +205,7 @@ local function readResult(id)
 		leader = readable(info.leaderName),
 		-- nom « secret » (le jeu le cache aux addons) : seulement montré, passé tel quel au texte (le jeu l'accepte),
 		-- jamais lu ni comparé ; pas d'invitation possible
+		party = readable(info.partyGUID), -- repère d'un groupe d'une recherche à l'autre (nouveaux groupes)
 		leaderSecret = info.leaderName ~= nil and readable(info.leaderName) == nil and info.leaderName or nil,
 		comment = readable(info.comment, ""),
 		members = tonumber(readable(info.numMembers)),
@@ -271,6 +286,19 @@ function S:Read()
 			Hydre:After(0, step)
 			return
 		end
+		-- nouveaux : groupes absents de la recherche précédente (rien à la toute première recherche)
+		local prev, seen, fresh = S.seen, {}, 0
+		for _, r in ipairs(list) do
+			local key = r.party or r.leader
+			if key and not r.delisted and not r.self then
+				seen[key] = true
+				if prev and not prev[key] then
+					r.new = true
+					fresh = fresh + 1
+				end
+			end
+		end
+		S.seen, S.newCount = seen, fresh
 		S.results = list
 		S.hidden = hidden > 0 -- annonces cachées par le jeu (combat de boss) : dit à la place de « rien trouvé »
 		S.searching, S.failed = false, false
@@ -285,7 +313,9 @@ end
 function S:Update(id)
 	for i, r in ipairs(self.results) do
 		if r.id == id then
-			self.results[i] = readResult(id) or r
+			local fresh = readResult(id)
+			if fresh then fresh.new, fresh.flashed = r.new, r.flashed end -- reste « nouveau » jusqu'à la recherche suivante
+			self.results[i] = fresh or r
 			changed()
 			return
 		end
@@ -332,17 +362,18 @@ local function openTell(name)
 	if not (CFU and call(CFU.SendTell, name)) then call(_G.ChatFrame_SendTell, name) end
 end
 
--- Message préparé pour ce donjon (perso en jeu, rôle choisi).
-function S:Message(activity, role)
+-- Message préparé pour ce donjon (perso en jeu, rôle choisi) ; fr : en français (son propre modèle).
+function S:Message(activity, role, fr)
 	local c = Data:Get(Data:Key()) or {}
 	local a = self:Activity(activity)
-	return M:Message(module and module.db.message, c.class, c.level, role, a and a.full)
+	local template = module and (fr and module.db.messageFr or module.db.message)
+	return M:Message(template, c.class, c.level, role, a and a.full, fr)
 end
 
 -- Demander à rejoindre : chuchotement préparé au chef (dans le clic du joueur).
-function S:Ask(r, role)
+function S:Ask(r, role, fr)
 	if not r.leader then return end
-	if not whisper(r.leader, self:Message(r.activity, role)) then
+	if not whisper(r.leader, self:Message(r.activity, role, fr)) then
 		Hydre:Print(L.LFG_ASK_FAILED)
 		openTell(r.leader)
 		return

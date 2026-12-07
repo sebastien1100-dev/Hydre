@@ -123,6 +123,9 @@ local COMMANDS = {
 	roles = function()
 		Hydre.Dev:ProbeRoles()
 	end,
+	lfgauto = function()
+		Hydre.Dev:ProbeLFGAuto()
+	end,
 	bouclier = function()
 		Hydre.Dev:ProbeShield()
 	end,

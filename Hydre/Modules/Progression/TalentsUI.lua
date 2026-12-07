@@ -22,7 +22,8 @@ local TITLE_Y, GRID_Y, STEP, IC = 70, 89, 46, 36
 local TREE_GAP = 26
 local TREE_W = 3 * STEP + IC
 local TREES_W = 3 * TREE_W + 2 * TREE_GAP
-local PLANS_Y, PLAN_ROW, PLAN_ROWS = 423, 21, 3
+local SPENT_Y = 423 -- curseur « Points dépensés » (0.7.59, docs/maquette-progression-talents-curseur.png)
+local PLANS_Y, PLAN_ROW, PLAN_ROWS = 467, 21, 3
 local RX = 601
 local NEXT_Y, JOURNAL_Y, JLINE_Y, JROW0, JROW_H = 70, 140, 152, 160, 33
 local UPCOMING = 2
@@ -122,6 +123,7 @@ local function refreshChips(c, m)
 			b.line:SetPoint("TOPRIGHT", b, "BOTTOMRIGHT", -2, -5)
 			b:SetScript("OnClick", function(self)
 				page.key = self.key
+				page.upto = nil -- autre perso : le curseur revient à tout le plan
 				UI:Refresh()
 			end)
 			b:SetScript("OnEnter", function(self)
@@ -155,6 +157,9 @@ local function refreshChips(c, m)
 	page.who:SetTextColor(T:RGB(c.class or "text"))
 	local sub = L.PROG_WHO_SUB:format(c.level or 0)
 	if m and m.spent then sub = sub .. " · " .. L.PROG_POINTS:format(m.spent, m.free or 0) end
+	if page.upto and page.preview then
+		sub = L.PROG_PREVIEW_SUB:format(page.upto, page.preview.shown, page.preview.total)
+	end
 	page.whoSub:SetText(sub)
 end
 
@@ -162,6 +167,7 @@ end
 -- Arbres
 ---------------------------------------------------------------------------
 local function editPlan(class, node, add)
+	if page.upto then return end -- aperçu à un niveau passé : le plan ne se change pas
 	local plans = Talents:Plans(module.db, class)
 	if add then
 		if #plans.list == 0 then
@@ -252,8 +258,11 @@ local function refreshTrees(c, m, tree, plan, nextNode)
 	if not tree then return end
 	local ranks = m and m.ranks or {}
 	local planned = Talents:Planned(plan)
+	-- curseur « Points dépensés » : le plan tel qu'il est au niveau choisi (rang d'alors » rang du plan entier)
+	local at = page.upto and Talents:Planned(Talents:PlanAt(plan, page.upto)) or planned
 	local names = treeNames(c.class, treeCount(tree))
 	local spent = {}
+	local shownTotal, total = 0, 0
 	for i, n in ipairs(tree.nodes) do
 		local b = page.nodes[i]
 		if not b then
@@ -267,8 +276,9 @@ local function refreshTrees(c, m, tree, plan, nextNode)
 		b.treeName, b.iconTex = names[n.tree or 1], n.icon
 		-- les arbres montrent le plan suivi (partant de zéro ; vides sans plan), jamais les talents déjà appris du
 		-- perso : ceux-ci restent dans l'infobulle de chaque talent et dans le journal
-		local shown = want
+		local shown = at[n.node] or 0
 		spent[n.tree] = (spent[n.tree] or 0) + shown
+		shownTotal, total = shownTotal + shown, total + want
 		-- talent qu'on ne peut pas encore ajouter (rangée fermée, prérequis pas au maximum) : très estompé
 		local ok, why = Talents:CanAdd(tree.nodes, plan, n.node)
 		b.why = nil
@@ -279,10 +289,15 @@ local function refreshTrees(c, m, tree, plan, nextNode)
 		elseif not ok and why.kind == "full" and rank < n.max then
 			b.why = L.PROG_PLAN_FULL:format(Talents.MAX_POINTS)
 		end
-		local color = (n.node == nextNode and "white") or (shown > 0 and (c.class or "text")) or "line2"
+		local color = (n.node == nextNode and not page.upto and "white") or (shown > 0 and (c.class or "text")) or "line2"
+		local later = shown < want -- points du plan pris après le niveau choisi
+		if later and shown == 0 then color = c.class or "text" end
 		b.icon:SetItem(n.icon, color)
-		b.icon:SetAlpha(shown > 0 and 1 or (b.why and 0.3 or 0.7))
-		if shown > 0 then
+		b.icon:SetAlpha(shown > 0 and 1 or (later and 0.45 or (b.why and 0.3 or 0.7)))
+		if later then
+			b.tag:SetText(shown .. " » " .. want)
+			b.tag:SetTextColor(T:RGB("text3"))
+		elseif shown > 0 then
 			b.tag:SetText(shown .. "/" .. n.max)
 			b.tag:SetTextColor(T:RGB(shown >= n.max and "gold" or "white"))
 		else
@@ -294,6 +309,7 @@ local function refreshTrees(c, m, tree, plan, nextNode)
 		b:SetPoint("TOPLEFT", (n.tree - 1) * (TREE_W + TREE_GAP) + n.col * STEP, -(GRID_Y + n.row * STEP))
 		b:Show()
 	end
+	page.preview = { shown = shownTotal, total = total }
 	-- traits des prérequis (du talent requis vers celui qu'il ouvre), sous les icônes
 	for _, ln in ipairs(page.links) do ln:Hide() end
 	if page.view.CreateLine then
@@ -302,7 +318,7 @@ local function refreshTrees(c, m, tree, plan, nextNode)
 			pos[n.node] = {
 				x = (n.tree - 1) * (TREE_W + TREE_GAP) + n.col * STEP + IC / 2,
 				y = GRID_Y + n.row * STEP + IC / 2,
-				planned = (planned[n.node] or 0) > 0,
+				planned = (at[n.node] or 0) > 0,
 			}
 		end
 		local k = 0
@@ -458,6 +474,7 @@ local function planRow(i)
 	line:SetPoint("BOTTOMRIGHT")
 	r:SetScript("OnClick", function(self)
 		self.plans.active = self.index
+		page.upto = nil
 		UI:Refresh()
 		P.RequestScan()
 	end)
@@ -579,9 +596,20 @@ local function drawJournal(host, c, m, tree, upcoming)
 		y = y + 2
 	end
 	local journal = m and m.journal or {}
+	local upto, marked = host.upto, false
+	if host.mark then host.mark:Hide() end
 	for k = #journal, 1, -1 do
 		if n >= room then break end
 		local step = journal[k]
+		local after = upto and (step.level or 0) > upto
+		if upto and not after and not marked and host.mark then
+			marked = true
+			host.mark:SetText(T:SmallCaps(L.PROG_AT_LEVEL:format(upto)))
+			host.mark:ClearAllPoints()
+			host.mark:SetPoint("TOPLEFT", host.x, -(y + 2))
+			host.mark:Show()
+			y = y + 16
+		end
 		n = n + 1
 		local r = journalRow(host, n)
 		if step.reset then
@@ -594,12 +622,13 @@ local function drawJournal(host, c, m, tree, upcoming)
 			r.icon:SetItem(info.icon, c.class)
 			r.icon:Show()
 			r.name:SetText(step.name or info.name or "?")
-			r.name:SetTextColor(T:RGB("text"))
+			r.name:SetTextColor(T:RGB(after and "text3" or "text"))
 			r.rank:SetText(step.rank .. "/" .. (step.max or 1))
-			r.rank:SetTextColor(T:RGB(step.rank >= (step.max or 1) and "gold" or "text2"))
+			r.rank:SetTextColor(T:RGB(after and "text3" or (step.rank >= (step.max or 1) and "gold" or "text2")))
+			r.icon:SetAlpha(after and 0.45 or 1)
 		end
 		r.sub:SetText(L.PROG_LEVEL:format(step.level or 0) .. " · " .. whenText(step))
-		r.sub:SetTextColor(T:RGB("text2"))
+		r.sub:SetTextColor(T:RGB(after and "text3" or "text2"))
 		place(r)
 	end
 	local before = m and m.before
@@ -621,6 +650,7 @@ local function refreshJournal(c, m, tree, upcoming)
 	page.jhost = page.jhost or { jrows = page.jrows, rowParent = page.view, sep = page.sep, before = page.before,
 		ahead = page.ahead, x = RX, right = 0, y0 = JROW0 }
 	page.jhost.room = math.max(3, math.floor(((page:GetHeight() or 500) - JROW0 - 100) / JROW_H))
+	page.jhost.upto, page.jhost.mark = page.upto, page.jmark
 	drawJournal(page.jhost, c, m, tree, upcoming)
 end
 
@@ -701,6 +731,7 @@ function UI:Build(frame, mod)
 			-- Talents et Maître depuis « Tout le compte » : on revient au perso en jeu
 			if page.key == ACCOUNT and self.tab ~= "xp" then page.key = Data:Key() end
 			page.tab = self.tab
+			page.upto = nil
 			UI:Refresh()
 		end)
 		b.tab = tab[1]
@@ -723,6 +754,31 @@ function UI:Build(frame, mod)
 	frame.empty:SetPoint("TOPLEFT", 0, -GRID_Y)
 	frame.empty:SetWidth(TREES_W)
 	frame.empty:SetJustifyH("LEFT")
+
+	-- curseur « Points dépensés » : le plan suivi au niveau choisi (de 10 à sa dernière étape)
+	frame.spentLabel = Widgets:Label(v, L.PROG_SPENT)
+	frame.spentLabel:SetPoint("TOPLEFT", 0, -SPENT_Y)
+	frame.spentAll = textButton(v, function()
+		page.upto = nil
+		UI:Refresh()
+	end)
+	frame.spentAll:SetLabel(L.PROG_SPENT_ALL, false, "text2")
+	frame.spentAll:SetPoint("RIGHT", frame, "TOPLEFT", TREES_W, -(SPENT_Y + 4))
+	frame.spentRange = function() return Talents.FIRST_LEVEL, Talents.FIRST_LEVEL + 1 end
+	frame.spent = Widgets:Slider(v, {
+		min = Talents.FIRST_LEVEL, max = Talents.FIRST_LEVEL + 1, step = 1, width = TREES_W - 75,
+		format = function(lvl) return L.PROG_LEVEL:format(lvl) end,
+		onChange = function(lvl)
+			local _, top = page.spentRange()
+			page.upto = (lvl < top) and lvl or nil
+			UI:Refresh()
+		end,
+	})
+	frame.spent:SetPoint("TOPLEFT", 0, -(SPENT_Y + 16))
+	Widgets:SetTooltip(frame.spent, L.PROG_SPENT, L.PROG_SPENT_TIP)
+	frame.jmark = Widgets:Label(v, "")
+	frame.jmark:SetTextColor(T:RGB("white"))
+	frame.jmark:Hide()
 
 	-- plans de la classe
 	frame.plansLabel = Widgets:Label(v, "")
@@ -873,7 +929,22 @@ function UI:Refresh()
 		P.TrainerUI:Refresh(key, c)
 		return
 	end
+	-- curseur : de 10 à la dernière étape du plan (caché sans plan d'au moins deux étapes)
+	local lo, hi = Talents.FIRST_LEVEL, Talents.FIRST_LEVEL + #(plan and plan.steps or {}) - 1
+	page.spentRange = function() return lo, hi end
+	if page.upto and page.upto >= hi then page.upto = nil end
+	local hasRange = hi > lo
+	page.spent:SetShown(hasRange)
+	page.spentLabel:SetShown(hasRange)
+	page.spentAll:SetShown(hasRange and page.upto ~= nil)
+	if hasRange then
+		page.spent:SetRange(lo, hi)
+		page.spent:SetValue(page.upto or hi)
+	else
+		page.upto = nil
+	end
 	refreshTrees(c, m, tree, plan, upcoming[1] and upcoming[1].node)
+	refreshChips(c, m) -- après les arbres : « aperçu au niv. N » sous le nom
 	refreshPlans(c)
 	refreshNext(c, m, tree, plan, upcoming)
 	refreshJournal(c, m, tree, upcoming)
