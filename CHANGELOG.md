@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.62 · 07/12/2026
+
+- Essai /hydre lfgliste (pour inscrire son groupe depuis le LFG) : Hydre inscrit le groupe (ou toi seul) dans la
+  recherche du jeu pour un donjon, d'abord dans la commande tapée, puis par une minuterie, et retire l'annonce au
+  bout de 3 s à chaque fois. Le chat dit si le jeu l'a acceptée ou bloquée.
+
 ## 0.7.61 · 07/12/2026
 
 - LFG en groupe : « Ton groupe » remplace « Je joue » : chaque membre avec son rôle (celui du jeu, sinon deviné

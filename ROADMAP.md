@@ -227,7 +227,14 @@ Idées notées pendant le travail, pas encore commencées.
   18. LFG, inscrire notre groupe (demande du joueur, 07/12/2026) : un bouton dans « Ton groupe » pour mettre le groupe
       dans la recherche du jeu (donjon choisi, rôles qui manquent, annonce préparée). À vérifier d'abord en jeu par un
       relevé : C_LFGList.CreateListing est peut-être protégée comme Search (alors seulement dans un clic du joueur, ou
-      impossible) ; les candidatures restent dans la fenêtre du jeu.
+      impossible) ; les candidatures restent dans la fenêtre du jeu. Relevé fait (0.7.62, /hydre lfgliste) :
+      CreateListing marche dans un clic (forme { activityIDs }), bloqué par une minuterie ; RemoveListing bloqué par une
+      minuterie (à faire aussi dans un clic : bouton « Retirer »).
+  19. Module Macros (demande du joueur, 07/12/2026) : créer en quelques clics les macros utiles, par sort : survol
+      (@mouseover), cible, focus, soi-même, ami/ennemi (ex. soin sur le survol sinon la cible), avec le bon rang et
+      l'icône du sort ; modèles prêts par classe. À préciser avec le joueur avant la maquette (liste des modèles, macros
+      du compte ou du perso). À vérifier : CreateMacro / EditMacro hors combat seulement, 120 macros de compte et 18 par
+      perso au plus, macros posées sur les barres par le joueur.
 
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.

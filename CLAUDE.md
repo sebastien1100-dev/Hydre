@@ -190,6 +190,8 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
 - **À la déconnexion** (`PLAYER_LOGOUT`), le jeu rend de fausses valeurs (or, XP, repos à 0, niveau - 1) : ne rien y relire.
 - `C_LFGList.Search` : seulement dans un clic du joueur, jamais différée (vérifié en jeu, `/hydre lfgauto`, 0.7.59 :
   lancée par une minuterie, ADDON_ACTION_BLOCKED ; pas d'actualisation automatique possible du LFG).
+- `C_LFGList.CreateListing` / `RemoveListing` : pareil, seulement dans un clic du joueur (`/hydre lfgliste`, 0.7.62 :
+  inscription acceptée dans la commande tapée ; inscription et retrait lancés par une minuterie, ADDON_ACTION_BLOCKED).
 - **Fabriquer** : `C_TradeSkillUI.CraftRecipe` appelé par un addon est bloqué, même dans un clic ; un bouton protégé
   (`SecureActionButtonTemplate`, macro `/run C_TradeSkillUI.CraftRecipe(n°, nombre)`) marche. `C_TradeSkillUI.OpenTradeSkill`
   est bloqué aussi (pas d'ouverture d'un métier par Hydre).

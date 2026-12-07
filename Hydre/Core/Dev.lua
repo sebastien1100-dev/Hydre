@@ -2008,6 +2008,99 @@ function Dev:ProbeShield()
 	Hydre:Print(L.PROBE_SAVED)
 end
 
+-- /hydre lfgliste : peut-on inscrire son groupe (ou soi seul) dans la recherche du jeu ? (ROADMAP idée 18, 0.7.62)
+-- Deux essais, chacun retiré 3 s après : 1. dans la commande tapée (comme un clic) ; 2. lancé par une minuterie, sans
+-- clic. Écrit pour chacun si l'annonce est apparue, si le jeu a bloqué l'appel, et si le retrait a marché. Rien
+-- d'autre n'est changé ; si une annonce est déjà en cours, l'essai ne fait rien.
+local LISTE_OWNER = "Hydre.Dev.lfgliste"
+function Dev:ProbeLFGListing()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.lfgliste = lines
+	Hydre:Print(L.PROBE_LFGLISTE)
+	local A = _G.C_LFGList
+	local function has(name) return A and type(A[name]) == "function" and "oui" or "non" end
+	out(lines, ("fonctions : CreateListing %s · RemoveListing %s · UpdateListing %s · HasActiveEntryInfo %s"
+		.. " · GetActiveEntryInfo %s"):format(has("CreateListing"), has("RemoveListing"), has("UpdateListing"),
+		has("HasActiveEntryInfo"), has("GetActiveEntryInfo")))
+	if has("CreateListing") == "non" then
+		out(lines, "pas de CreateListing : inscription impossible")
+		Hydre:Print(L.PROBE_SAVED)
+		return
+	end
+	local function active()
+		local ok, v = call(A.HasActiveEntryInfo)
+		return ok and v == true
+	end
+	if active() then
+		out(lines, "une annonce est déjà en cours : retire-la puis relance l'essai")
+		Hydre:Print(L.PROBE_SAVED)
+		return
+	end
+	local okG, inGroup = call(_G.IsInGroup)
+	local okL, lead = call(_G.UnitIsGroupLeader, "player")
+	out(lines, ("en groupe : %s · chef : %s"):format(okG and show(inGroup) or "?", okL and show(lead) or "?"))
+	-- un donjon de la catégorie Donjons (2), sinon de la première catégorie
+	local okC, cats = call(A.GetAvailableCategories)
+	local cat
+	for _, c in ipairs(okC and type(cats) == "table" and cats or {}) do
+		if c == 2 or not cat then cat = c end
+	end
+	local okA, acts = call(A.GetAvailableActivities, cat)
+	local act = okA and type(acts) == "table" and acts[1]
+	if not act then
+		out(lines, "aucun donjon disponible : inscription impossible")
+		Hydre:Print(L.PROBE_SAVED)
+		return
+	end
+	out(lines, ("donjon d'essai : n° %s (catégorie %s)"):format(show(act), show(cat)))
+	local step = "?"
+	Hydre:On("ADDON_ACTION_BLOCKED", LISTE_OWNER, function(addon, fn)
+		out(lines, ("[%s] BLOQUÉE par le jeu (ADDON_ACTION_BLOCKED) : %s, %s"):format(step, show(addon), show(fn)))
+	end)
+	Hydre:On("ADDON_ACTION_FORBIDDEN", LISTE_OWNER, function(addon, fn)
+		out(lines, ("[%s] INTERDITE par le jeu (ADDON_ACTION_FORBIDDEN) : %s, %s"):format(step, show(addon), show(fn)))
+	end)
+	Hydre:On("LFG_LIST_ACTIVE_ENTRY_UPDATE", LISTE_OWNER, function(created)
+		out(lines, ("[%s] annonce mise à jour (LFG_LIST_ACTIVE_ENTRY_UPDATE, %s)"):format(step, show(created)))
+	end)
+	-- forme récente (une table) ; forme ancienne (n° du donjon, niveau d'objet...) si la première est refusée
+	local function create()
+		local ok, res = pcall(A.CreateListing, { activityIDs = { act } })
+		if ok then return ("table : sans erreur Lua, rend %s"):format(show(res)) end
+		local ok2, res2 = pcall(A.CreateListing, act, 0, 0, false, false)
+		return ("table : erreur Lua (%s) ; forme ancienne : %s"):format(tostring(res),
+			ok2 and ("sans erreur Lua, rend " .. show(res2)) or ("erreur Lua (" .. tostring(res2) .. ")"))
+	end
+	local function check(name, after)
+		Hydre:After(3, function()
+			step = name
+			out(lines, ("[%s] annonce en cours : %s"):format(name, active() and "OUI (ACCEPTÉE)" or "non"))
+			local ok, err = call(A.RemoveListing)
+			out(lines, ("[%s] retrait : %s"):format(name, ok and "sans erreur Lua" or ("erreur Lua (" .. tostring(err) .. ")")))
+			Hydre:After(2, function()
+				out(lines, ("[%s] après le retrait, annonce en cours : %s"):format(name, active() and "OUI" or "non"))
+				after()
+			end)
+		end)
+	end
+	-- 1. dans la commande tapée
+	step = "commande"
+	out(lines, "[commande] " .. create())
+	check("commande", function()
+		-- 2. par une minuterie, sans clic
+		step = "minuterie"
+		out(lines, "[minuterie] " .. create())
+		check("minuterie", function()
+			for _, e in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "LFG_LIST_ACTIVE_ENTRY_UPDATE" }) do
+				Hydre:Off(e, LISTE_OWNER)
+			end
+			out(lines, "fin de l'essai")
+			Hydre:Print(L.PROBE_SAVED)
+		end)
+	end)
+end
+
 -- /hydre lfgauto : une recherche de groupe lancée 3 s après la commande, sans clic (actualisation automatique du LFG,
 -- demande du joueur, 0.7.59). Écrit si le jeu l'a acceptée (résultats reçus) ou bloquée (ADDON_ACTION_BLOCKED /
 -- FORBIDDEN). Une seule recherche, première catégorie du jeu, tous ses donjons.
