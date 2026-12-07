@@ -2,6 +2,31 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.73 · 07/12/2026
+
+- LFG : le nombre à côté de chaque donjon compte seulement les groupes où tu peux aller (en groupe : ceux qui vous
+  prennent tous) ; plus les groupes sans place pour toi ni les joueurs seuls.
+
+## 0.7.72 · 07/12/2026
+
+- LFG : plus d'erreur « C stack overflow » en cliquant un donjon en groupe : un évènement du jeu reçu pendant
+  l'affichage ne relance plus l'affichage sans fin.
+
+## 0.7.71 · 07/12/2026
+
+- LFG : un groupe inscrit pour plusieurs donjons compte (et se montre) pour chacun, plus seulement pour le premier :
+  le nombre de groupes par donjon correspond à ce qu'il y a vraiment.
+
+## 0.7.70 · 07/12/2026
+
+- LFG en groupe : le rôle choisi dans Hydre est donné au jeu (« ton rôle », clic sur une tuile, et pour tout le groupe
+  au moment d'« Inscrire ») : l'annonce montre aux autres le même rôle qu'Hydre, et plus « dégâts » par défaut.
+
+## 0.7.69 · 07/12/2026
+
+- Relevé /hydre candidats (pour la fenêtre des candidats du LFG) : ce que le jeu montre des candidatures à ton annonce
+  (état, message, nom, classe, niveau et rôles de chaque joueur). Rien n'est accepté ni refusé.
+
 ## 0.7.68 · 07/12/2026
 
 - Métiers, Désenchanter : quand il ne reste dans les sacs que des objets « à garder », le panneau s'ouvre quand même,

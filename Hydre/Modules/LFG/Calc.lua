@@ -133,12 +133,25 @@ function M:FitRole(r, roles)
 	return nil
 end
 
+-- Une annonce peut viser plusieurs donjons (r.activities, 0.7.71) : est-elle pour celui-ci ? Oui : r.activity devient
+-- ce donjon (celui que le joueur regarde, nommé dans le message au chef). activity nil : tous.
+function M:Match(r, activity)
+	if not activity then return true end
+	for _, a in ipairs(r.activities or { r.activity }) do
+		if a == activity then
+			r.activity = activity
+			return true
+		end
+	end
+	return false
+end
+
 -- Tri des résultats : { fit = groupes avec une place pour moi, other = les autres groupes, solo = joueurs seuls }.
 -- activity : seulement ce donjon (nil : tous). Les plus récents d'abord.
 function M:Split(results, roles, activity)
 	local out = { fit = {}, other = {}, solo = {} }
 	for _, r in ipairs(results or {}) do
-		if not r.delisted and not r.self and (not activity or r.activity == activity) then
+		if not r.delisted and not r.self and self:Match(r, activity) then
 			if r.solo then
 				out.solo[#out.solo + 1] = r
 			elseif self:FitRole(r, roles) then
@@ -169,7 +182,8 @@ function M:Party(members, mine)
 	local p = { list = {}, have = { tank = 0, heal = 0, dps = 0 }, need = {} }
 	local pending = {}
 	for i, m in ipairs(members or {}) do
-		local e = { name = m.name, class = m.class, level = m.level, role = m.role, me = m.me, leader = m.leader, i = i }
+		local e = { name = m.name, class = m.class, level = m.level, role = m.role, me = m.me, leader = m.leader, i = i,
+			unit = m.unit }
 		p.list[#p.list + 1] = e
 		if e.role and p.have[e.role] then
 			p.have[e.role] = p.have[e.role] + 1
@@ -258,7 +272,7 @@ end
 function M:SplitParty(results, party, activity, minLevel)
 	local out = { fit = {}, other = {}, solo = {} }
 	for _, r in ipairs(results or {}) do
-		if not r.delisted and not r.self and (not activity or r.activity == activity) then
+		if not r.delisted and not r.self and self:Match(r, activity) then
 			if r.solo then
 				r.forUs, r.forRole = self:SoloFor(r, party, minLevel and minLevel(r.activity))
 				out.solo[#out.solo + 1] = r
@@ -284,11 +298,20 @@ function M:SplitParty(results, party, activity, minLevel)
 	return out
 end
 
--- Groupes trouvés par donjon (annonces encore en ligne, joueurs seuls compris).
-function M:CountByActivity(results)
+-- Groupes trouvés par donjon (annonces encore en ligne ; une annonce compte pour chacun de ses donjons).
+-- keep(r) : seulement ceux-là (0.7.73, demande du joueur : les groupes où l'on peut aller, sans les joueurs seuls).
+function M:CountByActivity(results, keep)
 	local out = {}
 	for _, r in ipairs(results or {}) do
-		if r.activity and not r.delisted and not r.self then out[r.activity] = (out[r.activity] or 0) + 1 end
+		if not r.delisted and not r.self and (not keep or keep(r)) then
+			local seen = {}
+			for _, a in ipairs(r.activities or { r.activity }) do
+				if not seen[a] then
+					seen[a] = true
+					out[a] = (out[a] or 0) + 1
+				end
+			end
+		end
 	end
 	return out
 end

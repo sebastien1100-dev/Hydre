@@ -214,7 +214,16 @@ local function readResult(id)
 		age = tonumber(readable(info.age)),
 	}
 	local list = readable(info.activityIDs)
-	r.activity = type(list) == "table" and list[1] or readable(info.activityID)
+	-- tous les donjons de l'annonce (0.7.71 : seul le premier était compté)
+	if type(list) == "table" then
+		r.activities = {}
+		for _, a in ipairs(list) do
+			a = readable(a)
+			if a then r.activities[#r.activities + 1] = a end
+		end
+		if #r.activities == 0 then r.activities = nil end
+	end
+	r.activity = r.activities and r.activities[1] or readable(info.activityID)
 	local okC, c = call(A.GetSearchResultMemberCounts, id)
 	c = okC and readable(c)
 	if type(c) == "table" then
@@ -511,10 +520,27 @@ function S:PartyMembers(fixed)
 			local okR, given = call(_G.UnitGroupRolesAssigned, unit)
 			local role = name and fixed and fixed[name] or (okR and M.ROLE_OF[readable(given) or ""]) or nil
 			out[#out + 1] = { name = name, class = okC and readable(class) or nil, level = okL and tonumber(readable(level)) or nil,
-				role = role, me = i == 0, leader = is(_G.UnitIsGroupLeader, unit) }
+				role = role, me = i == 0, leader = is(_G.UnitIsGroupLeader, unit), unit = unit }
 		end
 	end
 	return #out > 1 and out or nil
+end
+
+-- Rôles choisis dans Hydre donnés au jeu (0.7.70 : sinon l'annonce montre ceux du jeu, « dégâts » par défaut) :
+-- rôle dans le groupe (UnitSetRole : le chef peut régler celui des autres) et, pour moi, les rôles cochés de la
+-- recherche du jeu. Dans un clic du joueur. entries : lignes de M:Party (role, unit, me), une seule ou toutes.
+local GAME_ROLE = { tank = "TANK", heal = "HEALER", dps = "DAMAGER" }
+function S:GiveRoles(entries, leader)
+	for _, e in ipairs(entries or {}) do
+		local game = e.role and GAME_ROLE[e.role]
+		if game and e.unit then
+			local okR, given = call(_G.UnitGroupRolesAssigned, e.unit)
+			if not (okR and readable(given) == game) then call(_G.UnitSetRole, e.unit, game) end
+			if e.me then
+				call(_G.SetLFGRoles, leader == true, e.role == "tank", e.role == "heal", e.role == "dps")
+			end
+		end
+	end
 end
 
 function S:Rate(name, stars)

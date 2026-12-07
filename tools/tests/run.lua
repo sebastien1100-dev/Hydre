@@ -2041,6 +2041,12 @@ test("lfg : place pour mes rôles, tri des résultats, échelle des donjons", fu
 	eq(sp.other[1].id, 2, "le plus récent d'abord")
 	eq(#M:Split({ g1, g2, g3, s1 }, dps, 11).other, 1, "un seul donjon")
 	eq(M:CountByActivity({ g1, g2, s1, gone })[10], 3, "annonce retirée pas comptée")
+	local multi = { id = 50, members = 2, activities = { 10, 11, 10 }, activity = 10 }
+	local cm = M:CountByActivity({ multi })
+	eq((cm[10] or 0) .. "," .. (cm[11] or 0), "1,1", "annonce pour deux donjons : comptée pour chacun, une fois")
+	eq(M:CountByActivity({ g1, g2, s1, gone }, function(r) return not r.solo end)[10], 2, "seulement ceux gardés")
+	eq(#M:Split({ multi }, { dps = true }, 11).other + #M:Split({ multi }, { dps = true }, 11).fit, 1, "montrée sous son 2e donjon")
+	eq(multi.activity, 11, "donjon regardé gardé pour le message")
 	-- rôles : seulement ceux de la classe
 	eq(M:Roles({ tank = true }, "MAGE").dps, true, "mage : dégâts")
 	eq(M:Roles({ tank = true }, "MAGE").tank, nil, "mage : pas tank")
@@ -2102,6 +2108,8 @@ test("lfg : message en anglais, buffs, demandes, joueurs croisés", function()
 	eq(party.min .. "-" .. party.max, "26-28", "niveaux du groupe")
 	local paladin = M:Party({ { name = "A", class = "PALADIN", me = true }, { name = "B", class = "WARRIOR" } }, { heal = true })
 	eq(paladin.list[1].role .. "," .. paladin.list[2].role, "tank,heal", "guerrier tank, paladin soins (son choix)")
+	eq(M:Party({ { name = "A", me = true, unit = "player", role = "heal" }, { name = "B", unit = "party1", role = "dps" } }).list[2].unit,
+		"party1", "unité gardée (rôles donnés au jeu)")
 	eq(M:FitsParty({ members = 2, counts = { tank = 1, heal = 0, dps = 1 } }, party), true, "3 places : soins et 2 dégâts")
 	eq(select(2, M:FitsParty({ members = 3, counts = { tank = 1, heal = 1, dps = 1 } }, party)), "size", "2 places pour 3")
 	eq(select(2, M:FitsParty({ members = 2, counts = { tank = 0, heal = 0, dps = 2 } }, party)), "dps", "dégâts en trop")

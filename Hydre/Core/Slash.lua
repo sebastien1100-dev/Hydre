@@ -135,6 +135,9 @@ local COMMANDS = {
 	deliste = function()
 		Hydre.Dev:ProbeDisenchantList()
 	end,
+	candidats = function()
+		Hydre.Dev:ProbeApplicants()
+	end,
 	bouclier = function()
 		Hydre.Dev:ProbeShield()
 	end,

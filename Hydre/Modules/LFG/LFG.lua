@@ -227,9 +227,7 @@ end
 ---------------------------------------------------------------------------
 local PARTY_TILE, PARTY_STEP, PARTY_W = 28, 33, 300 -- bandeau : laisse la place à « Ton annonce »
 
--- Mon rôle dans le groupe : gardé dans Hydre et donné au jeu quand il le permet (le groupe le voit).
-local GAME_ROLE = { tank = "TANK", heal = "HEALER", dps = "DAMAGER" }
-
+-- Mon rôle dans le groupe : gardé dans Hydre et donné au jeu (S:GiveRoles), qui le montre au groupe et dans l'annonce.
 local function myRoleMenu(owner)
 	local party = readParty()
 	local mine
@@ -245,7 +243,8 @@ local function myRoleMenu(owner)
 	end
 	Widgets:Menu(owner, L.LFG_PARTY_MYROLE_T, list, nil, function(role)
 		module.db.partyRoles[mine.name] = role
-		if type(_G.UnitSetRole) == "function" then pcall(_G.UnitSetRole, "player", GAME_ROLE[role]) end
+		mine.role = role
+		S:GiveRoles({ mine }, mine.leader)
 		Hydre.LFG.Refresh()
 	end)
 end
@@ -564,6 +563,7 @@ local function partyTile(band, i)
 				local role = M.ROLES[(k + step - 1) % 3 + 1]
 				if M:CanPlay(e.class, role) then
 					module.db.partyRoles[e.name] = role
+					S:GiveRoles({ { role = role, unit = e.unit, me = e.me } }, e.me and e.leader)
 					break
 				end
 			end
@@ -1219,6 +1219,14 @@ local function buildListing(root)
 	root.listOn = Widgets:Button(root, L.LFG_LIST, true, function()
 		local a = page.focus
 		if not a then return end
+		local party = readParty()
+		if party then
+			local lead = false
+			for _, e in ipairs(party.list) do
+				if e.me then lead = e.leader end
+			end
+			S:GiveRoles(party.list, lead) -- rôles d'Hydre (choisis ou devinés) montrés dans l'annonce
+		end
 		if not S:List(a) then Hydre:Print(L.LFG_LIST_FAILED) end
 	end)
 	root.listOn:SetPoint("TOPRIGHT", 0, -74)
@@ -1288,8 +1296,33 @@ end
 ---------------------------------------------------------------------------
 -- Page
 ---------------------------------------------------------------------------
+-- Jamais deux fois l'une dans l'autre (0.7.72) : un évènement envoyé par le jeu pendant le dessin (rôles, annonce,
+-- candidats) relançait le dessin sans fin (« C stack overflow », en groupe) ; il est redessiné juste après.
+-- Une seule reprise : si le dessin repris relance encore un évènement, on s'arrête là (pas de boucle lente).
+local drawing, again, retry = false, false, false
 local function refresh()
 	if not (page and page:IsVisible() and module) then return end
+	if drawing then
+		again = true
+		return
+	end
+	drawing = true
+	local ok, err = xpcall(Hydre.LFG.Draw, function(e) -- erreur rendue avec son chemin, pour la lire
+		return tostring(e) .. "\n" .. (_G.debugstack and _G.debugstack(2, 12, 4) or "")
+	end)
+	drawing = false
+	if again and not retry then
+		Hydre:After(0.1, function()
+			retry = true
+			Hydre.LFG.Refresh()
+			retry = false
+		end)
+	end
+	again = false
+	if not ok then error(err, 0) end
+end
+
+function Hydre.LFG.Draw()
 	local cat = category()
 	-- haut
 	local party = readParty()
@@ -1332,7 +1365,11 @@ local function refresh()
 		page.status:SetText("")
 	end
 	-- les groupes d'une autre catégorie (recherche faite dans la fenêtre du jeu) ne sont pas les nôtres
-	local counts = M:CountByActivity(S.results)
+	-- à gauche, par donjon : les groupes où l'on peut aller (toi, ou tout ton groupe), pas les joueurs seuls
+	local counts = M:CountByActivity(S.results, function(r)
+		if party then return M:FitsParty(r, party) == true end
+		return M:FitRole(r, roles) ~= nil
+	end)
 	refreshListing(party)
 	refreshLeft(counts, party)
 	refreshCentre(roles, S:Requests(), party)

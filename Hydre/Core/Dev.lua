@@ -2008,6 +2008,59 @@ function Dev:ProbeShield()
 	Hydre:Print(L.PROBE_SAVED)
 end
 
+-- /hydre candidats : ce que le jeu montre aux addons des candidatures à ton annonce (fenêtre des candidats, maquette
+-- docs/maquette-lfg-candidats.png, 0.7.69). Pour chaque candidature : état, message, et pour chaque joueur nom, classe,
+-- niveau, rôles ; « SECRET » quand le jeu le cache. Rien changé (ni invitation ni refus).
+function Dev:ProbeApplicants()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.candidats = lines
+	Hydre:Print(L.PROBE_CANDIDATS)
+	local A = _G.C_LFGList
+	local function has(name) return A and type(A[name]) == "function" and "oui" or "non" end
+	local function sv(v)
+		if _G.issecretvalue and _G.issecretvalue(v) then return "SECRET" end
+		return show(v)
+	end
+	out(lines, ("fonctions : GetApplicants %s · GetApplicantInfo %s · GetApplicantMemberInfo %s · InviteApplicant %s"
+		.. " · DeclineApplicant %s"):format(has("GetApplicants"), has("GetApplicantInfo"), has("GetApplicantMemberInfo"),
+		has("InviteApplicant"), has("DeclineApplicant")))
+	local okH, active = call(A and A.HasActiveEntryInfo)
+	out(lines, ("annonce en ligne : %s"):format(okH and sv(active) or "?"))
+	local okA, ids = call(A and A.GetApplicants)
+	if not okA then
+		out(lines, "GetApplicants : erreur")
+		Hydre:Print(L.PROBE_SAVED)
+		return
+	end
+	if _G.issecretvalue and _G.issecretvalue(ids) then
+		out(lines, "liste des candidatures : SECRET")
+		Hydre:Print(L.PROBE_SAVED)
+		return
+	end
+	out(lines, ("candidatures : %d"):format(type(ids) == "table" and #ids or 0))
+	for k, id in ipairs(type(ids) == "table" and ids or {}) do
+		if k > 6 then break end
+		local okI, raw = call(A.GetApplicantInfo, id)
+		local t = okI and type(raw) == "table"
+		local info = t and raw or {} --[[@as table]]
+		out(lines, ("candidature %s : état %s · en attente %s · joueurs %s · nouvelle %s · message « %s »"):format(sv(id),
+			t and sv(info.applicationStatus) or "?", t and sv(info.pendingApplicationStatus) or "?",
+			t and sv(info.numMembers) or "?", t and sv(info.isNew) or "?", t and sv(info.comment) or "?"))
+		local n = t and tonumber(info.numMembers) or 1
+		for m = 1, math.min(n or 1, 5) do
+			local r = { call(A.GetApplicantMemberInfo, id, m) }
+			if r[1] then
+				out(lines, ("   joueur %d : nom %s · classe %s · niv. %s · tank %s · soins %s · dégâts %s · rôle %s"):format(m,
+					sv(r[2]), sv(r[3]), sv(r[5]), sv(r[8]), sv(r[9]), sv(r[10]), sv(r[11])))
+			else
+				out(lines, ("   joueur %d : erreur (%s)"):format(m, tostring(r[2])))
+			end
+		end
+	end
+	Hydre:Print(L.PROBE_SAVED)
+end
+
 -- /hydre deliste : pourquoi un objet n'est pas proposé dans le panneau Désenchanter (demande du joueur, 0.7.67 : objets
 -- fabriqués, équipés puis rangés). Pour chaque objet vert, bleu ou violet des sacs : ce que le jeu en dit (qualité,
 -- sorte, niveau, lié) et ce qu'en fait le panneau (gardé, niveau d'Enchantement requis, proposé). Rien changé.
