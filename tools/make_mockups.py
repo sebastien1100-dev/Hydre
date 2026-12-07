@@ -6063,6 +6063,137 @@ def mockup_sell_list():
     return cv.img
 
 
+def mockup_macros(multi=False):
+    """Idée 19 (07/12/2026, choix du joueur) : module Macros, rubrique « Macros » dans la section Interface. Macros du
+    perso (18 au plus), créées par « sort + cibles » : un sort du grimoire à gauche, les cibles dans l'ordre au milieu
+    (survol, cible, focus, soi-même ; ami ou ennemi selon le sort), aperçu de la macro, nom, « Créer la macro » (icône
+    du sort, hors combat). À droite, les macros créées par Hydre : modifier, supprimer ; le joueur les pose lui-même sur
+    ses barres. Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Macros", footer="9 persos", ingame=("PRIEST", "Tilleul Doux", "niv. 42 · Tanaris · depuis 1 h 10"),
+          stats=[(1300, "Trésor · 7 j", "164", "+18 po", "gain"),
+                 (1640, "Cette semaine", "11 h 05", "de jeu, 6 perso(s)", "text2"),
+                 (1940, "Repos plein", "2 / 6", "Lise dans 6 h", "accent")],
+          spark=[0.2, 0.25, 0.3, 0.3, 0.45, 0.5, 0.62],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True), ("Marchand", True)],
+                [("Quêtes", True), ("LFG", True)],
+                [("Micro-menu", True), ("Curseur", True), ("Buffs et auras", True), ("Macros", True)]])
+    cv.label((150, 158), "v0.7.81", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    cv.text((CX0, 296), "Macros", 26, "text")
+    cv.text((CX0 + cv.width("Macros", 26) + 16, 296), "de Tilleul Doux · 7 / 18", 20, "text3")
+
+    # --- gauche : sorts du grimoire
+    A0, A1 = CX0, CX0 + 440
+    cv.label((A0, 366), "Sorts")
+    cv.text((A1, 368), "Prêtre · 24", 18, "text3", anchor="rs")
+    cv.hline(A0, A1, 384)
+    cv.rrect((A0, 404, A1, 448), 8, "tile")
+    cv.rrect((A0, 404, A1, 448), 8, "line2", width=2)
+    cv.icon("Search32", A0 + 12, 414, 22, "text3")
+    cv.text((A0 + 44, 434), "Rechercher un sort", 18, "text3")
+    spells = [("Soins rapides", "rang 7 · ami", True), ("Rénovation", "rang 8 · ami", False),
+              ("Mot de pouvoir : Bouclier", "rang 7 · ami", False), ("Soins supérieurs", "rang 2 · ami", False),
+              ("Dissipation de la magie", "rang 2 · ami ou ennemi", False), ("Guérison des maladies", "ami", False),
+              ("Mot de l'ombre : Douleur", "rang 7 · ennemi", False), ("Châtiment", "rang 7 · ennemi", False),
+              ("Cri psychique", "rang 3", False), ("Mot de pouvoir : Robustesse", "rang 5 · ami", False)]
+    y = 500
+    for name, sub, sel in spells:
+        if sel:
+            cv.rrect((A0 - 8, y - 26, A1 + 8, y + 26), 8, "hover")
+            cv.d.rectangle((A0 - 8, y - 22, A0 - 5, y + 22), fill=rgb("accent"))
+        _spell_tile(cv, A0, y, 36, "PRIEST")
+        cv.text((A0 + 50, y - 2), name, 19, "white" if sel else "text")
+        cv.text((A0 + 50, y + 20), sub, 15, "text3")
+        y += 64
+
+    # --- milieu : nouvelle macro
+    B0, B1 = A1 + 70, A1 + 70 + 700
+    cv.label((B0, 366), "Nouvelle macro")
+    cv.hline(B0, B1, 384)
+    if multi:
+        # plusieurs sorts lancés d'un seul appui (07/12/2026) : Maj + clic dans la liste ajoute un sort
+        ens = [("Focalisation intérieure", "sans cible · lancé en premier", False),
+               ("Soins rapides", "sort principal · icône de la macro · sur les cibles", True)]
+        y = 432
+        for name, sub, main in ens:
+            _spell_tile(cv, B0, y, 44, "PRIEST")
+            cv.text((B0 + 60, y - 2), name, 22, "text")
+            cv.text((B0 + 60, y + 22), sub, 16, "text3")
+            cv.text((B1 - 150, y + 8), "^", 20, "text2", anchor="ms")
+            cv.text((B1 - 118, y + 10), "v", 18, "text2", anchor="ms")
+            if not main:
+                cv.text((B1, y + 8), "retirer", 16, "text3", anchor="rs")
+            cv.hline(B0, B1, y + 34, "line")
+            y += 66
+        cv.text((B0, y + 6), "+ ajouter un sort", 17, "accent")
+        cv.text((B0 + cv.width("+ ajouter un sort", 17) + 14, y + 6), "Maj + clic dans la liste", 15, "text3")
+        top, step = 624, 62
+    else:
+        _spell_tile(cv, B0, 444, 64, "PRIEST")
+        cv.text((B0 + 84, 440), "Soins rapides", 26, "text")
+        cv.text((B0 + 84, 470), "sort d'ami · le jeu prend toujours ton meilleur rang", 17, "text3")
+        top, step = 540, 74
+    cv.label((B0, top), "Cibles, dans l'ordre")
+    cv.text((B1, top + 2), "la première valable est soignée", 16, "text3", anchor="rs")
+    cv.hline(B0, B1, top + 16)
+    rows = [("1", "Survol", "l'unité sous la souris, si elle est amie", True),
+            ("2", "Cible", "ta cible, si elle est amie", True),
+            ("", "Focus", "ta focalisation", False),
+            ("3", "Soi-même", "sinon, toi", True)]
+    y = top + 64
+    for num, name, sub, on in rows:
+        cv.text((B0 + 10, y + 8), num or "-", 20, "accent" if on else "text3", anchor="ms")
+        cv.text((B0 + 44, y), name, 21, "text" if on else "text3")
+        cv.text((B0 + 44, y + 24), sub, 16, "text3")
+        # flèches pour changer l'ordre
+        cv.text((B1 - 150, y + 10), "^", 20, "text2" if on else "line2", anchor="ms")
+        cv.text((B1 - 118, y + 12), "v", 18, "text2" if on else "line2", anchor="ms")
+        cv.switch(B1, y + 4, on, state_text=False)
+        cv.hline(B0, B1, y + 42, "line")
+        y += step
+    cv.label((B0, y + 30 - (74 - step)), "Aperçu")
+    y -= 74 - step
+    cv.hline(B0, B1, y + 46)
+    by = y + 66
+    lines = ["#showtooltip Soins rapides", "/cast Focalisation intérieure"] if multi else ["#showtooltip"]
+    lines.append("/cast [@mouseover,help,nodead][help,nodead][@player] Soins rapides")
+    bh = 28 + 34 * len(lines)
+    cv.rrect((B0, by, B1, by + bh), 8, "tile")
+    cv.rrect((B0, by, B1, by + bh), 8, "line2", width=2)
+    for i, ln in enumerate(lines):
+        cv.text((B0 + 18, by + 36 + 34 * i), ln, 18 if i == 0 else 17, "text2" if i == 0 else "text")
+    ny = by + bh + 54
+    cv.text((B0, ny), "Nom", 21, "text")
+    cv.rrect((B0 + 110, ny - 30, B0 + 470, ny + 14), 8, "tile")
+    cv.rrect((B0 + 110, ny - 30, B0 + 470, ny + 14), 8, "line2", width=2)
+    cv.text((B0 + 126, ny - 1), "Focus soins" if multi else "Soins survol", 19, "text")
+    cv.text((B0 + 486, ny - 1), "14 lettres au plus", 15, "text3")
+    cv.button(B1, ny + 74, "Créer la macro", True)
+
+    # --- droite : macros créées par Hydre
+    C0, C1 = B1 + 70, CX1
+    cv.label((C0, 366), "Créées par Hydre")
+    cv.text((C1, 368), "3", 18, "text3", anchor="rs")
+    cv.hline(C0, C1, 384)
+    made = [("Bouclier survol", "survol » cible » soi"),
+            ("Dissip survol", "survol » cible"),
+            ("Douleur focus", "focus » cible")]
+    y = 440
+    for name, how in made:
+        _spell_tile(cv, C0, y, 36, "PRIEST")
+        cv.text((C0 + 50, y - 2), name, 19, "text")
+        cv.text((C0 + 50, y + 20), how, 15, "text3")
+        cv.text((C1, y - 2), "modifier", 15, "accent", anchor="rs")
+        cv.text((C1, y + 20), "supprimer", 15, "text3", anchor="rs")
+        cv.hline(C0, C1, y + 36, "line")
+        y += 70
+    return cv.img
+
+
 # --------------------------------------------------------------------------- cercle autour du curseur (idée 13)
 def _ring(cv, cx, cy, r, width, color, alpha=255, style="ring"):
     """Cercle autour du curseur, dessiné en transparence ; style : ring (anneau), dot (anneau + point), halo."""
@@ -7280,6 +7411,8 @@ def main() -> int:
                      ("maquette-marchand-vente.png", mockup_merchant_sell),
                      ("maquette-marchand-panneau.png", mockup_merchant_panel),
                      ("maquette-liste-a-vendre.png", mockup_sell_list),
+                     ("maquette-macros.png", mockup_macros),
+                     ("maquette-macros-plusieurs.png", lambda: mockup_macros(multi=True)),
                      ("maquette-curseur.png", mockup_cursor_ring),
                      ("maquette-curseur-trainee.png", mockup_cursor_trails),
                      ("maquette-lfg.png", mockup_lfg),

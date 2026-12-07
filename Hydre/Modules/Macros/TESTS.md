@@ -1,0 +1,20 @@
+# Macros : tests en jeu
+
+1. Rubrique « Macros » dans la section Interface, sous « Buffs et auras » ; titre « Macros de <perso> · N / 18 ».
+2. À gauche : les sorts du grimoire (pas les passifs), un par nom, rang et « ami » / « ennemi » dessous ; la
+   recherche filtre ; molette pour défiler ; survol : infobulle du sort.
+3. Clic sur un sort de soin : au milieu son icône, « sort d'ami », les cibles Survol, Cible, Focus (coupé), Soi-même ;
+   l'aperçu montre « /cast [@mouseover,help,nodead][help,nodead][@player] Sort ». Couper une cible, changer l'ordre
+   (flèches) : les numéros et l'aperçu suivent. Sort d'attaque : pas de ligne « Soi-même ».
+4. Nom proposé (« Soins rapides survol » coupé à 16) ; on peut le changer. « Créer la macro » : message dans le chat,
+   la macro est dans la fenêtre des macros du jeu (onglet du perso), avec l'icône du sort ; elle marche (survol d'un
+   allié, sinon la cible, sinon toi).
+5. À droite : la macro créée, ses cibles ; « modifier » la recharge au milieu (bouton « Enregistrer », lien
+   « nouvelle ») ; enregistrer change la macro du jeu. « supprimer » puis « sûr ? » : supprimée du jeu et de la liste.
+6. En combat : bouton grisé (infobulle : pas en combat). 18 macros prises : bouton grisé. Nom déjà pris : message.
+7. Macro supprimée dans la fenêtre du jeu : elle disparaît de la liste d'Hydre. Module coupé : rubrique partie.
+8. Plusieurs sorts (0.7.86) : un sort choisi, Maj + clic sur un autre (ou « + ajouter un sort » puis clic) : il
+   s'ajoute avant le sort principal, le grand en-tête devient une liste ; ^ / v changent l'ordre, « retirer » l'enlève.
+   Aperçu : « #showtooltip <sort principal> », une ligne /cast par sort (mêmes cibles pour un sort du même genre, sans
+   condition pour un sort sans cible). Trois sorts au plus. Créer : un appui lance la transe puis le sort (exemple :
+   Focalisation intérieure + Soins rapides) ; à droite « + 1 sort(s) » ; « modifier » recharge les sorts dans l'ordre.

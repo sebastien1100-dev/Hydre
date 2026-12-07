@@ -36,6 +36,7 @@ local FILES = {
 	"Hydre/Modules/Marchand/Calc.lua", -- réassort (calculs sans interface)
 	"Hydre/Modules/LFG/Calc.lua", -- recherche de groupe (calculs sans interface)
 	"Hydre/Modules/Buffs/Calc.lua", -- buffs à la volée (calculs sans interface)
+	"Hydre/Modules/Macros/Calc.lua", -- macros (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -113,6 +114,58 @@ test("ancienne fiche sous le prénom seul reprise", function()
 	local H = load(true)
 	eq(H.db.chars["Arsène-"], nil, "ancienne clé")
 	eq(H.db.chars["Arsène Lupink-"].played, 55800, "temps de jeu repris")
+end)
+
+test("macros : texte « sort + cibles » (0.7.81)", function()
+	local H = load()
+	local M = H.Macros.Calc
+	eq(M:Body("Soins rapides", { "mouseover", "target", "player" }, "help"),
+		"#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] Soins rapides", "soin : survol, cible, soi")
+	eq(M:Body("Châtiment", { "focus", "target", "player" }, "harm"),
+		"#showtooltip\n/cast [@focus,harm,nodead][harm,nodead] Châtiment", "attaque : jamais sur soi")
+	eq(M:Body("Cri psychique", {}, "any"), "#showtooltip\n/cast Cri psychique", "sans cible")
+	eq(M:Kind(true, false) .. M:Kind(false, true) .. M:Kind(true, true), "helpharmany", "genre du sort")
+	eq(M:FitName("Mot de pouvoir : Bouclier survol"), "Mot de pouvoir :", "nom coupé à 16")
+	eq(#M:FitName("Dissipation éé magie"), 16, "16 octets au plus")
+	eq(M:FitName("Soins rapides éclat"):sub(-1) ~= "\195", true, "jamais au milieu d'une lettre")
+	local w = { mouseover = "survol", target = "cible", player = "soi" }
+	eq(M:DefaultName("Soins", { "mouseover", "player" }, w), "Soins survol", "nom proposé")
+	eq(M:Summary({ "mouseover", "target", "player" }, w), "survol » cible » soi", "résumé")
+	eq(table.concat(M:Move({ "a", "b", "c" }, 2, -1), ","), "b,a,c", "monter")
+	eq(table.concat(M:Move({ "a", "b", "c" }, 3, 1), ","), "a,b,c", "déjà en bas")
+	local sp, tg, kd = M:Parse("#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] Soins rapides")
+	eq(sp .. "|" .. table.concat(tg, ",") .. "|" .. kd, "Soins rapides|mouseover,target,player|help", "macro relue")
+	sp, tg, kd = M:Parse(M:Body("Châtiment", { "focus", "target" }, "harm"))
+	eq(sp .. "|" .. table.concat(tg, ",") .. "|" .. kd, "Châtiment|focus,target|harm", "aller-retour")
+	eq(M:Parse("#showtooltip\n/cast [mod:shift] Soins"), nil, "pas une macro d'Hydre")
+	eq(M:Parse("#showtooltip\r\n/cast [help,nodead][@player] Soins \n"), "Soins", "retours et fin de ligne tolérés")
+	local body = M:Body("Coup de lame", { "mouseover", "target" }, "harm", { start = true, pet = true })
+	eq(body, "#showtooltip\n/startattack [@mouseover,harm,nodead][harm,nodead]\n/petattack [@mouseover,harm,nodead][harm,nodead]\n/cast [@mouseover,harm,nodead][harm,nodead] Coup de lame", "attaque auto et familier")
+	local _, tg2, _, o2 = M:Parse(body)
+	eq(table.concat(tg2, ",") .. "|" .. tostring(o2.start) .. tostring(o2.pet), "mouseover,target|truetrue", "options relues")
+	eq(M:Body("Soins", { "target" }, "help", { start = true }), "#showtooltip\n/cast [help,nodead] Soins", "jamais sur un sort d'ami")
+	eq(M:Parse("/cast Soins\n/say coucou"), nil, "autre forme")
+end)
+
+test("macros : plusieurs sorts d'un seul appui (0.7.86)", function()
+	local H = load()
+	local M = H.Macros.Calc
+	local seq = { { name = "Focalisation intérieure", kind = "any" }, { name = "Soins rapides", kind = "help" },
+		{ name = "Rénovation", kind = "help" } }
+	local body = M:Body("Soins rapides", { "mouseover", "player" }, "help", nil, seq)
+	eq(body, "#showtooltip Soins rapides\n/cast Focalisation intérieure\n/cast [@mouseover,help,nodead][@player] Soins rapides\n/cast [@mouseover,help,nodead][@player] Rénovation", "sans cible, puis mêmes cibles")
+	local sp, tg, kd, _, names = M:Parse(body)
+	eq(sp .. "|" .. table.concat(tg, ",") .. "|" .. kd .. "|" .. table.concat(names, ","),
+		"Soins rapides|mouseover,player|help|Focalisation intérieure,Soins rapides,Rénovation", "relue avec l'ordre")
+	eq(M:Body("Soins", { "target" }, "help", nil, { { name = "Soins", kind = "help" } }),
+		"#showtooltip\n/cast [help,nodead] Soins", "un seul sort : forme d'avant")
+	eq(M:Parse("#showtooltip Soins\n/cast [help,nodead] Soins\n/cast [harm] Châtiment"), nil, "autres conditions : pas d'Hydre")
+	eq(M:Parse("#showtooltip Autre\n/cast Soins\n/cast Châtiment"), nil, "sort principal absent")
+	local b2 = M:Body("Coup", { "target" }, "harm", { start = true }, { { name = "Berserker", kind = "any" }, { name = "Coup", kind = "harm" } })
+	eq(b2, "#showtooltip Coup\n/startattack [harm,nodead]\n/cast Berserker\n/cast [harm,nodead] Coup", "attaque auto d'abord")
+	local s3, _, _, o3, n3 = M:Parse(b2)
+	eq(s3 .. "|" .. tostring(o3.start) .. "|" .. #n3, "Coup|true|2", "relue avec l'attaque auto")
+	eq(M:SameTargets("help", "help") and not M:SameTargets("any", "any") and not M:SameTargets("harm", "help"), true, "mêmes cibles")
 end)
 
 test("liste « à vendre » dans le noyau, reprise de celle de Marchand (0.7.77)", function()

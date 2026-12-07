@@ -2,6 +2,41 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.86 · 07/12/2026
+
+- Macros : plusieurs sorts lancés d'un seul appui (trois au plus). Maj + clic sur un sort de la liste, ou
+  « + ajouter un sort », l'ajoute avant le sort principal ; ^ / v pour l'ordre, « retirer » pour l'enlever. Le sort
+  principal donne l'icône ; un sort du même genre vise les mêmes cibles, un sort sans cible part tel quel. Le jeu ne
+  lance plusieurs sorts que si un seul déclenche le temps de recharge global (rappelé dans l'infobulle).
+
+## 0.7.85 · 07/12/2026
+
+- Macros : pour un sort d'ennemi, deux options sous les cibles : « Attaque auto » (/startattack : guerrier, voleur,
+  paladin, chaman, druide, chasseur) et « Familier » (/petattack : chasseur, démoniste), sur les mêmes cibles que le
+  sort.
+
+## 0.7.84 · 07/12/2026
+
+- Macros : une macro de la liste « Créées par Hydre » se glisse (ou se prend d'un clic) directement sur une barre
+  d'action, comme depuis la fenêtre des macros du jeu.
+
+## 0.7.83 · 07/12/2026
+
+- Macros : une macro créée n'apparaît plus deux fois dans « Créées par Hydre » ; les anciennes sont mieux reprises
+  (même ouvertes et enregistrées dans la fenêtre des macros du jeu).
+
+## 0.7.82 · 07/12/2026
+
+- Macros : une macro créée apparaît bien dans la liste « Créées par Hydre » ; celles créées avant (et les macros du
+  perso écrites de la même façon, pour un sort du grimoire) y sont reprises.
+
+## 0.7.81 · 07/12/2026
+
+- Nouveau module Macros (rubrique « Macros », section Interface) : choisis un sort de ton grimoire, les cibles dans
+  l'ordre (survol, cible, focus, soi-même ; ami ou ennemi selon le sort), vois la macro, donne-lui un nom et crée-la
+  dans les macros du perso, avec l'icône du sort. Les macros créées par Hydre sont listées à droite : modifier,
+  supprimer. Jamais en combat (le jeu l'interdit).
+
 ## 0.7.80 · 07/12/2026
 
 - Métiers, Désenchanter : lien « Tout mettre à vendre » en bas du panneau : tous les objets du panneau passent dans
