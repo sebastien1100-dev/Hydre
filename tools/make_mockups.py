@@ -7469,6 +7469,114 @@ def mockup_buffs(paladin=False, split=False, allies=False, around=False, thanks=
     return cv.img
 
 
+def mockup_mail_log():
+    """Journal des courriers (08/12/2026, demande du joueur : « un log de tous les courriers envoyés ») : Rangement,
+    onglet « Journal ». Toutes les lettres envoyées par les persos du compte, par Hydre ou à la main depuis la boîte
+    aux lettres du jeu (lues sans toucher à sa fenêtre), 60 jours. Recherche par perso ou par objet ; filtre Tout /
+    Envoyées / Reçues (le joueur, à la validation : noter aussi les lettres reçues). Une ligne par lettre : heure, de qui à qui, objets (icône, nom, nombre), or. Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Rangement", footer="6 persos",
+          ingame=("MAGE", "Basile Givre", "niv. 42 · Hurlevent · depuis 25 min"),
+          stats=[(1300, "Trésor · 7 j", "164", "+18 po", "gain"),
+                 (1640, "Cette semaine", "11 h 05", "de jeu, 6 perso(s)", "text2"),
+                 (1940, "Repos plein", "2 / 6", "Lise dans 6 h", "accent")],
+          spark=[0.3, 0.32, 0.4, 0.45, 0.5, 0.62, 0.7],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True)]])
+    cv.label((150, 158), "v0.7.94", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    px = CX1
+    for name, on in reversed([("Place", False), ("À recevoir", False), ("Or", False), ("Journal", True)]):
+        w = cv.width(name, 22)
+        cv.text((px - w, 270), name, 22, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), 286, "text")
+        px -= w + 36
+
+    # recherche (perso ou objet) et filtre
+    x0, x1, cy = CX0, CX0 + 620, 350
+    cv.rrect((x0, cy - 26, x1, cy + 26), 10, "tile")
+    cv.rrect((x0, cy - 26, x1, cy + 26), 10, "line2", width=2)
+    cv.d.ellipse((x0 + 20, cy - 12, x0 + 40, cy + 8), outline=rgb("text2"), width=3)
+    cv.d.line((x0 + 37, cy + 5, x0 + 45, cy + 13), fill=rgb("text2"), width=3)
+    cv.text((x0 + 62, cy + 8), "perso ou objet", 21, "text3")
+    px = CX1
+    for name, on in reversed([("Tout", True), ("Envoyées", False), ("Reçues", False)]):
+        w = cv.width(name, 21)
+        cv.text((px - w, cy + 8), name, 21, "white" if on else "text2")
+        if on:
+            cv.hline(int(px - w), int(px), cy + 22, "text")
+        px -= w + 32
+    cv.label((px + 6, cy + 8), "Lettres", right=True)
+
+    # en-tête du tableau
+    y0 = 440
+    C_T, C_WHO, C_WHAT = CX0, CX0 + 110, CX0 + 720
+    cv.label((C_T, y0), "Heure")
+    cv.label((C_WHO, y0), "De » à")
+    cv.label((C_WHAT, y0), "Contenu")
+    cv.label((CX1, y0), "Or", right=True)
+    cv.hline(CX0, CX1, y0 + 18)
+
+    def item(x, y, name, q, n):
+        cv.rrect((x, y - 15, x + 30, y + 15), 6, "tile")
+        cv.rrect((x, y - 15, x + 30, y + 15), 6, q, width=2)
+        t = f"{name} × {n}" if n > 1 else name
+        cv.text((x + 40, y + 7), t, 19, q)
+        return x + 40 + cv.width(t, 19) + 26
+
+    days = [
+        ("Aujourd'hui", [
+            ("14:32", ("MAGE", "Basile"), ("PRIEST", "Lise"), True,
+             [("Étoffe de lin", "Q1", 20), ("Fil grossier", "Q1", 5)], None),
+            ("14:31", ("MAGE", "Basile"), ("WARRIOR", "Gaspard"), True,
+             [("Minerai de cuivre", "Q1", 12)], None),
+            ("14:30", ("MAGE", "Basile"), ("DRUID", "Ronce"), True, [], [("2", "gold"), ("45", "silver")]),
+            ("11:08", ("WARLOCK", "Octave"), ("MAGE", "Basile"), "reçue · Hydre", [], [("18", "gold"), ("12", "silver")]),
+        ]),
+        ("Hier", [
+            ("21:47", ("HUNTER", "Sauge"), ("WARLOCK", "Octave"), False,
+             [("Anneau de zircon de la chasse", "Q2", 1)], None),
+            ("21:40", ("HUNTER", "Sauge"), ("PRIEST", "Lise"), True,
+             [("Cuir léger", "Q1", 40), ("Peau légère", "Q1", 8), ("Étoffe de laine", "Q1", 14)], None),
+        ]),
+        ("06/12", [
+            ("18:02", ("PRIEST", "Lise"), (None, "Tharn"), False, [("Potion de soins", "Q1", 5)],
+             [("1", "gold")]),
+        ]),
+    ]
+    y = y0 + 60
+    for day, rows in days:
+        cv.label((C_T, y), day)
+        y += 44
+        for t, (fc, fn), (tc, tn), hydre, items, gold in rows:
+            cv.text((C_T, y + 7), t, 19, "text2")
+            cv.text((C_WHO, y + 7), fn, 21, fc)
+            xw = C_WHO + cv.width(fn, 21) + 12
+            cv.text((xw, y + 7), "»", 21, "text3")
+            xw += 24
+            cv.text((xw, y + 7), tn, 21, tc or "text")
+            xw += cv.width(tn, 21) + 14
+            tag = hydre if isinstance(hydre, str) else ("Hydre" if hydre else "à la main")
+            cv.text((xw, y + 7), tag, 16, "text3")
+            x = C_WHAT
+            for name, q, n in items:
+                x = item(x, y, name, q, n)
+            if not items:
+                cv.text((C_WHAT, y + 7), "or seul", 19, "text3")
+            if gold:
+                money_text(cv, CX1, y + 7, gold, size=20)
+            else:
+                cv.text((CX1, y + 7), "-", 19, "text3", anchor="rs")
+            cv.hline(CX0, CX1, y + 30, "line")
+            y += 62
+        y += 16
+    cv.text((CX0, 1270), "60 jours · 47 lettres", 17, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -7530,6 +7638,7 @@ def main() -> int:
                      ("maquette-macros.png", mockup_macros),
                      ("maquette-macros-plusieurs.png", lambda: mockup_macros(multi=True)),
                      ("maquette-macros-ameliorer.png", mockup_macros_improve),
+                     ("maquette-rangement-journal.png", mockup_mail_log),
                      ("maquette-curseur.png", mockup_cursor_ring),
                      ("maquette-curseur-trainee.png", mockup_cursor_trails),
                      ("maquette-lfg.png", mockup_lfg),

@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.94 · 08/12/2026
+
+- Rangement : nouvel onglet « Journal », toutes les lettres envoyées et reçues par les persos du compte, par Hydre
+  ou à la main, sur 60 jours. Une ligne par lettre, par jour : heure, de qui à qui, objets, or ; le détail au survol.
+  Recherche par perso ou par objet, et Tout / Envoyées / Reçues. Une lettre envoyée est notée quand le jeu confirme
+  l'envoi ; une lettre reçue, quand on en prend le contenu (seulement ce qui a vraiment été pris).
+
+## 0.7.93 · 08/12/2026
+
+- Macros : une macro du compte qui porte le même nom qu'une macro du perso n'est plus modifiée, supprimée ou
+  glissée sur les barres à sa place ; Hydre ne cherche que parmi les macros du perso.
+
 ## 0.7.92 · 08/12/2026
 
 - Quêtes : la page ouverte avant que QuestieDB ait fini de charger ne reste plus vide jusqu'au /reload ; elle se

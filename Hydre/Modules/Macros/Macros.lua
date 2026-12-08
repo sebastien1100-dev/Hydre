@@ -110,10 +110,17 @@ local function charMacros()
 	return ok and tonumber(readable(n)) or 0
 end
 
+-- N° d'une macro du perso par son nom, 0 si absente. Cherchée parmi les macros du perso seulement (0.7.93) :
+-- GetMacroIndexByName rend la première du nom, et celles du compte passent avant (une macro du compte du même nom
+-- était modifiée ou supprimée à la place).
 local function macroIndex(name)
-	local ok, idx = call(_G.GetMacroIndexByName, name)
-	idx = ok and tonumber(readable(idx)) or 0
-	return idx
+	if type(name) ~= "string" then return 0 end
+	local first = (_G.MAX_ACCOUNT_MACROS or 120) + 1
+	for idx = first, first + M.CHAR_MAX - 1 do
+		local ok, n = call(_G.GetMacroInfo, idx)
+		if ok and readable(n) == name then return idx end
+	end
+	return 0
 end
 
 -- Macros créées par Hydre pour le perso en jeu ; celles supprimées dans le jeu sont oubliées.

@@ -24,3 +24,10 @@
    meilleur rang coupé. Écrire dans la case : « texte écrit à la main », erreurs dessous (essayer « /cats », un sort
    mal écrit, « [hram] », un crochet oublié). « Enregistrer » : la macro du jeu change, même nom, même icône.
    Clic sur un sort à gauche ou « annuler » : retour à « Nouvelle macro ».
+
+## Même nom qu'une macro du compte (0.7.93)
+
+1. Dans le jeu (/macro, onglet du compte), créer une macro générale portant le même nom qu'une macro créée par
+   Hydre (ex. « Soins+ »), avec un autre texte. Dans Hydre, modifier la macro puis l'enregistrer : seule la macro
+   du perso change, celle du compte garde son texte. Glisser la macro de la liste : c'est celle du perso.
+   Supprimer : la macro du compte reste.

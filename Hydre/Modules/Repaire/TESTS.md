@@ -240,3 +240,15 @@ Redémarrer le jeu (nouveau fichier).
    d'envoi dit 5. À la boîte aux lettres, « Envoyer » : la pile est coupée dans une case libre, puis 5 partent.
    Les 20 restent dans les sacs. Aucune erreur Lua.
 2. Sacs pleins (aucune case libre) : message « Il faut une case libre dans les sacs pour couper une pile... », rien ne part.
+
+## Journal des courriers (0.7.94, docs/maquette-rangement-journal.png)
+
+1. Redémarrer le jeu (nouveau fichier). Rangement, onglet « Journal » : « Aucune lettre. »
+2. À la boîte aux lettres, « Envoyer » d'Hydre : une ligne par lettre, « Hydre », objets et or justes.
+3. Envoyer une lettre à la main (fenêtre du jeu), à un perso du compte puis à quelqu'un d'autre : lignes
+   « à la main » ; le nom hors du compte en blanc. Une lettre refusée (nom faux) : pas de ligne.
+4. Sur le perso qui reçoit : prendre une pièce jointe à la main, puis « Ouvrir tout » : lignes « reçue · à la main »
+   avec ce qui a été pris. Sacs pleins : rien de noté pour l'objet resté dans la lettre. Relever des composants
+   par Hydre : « reçue · Hydre ».
+5. Recherche « lin » : seulement les lettres avec de l'étoffe de lin ; un prénom : ses lettres. Envoyées / Reçues
+   filtrent. Survol d'une ligne : le détail complet. Molette : défile. Aucune erreur Lua.

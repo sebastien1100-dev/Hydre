@@ -72,7 +72,9 @@ local function build(root)
 	root.tabs = {}
 	local x = 0
 	-- onglet « Or » (0.7.34, docs/maquette-rangement-or.png) : centraliser l'or du compte (GoldUI.lua)
-	for i, t in ipairs({ { "gold", L.REP_TAB_GOLD }, { "recv", L.REP_TAB_RECV }, { "place", L.REP_TAB_PLACE } }) do
+	-- onglet « Journal » (0.7.94, docs/maquette-rangement-journal.png) : lettres envoyées et reçues (LogUI.lua)
+	for i, t in ipairs({ { "log", L.REP_TAB_LOG }, { "gold", L.REP_TAB_GOLD }, { "recv", L.REP_TAB_RECV },
+		{ "place", L.REP_TAB_PLACE } }) do
 		local tb = CreateFrame("Button", nil, root)
 		tb.text = Widgets:Text(tb, "text", "text2", t[2])
 		tb.text:SetPoint("RIGHT")
@@ -136,6 +138,7 @@ local function build(root)
 	root.sortBags, root.sortBank = frame.sortBags, frame.sortBank
 	buildRecv(root)
 	R.GoldUI:Build(root)
+	R.LogUI:Build(root)
 end
 
 ---------------------------------------------------------------------------
@@ -513,10 +516,12 @@ function R.Refresh()
 	page.place:SetShown(page.tab == "place")
 	page.recv:SetShown(page.tab == "recv")
 	page.gold:SetShown(page.tab == "gold")
+	page.log:SetShown(page.tab == "log")
 	local steps, nChars = R.TidyUI:Count()
 	page.tidyN:SetText(steps > 0 and L.REP_TIDY_COUNT:format(steps, nChars) or L.REP_TIDY_NONE)
 	if page.tab == "recv" then return refreshRecv() end
 	if page.tab == "gold" then return R.GoldUI:Refresh() end
+	if page.tab == "log" then return R.LogUI:Refresh() end
 	local now = time()
 	local sum = Stock:Summary(Hydre.db.chars, now)
 	page.sBags.big:SetText(("%d / %d"):format(sum.free, sum.total))
@@ -647,6 +652,7 @@ module = Hydre:RegisterModule({
 		R.AuctionUI:SetModule(self)
 		R.TidyUI:SetModule(self)
 		R.GoldUI:SetModule(self)
+		R.LogUI:SetModule(self)
 		-- raccourci du micro-menu (module Interface, par le noyau) : ranger tout le compte
 		Hydre:SetShortcut("tidy", {
 			run = function() R.TidyUI:Start() end,

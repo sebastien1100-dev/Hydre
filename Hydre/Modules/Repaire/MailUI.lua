@@ -308,7 +308,7 @@ function UI:Send(auto, tries, only)
 			end
 			Hydre:After(0.5, function() step(i + 1) end)
 		end
-		call(_G.SendMail, name, L.REP_MAIL_SUBJECT, "")
+		Hydre.Mail:ByHydre(_G.SendMail, name, L.REP_MAIL_SUBJECT, "") -- journal des courriers : « par Hydre »
 		-- sans réponse du jeu en 10 secondes : on arrête
 		Hydre:After(10, function()
 			if waiting and busy and current and current.tok == tok then finish(true) end

@@ -154,8 +154,13 @@ _G.GetInventoryItemLink = function(_, slot) return W.worn[slot] and link(W.worn[
 _G.GetInboxNumItems = function() return #W.inbox, W.inboxTotal or #W.inbox end
 _G.GetInboxHeaderInfo = function(i)
 	local m = W.inbox[i]
-	return nil, nil, "Expéditeur", "Sujet", m.money or 0, 0, m.daysLeft or 30, #(m.items or {}), false
+	return nil, nil, m.sender or "Expéditeur", m.subject or "Sujet", m.money or 0, 0, m.daysLeft or 30,
+		#(m.items or {}), false
 end
+-- prises dans une lettre : le test retire lui-même ce que le jeu a donné (W.inbox)
+_G.TakeInboxItem = function() end
+_G.TakeInboxMoney = function() end
+_G.AutoLootMailItem = function() end
 _G.GetInboxItem = function(i, a)
 	local item = W.inbox[i].items and W.inbox[i].items[a]
 	if not item then return nil end

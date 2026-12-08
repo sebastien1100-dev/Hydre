@@ -140,7 +140,7 @@ function IN:Take(indices, auto)
 			last, tries = id, 0
 		end
 		if freeSlots() == 0 then return finish(L.REP_INBOX_FULL) end
-		call(_G.TakeInboxItem, i, pick.a)
+		Hydre.Mail:ByHydre(_G.TakeInboxItem, i, pick.a) -- journal des courriers : « par Hydre »
 		taken = taken + pick.n
 		Hydre:After(0.7, step)
 	end

@@ -472,6 +472,74 @@ test("courrier envoyé à un autre perso du compte", function()
 	eq(other.mail.letters, 1, "envoi raté ignoré")
 end)
 
+test("journal des courriers : envoyées et reçues, par Hydre ou à la main (0.7.94)", function()
+	load()
+	W.state.name, W.state.fullName, W.state.guid = "Bière", "Bière Bénite", "Player-1-0002"
+	local H = load(true)
+	local function last() local l = H.db.mailLog or {} return l[#l] end
+	local function items(e)
+		local t = {}
+		for _, it in ipairs(e.items) do t[#t + 1] = it.id .. "x" .. it.n end
+		return table.concat(t, " ")
+	end
+	-- envoyée à un perso du compte, par Hydre
+	W.send = { items = { { 2589, 3, "Étoffe de lin" } }, money = 5000 }
+	H.Mail.byHydre = true
+	W.Call("SendMail", "arsène lupink", "Sujet", "")
+	H.Mail.byHydre = false
+	eq(#(H.db.mailLog or {}), 0, "rien avant la confirmation du jeu")
+	W.Fire("MAIL_SEND_SUCCESS")
+	local e = last()
+	eq(e.dir .. " " .. e.from .. " » " .. e.to .. " " .. items(e) .. " " .. e.money .. " " .. tostring(e.hydre),
+		"out Bière Bénite- » Arsène Lupink- 2589x3 5000 true", "envoyée par Hydre")
+	-- à la main, hors du compte ; envoi raté : rien
+	W.send = { items = {}, money = 100 }
+	W.Call("SendMail", "Tharn", "Sujet", "")
+	W.Fire("MAIL_SEND_SUCCESS")
+	e = last()
+	eq(tostring(e.to) .. " " .. e.toName .. " " .. tostring(e.hydre), "nil Tharn nil", "à la main, hors du compte")
+	W.Call("SendMail", "Tharn", "Sujet", "")
+	W.Fire("MAIL_FAILED")
+	W.Fire("MAIL_SEND_SUCCESS")
+	eq(#H.db.mailLog, 2, "envoi raté : pas noté")
+	-- reçue : un objet pris, puis un refusé (sacs pleins), puis tout le reste d'un coup
+	W.inbox = { { sender = "Arsène Lupink", subject = "A", money = 2000,
+		items = { { 2589, 10, "Étoffe de lin" }, { 2592, 4, "Étoffe de laine" } } },
+		{ sender = "Hôtel des ventes", subject = "B", items = { { 2318, 5, "Cuir léger" } } } }
+	W.Fire("MAIL_SHOW")
+	W.Flush()
+	W.Call("TakeInboxItem", 1, 1)
+	table.remove(W.inbox[1].items, 1)
+	W.Flush()
+	e = last()
+	eq(e.dir .. " " .. e.from .. " » " .. e.to .. " " .. items(e) .. " " .. e.money,
+		"in Arsène Lupink- » Bière Bénite- 2589x10 0", "reçue : seulement l'objet pris")
+	W.Call("TakeInboxItem", 2, 1)
+	W.Flush()
+	eq(#H.db.mailLog, 3, "sacs pleins : l'objet reste dans la lettre, rien de noté")
+	W.Call("AutoLootMailItem", 1)
+	table.remove(W.inbox, 1)
+	W.Flush()
+	e = last()
+	eq(items(e) .. " " .. e.money, "2592x4 2000", "lettre vidée : le reste et l'or")
+	-- prise juste avant de fermer la boîte : notée
+	W.Call("TakeInboxMoney", 1)
+	W.inbox[1].items = {}
+	W.Fire("MAIL_CLOSED")
+	e = last()
+	eq(tostring(e.from) .. " " .. e.fromName .. " " .. items(e), "nil Hôtel des ventes 2318x5", "hors du compte, boîte fermée")
+	-- recherche : perso ou objet, sans accents ; sens
+	eq(#H.Mail:FindLog(nil, nil), 5, "toutes")
+	eq(#H.Mail:FindLog("", "in"), 3, "reçues")
+	eq(#H.Mail:FindLog("  ", "out"), 2, "envoyées")
+	eq(#H.Mail:FindLog("tharn"), 1, "par perso hors du compte")
+	eq(#H.Mail:FindLog("ETOFFE"), 3, "par objet, sans accents ni majuscules")
+	eq(H.Mail:FindLog("arsène", "in")[1].items[1].id, 2592, "la plus récente d'abord")
+	-- 60 jours
+	H.Mail:AddLog({ dir = "out", items = {}, money = 1 }, W.clock + 61 * 86400)
+	eq(#H.db.mailLog, 1, "plus de 60 jours : oubliées")
+end)
+
 ---------------------------------------------------------------------------
 -- 1.4 Métiers
 ---------------------------------------------------------------------------
