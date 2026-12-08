@@ -34,6 +34,12 @@ local function load(register, keepDB)
 		local chunk = assert(loadfile(ROOT .. "/" .. file))
 		chunk("HydreUI", {})
 	end
+	-- fenêtre de réglages (Core/Window.lua, pas chargée ici : cadres du jeu) remplacée par un témoin
+	local win = { toggles = 0, changes = 0, centered = 0 }
+	function win:Toggle() self.toggles = self.toggles + 1 end
+	function win:ResetPosition() self.centered = self.centered + 1 end
+	function win:ElementsChanged() self.changes = self.changes + 1 end
+	_G.HydreUI.Window = win
 	if register then register(_G.HydreUI) end
 	W.Fire("ADDON_LOADED", "HydreUI")
 	W.Fire("PLAYER_LOGIN")
@@ -90,7 +96,11 @@ end
 test("sans élément : /hui le dit, version et aide", function()
 	local UI = load()
 	eq(UI.db.schema, 1, "schéma de la sauvegarde")
-	has(slash(""), "aucun élément")
+	has(slash("liste"), "aucun élément")
+	eq(slash(""), "", "/hui seule : rien dans le chat")
+	eq(UI.Window.toggles, 1, "/hui seule ouvre la fenêtre")
+	has(slash("centrer"), "milieu")
+	eq(UI.Window.centered, 1, "fenêtre recentrée")
 	has(slash("version"), "version test")
 	has(slash("aide"), "/hui on")
 	has(slash("on minicarte"), "élément inconnu")
@@ -102,7 +112,7 @@ test("élément coupé par défaut, allumé puis coupé : CVar rendue, évèneme
 	local UI = load(function(UI) UI.Elements:Register(def) end)
 	eq(count.on, 0, "pas allumé par défaut")
 	eq(UI.db.settings.essai.size, 10, "réglages par défaut complétés")
-	has(slash(""), "Essai essai (essai) : Désactivé")
+	has(slash("liste"), "Essai essai (essai) : Désactivé")
 	has(slash("on essai"), "Activé")
 	eq(count.on, 1, "allumé")
 	eq(cvars.essaiCVar, "1", "CVar changée")
@@ -155,6 +165,37 @@ test("CVar restée notée (jeu arrêté brutalement) : rendue au chargement", fu
 	local def2 = probe("brutal", { default = true })
 	load(function(UI) UI.Elements:Register(def2) end, true)
 	eq(cvars.essaiCVar, "0", "rendue au chargement")
+end)
+
+test("menu de la fenêtre : éléments allumés qui ont des réglages, dans l'ordre", function()
+	local page = { build = function() end }
+	local UI = load(function(UI)
+		UI.Elements:Register({ key = "zeta", order = 20, page = page, default = true })
+		UI.Elements:Register({ key = "alpha", order = 10, page = page, default = true })
+		UI.Elements:Register({ key = "sansPage", order = 5, default = true })
+		UI.Elements:Register({ key = "coupe", order = 1, page = page })
+	end)
+	local keys = {}
+	for _, el in ipairs(UI.Elements:MenuList()) do keys[#keys + 1] = el.key end
+	eq(table.concat(keys, ","), "alpha,zeta", "rubriques du menu")
+	eq(UI.Elements:Sorted()[1].key, "coupe", "écran Éléments : tous, dans l'ordre")
+	local before = UI.Window.changes
+	UI.Elements:Set("coupe", true)
+	eq(UI.Window.changes > before, true, "fenêtre prévenue")
+	eq(UI.Elements:MenuList()[1].key, "coupe", "allumé : dans le menu")
+	UI.Elements:Set("alpha", false)
+	eq(#UI.Elements:MenuList(), 2, "coupé : sorti du menu")
+end)
+
+test("élément à recharger : en attente jusqu'au /reload, plus s'il est rallumé", function()
+	local def = probe("lourd", { default = true, reload = true })
+	local UI = load(function(UI) UI.Elements:Register(def) end)
+	eq(UI.Elements:AnyPending(), false, "rien en attente")
+	UI.Elements:Set("lourd", false)
+	eq(UI.Elements:IsPending("lourd"), true, "coupé, encore en place : attend un /reload")
+	eq(UI.Elements:AnyPending(), true, "point sur l'icône recharger")
+	UI.Elements:Set("lourd", true)
+	eq(UI.Elements:IsPending("lourd"), false, "rallumé : plus rien à attendre")
 end)
 
 ---------------------------------------------------------------------------

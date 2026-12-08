@@ -1,4 +1,4 @@
--- HydreUI : commande /hydreui (raccourci /hui). En attendant son écran de réglages.
+-- HydreUI : commande /hydreui (raccourci /hui) : seule, ouvre ou ferme la fenêtre de réglages.
 local UI = _G.HydreUI
 local L = UI.L
 
@@ -18,7 +18,9 @@ end
 
 local function printHelp()
 	UI:Print(L.SLASH_HELP_TITLE)
+	UI:Print(L.SLASH_HELP_WINDOW)
 	UI:Print(L.SLASH_HELP_LIST)
+	UI:Print(L.SLASH_HELP_CENTER)
 	UI:Print(L.SLASH_HELP_ON)
 	UI:Print(L.SLASH_HELP_OFF)
 	UI:Print(L.SLASH_HELP_VERSION)
@@ -41,7 +43,17 @@ local function switch(typed, on)
 end
 
 local COMMANDS = {
-	[""] = printList,
+	[""] = function() UI.Window:Toggle() end,
+	liste = printList,
+	list = printList,
+	centrer = function()
+		UI.Window:ResetPosition()
+		UI:Print(L.SLASH_CENTERED)
+	end,
+	center = function()
+		UI.Window:ResetPosition()
+		UI:Print(L.SLASH_CENTERED)
+	end,
 	version = function() UI:Print(L.SLASH_VERSION, UI.version) end,
 	help = printHelp,
 	aide = printHelp,

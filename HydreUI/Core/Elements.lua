@@ -8,6 +8,10 @@
 --     default = false,            -- allumé par défaut ou non
 --     reload = false,             -- true : le couper demande un /reload pour tout rendre au jeu
 --     settings = { ... },         -- réglages par défaut (HydreUI.db.settings[clé])
+--     order = 10,                 -- place dans l'écran « Éléments » et dans le menu de la fenêtre
+--     page = {                    -- facultatif : rubrique de réglages dans le menu de la fenêtre (élément allumé)
+--       build = function(frame, el) end, onShow = function(frame, el) end,
+--     },
 --     Enable = function(el) end,  -- retouche l'interface du jeu
 --     Disable = function(el) end, -- rend au jeu tout ce qui a été changé
 --   })
@@ -84,6 +88,12 @@ function Elements:IsWanted(key)
 	return v == true
 end
 
+-- Fenêtre prévenue d'un changement (menu, écran « Éléments », point « /reload » ; absente des tests hors du jeu).
+local function changed()
+	local W = UI.Window
+	if W and W.ElementsChanged then W:ElementsChanged() end
+end
+
 local function run(el, on)
 	if el.on == on then return end
 	local fn = on and el.Enable or el.Disable
@@ -101,6 +111,7 @@ end
 local function apply(el)
 	UI:AfterCombat(function()
 		run(el, Elements:IsWanted(el.key))
+		changed()
 	end)
 end
 
@@ -134,10 +145,46 @@ function Elements:Set(key, on)
 	if not UI.ready then return end
 	if not on and el.reload and el.on then
 		el:RestoreCVars()
+		changed()
 		return true
 	end
 	apply(el)
+	changed() -- en combat, mis en place après le combat ; le menu et l'écran suivent tout de suite le réglage
 	return false
+end
+
+-- Éléments dans l'ordre (champ order, puis clé).
+function Elements:Sorted()
+	local list = {}
+	for i, el in ipairs(self.list) do list[i] = el end
+	table.sort(list, function(a, b)
+		local oa, ob = a.order or 50, b.order or 50
+		if oa ~= ob then return oa < ob end
+		return a.key < b.key
+	end)
+	return list
+end
+
+-- Coupé dans les réglages mais encore en place : attend un /reload (élément marqué reload).
+function Elements:IsPending(key)
+	local el = self.byKey[key]
+	return el and el.reload and el.on and not self:IsWanted(key) or false
+end
+
+function Elements:AnyPending()
+	for _, el in ipairs(self.list) do
+		if self:IsPending(el.key) then return true end
+	end
+	return false
+end
+
+-- Rubriques du menu de la fenêtre : les éléments allumés qui ont des réglages (un élément coupé disparaît du menu).
+function Elements:MenuList()
+	local list = {}
+	for _, el in ipairs(self:Sorted()) do
+		if el.page and self:IsWanted(el.key) then list[#list + 1] = el end
+	end
+	return list
 end
 
 -- Texte d'état pour /hui : « Activé » / « Désactivé ».

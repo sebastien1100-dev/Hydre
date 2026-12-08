@@ -12,6 +12,7 @@ local DEFAULTS = {
 	elements = {},  -- [clé] = true / false (absent : valeur par défaut de l'élément)
 	settings = {},  -- [clé] = réglages de l'élément
 	cvars = {},     -- [clé] = { [CVar] = valeur d'avant } : rendue quand l'élément est coupé (Core/Elements.lua)
+	window = {},    -- position de la fenêtre de réglages (Core/Window.lua)
 }
 
 -- Migrations : MIGRATIONS[n] fait passer une sauvegarde du schéma n - 1 au schéma n.

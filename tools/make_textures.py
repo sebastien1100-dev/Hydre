@@ -20,6 +20,9 @@ from PIL import Image, ImageDraw
 REPO = Path(__file__).resolve().parent.parent
 DOCS = REPO / "docs"
 OUT = REPO / "Hydre" / "Media" / "Textures"
+# HydreUI (second addon du dépôt, indépendant d'Hydre) a sa propre copie des textures dont sa fenêtre a besoin.
+UI_OUT = REPO / "HydreUI" / "Media" / "Textures"
+UI_SHARED = ("Dot32", "Pill64", "Check32", "Dash32", "Close32", "Reload32", "LogoTint64")
 SS = 8  # suréchantillonnage : dessin à 8x puis réduction (bords lisses)
 
 
@@ -811,8 +814,11 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     if args.preview:
         args.preview.mkdir(parents=True, exist_ok=True)
+    UI_OUT.mkdir(parents=True, exist_ok=True)
     for name, img in textures().items():
         save_tga(img, OUT / f"{name}.tga")
+        if name in UI_SHARED:
+            save_tga(img, UI_OUT / f"{name}.tga")
         if args.preview:
             img.save(args.preview / f"{name}.png")
         print(f"{name}.tga  {img.size[0]}x{img.size[1]}")
