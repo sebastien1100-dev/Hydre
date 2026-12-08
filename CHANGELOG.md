@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.88 · 08/12/2026
+
+- Rangement : quand une partie seulement d'une pile doit partir par courrier, Hydre coupe la pile et n'envoie que
+  cette partie (avant, toute la pile partait). Les petites piles partent d'abord, entières.
+
 ## 0.7.87 · 07/12/2026
 
 - Macros : à droite, « Autres macros » : les macros du perso qu'Hydre n'a pas créées, avec leur nombre d'idées.

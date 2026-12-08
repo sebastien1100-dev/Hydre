@@ -233,3 +233,10 @@ Redémarrer le jeu (nouveau fichier).
 6. « Couvrir les besoins depuis... » coupé : plus de « reçoit », plus de lettre d'or du perso central.
 7. Démoniste (démons relevés chez le maître) : ligne « Grimoires ». Leveling ou Métiers coupé : ses besoins
    disparaissent. Aucune erreur Lua.
+
+## Envoi d'une partie de pile (0.7.88)
+
+1. Un objet en une seule pile dont une partie seulement doit partir (ex. 25 Lin, le seuil en garde 20) : la ligne
+   d'envoi dit 5. À la boîte aux lettres, « Envoyer » : la pile est coupée dans une case libre, puis 5 partent.
+   Les 20 restent dans les sacs. Aucune erreur Lua.
+2. Sacs pleins (aucune case libre) : message « Il faut une case libre dans les sacs pour couper une pile... », rien ne part.

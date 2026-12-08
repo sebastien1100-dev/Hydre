@@ -1669,6 +1669,23 @@ test("repaire : où va chaque composant (receveur choisi, tissu partagé, banque
 	local res = S:ForMe("me", stacks, moves, keepers)
 	eq(#res.bank, 1, "minerai : dans sa banque")
 	eq(res.send.la and #res.send.la.items, 1, "cuir : à envoyer à Lapine")
+	-- une partie seulement d'une pile part : la pile est rendue coupée (0.7.88) ; les petites piles partent entières
+	local part = { { from = "me", to = "hv", id = 2589, n = 5 } }
+	local big = { bag = 0, slot = 3, id = 2589, count = 25 }
+	res = S:ForMe("me", { big }, part, { [2589] = { me = true } })
+	local it = res.send.hv and res.send.hv.items[1]
+	eq(it and (it.count .. (it.split and " coupée" or "") .. " " .. it.bag .. ":" .. it.slot), "5 coupée 0:3", "5 sur 25 : pile coupée")
+	eq(#res.bank, 0, "pile coupée : pas rangée en banque cette fois")
+	res = S:ForMe("me", { big, { bag = 0, slot = 4, id = 2589, count = 5 } },
+		{ { from = "me", to = "hv", id = 2589, n = 5 } }, { [2589] = { me = true } })
+	it = res.send.hv.items[1]
+	eq(#res.send.hv.items .. " " .. it.slot .. (it.split and " coupée" or ""), "1 4", "après la coupe : la pile de 5 part, entière")
+	eq(#res.bank, 1, "le reste : rangé en banque")
+	res = S:ForMe("me", { { bag = 0, slot = 1, id = 2589, count = 3 }, { bag = 0, slot = 2, id = 2589, count = 20 } },
+		{ { from = "me", to = "hv", id = 2589, n = 5 } }, {})
+	local got = {}
+	for _, x in ipairs(res.send.hv.items) do got[#got + 1] = x.count .. (x.split and "c" or "") end
+	eq(table.concat(got, " "), "3 2c", "3 entières, puis 2 coupées de la pile de 20")
 	-- objet réservé à une classe : au perso de cette classe le plus haut, même si un métier s'en sert
 	chars.ma.class, chars.ma.level = "MAGE", 20
 	chars.pr.class, chars.pr.level = "MAGE", 12

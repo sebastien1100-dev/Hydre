@@ -287,31 +287,55 @@ end
 -- Panneau de la banque, pour le perso connecté : piles à ranger (à lui) et piles à envoyer, d'après la répartition.
 -- stacks = { { bag, slot, id, count } } (ses sacs) ; moves, keepers : Allocate.
 -- Rend { bank = { pile... }, send = { [clé] = { key, items = { pile... } } } }.
+-- Une pile plus grosse que ce qui part est rendue coupée : { bag, slot, id, count = ce qui part, split = true }
+-- (coupée avant l'envoi, MailUI). Les petites piles partent d'abord, entières : après la coupe, la pile coupée est
+-- prise telle quelle (0.7.88 : avant, la pile entière partait).
 function Stash:ForMe(me, stacks, moves, keepers)
-	local toSend = {} -- [id] = { { to, n } }
+	local toSend, ids = {}, {} -- [id] = { { to, n } }
 	for _, m in ipairs(moves) do
-		if m.from == me then
-			toSend[m.id] = toSend[m.id] or {}
+		if m.from == me and m.n > 0 then
+			if not toSend[m.id] then
+				toSend[m.id] = {}
+				ids[#ids + 1] = m.id
+			end
 			table.insert(toSend[m.id], { to = m.to, n = m.n })
 		end
 	end
-	local out = { bank = {}, send = {} }
-	for _, st in ipairs(stacks) do
-		local list = toSend[st.id]
-		local sent = false
-		if list then
-			for _, t in ipairs(list) do
-				if t.n > 0 then
-					t.n = t.n - st.count
+	local byId = {}
+	for k, st in ipairs(stacks) do
+		if toSend[st.id] then
+			byId[st.id] = byId[st.id] or {}
+			table.insert(byId[st.id], { st = st, k = k })
+		end
+	end
+	local out, sent = { bank = {}, send = {} }, {}
+	for _, id in ipairs(ids) do
+		local order = byId[id] or {}
+		table.sort(order, function(a, b)
+			if a.st.count ~= b.st.count then return a.st.count < b.st.count end
+			return a.k < b.k
+		end)
+		for _, t in ipairs(toSend[id]) do
+			for _, o in ipairs(order) do
+				if t.n <= 0 then break end
+				local st = o.st
+				if not sent[st] then
+					sent[st] = true
 					local g = out.send[t.to] or { key = t.to, items = {} }
 					out.send[t.to] = g
-					g.items[#g.items + 1] = st
-					sent = true
-					break
+					if st.count <= t.n then
+						g.items[#g.items + 1] = st
+						t.n = t.n - st.count
+					else
+						g.items[#g.items + 1] = { bag = st.bag, slot = st.slot, id = st.id, count = t.n, split = true }
+						t.n = 0
+					end
 				end
 			end
 		end
-		if not sent and keepers[st.id] and keepers[st.id][me] then
+	end
+	for _, st in ipairs(stacks) do
+		if not sent[st] and keepers[st.id] and keepers[st.id][me] then
 			out.bank[#out.bank + 1] = st
 		end
 	end
