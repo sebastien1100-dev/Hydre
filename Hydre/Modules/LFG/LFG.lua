@@ -1241,6 +1241,12 @@ local function buildListing(root)
 		if not S:List(a) then Hydre:Print(L.LFG_LIST_FAILED) end
 	end)
 	root.listOn:SetPoint("TOPRIGHT", 0, -74)
+	-- infobulle posée une fois : son texte (tipTitle, tipText) suit le donjon choisi (0.7.91 : avant, deux crochets de
+	-- plus à chaque mise à jour de la page)
+	root.listOn:HookScript("OnEnter", function(self)
+		Widgets:ShowTooltip(self, self.tipTitle or L.LFG_LIST, self.tipText or L.LFG_LIST_PICK)
+	end)
+	root.listOn:HookScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
 	root.listOff = Widgets:Button(root, L.LFG_UNLIST, false, function() S:Unlist() end)
 	root.listOff:SetPoint("TOPRIGHT", 0, -74)
 	Widgets:SetTooltip(root.listOff, L.LFG_UNLIST, L.LFG_UNLIST_TIP)
@@ -1293,7 +1299,7 @@ local function refreshListing(party)
 		on:SetWidth(w)
 		on:SetEnabled(a ~= nil)
 		on:SetAlpha(a and 1 or 0.45)
-		Widgets:SetTooltip(on, a and a.full or L.LFG_LIST, a and L.LFG_LIST_TIP or L.LFG_LIST_PICK)
+		on.tipTitle, on.tipText = a and a.full or L.LFG_LIST, a and L.LFG_LIST_TIP or L.LFG_LIST_PICK
 	end
 end
 

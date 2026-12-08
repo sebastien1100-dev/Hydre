@@ -72,3 +72,9 @@
     chuchotement ; « Inviter » l'invite, ligne grisée « invité » ; il entre dans le groupe : la ligne part ;
     « Ignorer » retire la ligne. Mode édition : la fenêtre se déplace. « Retirer l'annonce » : la fenêtre se ferme ;
     aucun message reçu sans annonce en ligne.
+
+## Infobulle « Inscrire » (0.7.91)
+
+1. Page LFG ouverte quelques minutes (mises à jour toutes les 20 s), sans être inscrit : survoler « Inscrire ».
+   Une seule infobulle, avec le donjon choisi ; sans donjon choisi, l'infobulle dit d'en choisir un. Changer de
+   donjon : l'infobulle suit. Aucune erreur Lua.

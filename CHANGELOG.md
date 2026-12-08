@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.91 · 08/12/2026
+
+- LFG : l'infobulle du bouton « Inscrire » ne s'empile plus à chaque mise à jour de la page (le survol ne ralentit
+  plus au fil de la séance) ; elle donne toujours le donjon choisi.
+
 ## 0.7.90 · 08/12/2026
 
 - Buffs et auras : après un /reload en plein combat, le bouton des buffs attend la fin du combat pour se créer
