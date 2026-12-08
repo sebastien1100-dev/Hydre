@@ -52,9 +52,12 @@ local function buildIndex()
 	if not db then return nil end
 	local ok, all = call(db.GetAllIds)
 	if not (ok and type(all) == "table") then return nil end
+	-- QuestieDB pas encore prête (liste vide) : rien n'est gardé, relu à la mise à jour suivante de la page (0.7.92)
+	local any = false
 	index = {}
 	for _, id in pairs(all) do
 		if type(id) == "number" then
+			any = true
 			index[id] = {
 				lvl = tonumber(field(db, id, "questLevel")) or 0,
 				req = tonumber(field(db, id, "requiredLevel")) or 0,
@@ -72,6 +75,10 @@ local function buildIndex()
 				q.races = Q:SideRaces(q.races, side)
 			end
 		end
+	end
+	if not any then
+		index = nil
+		return nil
 	end
 	names = {}
 	return index
@@ -100,7 +107,7 @@ local function zoneName(key)
 		local n = cls and _G.LOCALIZED_CLASS_NAMES_MALE and _G.LOCALIZED_CLASS_NAMES_MALE[cls]
 		return L.QST_CLASS:format(n or "?")
 	end
-	if key == "other" then return L.QST_OTHER end
+	if key == nil or key == "other" then return L.QST_OTHER end
 	if areaNames[key] == nil then
 		local M = _G.C_Map
 		local ok, n = call(M and M.GetAreaInfo, key)

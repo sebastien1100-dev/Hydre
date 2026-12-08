@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.92 · 08/12/2026
+
+- Quêtes : la page ouverte avant que QuestieDB ait fini de charger ne reste plus vide jusqu'au /reload ; elle se
+  remplit à la mise à jour suivante. Plus d'erreur « table index is nil » sur une zone inconnue.
+
 ## 0.7.91 · 08/12/2026
 
 - LFG : l'infobulle du bouton « Inscrire » ne s'empile plus à chaque mise à jour de la page (le survol ne ralentit

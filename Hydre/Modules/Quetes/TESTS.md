@@ -16,3 +16,8 @@
 8. Menu du perso : un autre perso du compte (déjà connecté depuis 0.6.4) : ses quêtes faites.
 9. Rendre une quête : elle passe en « faite » ; en prendre une : « en cours ».
 10. Sans QuestieDB : la rubrique dit de l'installer. Aucune erreur Lua.
+
+## QuestieDB pas encore prête (0.7.92)
+
+1. Juste après la connexion, ouvrir tout de suite la page Quêtes. Si elle dit qu'il faut QuestieDB, la fermer
+   puis la rouvrir quelques secondes plus tard : les quêtes s'affichent, sans /reload. Aucune erreur Lua.
