@@ -168,6 +168,44 @@ test("macros : plusieurs sorts d'un seul appui (0.7.86)", function()
 	eq(M:SameTargets("help", "help") and not M:SameTargets("any", "any") and not M:SameTargets("harm", "help"), true, "mêmes cibles")
 end)
 
+test("macros : améliorer une macro du perso (0.7.87)", function()
+	local H = load()
+	local M = H.Macros.Calc
+	local kinds = { Charge = "harm", Soins = "help", Monture = "any" }
+	local function kindOf(n) return kinds[n] end
+	local a = M:Analyze("/cast Charge(Rang 2)", kindOf, "WARRIOR")
+	local keys = {}
+	for _, p in ipairs(a.props) do keys[#keys + 1] = p.key .. (p.on and "+" or "-") end
+	eq(table.concat(keys, ","), "tip+,targets+,start+,rank-", "propositions du guerrier")
+	eq(M:Improve(a, { tip = true, targets = true, start = true }),
+		"#showtooltip\n/startattack [@mouseover,harm,nodead][harm,nodead]\n/cast [@mouseover,harm,nodead][harm,nodead] Charge(Rang 2)", "texte amélioré")
+	eq(M:Improve(a, { rank = true }), "/cast Charge", "meilleur rang seul")
+	local b = M:Analyze("#showtooltip\n/cast Soins", kindOf, "PRIEST")
+	eq(#b.props .. b.props[1].key, "1targets", "soin : cibles seulement")
+	eq(M:Improve(b, { targets = true }), "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] Soins", "soin amélioré")
+	eq(#M:Analyze("#showtooltip\n/cast Monture", kindOf, "PRIEST").props, 0, "rien à améliorer")
+	eq(M:Analyze("/cast [mod:shift] Soins", kindOf, "PRIEST"), nil, "macro à conditions : rien proposé")
+	eq(M:Analyze("/castsequence Soins, Charge", kindOf, "PRIEST"), nil, "autre forme")
+	local known = {
+		command = function(c) return c == "/cast" or c == "/use" or c == "/startattack" end,
+		spell = function(n) return kinds[n] ~= nil end,
+	}
+	local function whats(body)
+		local out = {}
+		for _, e in ipairs(M:Check(body, known)) do out[#out + 1] = e.line .. ":" .. e.what .. (e.arg and ("=" .. tostring(e.arg)) or "") end
+		return table.concat(out, " ")
+	end
+	eq(whats("#showtooltip\n/startattack\n/cast [@mouseover,harm,nodead][harm] Charge(Rang 2)"), "", "macro juste")
+	eq(whats("/cats Charge"), "1:cmd=/cats", "commande inconnue")
+	eq(whats("/cast Chrage"), "1:spell=Chrage", "sort inconnu")
+	eq(whats("/cast [harm Charge"), "1:brackets", "crochet manquant")
+	eq(whats("/cast [hram] Charge; Soins"), "1:cond=hram", "condition inconnue")
+	eq(whats("/cast [nocombat,mod:alt,@focus] Soins; [target=player] Soins"), "", "no..., mod:, target=")
+	eq(whats("/use 13\n#shwo\ncoucou"), "2:meta=#shwo 3:plain=coucou", "bijou, # et texte")
+	eq(whats(string.rep("/cast Soins\n", 30)), "0:long=360", "trop longue")
+	eq(whats("/\n/ cast Soins\n/cast Soins"), "1:cmd=/ 2:cmd=/ cast Soins", "« / » seul, sans planter")
+end)
+
 test("liste « à vendre » dans le noyau, reprise de celle de Marchand (0.7.77)", function()
 	load()
 	_G.HydreDB.schema = 1

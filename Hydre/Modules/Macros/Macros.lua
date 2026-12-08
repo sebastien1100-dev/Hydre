@@ -5,6 +5,8 @@
 -- modifier, supprimer. Le joueur les pose lui-même sur ses barres. Ne dépend que du noyau.
 -- Plusieurs sorts d'un seul appui (0.7.86, docs/maquette-macros-plusieurs.png) : Maj + clic (ou « + ajouter un sort »)
 -- ajoute un sort à la macro, avant le sort principal ; ordre changé par ^ / v.
+-- Améliorer (0.7.87, docs/maquette-macros-ameliorer.png) : à droite, les autres macros du perso ; « améliorer » ouvre
+-- au milieu le texte actuel, les propositions et le texte après, qu'on peut aussi écrire à la main (erreurs dessous).
 local Hydre = _G.Hydre
 local L = Hydre.L
 local T = Hydre.Theme
@@ -164,6 +166,7 @@ local state = {
 	filter = "",
 	offset = 0,
 	confirm = nil,       -- nom de la macro dont on confirme la suppression
+	imp = nil,           -- macro qu'on améliore : { name, icon, body, a (M:Analyze), chosen, typed } (0.7.87)
 }
 
 -- Options retenues pour le sort choisi et la classe du perso : { start, pet } ou nil.
@@ -263,6 +266,7 @@ local function pickSpell(sp)
 		return
 	end
 	state.spell = sp
+	state.imp = nil
 	state.seq = nil
 	state.adding = false
 	state.editing = nil
@@ -347,6 +351,7 @@ local function edit(e)
 	end
 	sp = sp or { id = e.spellID, name = e.spell, kind = e.kind or "any" }
 	state.spell = sp
+	state.imp = nil
 	state.seq, state.adding = nil, false
 	if type(e.seq) == "table" and #e.seq > 1 then
 		local seq = {}
@@ -383,6 +388,106 @@ local function remove(e)
 	if idx > 0 then call(_G.DeleteMacro, idx) end
 	if state.editing == e.name then state.editing = nil end
 	Hydre:Print(L.MAC_DELETED:format(e.name))
+	refresh()
+end
+
+---------------------------------------------------------------------------
+-- Améliorer une macro du perso (0.7.87)
+---------------------------------------------------------------------------
+local function kindOf(name)
+	local sp = findSpell(name)
+	return sp and sp.kind or nil
+end
+
+-- Commandes connues du jeu (« /cast », « /lancer », émotes...), lues une fois dans les textes du jeu.
+local CMDS, CMDS_N
+local function knownCommand(cmd)
+	if not CMDS then
+		CMDS, CMDS_N = {}, 0
+		pcall(function()
+			for k, v in pairs(_G) do
+				if type(k) == "string" and type(v) == "string" and (k:find("^SLASH_") or k:find("^EMOTE%d+_CMD%d+$")) then
+					CMDS[v:lower()] = true
+					CMDS_N = CMDS_N + 1
+				end
+			end
+		end)
+	end
+	if CMDS_N < 50 then return nil end -- liste pas lue : pas de vérification
+	return CMDS[cmd] == true
+end
+
+local function knownSpell(name)
+	if findSpell(name) then return true end
+	local okS, info = call(_G.C_Spell and _G.C_Spell.GetSpellInfo, name)
+	if okS and info ~= nil then return true end
+	local okI, id = call(_G.C_Item and _G.C_Item.GetItemInfoInstant, name)
+	if okI and id ~= nil then return true end
+	return false
+end
+
+local KNOWN = { command = knownCommand, spell = knownSpell }
+
+-- Autres macros du perso (pas dans la liste d'Hydre) : { { name, icon, body, a, ideas } }.
+local function others(list)
+	local mine = {}
+	for _, e in ipairs(list) do mine[e.name] = true end
+	local c = Data:Current() or {}
+	local out = {}
+	local first = (_G.MAX_ACCOUNT_MACROS or 120) + 1
+	for idx = first, first + M.CHAR_MAX - 1 do
+		local okI, name, icon, body = call(_G.GetMacroInfo, idx)
+		name, icon, body = okI and readable(name), okI and readable(icon), okI and readable(body)
+		if type(name) == "string" and not mine[name] then
+			local a = M:Analyze(body, kindOf, c.class)
+			out[#out + 1] = { name = name, icon = icon, body = body or "", a = a, ideas = a and #a.props or 0 }
+		end
+	end
+	return out
+end
+
+local function chosenDefaults(a)
+	local chosen = {}
+	for _, p in ipairs(a and a.props or {}) do chosen[p.key] = p.on or nil end
+	return chosen
+end
+
+local function openImprove(o)
+	state.imp = { name = o.name, icon = o.icon, body = o.body, a = o.a, chosen = chosenDefaults(o.a) }
+	state.editing, state.confirm = nil, nil
+	refresh()
+end
+
+local function improvedText()
+	local im = state.imp or {}
+	if im.typed then return im.typed end
+	if im.a and #im.a.props > 0 then return M:Improve(im.a, im.chosen) end
+	return ((im.body or ""):gsub("\r", ""))
+end
+
+local function saveImprove()
+	local im = state.imp
+	if not im then return end
+	if inCombat() then
+		Hydre:Print(L.MAC_COMBAT)
+		return
+	end
+	local text = improvedText()
+	if #text > M.BODY_MAX then
+		Hydre:Print(L.MAC_TOO_LONG)
+		return
+	end
+	local idx = macroIndex(im.name)
+	if idx == 0 then
+		Hydre:Print(L.MAC_FAILED)
+		return
+	end
+	call(_G.EditMacro, idx, im.name, im.icon, text)
+	Hydre:Print(L.MAC_SAVED:format(im.name))
+	local c = Data:Current() or {}
+	im.body, im.typed = text, nil
+	im.a = M:Analyze(text, kindOf, c.class)
+	im.chosen = chosenDefaults(im.a)
 	refresh()
 end
 
@@ -613,6 +718,257 @@ local function madeRow(i)
 	return r
 end
 
+-- Autre macro du perso (0.7.87) : icône, nom, idées, « améliorer » (ou « modifier ») ; glisser comme les autres.
+local function otherRow(i)
+	local r = page.otherRows[i]
+	if r then return r end
+	r = CreateFrame("Frame", nil, page)
+	r:SetHeight(MADE_H)
+	r.sel = r:CreateTexture(nil, "BACKGROUND")
+	r.sel:SetPoint("TOPLEFT", -4, 0)
+	r.sel:SetPoint("BOTTOMRIGHT", 4, 1)
+	r.sel:SetColorTexture(T:RGB("tile"))
+	r.bar = r:CreateTexture(nil, "ARTWORK")
+	r.bar:SetColorTexture(T:RGB("accent"))
+	r.bar:SetPoint("TOPLEFT", -5, -2)
+	r.bar:SetPoint("BOTTOMLEFT", -5, 3)
+	r.bar:SetWidth(2)
+	r.icon = Widgets:ClassIcon(r, 22)
+	r.icon:SetPoint("TOPLEFT", 0, -4)
+	r.grab = CreateFrame("Button", nil, r)
+	r.grab:SetPoint("TOPLEFT", 0, 0)
+	r.grab:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -80, 0)
+	r.grab:RegisterForDrag("LeftButton")
+	r.grab:RegisterForClicks("LeftButtonUp")
+	local function pickup()
+		if inCombat() then
+			Hydre:Print(L.MAC_COMBAT)
+			return
+		end
+		local idx = r.o and macroIndex(r.o.name) or 0
+		if idx > 0 then call(_G.PickupMacro, idx) end
+	end
+	r.grab:SetScript("OnDragStart", pickup)
+	r.grab:SetScript("OnClick", pickup)
+	r.grab:SetScript("OnEnter", function(self)
+		Widgets:ShowTooltip(self, r.o and r.o.name or "", ((r.o and r.o.body or ""):gsub("\r", "")) .. "\n\n" .. L.MAC_DRAG_TIP)
+	end)
+	r.grab:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+	r.name = Widgets:Text(r, "text", "text")
+	r.name:SetPoint("TOPLEFT", 30, -3)
+	r.sub = Widgets:Text(r, "small", "text3")
+	r.sub:SetPoint("TOPLEFT", 30, -18)
+	r.go = textLink(r, L.MAC_IMPROVE, "accent", function() if r.o then openImprove(r.o) end end)
+	r.go:SetPoint("RIGHT", 0, 2)
+	r.line = Widgets:Line(r, "line")
+	r.line:SetPoint("BOTTOMLEFT", 0, 0)
+	r.line:SetPoint("BOTTOMRIGHT", 0, 0)
+	page.otherRows[i] = r
+	return r
+end
+
+-- Proposition (interrupteur) de la vue « Améliorer ».
+local function propRow(i)
+	local imp = page.imp
+	local r = imp.rows[i]
+	if r then return r end
+	r = CreateFrame("Frame", nil, imp)
+	r:SetSize(BW, 34)
+	r.name = Widgets:Text(r, "text", "text")
+	r.name:SetPoint("TOPLEFT", 0, -3)
+	r.sub = Widgets:Text(r, "small", "text3")
+	r.sub:SetPoint("TOPLEFT", 0, -18)
+	fit(r.sub, BW - 60)
+	r.switch = Widgets:Switch(r, function(checked)
+		local im = state.imp
+		if not im then return end
+		im.chosen[r.key] = checked or nil
+		im.typed = nil -- un interrupteur repart des propositions
+		refresh()
+	end)
+	r.switch.state:Hide()
+	r.switch:SetPoint("RIGHT", 0, 0)
+	r.line = Widgets:Line(r, "line")
+	r.line:SetPoint("BOTTOMLEFT", 0, 0)
+	r.line:SetPoint("BOTTOMRIGHT", 0, 0)
+	imp.rows[i] = r
+	return r
+end
+
+local function textBox(parent)
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetWidth(BW)
+	local bg = f:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("tile"))
+	Widgets:Border(f, "line2")
+	return f
+end
+
+local updateErrors
+
+-- Vue « Améliorer » : au milieu, à la place de « Nouvelle macro ».
+local function buildImprove(root)
+	local imp = CreateFrame("Frame", nil, root)
+	imp:SetPoint("TOPLEFT", 0, 0)
+	imp:SetPoint("BOTTOMRIGHT", 0, 0)
+	imp.rows = {}
+	root.imp = imp
+	local function at(region, y)
+		region:ClearAllPoints()
+		region:SetPoint("TOPLEFT", imp, "TOPLEFT", BX, -y)
+	end
+	imp.at = at
+	imp.icon = Widgets:ClassIcon(imp, 30)
+	at(imp.icon, TOP + 26)
+	imp.name = Widgets:Text(imp, "name", "text")
+	imp.name:SetPoint("TOPLEFT", imp.icon, "TOPRIGHT", 10, 0)
+	fit(imp.name, BW - 40)
+	imp.sub = Widgets:Text(imp, "small", "text3", L.MAC_IMP_SUB)
+	imp.sub:SetPoint("TOPLEFT", imp.icon, "TOPRIGHT", 10, -18)
+	imp.nowLabel = Widgets:Label(imp, L.MAC_IMP_NOW)
+	imp.nowLine = Widgets:Line(imp, "line")
+	imp.nowLine:SetSize(BW, 1)
+	imp.now = textBox(imp)
+	imp.nowText = Widgets:Text(imp.now, "small", "text2")
+	imp.nowText:SetPoint("TOPLEFT", 10, -8)
+	imp.nowText:SetWidth(BW - 20)
+	imp.nowText:SetJustifyH("LEFT")
+	imp.nowText:SetWordWrap(true)
+	imp.propLabel = Widgets:Label(imp, L.MAC_IMP_PROPS)
+	imp.propNote = Widgets:Text(imp, "small", "text3")
+	imp.propNote:SetJustifyH("RIGHT")
+	imp.propLine = Widgets:Line(imp, "line")
+	imp.propLine:SetSize(BW, 1)
+	imp.propNone = Widgets:Text(imp, "small", "text3", L.MAC_IMP_NONE)
+	imp.afterLabel = Widgets:Label(imp, L.MAC_IMP_AFTER)
+	imp.afterNote = Widgets:Text(imp, "small", "text3", L.MAC_IMP_WRITE)
+	imp.afterNote:SetJustifyH("RIGHT")
+	imp.afterLine = Widgets:Line(imp, "line")
+	imp.afterLine:SetSize(BW, 1)
+	imp.after = textBox(imp)
+	local box = CreateFrame("EditBox", nil, imp.after)
+	box:SetPoint("TOPLEFT", 10, -8)
+	box:SetPoint("BOTTOMRIGHT", -10, 6)
+	box:SetMultiLine(true)
+	box:SetAutoFocus(false)
+	box:SetMaxBytes(1024)
+	T:Apply(box, "small", "text")
+	box:SetScript("OnTextChanged", function(self, user)
+		if not (user and state.imp) then return end
+		state.imp.typed = (self:GetText() or ""):gsub("\r", "")
+		updateErrors()
+	end)
+	box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	box:SetScript("OnEditFocusGained", function() imp.after:SetBorderColor("accent") end)
+	box:SetScript("OnEditFocusLost", function()
+		imp.after:SetBorderColor("line2")
+		refresh()
+	end)
+	-- un clic n'importe où dans la case met le curseur dedans
+	imp.after:EnableMouse(true)
+	imp.after:SetScript("OnMouseDown", function() box:SetFocus() end)
+	imp.edit = box
+	imp.errors = Widgets:Text(imp, "small", "loss")
+	imp.errors:SetWidth(BW)
+	imp.errors:SetJustifyH("LEFT")
+	imp.errors:SetWordWrap(true)
+	imp.save = Widgets:Button(imp, L.MAC_SAVE, true, saveImprove)
+	imp.save:HookScript("OnEnter", function(self)
+		Widgets:ShowTooltip(self, self.label:GetText(), self.why or L.MAC_IMP_SAVE_TIP)
+	end)
+	imp.save:HookScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+	imp.cancel = textLink(imp, L.MAC_IMP_CANCEL, "text3", function()
+		state.imp = nil
+		refresh()
+	end)
+	imp.cancel:SetPoint("RIGHT", imp.save, "LEFT", -14, 0)
+	imp:Hide()
+end
+
+-- Erreurs du texte « Après » et état du bouton (sans redessiner la case pendant qu'on écrit).
+updateErrors = function()
+	local imp, im = page and page.imp, state.imp
+	if not (imp and im) then return end
+	local text = improvedText()
+	local found = M:Check(text, KNOWN)
+	local lines = {}
+	for k, e in ipairs(found) do
+		if k > 4 then
+			lines[#lines + 1] = L.MAC_ERR_MORE:format(#found - 4)
+			break
+		end
+		local msg = L["MAC_ERR_" .. e.what:upper()]
+		msg = e.arg ~= nil and msg:format(e.arg) or msg
+		lines[#lines + 1] = e.line > 0 and L.MAC_ERR_LINE:format(e.line, msg) or msg
+	end
+	imp.errors:SetText(#lines > 0 and table.concat(lines, "\n") or L.MAC_ERR_NONE)
+	imp.errors:SetTextColor(T:RGB(#lines > 0 and "loss" or "text3"))
+	local why = inCombat() and L.MAC_COMBAT or (#text > M.BODY_MAX and L.MAC_TOO_LONG) or nil
+	imp.save.why = why
+	imp.save:SetAlpha(why and 0.4 or 1)
+	imp.save:SetEnabled(why == nil)
+	imp.propNote:SetText(im.typed and L.MAC_IMP_TYPED or imp.propNote.count or "")
+	-- la case grandit avec le texte
+	local n = select(2, text:gsub("\n", "")) + 1
+	imp.after:SetHeight(math.max(48, n * 14 + 16))
+	imp.save:ClearAllPoints()
+	imp.save:SetPoint("TOPRIGHT", imp.errors, "BOTTOMLEFT", BW, -14)
+end
+
+-- Dessin de la vue « Améliorer ».
+local function drawImprove(c)
+	local imp, im = page.imp, state.imp or {}
+	imp:Show()
+	imp.name:SetText(im.name)
+	imp.icon:SetItem(im.icon, c.class or "line2")
+	local y = TOP + 72
+	imp.at(imp.nowLabel, y)
+	imp.at(imp.nowLine, y + 16)
+	imp.at(imp.now, y + 24)
+	local body = (im.body or ""):gsub("\r", "")
+	imp.nowText:SetText(body ~= "" and body or "-")
+	imp.now:SetHeight(math.ceil(imp.nowText:GetStringHeight()) + 16)
+	y = y + 24 + imp.now:GetHeight() + 18
+	imp.at(imp.propLabel, y)
+	imp.propNote:ClearAllPoints()
+	imp.propNote:SetPoint("TOPRIGHT", imp, "TOPLEFT", BX + BW, -(y - 1))
+	imp.at(imp.propLine, y + 16)
+	y = y + 22
+	for _, r in ipairs(imp.rows) do r:Hide() end
+	local props = im.a and im.a.props or {}
+	local on = 0
+	for i, p in ipairs(props) do
+		local r = propRow(i)
+		r.key = p.key
+		local checked = im.chosen[p.key] == true
+		if checked then on = on + 1 end
+		r.name:SetText(L["MAC_P_" .. p.key:upper()])
+		r.name:SetTextColor(T:RGB(checked and "text" or "text3"))
+		r.sub:SetText(L["MAC_P_" .. p.key:upper() .. "_SUB"])
+		r.switch:SetChecked(checked)
+		imp.at(r, y)
+		r:Show()
+		y = y + 34
+	end
+	imp.propNone:SetShown(#props == 0)
+	if #props == 0 then
+		imp.at(imp.propNone, y + 4)
+		y = y + 24
+	end
+	imp.propNote.count = #props > 0 and L.MAC_IMP_COUNT:format(on, #props) or ""
+	y = y + 16
+	imp.at(imp.afterLabel, y)
+	imp.afterNote:ClearAllPoints()
+	imp.afterNote:SetPoint("TOPRIGHT", imp, "TOPLEFT", BX + BW, -(y - 1))
+	imp.at(imp.afterLine, y + 16)
+	imp.at(imp.after, y + 24)
+	if not imp.edit:HasFocus() then imp.edit:SetText(improvedText()) end
+	imp.errors:ClearAllPoints()
+	imp.errors:SetPoint("TOPLEFT", imp.after, "BOTTOMLEFT", 0, -8)
+	updateErrors()
+end
+
 local function buildSearch(root)
 	local f = CreateFrame("Frame", nil, root)
 	f:SetPoint("TOPLEFT", 0, -(TOP + 26))
@@ -649,6 +1005,7 @@ end
 local function build(root)
 	page = root
 	root.spellRows, root.targetRows, root.madeRows, root.optRows, root.seqRows = {}, {}, {}, {}, {}
+	root.otherRows = {}
 	local title = Widgets:Text(root, "hero", "text", L.MAC_TITLE)
 	title:SetPoint("TOPLEFT", 0, -20)
 	root.sub = Widgets:Text(root, "text", "text3")
@@ -656,7 +1013,7 @@ local function build(root)
 	-- colonnes
 	local _
 	_, root.spellCount = column(root, 0, AW, L.MAC_SPELLS)
-	column(root, BX, BW, L.MAC_NEW)
+	root.newLabel = column(root, BX, BW, L.MAC_NEW)
 	_, root.madeCount = column(root, CX, 870 - CX, L.MAC_MADE)
 	buildSearch(root)
 	-- nouvelle macro : sort choisi
@@ -734,6 +1091,13 @@ local function build(root)
 	end)
 	root.madeNone = Widgets:Text(root, "small", "text3", L.MAC_MADE_NONE)
 	root.madeNone:SetPoint("TOPLEFT", CX, -(TOP + 28))
+	-- autres macros du perso (0.7.87)
+	root.othersLabel = Widgets:Label(root, L.MAC_OTHERS)
+	root.othersCount = Widgets:Text(root, "small", "text3")
+	root.othersCount:SetJustifyH("RIGHT")
+	root.othersLine = Widgets:Line(root, "line")
+	root.othersLine:SetSize(870 - CX, 1)
+	buildImprove(root)
 end
 
 refresh = function()
@@ -754,9 +1118,9 @@ refresh = function()
 		local sp = shown[state.offset + k]
 		local r = spellRow(k)
 		r.sp = sp
-		local sel = state.spell ~= nil and state.spell.name == sp.name
+		local sel = not state.imp and state.spell ~= nil and state.spell.name == sp.name
 		local inSeq = false
-		for _, s in ipairs(state.spell and seqOf() or {}) do
+		for _, s in ipairs((state.spell and not state.imp) and seqOf() or {}) do
 			if s.name == sp.name then inSeq = true end
 		end
 		r.sel:SetShown(sel or inSeq)
@@ -771,8 +1135,8 @@ refresh = function()
 		r:Show()
 	end
 	-- nouvelle macro
-	local sp = state.spell
-	page.none:SetShown(sp == nil)
+	local sp = (not state.imp) and state.spell or nil
+	page.none:SetShown(sp == nil and not state.imp)
 	for _, k in ipairs({ "bigIcon", "spellName", "spellSub", "targetsLabel", "targetsNote", "targetsLine",
 		"previewLabel", "previewLine", "preview", "nameLabel", "nameFrame", "nameMax", "save", "add", "addHint" }) do
 		page[k]:SetShown(sp ~= nil)
@@ -939,6 +1303,50 @@ refresh = function()
 		r:SetPoint("TOPLEFT", CX, -(TOP + 26 + (i - 1) * MADE_H))
 		r:SetPoint("TOPRIGHT", page, "TOPLEFT", 870, -(TOP + 26 + (i - 1) * MADE_H))
 		r:Show()
+	end
+	-- vue « Améliorer »
+	if state.imp and macroIndex(state.imp.name) == 0 then state.imp = nil end -- supprimée dans le jeu entre-temps
+	if state.imp then drawImprove(c) else page.imp:Hide() end
+	page.newLabel:SetText(T:SmallCaps(state.imp and L.MAC_IMP_TITLE or L.MAC_NEW))
+	-- autres macros du perso (0.7.87)
+	local shownMade = math.min(#list, MAX_MADE)
+	local y = TOP + 26 + math.max(shownMade, 1) * MADE_H + 22
+	local rest = others(list)
+	page.othersLabel:ClearAllPoints()
+	page.othersLabel:SetPoint("TOPLEFT", CX, -y)
+	page.othersCount:ClearAllPoints()
+	page.othersCount:SetPoint("TOPRIGHT", page, "TOPLEFT", 870, -(y - 1))
+	page.othersCount:SetText(tostring(#rest))
+	page.othersLine:ClearAllPoints()
+	page.othersLine:SetPoint("TOPLEFT", CX, -(y + 16))
+	local show = #rest > 0
+	page.othersLabel:SetShown(show)
+	page.othersCount:SetShown(show)
+	page.othersLine:SetShown(show)
+	y = y + 26
+	local bottom = page:GetHeight() > 0 and page:GetHeight() or 520
+	for _, r in ipairs(page.otherRows) do r:Hide() end
+	for i, o in ipairs(rest) do
+		if y + MADE_H > bottom then break end
+		local r = otherRow(i)
+		r.o = o
+		local sel = state.imp ~= nil and state.imp.name == o.name
+		r.sel:SetShown(sel)
+		r.bar:SetShown(sel)
+		r.icon:SetItem(o.icon, c.class or "line2")
+		r.name:SetText(o.name)
+		r.name:SetTextColor(T:RGB(sel and "white" or "text"))
+		r.sub:SetText(o.ideas > 0 and L.MAC_IDEAS:format(o.ideas) or L.MAC_IDEAS_NONE)
+		fit(r.sub, 870 - CX - 100)
+		r.go.text:SetText(o.ideas > 0 and L.MAC_IMPROVE or L.MAC_EDIT)
+		r.go.color = o.ideas > 0 and "accent" or "text3"
+		r.go.text:SetTextColor(T:RGB(r.go.color))
+		r.go:SetWidth(math.ceil(r.go.text:GetStringWidth()) + 4)
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", CX, -y)
+		r:SetPoint("TOPRIGHT", page, "TOPLEFT", 870, -y)
+		r:Show()
+		y = y + MADE_H
 	end
 end
 

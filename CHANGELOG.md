@@ -2,6 +2,14 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.87 · 07/12/2026
+
+- Macros : à droite, « Autres macros » : les macros du perso qu'Hydre n'a pas créées, avec leur nombre d'idées.
+  « améliorer » ouvre au milieu le texte actuel, les propositions (icône et infobulle, survol puis cible, attaque
+  auto, familier, meilleur rang) et le texte après, qu'on peut aussi écrire à la main. Les erreurs sont dites
+  dessous (commande, sort, condition inconnus, crochets, trop longue...). « Enregistrer » garde le nom et l'icône.
+  Une ligne qui ne contient que « / » est signalée comme commande inconnue, sans faire planter la vérification.
+
 ## 0.7.86 · 07/12/2026
 
 - Macros : plusieurs sorts lancés d'un seul appui (trois au plus). Maj + clic sur un sort de la liste, ou

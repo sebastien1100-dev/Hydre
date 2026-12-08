@@ -18,3 +18,9 @@
    Aperçu : « #showtooltip <sort principal> », une ligne /cast par sort (mêmes cibles pour un sort du même genre, sans
    condition pour un sort sans cible). Trois sorts au plus. Créer : un appui lance la transe puis le sort (exemple :
    Focalisation intérieure + Soins rapides) ; à droite « + 1 sort(s) » ; « modifier » recharge les sorts dans l'ordre.
+9. Améliorer (0.7.87) : à droite, « Autres macros » (celles du perso pas créées par Hydre), « N idée(s) » ou « rien à
+   améliorer ». « améliorer » : au milieu, le titre devient « Améliorer », texte actuel, propositions (interrupteurs),
+   texte après. Une macro « /cast Charge(Rang 2) » d'un guerrier : icône, survol puis cible, attaque auto proposés,
+   meilleur rang coupé. Écrire dans la case : « texte écrit à la main », erreurs dessous (essayer « /cats », un sort
+   mal écrit, « [hram] », un crochet oublié). « Enregistrer » : la macro du jeu change, même nom, même icône.
+   Clic sur un sort à gauche ou « annuler » : retour à « Nouvelle macro ».

@@ -178,3 +178,139 @@ function M:Move(list, i, dir)
 	out[i], out[j] = out[j], out[i]
 	return out
 end
+
+---------------------------------------------------------------------------
+-- Améliorer une macro du perso (0.7.87, docs/maquette-macros-ameliorer.png)
+---------------------------------------------------------------------------
+-- Cibles proposées quand on ajoute « survol, puis cible » à une macro.
+M.IMPROVE_TARGETS = { help = { "mouseover", "target", "player" }, harm = { "mouseover", "target" } }
+
+local function whereOf(targets, kind)
+	local cond = COND[kind] or COND.any
+	local parts = {}
+	for _, t in ipairs(M:Usable(targets, kind)) do parts[#parts + 1] = "[" .. cond[t] .. "]" end
+	return table.concat(parts)
+end
+
+local function clean(body)
+	return (body or ""):gsub("\r", ""):gsub("[ \t]+\n", "\n"):gsub("%s+$", "")
+end
+
+-- Macro simple (une ligne « /cast Sort » sans condition, « #showtooltip », « /startattack », « /petattack ») :
+-- { spell, rank, kind, tip, start, pet, props = { { key, on } } } ; nil si la macro a une autre forme (rien proposé).
+-- kindOf(nom) : genre du sort ("help", "harm", "any") ou nil ; class : classe du perso.
+function M:Analyze(body, kindOf, class)
+	if type(body) ~= "string" then return nil end
+	local a = { start = false, pet = false }
+	local cast
+	for line in (clean(body) .. "\n"):gmatch("([^\n]*)\n") do
+		line = line:gsub("^%s+", "")
+		if line == "" then -- luacheck: ignore
+		elseif line == "#showtooltip" or line == "#show" or line:match("^#showtooltip ") or line:match("^#show ") then
+			if a.tip then return nil end
+			a.tip = line
+		elseif line == "/startattack" then a.start = true
+		elseif line == "/petattack" then a.pet = true
+		elseif line:match("^/cast ") and not cast then cast = line:sub(7):gsub("^%s+", ""):gsub("%s+$", "")
+		else return nil end
+	end
+	if not cast or cast == "" or cast:find("[%[%];!]") then return nil end
+	local name, rank = cast:match("^(.-)(%s*%([^%)]*%d[^%)]*%))$")
+	a.spell, a.rank = name or cast, rank
+	if a.spell == "" then return nil end
+	a.kind = (type(kindOf) == "function" and kindOf(a.spell)) or "any"
+	local props = {}
+	if not a.tip then props[#props + 1] = { key = "tip", on = true } end
+	if self.IMPROVE_TARGETS[a.kind] then props[#props + 1] = { key = "targets", on = true } end
+	if a.kind == "harm" and self.START_CLASSES[class] and not a.start then props[#props + 1] = { key = "start", on = true } end
+	if a.kind == "harm" and self.PET_CLASSES[class] and not a.pet then props[#props + 1] = { key = "pet", on = true } end
+	if a.rank then props[#props + 1] = { key = "rank", on = false } end
+	a.props = props
+	return a
+end
+
+-- Texte amélioré : chosen[clé] = true pour chaque proposition retenue.
+function M:Improve(a, chosen)
+	chosen = chosen or {}
+	local where = chosen.targets and whereOf(self.IMPROVE_TARGETS[a.kind] or {}, a.kind) or ""
+	local lines = {}
+	if a.tip then lines[#lines + 1] = a.tip elseif chosen.tip then lines[#lines + 1] = "#showtooltip" end
+	if a.start or chosen.start then lines[#lines + 1] = "/startattack" .. (where ~= "" and (" " .. where) or "") end
+	if a.pet or chosen.pet then lines[#lines + 1] = "/petattack" .. (where ~= "" and (" " .. where) or "") end
+	local spell = a.spell .. ((a.rank and not chosen.rank) and a.rank or "")
+	lines[#lines + 1] = "/cast " .. (where ~= "" and (where .. " ") or "") .. spell
+	return table.concat(lines, "\n")
+end
+
+-- Mots des conditions de macro reconnus par le jeu (sans « no » devant).
+local COND_WORDS = {}
+for w in ([[help harm dead exists mod modifier combat stance form mounted flying swimming indoors outdoors channeling
+	button btn actionbar bar group pet stealth equipped worn party raid spec talent known flyable resting vehicleui
+	unithasvehicleui petbattle bonusbar extrabar overridebar possessbar shapeshift canexitvehicle advflyable
+	target]]):gmatch("%S+") do COND_WORDS[w] = true end
+
+local CAST_CMDS = { ["/cast"] = true, ["/use"] = true, ["/castrandom"] = true, ["/userandom"] = true }
+
+-- Erreurs d'une macro écrite à la main : { { line = n° (0 : toute la macro), what, arg } }.
+-- what : "long" (plus de 255), "meta" (ligne « # » inconnue), "cmd" (commande inconnue), "brackets" (crochets),
+-- "cond" (condition inconnue), "spell" (sort ou objet inconnu), "plain" (ligne sans « / », dite dans la discussion).
+-- known : { command = fn("/cmd") -> bool ou nil, spell = fn(nom) -> bool ou nil } (absent : pas de vérification).
+function M:Check(body, known)
+	known = known or {}
+	local out = {}
+	body = (body or ""):gsub("\r", "")
+	if #body > self.BODY_MAX then out[#out + 1] = { line = 0, what = "long", arg = #body } end
+	local i = 0
+	for line in (body .. "\n"):gmatch("([^\n]*)\n") do
+		i = i + 1
+		line = line:gsub("^%s+", ""):gsub("%s+$", "")
+		if line == "" then -- luacheck: ignore
+		elseif line:sub(1, 1) == "#" then
+			if not (line:match("^#showtooltip") or line:match("^#show")) then out[#out + 1] = { line = i, what = "meta", arg = line } end
+		elseif line:sub(1, 1) ~= "/" then
+			out[#out + 1] = { line = i, what = "plain", arg = line }
+		else
+			local cmd, rest = line:match("^(/%S+)%s*(.*)$")
+			if not cmd then -- « / » seul : pas de commande à lire
+				out[#out + 1] = { line = i, what = "cmd", arg = line }
+				cmd, rest = "/", ""
+			end
+			cmd = cmd:lower()
+			if cmd == "/" then -- luacheck: ignore
+			elseif known.command and known.command(cmd) == false then
+				out[#out + 1] = { line = i, what = "cmd", arg = cmd }
+			end
+			local _, open = rest:gsub("%[", "")
+			local _, close = rest:gsub("%]", "")
+			if open ~= close then
+				out[#out + 1] = { line = i, what = "brackets" }
+			elseif rest:find("%[") or CAST_CMDS[cmd] then
+				for clause in (rest .. ";"):gmatch("([^;]*);") do
+					local obj = clause
+					while true do
+						local c, after = obj:match("^%s*%[([^%]]*)%](.*)$")
+						if not c then break end
+						obj = after
+						for tok in (c .. ","):gmatch("([^,]*),") do
+							tok = tok:gsub("^%s+", ""):gsub("%s+$", ""):lower()
+							local word = tok:match("^([^:]*)") or ""
+							if tok ~= "" and tok:sub(1, 1) ~= "@" and word ~= "target=" and not tok:match("^target=") then
+								local base = word:gsub("^no", "")
+								if not (COND_WORDS[word] or COND_WORDS[base]) then
+									out[#out + 1] = { line = i, what = "cond", arg = tok }
+								end
+							end
+						end
+					end
+					obj = obj:gsub("^%s+", ""):gsub("%s+$", ""):gsub("^!", "")
+					obj = obj:gsub("%s*%([^%)]*%d[^%)]*%)$", "")
+					if CAST_CMDS[cmd] and obj ~= "" and not obj:match("^%d+%s*%d*$") and known.spell
+						and known.spell(obj) == false then
+						out[#out + 1] = { line = i, what = "spell", arg = obj }
+					end
+				end
+			end
+		end
+	end
+	return out
+end

@@ -6194,6 +6194,122 @@ def mockup_macros(multi=False):
     return cv.img
 
 
+def mockup_macros_improve():
+    """Macros (07/12/2026, demande du joueur : « améliorer les macros ») : retoucher les macros du perso qu'Hydre n'a pas
+    créées. À droite, sous « Créées par Hydre », les autres macros du perso, avec le nombre d'idées ; « améliorer »
+    ouvre au milieu le texte actuel, les propositions (interrupteurs) et le texte après. Le nom et l'icône restent.
+    Persos inventés."""
+    cv = Canvas()
+    cv.coins = True
+    frame(cv, "Macros", footer="9 persos", ingame=("WARRIOR", "Brise Roc", "niv. 38 · Les Paluns · depuis 25 min"),
+          stats=[(1300, "Trésor · 7 j", "86", "+9 po", "gain"),
+                 (1640, "Cette semaine", "11 h 05", "de jeu, 6 perso(s)", "text2"),
+                 (1940, "Repos plein", "2 / 6", "Lise dans 6 h", "accent")],
+          spark=[0.2, 0.25, 0.3, 0.3, 0.45, 0.5, 0.62],
+          menu=[[("Personnages", True), ("Trésor", True), ("Inventaire", True)],
+                [("Leveling", True), ("Métiers", True), ("Rangement", True), ("Marchand", True)],
+                [("Quêtes", True), ("LFG", True)],
+                [("Micro-menu", True), ("Curseur", True), ("Buffs et auras", True), ("Macros", True)]])
+    cv.label((150, 158), "v0.7.87", size=17, color="text2", track=0.3, upper=False)
+    puzzle_icon(cv, 262, 1264, 16, "accent")
+    gear_icon(cv, 318, 1264, 16, "accent")
+    cv.text((CX0, 296), "Macros", 26, "text")
+    cv.text((CX0 + cv.width("Macros", 26) + 16, 296), "de Brise Roc · 9 / 18", 20, "text3")
+
+    # --- gauche : sorts du grimoire (inchangé)
+    A0, A1 = CX0, CX0 + 440
+    cv.label((A0, 366), "Sorts")
+    cv.text((A1, 368), "Guerrier · 31", 18, "text3", anchor="rs")
+    cv.hline(A0, A1, 384)
+    cv.rrect((A0, 404, A1, 448), 8, "tile")
+    cv.rrect((A0, 404, A1, 448), 8, "line2", width=2)
+    cv.icon("Search32", A0 + 12, 414, 22, "text3")
+    cv.text((A0 + 44, 434), "Rechercher un sort", 18, "text3")
+    spells = [("Charge", "rang 2 · ennemi"), ("Coup de tonnerre", "rang 4"), ("Cri de guerre", "rang 4"),
+              ("Exécution", "rang 3 · ennemi"), ("Frappe héroïque", "rang 6 · ennemi"), ("Fulgurance", "rang 3"),
+              ("Interception", "ennemi"), ("Moulinet", ""), ("Pourfendre", "rang 5 · ennemi"),
+              ("Provocation", "ennemi")]
+    y = 500
+    for name, sub in spells:
+        _spell_tile(cv, A0, y, 36, "WARRIOR")
+        cv.text((A0 + 50, y - 2), name, 19, "text")
+        cv.text((A0 + 50, y + 20), sub, 15, "text3")
+        y += 64
+
+    # --- milieu : améliorer une macro
+    B0, B1 = A1 + 70, A1 + 70 + 700
+    cv.label((B0, 366), "Améliorer")
+    cv.hline(B0, B1, 384)
+    _spell_tile(cv, B0, 444, 64, "WARRIOR")
+    cv.text((B0 + 84, 440), "Charge2", 26, "text")
+    cv.text((B0 + 84, 470), "macro du perso · son nom et son icône restent", 17, "text3")
+    cv.label((B0, 540), "Maintenant")
+    cv.hline(B0, B1, 556)
+    cv.rrect((B0, 574, B1, 644), 8, "tile")
+    cv.rrect((B0, 574, B1, 644), 8, "line2", width=2)
+    cv.text((B0 + 18, 610), "/cast Charge(Rang 2)", 17, "text2")
+    cv.text((B0 + 18, 636), "", 17, "text2")
+    cv.label((B0, 700), "Propositions")
+    cv.text((B1, 702), "3 sur 4 retenues", 16, "text3", anchor="rs")
+    cv.hline(B0, B1, 716)
+    props = [("Icône et infobulle du sort", "#showtooltip : l'icône suit le sort, avec son temps de recharge", True),
+             ("Survol, puis cible", "le sort part sur l'ennemi sous la souris, sinon sur ta cible", True),
+             ("Attaque auto", "/startattack : tu frappes aussi avec ton arme", True),
+             ("Meilleur rang", "sans « (Rang 2) », le jeu prend toujours ton meilleur rang", False)]
+    y = 760
+    for title, sub, on in props:
+        cv.text((B0, y), title, 21, "text" if on else "text3")
+        cv.text((B0, y + 24), sub, 16, "text3")
+        cv.switch(B1, y + 4, on, state_text=False)
+        cv.hline(B0, B1, y + 42, "line")
+        y += 70
+    cv.label((B0, y + 26), "Après")
+    cv.hline(B0, B1, y + 42)
+    by = y + 60
+    lines = [("#showtooltip", "gain"), ("/startattack [@mouseover,harm,nodead][harm,nodead]", "gain"),
+             ("/cast [@mouseover,harm,nodead][harm,nodead] Charge(Rang 2)", "text")]
+    bh = 28 + 32 * len(lines)
+    cv.rrect((B0, by, B1, by + bh), 8, "tile")
+    cv.rrect((B0, by, B1, by + bh), 8, "line2", width=2)
+    for i, (ln, col) in enumerate(lines):
+        cv.text((B0 + 18, by + 36 + 32 * i), ln, 17, col)
+    cv.button(B1, by + bh + 58, "Enregistrer", True)
+    cv.text((B1 - 210, by + bh + 64), "annuler", 16, "text3", anchor="rs")
+
+    # --- droite : créées par Hydre, puis les autres macros du perso
+    C0, C1 = B1 + 70, CX1
+    cv.label((C0, 366), "Créées par Hydre")
+    cv.text((C1, 368), "2", 18, "text3", anchor="rs")
+    cv.hline(C0, C1, 384)
+    y = 440
+    for name, how in [("Frappe survol", "survol » cible"), ("Provoc focus", "focus » cible")]:
+        _spell_tile(cv, C0, y, 36, "WARRIOR")
+        cv.text((C0 + 50, y - 2), name, 19, "text")
+        cv.text((C0 + 50, y + 20), how, 15, "text3")
+        cv.text((C1, y - 2), "modifier", 15, "accent", anchor="rs")
+        cv.text((C1, y + 20), "supprimer", 15, "text3", anchor="rs")
+        cv.hline(C0, C1, y + 36, "line")
+        y += 70
+    cv.label((C0, y + 30), "Autres macros")
+    cv.text((C1, y + 32), "7", 18, "text3", anchor="rs")
+    cv.hline(C0, C1, y + 48)
+    y += 104
+    others = [("Charge2", "4 idées", True), ("Monture", "rien à améliorer", False), ("Exec", "2 idées", False),
+              ("Pansement", "1 idée", False), ("Assist", "rien à améliorer", False)]
+    for name, ideas, sel in others:
+        if sel:
+            cv.rrect((C0 - 8, y - 30, C1 + 8, y + 32), 8, "hover")
+            cv.d.rectangle((C0 - 8, y - 26, C0 - 5, y + 28), fill=rgb("accent"))
+        _spell_tile(cv, C0, y, 36, "WARRIOR")
+        cv.text((C0 + 50, y - 2), name, 19, "white" if sel else "text")
+        cv.text((C0 + 50, y + 20), ideas, 15, "text3")
+        if ideas != "rien à améliorer":
+            cv.text((C1, y + 8), "améliorer", 15, "accent", anchor="rs")
+        cv.hline(C0, C1, y + 36, "line")
+        y += 70
+    return cv.img
+
+
 # --------------------------------------------------------------------------- cercle autour du curseur (idée 13)
 def _ring(cv, cx, cy, r, width, color, alpha=255, style="ring"):
     """Cercle autour du curseur, dessiné en transparence ; style : ring (anneau), dot (anneau + point), halo."""
@@ -7413,6 +7529,7 @@ def main() -> int:
                      ("maquette-liste-a-vendre.png", mockup_sell_list),
                      ("maquette-macros.png", mockup_macros),
                      ("maquette-macros-plusieurs.png", lambda: mockup_macros(multi=True)),
+                     ("maquette-macros-ameliorer.png", mockup_macros_improve),
                      ("maquette-curseur.png", mockup_cursor_ring),
                      ("maquette-curseur-trainee.png", mockup_cursor_trails),
                      ("maquette-lfg.png", mockup_lfg),
