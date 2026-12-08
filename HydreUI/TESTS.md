@@ -18,3 +18,9 @@
 5. Fenêtre glissée ailleurs, /reload, `/hui` : elle revient à la même place. `/hui centrer` : au milieu.
 6. En combat : `/hui` ouvre et ferme la fenêtre sans erreur ; la flèche recharger est grisée.
 7. Textes en police Inter (pas la police du jeu) ; Hydre ouvert en même temps : les deux fenêtres marchent.
+
+## Relevé /hui vie (0.2.1)
+
+1. Hors combat, une cible choisie : `/hui vie` écrit dans le chat toi, ta cible et sa cible (vie, ressource,
+   calculs, barre), puis « fin du relevé ».
+2. En combat contre un monstre ciblé : `/hui vie` de nouveau, sans erreur.

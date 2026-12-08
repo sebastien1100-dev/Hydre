@@ -42,6 +42,153 @@ local function switch(typed, on)
 	if needReload then UI:Print(L.RELOAD_NEEDED) end
 end
 
+---------------------------------------------------------------------------
+-- /hui vie : ce que le jeu laisse lire de la vie et de la ressource (toi, ta cible, sa cible), hors combat et en
+-- combat, avant de dessiner les cadres d'unité (docs/maquette-ui-cadres.png) : valeur lisible ou « secrète », calcul
+-- possible (pourcentage, seuil des 25 %), barre et texte qui l'acceptent quand même. Rien n'est changé. Les lignes
+-- sont gardées dans la sauvegarde (HydreUIDB.probe.vie, une liste hors combat et une en combat).
+---------------------------------------------------------------------------
+local function isSecret(v)
+	return _G.issecretvalue and _G.issecretvalue(v) and true or false
+end
+
+local function show(v)
+	if isSecret(v) then return "SECRET" end
+	if type(v) == "table" then return "{table}" end
+	return tostring(v)
+end
+
+-- Appel protégé : « absent », « erreur » ou la valeur.
+local function try(fn, ...)
+	if type(fn) ~= "function" then return "absent" end
+	local ok, v = pcall(fn, ...)
+	if not ok then return "erreur" end
+	return v
+end
+
+local probeBar, probeText
+local function probeLife()
+	local combat = _G.InCombatLockdown() and true or false
+	local lines = {}
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.vie = type(UI.db.probe.vie) == "table" and UI.db.probe.vie or {}
+	UI.db.probe.vie[combat and "combat" or "horsCombat"] = lines
+	local function out(line)
+		lines[#lines + 1] = line
+		UI:Print(line)
+	end
+	UI:Print(L.PROBE_LIFE)
+	local function has(name) return type(_G[name]) == "function" and "oui" or "non" end
+	out(("en combat : %s · version %s"):format(show(combat), UI.version))
+	out(("fonctions : UnitHealthPercent %s · UnitHealthMissing %s · UnitGetIncomingHeals %s · GetComboPoints %s"
+		.. " · issecretvalue %s · C_CurveUtil %s"):format(has("UnitHealthPercent"), has("UnitHealthMissing"),
+		has("UnitGetIncomingHeals"), has("GetComboPoints"), has("issecretvalue"), show(_G.C_CurveUtil ~= nil)))
+
+	if not probeBar then
+		probeBar = _G.CreateFrame("StatusBar", nil, _G.UIParent) -- jamais montrés : seulement pour l'essai
+		probeBar:Hide()
+		probeText = probeBar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	end
+
+	for _, unit in ipairs({ "player", "target", "targettarget" }) do
+		if not _G.UnitExists(unit) then
+			out(("%s : absent"):format(unit))
+		else
+			local hp, hpMax = try(_G.UnitHealth, unit), try(_G.UnitHealthMax, unit)
+			local pw, pwMax = try(_G.UnitPower, unit), try(_G.UnitPowerMax, unit)
+			out(("%s : nom %s · niv. %s · classe %s · %s · combat %s · mort %s · réaction %s · joueur %s"):format(unit,
+				show(try(_G.UnitName, unit)), show(try(_G.UnitLevel, unit)), show(select(3, pcall(_G.UnitClass, unit))),
+				show(try(_G.UnitClassification, unit)), show(try(_G.UnitAffectingCombat, unit)),
+				show(try(_G.UnitIsDeadOrGhost, unit)), show(try(_G.UnitReaction, unit, "player")),
+				show(try(_G.UnitIsPlayer, unit))))
+			out(("   vie %s / %s · pourcentage du jeu %s · manque %s · soins en route %s"):format(show(hp), show(hpMax),
+				show(try(_G.UnitHealthPercent, unit)), show(try(_G.UnitHealthMissing, unit)),
+				show(try(_G.UnitGetIncomingHeals, unit))))
+			out(("   ressource %s / %s · type %s"):format(show(pw), show(pwMax), show(try(_G.UnitPowerType, unit))))
+			-- calculs dont les cadres ont besoin : pourcentage, seuil des 25 %, dégâts récents (différence)
+			local okDiv, pct = pcall(function() return hp / hpMax end)
+			local okCmp = pcall(function() return hp < hpMax * 0.25 end)
+			local okSub = pcall(function() return hpMax - hp end)
+			out(("   calcul : pourcentage %s · seuil des 25 %% %s · différence %s"):format(
+				okDiv and ("possible (" .. show(pct) .. ")") or "refusé", okCmp and "possible" or "refusé",
+				okSub and "possible" or "refusé"))
+			-- même secrète, la valeur passe-t-elle dans une barre et un texte ?
+			local okRange = pcall(probeBar.SetMinMaxValues, probeBar, 0, hpMax)
+			local okBar = pcall(probeBar.SetValue, probeBar, hp)
+			local okText = pcall(probeText.SetText, probeText, hp)
+			local okFmt = pcall(probeText.SetFormattedText, probeText, "%s / %s", hp, hpMax)
+			out(("   barre : bornes %s · valeur %s · texte %s · texte « %%s / %%s » %s"):format(
+				okRange and "acceptées" or "refusées", okBar and "acceptée" or "refusée", okText and "accepté" or "refusé",
+				okFmt and "accepté" or "refusé"))
+		end
+	end
+	-- 0.2.2 : courbes du jeu (C_CurveUtil) : le jeu calcule lui-même, sur une valeur secrète, un pourcentage (texte
+	-- « 85 % ») ou une couleur (rouge sous 25 %) qu'un addon passe tel quel à une barre ou un texte.
+	local CU, CC = _G.C_CurveUtil, _G.CurveConstants
+	local keys = {}
+	for k in pairs(type(CU) == "table" and CU or {}) do keys[#keys + 1] = tostring(k) end
+	table.sort(keys)
+	out(("C_CurveUtil : %s"):format(#keys > 0 and table.concat(keys, ", ") or "vide"))
+	keys = {}
+	for k in pairs(type(CC) == "table" and CC or {}) do keys[#keys + 1] = tostring(k) end
+	table.sort(keys)
+	out(("CurveConstants : %s"):format(#keys > 0 and table.concat(keys, ", ") or "absent"))
+	local E = _G.Enum or {}
+	local function enumKeys(t)
+		local list = {}
+		for k in pairs(type(t) == "table" and t or {}) do list[#list + 1] = tostring(k) end
+		table.sort(list)
+		return #list > 0 and table.concat(list, ", ") or "absent"
+	end
+	out(("Enum.LuaCurveType : %s · Enum.StatusBarInterpolation : %s"):format(enumKeys(E.LuaCurveType),
+		enumKeys(E.StatusBarInterpolation)))
+	local unit = _G.UnitExists("target") and "target" or "player"
+	-- pourcentage de 0 à 100 donné par le jeu
+	local scale = type(CC) == "table" and CC.ScaleTo100
+	local p100 = scale ~= nil and try(_G.UnitHealthPercent, unit, true, scale) or "pas de ScaleTo100"
+	local okP = pcall(probeText.SetFormattedText, probeText, "%d %%", p100)
+	out(("%s : pourcentage sur 100 %s · texte « %%d %%%% » %s"):format(unit, show(p100), okP and "accepté" or "refusé"))
+	-- couleur : rouge sous 25 %, sinon blanc
+	local okC, curve = pcall(function()
+		local c = CU.CreateColorCurve()
+		if c.SetType and E.LuaCurveType and E.LuaCurveType.Step then c:SetType(E.LuaCurveType.Step) end
+		c:AddPoint(0, _G.CreateColor(1, 0.4, 0.4, 1))
+		c:AddPoint(0.25, _G.CreateColor(1, 1, 1, 1))
+		return c
+	end)
+	out(("courbe de couleur : %s"):format(okC and "créée" or ("refusée (" .. tostring(curve) .. ")")))
+	if okC then
+		local col = try(_G.UnitHealthPercent, unit, true, curve)
+		out(("   couleur rendue : %s"):format(show(col)))
+		if type(col) == "table" or isSecret(col) then
+			local okRGB, r, g, b = pcall(function() return col:GetRGB() end)
+			out(("   GetRGB %s (%s, %s, %s)"):format(okRGB and "possible" or "refusé", show(r), show(g), show(b)))
+			if okRGB then
+				local tex = probeBar:CreateTexture()
+				local okV = pcall(tex.SetVertexColor, tex, r, g, b)
+				local okS = pcall(probeBar.SetStatusBarColor, probeBar, r, g, b)
+				out(("   couleur posée : texture %s · barre %s"):format(okV and "acceptée" or "refusée",
+					okS and "acceptée" or "refusée"))
+			end
+		end
+	end
+	-- valeur glissée en douceur (dégâts récents) et nombres « 2 480 »
+	local interp = E.StatusBarInterpolation and (E.StatusBarInterpolation.ExponentialEaseOut
+		or E.StatusBarInterpolation.Immediate)
+	local hp = try(_G.UnitHealth, unit)
+	local okI = interp ~= nil and pcall(probeBar.SetValue, probeBar, hp, interp)
+	out(("barre glissée en douceur : %s"):format(interp == nil and "absent" or (okI and "acceptée" or "refusée")))
+	local big = try(_G.BreakUpLargeNumbers, hp)
+	local abbr = try(_G.AbbreviateNumbers, hp)
+	out(("nombres : BreakUpLargeNumbers %s · AbbreviateNumbers %s · texte %s"):format(show(big), show(abbr),
+		pcall(probeText.SetText, probeText, big) and "accepté" or "refusé"))
+	local combo = try(_G.GetComboPoints, "player", "target")
+	local Enum = _G.Enum
+	local comboPower = Enum and Enum.PowerType and try(_G.UnitPower, "player", Enum.PowerType.ComboPoints) or "absent"
+	out(("points de combo : GetComboPoints %s · UnitPower %s"):format(show(combo), show(comboPower)))
+	UI:Print(L.PROBE_SAVED)
+end
+
 local COMMANDS = {
 	[""] = function() UI.Window:Toggle() end,
 	liste = printList,
@@ -57,6 +204,8 @@ local COMMANDS = {
 	version = function() UI:Print(L.SLASH_VERSION, UI.version) end,
 	help = printHelp,
 	aide = printHelp,
+	vie = probeLife,
+	life = probeLife,
 	on = function(arg) switch(arg, true) end,
 	off = function(arg) switch(arg, false) end,
 }

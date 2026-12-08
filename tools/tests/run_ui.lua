@@ -198,6 +198,38 @@ test("élément à recharger : en attente jusqu'au /reload, plus s'il est rallum
 	eq(UI.Elements:IsPending("lourd"), false, "rallumé : plus rien à attendre")
 end)
 
+test("/hui vie : relevé de la vie, gardé à part hors combat et en combat", function()
+	local UI = load()
+	-- faux jeu : toi seul (pas de cible), vie secrète en combat
+	local secret = {}
+	local saved = { _G.UnitExists, _G.UnitHealth, _G.UnitHealthMax, _G.issecretvalue, _G.CreateFrame }
+	_G.UnitExists = function(u) return u == "player" end
+	_G.UnitHealth = function() return combat and secret or 80 end
+	_G.UnitHealthMax = function() return 100 end
+	_G.issecretvalue = function(v) return v == secret end
+	local bar = {}
+	function bar:Hide() end
+	function bar:SetMinMaxValues() end
+	function bar:SetValue() end
+	function bar:CreateFontString()
+		return { SetText = function() end, SetFormattedText = function() end }
+	end
+	_G.CreateFrame = function() return bar end
+	local out = slash("vie")
+	has(out, "player : nom", "toi")
+	has(out, "vie 80 / 100", "vie lisible hors combat")
+	has(out, "pourcentage possible (0.8)", "calcul hors combat")
+	has(out, "target : absent", "pas de cible")
+	combat = true
+	out = slash("vie")
+	has(out, "vie SECRET / 100", "vie secrète en combat")
+	has(out, "pourcentage refusé", "pas de calcul sur une valeur secrète")
+	has(out, "valeur acceptée", "la barre l'accepte quand même")
+	eq(#UI.db.probe.vie.horsCombat > 0 and #UI.db.probe.vie.combat > 0, true, "deux relevés gardés")
+	_G.UnitExists, _G.UnitHealth, _G.UnitHealthMax, _G.issecretvalue, _G.CreateFrame =
+		saved[1], saved[2], saved[3], saved[4], saved[5]
+end)
+
 ---------------------------------------------------------------------------
 for _, t in ipairs(tests) do
 	W.Reset()

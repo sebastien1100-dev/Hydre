@@ -116,7 +116,10 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     Étapes : squelette (fait, HydreUI 0.1.0 : dossier HydreUI/, addon indépendant d'Hydre, registre des éléments,
     /hui, vérifications et tests hors du jeu adaptés), publication et client PC à adapter avant la première
     publication, puis un élément à la fois (maquette validée, code, tests en jeu), idées reprises de CoeurUI si elles sont bonnes.
-    Premier élément : à choisir par le joueur.
+    Fenêtre de réglages : fait (HydreUI 0.2.0). Premier élément : cadres d'unité (joueur, cible, cible de la cible,
+    familier ; maquettes docs/maquette-ui-cadres.png et docs/maquette-ui-cadres-reglages.png validées le 08/12/2026).
+    Carré à gauche : icône de classe habillée pour un joueur, portrait du jeu pour un monstre (choix du joueur,
+    08/12/2026). Avant le code : relevé /hui vie (HydreUI 0.2.1), vie lisible ou secrète en combat.
 
 ## Plus tard
 

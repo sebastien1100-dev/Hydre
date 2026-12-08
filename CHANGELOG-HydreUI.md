@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.2.2 · 08/12/2026
+
+- Relevé /hui vie complété : pourcentage et couleur de vie basse calculés par le jeu lui-même (en combat, la vie
+  est secrète pour les addons), barre glissée en douceur, nombres avec espaces.
+
+## 0.2.1 · 08/12/2026
+
+- Relevé /hui vie : ce que le jeu laisse lire de la vie et de la ressource (toi, ta cible, sa cible), hors combat
+  et en combat, avant les cadres d'unité. Rien n'est changé ; le relevé est gardé dans la sauvegarde.
+
 ## 0.2.0 · 08/12/2026
 
 - Fenêtre de réglages d'HydreUI, dans le style d'Hydre (docs/maquette-ui-cadres-reglages.png) : /hui l'ouvre ou la

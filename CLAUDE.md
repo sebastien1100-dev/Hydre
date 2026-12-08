@@ -181,6 +181,15 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
   tout usage ; lire les effets (`C_UnitAuras.GetAuraDataByIndex`) dans un `pcall`, pas en combat. En combat, `C_UnitAuras`
   ne rend plus aucun effet, même sur soi (relevé `/hydre bouclier`, 0.7.55) : rien à estomper ni compter ; en combat, le bouton des
   buffs ne propose donc rien de neuf (choix du joueur).
+  Vie et ressource en combat (relevé `/hui vie`, HydreUI 0.2.1) : `UnitHealth`, `UnitPower`, `UnitHealthPercent`
+  secrets pour tous, même soi ; vie et ressource maximales secrètes pour la cible (lisibles pour soi) ; aucun calcul
+  ni comparaison possible, mais `StatusBar:SetMinMaxValues` / `SetValue`, `SetText` et `SetFormattedText` les
+  acceptent. Points de combo lisibles. Le jeu calcule pour nous (HydreUI 0.2.2) : `UnitHealthPercent(unité, true,
+  CurveConstants.ScaleTo100)` » pourcentage pour `SetFormattedText("%d %%")` ; avec une courbe de
+  `C_CurveUtil.CreateColorCurve()` (`Enum.LuaCurveType.Step`) » couleur dont `GetRGB()` passe à
+  `texture:SetVertexColor` (refusée par `StatusBar:SetStatusBarColor` : teinter la texture de la barre) ;
+  `SetValue(v, Enum.StatusBarInterpolation.ExponentialEaseOut)` glisse en douceur ; `BreakUpLargeNumbers` accepte
+  une valeur secrète.
 - **Fonctions absentes** (`GetMerchantItemInfo`, `GetItemInfo` global, `GetContainerItemInfo` global…) : passer par
   `C_Item`, `C_Container`, `C_MerchantFrame`, avec de petites fonctions d'accès dans le noyau.
 - **`SendChatMessage` vers un canal public** est protégé : préparer le message, le joueur appuie sur Entrée.
