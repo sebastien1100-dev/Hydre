@@ -2413,6 +2413,21 @@ test("buffs : enchantements d'arme du chaman (un seul choisi, lu sur l'arme)", f
 	eq(#q, 0, "pas encore appris : rien")
 end)
 
+test("buffs : bouton protégé jamais créé en combat (/reload en combat, 0.7.90)", function()
+	local H = load()
+	local saved, combat = _G.InCombatLockdown, true
+	_G.InCombatLockdown = function() return combat end
+	assert(loadfile(ROOT .. "/Hydre/Modules/Buffs/Button.lua"))("Hydre", {})
+	local queued = {}
+	H.AfterCombat = function(_, fn) queued[#queued + 1] = fn end
+	local before = #W.frames
+	H.Buffs.Button:ApplyKey()
+	H.Buffs.Button:ApplyKey()
+	_G.InCombatLockdown = saved
+	eq(#W.frames, before, "touche posée en combat : aucun cadre créé, tout attend la fin du combat")
+	eq(#queued, 1, "une seule attente, même appelée deux fois")
+end)
+
 test("buffs : icônes au-dessus des alliés", function()
 	local H = load()
 	local M = H.Buffs.Calc

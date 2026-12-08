@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.90 · 08/12/2026
+
+- Buffs et auras : après un /reload en plein combat, le bouton des buffs attend la fin du combat pour se créer
+  (avant, il pouvait être créé en combat et le jeu pouvait le bloquer).
+
 ## 0.7.89 · 08/12/2026
 
 - Métiers et Leveling : les boutons invisibles posés sur « Désenchanter », « Fabriquer la suite » et « Enseigner »

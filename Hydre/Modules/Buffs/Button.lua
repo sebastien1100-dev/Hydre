@@ -510,12 +510,20 @@ function B:Request()
 end
 
 -- Touche attachée au bouton (hors combat).
+-- Bouton protégé jamais créé en combat (/reload en combat, 0.7.90) : tout attend la fin du combat, une seule fois.
+local keyPending = false
 function B:ApplyKey()
-	if not btn then build() end
 	if InCombatLockdown() then
-		Hydre:AfterCombat(function() B:ApplyKey() end)
+		if not keyPending then
+			keyPending = true
+			Hydre:AfterCombat(function()
+				keyPending = false
+				B:ApplyKey()
+			end)
+		end
 		return
 	end
+	if not btn then build() end
 	_G.ClearOverrideBindings(btn)
 	local key = module and module.running and module.db.key
 	if key and key ~= "" then _G.SetOverrideBindingClick(btn, true, key, "HydreBuffButton", "LeftButton") end

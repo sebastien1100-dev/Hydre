@@ -104,3 +104,8 @@ PNJ alliés (0.7.55)
     robustesse : rien n'est proposé pour lui, même quand elle finit bientôt.
 51. (0.7.66) En donjon, groupé : un membre loin (hors de vue) n'est pas proposé, le bouton propose le suivant à
    portée ; revenu près de toi, il est proposé. /hydre buffsgroupe : aucun membre du groupe en « around ».
+
+## /reload en combat (0.7.90)
+
+1. Une touche attachée au bouton des buffs. En combat (mannequin d'entraînement), taper /reload. Aucune erreur Lua,
+   aucun « action bloquée ». À la fin du combat, le bouton apparaît et la touche marche.
