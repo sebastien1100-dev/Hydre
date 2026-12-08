@@ -25,7 +25,7 @@ local S, GAP, PER, ROWS = 34, 7, 5, 2 -- icônes : taille, écart, par ligne, li
 local GRID_W = PER * S + (PER - 1) * GAP
 -- plus large que la grille (centrée) : le titre et « replier », la ligne du bas et « Activé » tiennent (0.7.26)
 local W = 270
-local module, panel, secure, securePending, bar
+local module, panel, secure, bar
 local expanded = false -- pas enchanteur : panneau déplié (sinon la ligne discrète)
 local confirmed = {} -- [« sac:case:objet »] = true : bleu ou violet confirmé
 local pendingDE     -- objet en cours de désenchantement (pour le relevé du butin)
@@ -127,18 +127,15 @@ end
 -- Bouton protégé par-dessus « Désenchanter »
 ---------------------------------------------------------------------------
 local function placeSecure(macro)
-	if inCombat() then
-		securePending = true
-		return
-	end
-	securePending = false
+	if inCombat() then return end -- replacé à la fin du combat (CombatEnded)
 	if not macro or not (panel and panel:IsShown()) then
 		if secure then secure:Hide() end
 		return
 	end
 	if not secure then
-		secure = CreateFrame("Button", "HydreDisenchantButton", _G.UIParent, "SecureActionButtonTemplate")
+		secure = CreateFrame("Button", "HydreDisenchantButton", _G.UIParent, Widgets.SECURE_TEMPLATE)
 		secure:SetFrameStrata("DIALOG")
+		Widgets:HideInCombat(secure)
 		secure:RegisterForClicks("AnyUp", "AnyDown")
 		secure:SetAttribute("type", "macro")
 		secure:SetScript("OnEnter", function()
@@ -639,9 +636,13 @@ function UI:HookBags()
 	end
 end
 
+-- le jeu a caché le bouton protégé à l'entrée en combat : remis en place si le panneau est encore là
 function UI:CombatEnded()
-	if securePending then self:Refresh() end
-	if panel and not panel:IsShown() then placeSecure(nil) end
+	if panel and panel:IsShown() then
+		self:Refresh()
+	else
+		placeSecure(nil)
+	end
 end
 
 -- Butin ouvert juste après un désenchantement : relevé de ce qu'il a donné.

@@ -669,10 +669,7 @@ local function firstTeach()
 end
 
 local function placeTeach(on)
-	if _G.InCombatLockdown and _G.InCombatLockdown() then
-		Hydre:AfterCombat(function() UI:RefreshPanel() end)
-		return
-	end
+	if _G.InCombatLockdown and _G.InCombatLockdown() then return end -- replacé à la fin du combat (CombatEnded)
 	if not on then
 		if teach then teach:Hide() end
 		return
@@ -683,8 +680,9 @@ local function placeTeach(on)
 		teachRow:RegisterForClicks("AnyUp", "AnyDown")
 		teachRow:SetAttribute("type", "click")
 		teachRow:Hide()
-		teach = CreateFrame("Button", "HydreTeachButton", _G.UIParent, "SecureActionButtonTemplate")
+		teach = CreateFrame("Button", "HydreTeachButton", _G.UIParent, Widgets.SECURE_TEMPLATE)
 		teach:SetFrameStrata("DIALOG")
+		Widgets:HideInCombat(teach)
 		teach:RegisterForClicks("AnyUp", "AnyDown")
 		teach:SetAttribute("type", "macro")
 		teach:SetScript("PreClick", function(self, _, down)
@@ -729,6 +727,15 @@ end
 function UI:HidePanel()
 	if panel then panel:Hide() end
 	placeTeach(false)
+end
+
+-- Fin du combat : le jeu a caché le bouton protégé à l'entrée en combat ; remis en place si le panneau est là.
+function UI:CombatEnded()
+	if panel and panel:IsShown() then
+		self:RefreshPanel()
+	else
+		placeTeach(false)
+	end
 end
 
 -- Mode du panneau affiché (« class », « demons », « beast »), nil s'il est fermé.

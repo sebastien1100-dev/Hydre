@@ -1479,6 +1479,17 @@ test("infobulles : couleurs du jeu ramenées à la palette", function()
 	eq(r == 0 and g == 0.44 and b == 0.87, true, "bleu (qualité rare) gardé")
 	eq(soften(nil), nil, "sans couleur")
 	eq(soften(1, nil, nil), nil, "couleur incomplète : rien (erreur 0.7.13 sur les talents)")
+	-- bouton protégé caché par le jeu à l'entrée en combat (0.7.89)
+	local attrs, driver = {}, nil
+	local btn = { SetAttribute = function(_, k, v) attrs[k] = v end }
+	local saved = _G.RegisterStateDriver
+	_G.RegisterStateDriver = function(f, state, cond) driver = (f == btn) and (state .. " = " .. cond) end
+	H.Widgets:HideInCombat(btn)
+	_G.RegisterStateDriver = saved
+	eq(driver, "hydrecombat = [combat] on; off", "pilote d'état posé sur le bouton")
+	eq(attrs["_onstate-hydrecombat"] ~= nil and attrs["_onstate-hydrecombat"]:find("self:Hide%(%)") ~= nil, true,
+		"caché à l'entrée en combat, jamais remontré")
+	eq(H.Widgets.SECURE_TEMPLATE:find("SecureHandlerStateTemplate", 1, true) ~= nil, true, "modèle avec le pilote d'état")
 end)
 
 test("repaire : centraliser l'or (réserve, envoi, journal)", function()

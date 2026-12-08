@@ -2,6 +2,13 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.89 · 08/12/2026
+
+- Métiers et Leveling : les boutons invisibles posés sur « Désenchanter », « Fabriquer la suite » et « Enseigner »
+  sont cachés par le jeu dès l'entrée en combat. Si les sacs, le métier ou le dresseur se ferment en combat, plus
+  aucun clic perdu ni désenchantement par erreur à l'endroit où était le panneau. Ces trois boutons ne marchent plus
+  en combat ; ils reviennent à la fin du combat.
+
 ## 0.7.88 · 08/12/2026
 
 - Rangement : quand une partie seulement d'une pile doit partir par courrier, Hydre coupe la pile et n'envoie que

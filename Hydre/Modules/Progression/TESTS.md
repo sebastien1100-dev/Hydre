@@ -184,3 +184,8 @@
     niveau (« 1 » 3 » sur les talents montés plus tard), « aperçu au niv. N · x points sur y » sous le nom, journal grisé
     après le repère « au niv. N » ; clic sur un talent sans effet ; « tout le plan » remet tout ; la liste des plans
     reste entière dans la fenêtre (rien de coupé en bas).
+
+## Bouton « Enseigner » caché en combat (0.7.89)
+
+1. Chez le dresseur de familiers, panneau ouvert : entrer en combat, fermer le dresseur. Cliquer là où était
+   « Enseigner » : rien ne se passe. Après le combat, rouvrir le dresseur : « Enseigner » marche comme avant.

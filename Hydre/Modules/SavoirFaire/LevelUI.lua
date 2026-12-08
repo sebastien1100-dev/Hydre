@@ -283,22 +283,19 @@ end
 ---------------------------------------------------------------------------
 -- Fabrication : bouton protégé du jeu par-dessus « Fabriquer la suite »
 ---------------------------------------------------------------------------
-local secure, securePending
+local secure
 local function inCombat() return _G.InCombatLockdown and _G.InCombatLockdown() end
 
 local function placeSecure(macro)
-	if inCombat() then
-		securePending = true
-		return
-	end
-	securePending = false
+	if inCombat() then return end -- replacé à la fin du combat (CombatEnded)
 	if not macro then
 		if secure then secure:Hide() end
 		return
 	end
 	if not secure then
-		secure = CreateFrame("Button", "HydreCraftButton", _G.UIParent, "SecureActionButtonTemplate")
+		secure = CreateFrame("Button", "HydreCraftButton", _G.UIParent, Widgets.SECURE_TEMPLATE)
 		secure:SetFrameStrata("DIALOG")
+		Widgets:HideInCombat(secure)
 		secure:RegisterForClicks("AnyUp", "AnyDown")
 		secure:SetAttribute("type", "macro")
 		secure:SetScript("OnEnter", function()
@@ -326,9 +323,9 @@ local function placeSecure(macro)
 end
 
 function UI:CombatEnded()
-	-- panneau fermé en combat : le bouton protégé est enfin caché ; sinon, remis à jour
+	-- panneau fermé en combat : le bouton protégé reste caché ; sinon, remis en place (le jeu l'a caché en combat)
 	if panel and panel:IsShown() and state.prof then
-		if securePending then self:Refresh() end
+		self:Refresh()
 	else
 		placeSecure(nil)
 	end

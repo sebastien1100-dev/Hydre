@@ -202,3 +202,11 @@
     (en or). Maj + clic droit : l'objet quitte le panneau, une case « à vendre » avec une pièce reste 3 s. Baguette
     « Ne peut pas être désenchanté » dans les sacs : ligne « 1 objet impossible à désenchanter · Mettre à vendre » ;
     clic : la ligne part. Marchand coupé : ni la ligne, ni la phrase de l'infobulle, Maj + clic droit = à garder.
+
+## Boutons protégés cachés en combat (0.7.89)
+
+1. Sacs ouverts, panneau Désenchanter affiché : entrer en combat, fermer les sacs. Cliquer là où était le bouton
+   « Désenchanter » : rien ne se passe (aucun sort, le clic va au jeu). Après le combat, rouvrir les sacs : le bouton
+   désenchante comme avant.
+2. Pareil avec « Fabriquer la suite » (panneau d'un métier ouvert, puis combat). Aucune erreur Lua, aucun
+   « action bloquée ».

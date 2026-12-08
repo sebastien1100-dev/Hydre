@@ -199,6 +199,18 @@ function Widgets:HideTooltip(owner)
 	end
 end
 
+-- Bouton protégé posé par-dessus un de nos boutons (Désenchanter, Fabriquer, Enseigner) : le jeu le cache lui-même à
+-- l'entrée en combat (pilote d'état protégé, permis en combat ; 0.7.89), pour qu'il ne reste jamais à l'écran, avec
+-- une macro périmée, quand notre panneau se ferme en combat. Il n'est jamais remontré par le jeu : le module le
+-- replace à la fin du combat. Le bouton doit être créé avec SECURE_TEMPLATE.
+Widgets.SECURE_TEMPLATE = "SecureActionButtonTemplate,SecureHandlerStateTemplate"
+
+function Widgets:HideInCombat(btn)
+	if not _G.RegisterStateDriver then return end
+	btn:SetAttribute("_onstate-hydrecombat", [[ if newstate == "on" then self:Hide() end ]])
+	_G.RegisterStateDriver(btn, "hydrecombat", "[combat] on; off")
+end
+
 function Widgets:SetTooltip(frame, title, text, anchor)
 	frame:HookScript("OnEnter", function(f) Widgets:ShowTooltip(f, title, text, anchor) end)
 	frame:HookScript("OnLeave", function(f) Widgets:HideTooltip(f) end)

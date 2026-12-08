@@ -539,6 +539,7 @@ module = Hydre:RegisterModule({
 		on(self, "PLAYER_REGEN_ENABLED", function()
 			request(false)
 			barsChanged()
+			TrainerUI:CombatEnded()
 		end)
 		on(self, "PLAYER_REGEN_DISABLED", function() TrainerUI:RefreshPanel() end)
 		on(self, "ACTIONBAR_SLOT_CHANGED", barsChanged)
