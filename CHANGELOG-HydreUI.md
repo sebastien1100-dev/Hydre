@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.9.7 · 09/12/2026
+
+- Menu de gauche : « Cadres d'unité » devient un tiroir. Un clic l'ouvre (« – ») et montre ses sous-rubriques, un
+  autre le ferme (« + ») ; la rubrique ouverte reste affichée.
+
+## 0.9.6 · 09/12/2026
+
+- Cadres d'unité : cadre de la focalisation (/focus), comme la cible de la cible : sans portrait, nom et
+  « Mage lvl. 8 », vie et fine ressource ; Maj + glisser pour le placer.
+- Nouvelle sous-rubrique Focalisation : montrer (coupé : celui du jeu revient), largeur, hauteur, vie en chiffres
+  (rien, %, montant), ressource. Textes : nouveau choix « Focus ».
+
 ## 0.9.5 · 09/12/2026
 
 - Cible de la cible « sous la cible » : alignée sous ta cible, sur le bout droit de sa barre de vie (pas sur le

@@ -361,6 +361,7 @@ test("textes par cadre : repris des réglages communs d'avant, puis propres à c
 	eq(p.valuePos, "center", "place des chiffres reprise")
 	eq(p.infoPos, "inside", "infos « après le nom » : à la place du nom")
 	eq(F.TextSet(s, "pet").nameSize, 8, "petit cadre : 2 de moins, 8 au moins")
+	eq(F.TextSet({ nameSize = 12 }, "focus").nameSize, 10, "focalisation : petit cadre")
 	p.namePos = "below"
 	eq(F.TextSet(s, "target").namePos, "inside", "la cible garde son réglage")
 	eq(F.TextSet(s, "player").namePos, "below", "réglage du joueur gardé")

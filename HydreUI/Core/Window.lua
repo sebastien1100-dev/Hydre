@@ -33,6 +33,7 @@ W.pages = {}            -- [clé] = { key, label, tooltip, title, subtitle, grou
                         -- élément à sous-rubriques : subs = { pages } ; sous-rubrique : parent = clé de l'élément
 W.current = nil
 W.lastSub = {}          -- [clé de l'élément] = dernière sous-rubrique ouverte
+W.drawer = {}           -- [clé de l'élément] = true : tiroir ouvert (ses sous-rubriques montrées dans le menu)
 
 ---------------------------------------------------------------------------
 -- Rubriques : celles du noyau (W:AddPage), puis une par élément allumé qui a des réglages (el.page)
@@ -107,6 +108,23 @@ local function inMenu(key)
 	return false
 end
 
+-- Tiroir (0.9.7, demande du joueur) : clic sur un élément à sous-rubriques : l'ouvre (et sa dernière sous-rubrique,
+-- si une autre rubrique est ouverte) ou le ferme (la rubrique ouverte reste).
+function W:ToggleDrawer(key)
+	if self.drawer[key] then
+		self.drawer[key] = false
+		self:BuildMenu()
+		return
+	end
+	self.drawer[key] = true
+	local cur = self.current and self.pages[self.current]
+	if cur and cur.parent == key then
+		self:BuildMenu()
+	else
+		self:Select(key)
+	end
+end
+
 function W:Select(key)
 	local page = key and self.pages[key]
 	if not page then return end
@@ -115,7 +133,10 @@ function W:Select(key)
 		if sub then return self:Select(sub.key) end
 		return
 	end
-	if page.parent then self.lastSub[page.parent] = key end
+	if page.parent then
+		self.lastSub[page.parent] = key
+		self.drawer[page.parent] = true -- sous-rubrique ouverte : son tiroir aussi
+	end
 	if self.current and self.current ~= key then
 		local old = self.pages[self.current]
 		if old and old.frame then old.frame:Hide() end
@@ -173,7 +194,13 @@ local function menuItem(i)
 	item.dot:SetSize(4, 4)
 	item.dot:SetPoint("LEFT", item.text, "RIGHT", 8, 0)
 	item.dot:SetVertexColor(T:RGB("accent"))
-	item:SetScript("OnClick", function(self) W:Select(self.key) end)
+	-- tiroir : « + » fermé, « – » ouvert, à droite de l'élément
+	item.mark = Widgets:Text(item, "menu", "text3")
+	item.mark:SetPoint("RIGHT", -4, 0)
+	item:SetScript("OnClick", function(self)
+		local p = W.pages[self.key]
+		if p and p.subs then W:ToggleDrawer(self.key) else W:Select(self.key) end
+	end)
 	item:SetScript("OnEnter", function(self)
 		if self.key ~= W.current then self.text:SetTextColor(T:RGB("accent")) end -- survol : turquoise
 		local p = W.pages[self.key]
@@ -229,14 +256,14 @@ function W:BuildMenu()
 		item.key = page.key
 		T:Apply(item.text, "menu")
 		item.text:SetText(page.label)
+		item.mark:SetText(page.subs and (self.drawer[page.key] and "–" or "+") or "")
 		item:ClearAllPoints()
 		item:SetPoint("LEFT", self.frame, "TOPLEFT", SIDE_PAD, -y)
 		item:SetSize(SIDE_W - SIDE_PAD - 8, MENU_STEP)
 		item:Show()
 		y = y + MENU_STEP
-		-- sous-rubriques de l'élément ouvert : en retrait, plus petites
-		local cur = self.current and self.pages[self.current]
-		if page.subs and cur and cur.parent == page.key then
+		-- sous-rubriques d'un tiroir ouvert : en retrait, plus petites
+		if page.subs and self.drawer[page.key] then
 			y = y - 4
 			for _, sub in ipairs(page.subs) do
 				n = n + 1
@@ -244,6 +271,7 @@ function W:BuildMenu()
 				s.key = sub.key
 				T:Apply(s.text, "small")
 				s.text:SetText(sub.label)
+				s.mark:SetText("")
 				s:ClearAllPoints()
 				s:SetPoint("LEFT", self.frame, "TOPLEFT", SIDE_PAD + SUB_INDENT, -y)
 				s:SetSize(SIDE_W - SIDE_PAD - SUB_INDENT - 8, SUB_STEP)

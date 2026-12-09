@@ -86,7 +86,7 @@ function Logic.TextSet(s, unit)
 	s.texts = s.texts or {}
 	local t = s.texts[unit]
 	if not t then
-		local small = unit == "targettarget" or unit == "pet"
+		local small = unit == "targettarget" or unit == "pet" or unit == "focus"
 		local name = s.nameSize or 12
 		t = {
 			namePos = s.namePos or "above", nameSize = small and math.max(8, name - 2) or name,

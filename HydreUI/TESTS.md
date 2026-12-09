@@ -216,3 +216,19 @@
 8. (0.9.5) Vie : rien » pas de chiffres ; % » « 85 % » ; montant » « 2 480 / 2 900 » ; Textes » Sa cible montre
    alors Chiffres de la vie (place, taille), le nom se raccourcit s'il le faut.
 9. (0.9.5) Aperçus de Cible de la cible et de Textes » Sa cible : pas de trait du seuil (seulement sur la cible).
+
+## Sous-rubrique Focalisation (0.9.6)
+
+1. /focus sur un monstre : notre petit cadre (nom, « Bête lvl. 33 », vie, ressource), sans portrait ; le cadre de
+   focalisation du jeu caché ; /clearfocus : il disparaît. En combat : vie et ressource suivent.
+2. Maj + glisser : il se déplace, place gardée après /reload.
+3. Montrer coupé : celui du jeu revient ; Largeur, Hauteur, Vie (rien, %, montant), Ressource : le cadre et l'aperçu
+   suivent.
+4. Textes » Focus : nom, infos (et chiffres si Vie en montre) réglables.
+5. Élément coupé : le cadre de focalisation du jeu revient.
+
+## Menu en tiroir (0.9.7)
+
+1. « Cadres d'unité » avec « + » à droite ; clic : sous-rubriques montrées, « – », la dernière ouverte s'affiche.
+2. Clic de nouveau : sous-rubriques cachées, « + », la rubrique affichée ne change pas ; rouvert : elles reviennent.
+3. Depuis Réglages ou un autre élément : clic sur le tiroir fermé » il s'ouvre sur la dernière sous-rubrique.

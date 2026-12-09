@@ -52,12 +52,14 @@ local function copy(t)
 	for k, v in pairs(t) do c[k] = v end
 	return c
 end
-local DIMS = { player = copy(BIG), target = copy(BIG), targettarget = copy(SMALL), pet = copy(SMALL) }
+local DIMS = { player = copy(BIG), target = copy(BIG), targettarget = copy(SMALL), pet = copy(SMALL),
+	focus = copy(SMALL) }
 local DEFAULT_POS = {
 	player = { "TOPLEFT", 30, -30 },
 	target = { "TOPLEFT", 30 + BIG_W + 40, -30 },
 	targettarget = { "TOPLEFT", 30 + BIG_W + 40 + BIG_W - SMALL_W, -30 - BIG_H - 6 },
 	pet = { "TOPLEFT", 30, -30 - BIG_H - 6 },
+	focus = { "TOPLEFT", 30 + BIG_W + 40, -30 - BIG_H - 70 },
 }
 
 local el -- l'élément déclaré plus bas
@@ -69,7 +71,7 @@ local function S() return el:Settings() end
 
 -- Textes d'un cadre (sous-rubrique Textes, un réglage par cadre depuis 0.8.7) : place et taille du nom, des infos et
 -- des chiffres. Première lecture : reprend les réglages communs d'avant (0.8.2 à 0.8.6 ; petits cadres : nom 2 de moins).
-local TEXT_UNITS = { "player", "target", "targettarget", "pet" }
+local TEXT_UNITS = { "player", "target", "targettarget", "pet", "focus" }
 local function textSet(unit) return UI.UnitFramesLogic.TextSet(S(), unit) end
 
 local function call(fn, ...)
@@ -907,6 +909,12 @@ local function applyDims()
 	-- chiffres de la vie (0.9.5) : aucun, pourcentage ou montant (nil : pas de chiffres)
 	tt.numbers = (s.totNumbers == "percent" or s.totNumbers == "values") and s.totNumbers or nil
 	DIMS.player.showInfo, DIMS.target.showInfo = true, true
+	-- focalisation (0.9.6) : comme la cible de la cible (sans portrait, nom et « Mage lvl. 8 »)
+	local fo = DIMS.focus
+	fo.noIcon, fo.showInfo = true, true
+	fo.barW, fo.hpH = s.focusWidth or SMALL.barW, s.focusHeight or SMALL.hpH
+	fo.noPower = s.focusPower == false
+	fo.numbers = (s.focusNumbers == "percent" or s.focusNumbers == "values") and s.focusNumbers or nil
 	-- sous-rubrique Cible (0.9.0) ; icône « auto » : classe pour un joueur, portrait pour un monstre
 	local t = DIMS.target
 	t.barW, t.hpH = s.targetWidth or BIG.barW, s.targetHeight or BIG.hpH
@@ -961,7 +969,7 @@ end
 -- Cadres du jeu : rangés dans un cadre invisible, rendus tels quels.
 ---------------------------------------------------------------------------
 local hidden
-local GAME = { "PlayerFrame", "TargetFrame", "ComboFrame", "PetFrame", "TargetFrameToT" }
+local GAME = { "PlayerFrame", "TargetFrame", "ComboFrame", "PetFrame", "TargetFrameToT", "FocusFrame" }
 local saved = {} -- [nom] = parent d'avant
 
 -- names : ceux à cacher (tous si absent)
@@ -1021,6 +1029,15 @@ local function applyShown()
 			showGame({ "TargetFrameToT" })
 		end
 		place(frames.targettarget)
+		-- focalisation (0.9.6) : coupé, celle du jeu revient
+		if s.focusShow ~= false then
+			hideGame({ "FocusFrame" })
+			_G.RegisterUnitWatch(frames.focus)
+		else
+			_G.UnregisterUnitWatch(frames.focus)
+			frames.focus:Hide()
+			showGame({ "FocusFrame" })
+		end
 		if s.petShow then
 			hideGame({ "PetFrame" })
 			_G.RegisterUnitWatch(frames.pet)
@@ -1098,7 +1115,7 @@ end
 local function register()
 	for event, fn in pairs(UNIT_EVENTS) do
 		on(event, function(unit)
-			if unit == "player" or unit == "target" or unit == "pet" then forUnit(unit, fn) end
+			if unit == "player" or unit == "target" or unit == "pet" or unit == "focus" then forUnit(unit, fn) end
 			if unit == "player" and (event == "UNIT_POWER_FREQUENT" or event == "UNIT_DISPLAYPOWER") then
 				forUnit("target", updateCombo) -- points de combo posés sur la cible
 			end
@@ -1112,6 +1129,7 @@ local function register()
 		forUnit("player", updateCombo)
 		forUnit("targettarget", updateAll)
 	end)
+	on("PLAYER_FOCUS_CHANGED", function() forUnit("focus", updateAll) end)
 	on("PLAYER_ENTERING_WORLD", refreshAll)
 	local function status() forUnit("player", updateStatus) end
 	on("PLAYER_REGEN_DISABLED", status)
@@ -1436,7 +1454,7 @@ local function buildTexts(frame)
 
 	c.unit = Widgets:Choice(frame, {
 		{ "player", L.UF_SUB_PLAYER }, { "target", L.UF_SUB_TARGET }, { "targettarget", L.UF_FRAME_TOT },
-		{ "pet", L.UF_SEC_PET },
+		{ "pet", L.UF_SEC_PET }, { "focus", L.UF_FRAME_FOCUS },
 	}, function(v)
 		frame.sel = v
 		showTexts(frame)
@@ -1554,6 +1572,39 @@ local function showToT(frame)
 end
 
 ---------------------------------------------------------------------------
+-- Focalisation (0.9.6) : comme la cible de la cible ; place libre (Maj + glisser)
+---------------------------------------------------------------------------
+local function buildFocus(frame)
+	local c = {}
+	local rows = Widgets:Rows(frame, LEFT_W, ROW_H, GAP)
+	rows:Section(L.UF_SUB_FOCUS)
+	c.focusShow = Widgets:Switch(frame, setter(frame, "focusShow"))
+	rows:Row(L.UF_SHOW, L.UF_SHOW_DESC, c.focusShow)
+	c.focusWidth = numSlider(frame, "focusWidth", 100, 250, 10)
+	rows:Row(L.UF_WIDTH, L.UF_WIDTH_DESC, c.focusWidth)
+	c.focusHeight = numSlider(frame, "focusHeight", 4, 30, 1)
+	rows:Row(L.UF_HP_HEIGHT, nil, c.focusHeight)
+	c.focusNumbers = Widgets:Choice(frame, {
+		{ "none", L.UF_TOT_NUM_NONE }, { "percent", L.UF_TOT_NUM_PERCENT }, { "values", L.UF_TOT_NUM_VALUES },
+	}, setter(frame, "focusNumbers"))
+	rows:Row(L.UF_TOT_NUM, nil, c.focusNumbers)
+	c.focusPower = Widgets:Switch(frame, setter(frame, "focusPower"))
+	rows:Row(L.UF_TOT_POWER, L.UF_TOT_POWER_DESC, c.focusPower)
+	makePreview(frame, false, DIMS.focus)
+	frame.controls = c
+end
+
+local function showFocus(frame)
+	local s, c = S(), frame.controls
+	c.focusShow:SetChecked(s.focusShow)
+	c.focusWidth:SetValue(s.focusWidth)
+	c.focusHeight:SetValue(s.focusHeight)
+	c.focusNumbers:SetValue(s.focusNumbers)
+	c.focusPower:SetChecked(s.focusPower)
+	showPreview(frame)
+end
+
+---------------------------------------------------------------------------
 -- Joueur : ton cadre et celui de ton familier
 ---------------------------------------------------------------------------
 local function buildPlayer(frame)
@@ -1604,6 +1655,7 @@ local PAGES = {
 	{ key = "player", label = L.UF_SUB_PLAYER, desc = L.UF_SUB_PLAYER_DESC, build = buildPlayer, onShow = showPlayer },
 	{ key = "target", label = L.UF_SUB_TARGET, desc = L.UF_SUB_TARGET_DESC, build = buildTarget, onShow = showTarget },
 	{ key = "tot", label = L.UF_SUB_TOT, desc = L.UF_SUB_TOT_DESC, build = buildToT, onShow = showToT },
+	{ key = "focus", label = L.UF_SUB_FOCUS, desc = L.UF_SUB_FOCUS_DESC, build = buildFocus, onShow = showFocus },
 	{ key = "resources", label = L.UF_SUB_RESOURCES, desc = L.UF_SUB_RESOURCES_DESC, build = buildResources,
 		onShow = showResources },
 }
@@ -1658,6 +1710,12 @@ el = UI.Elements:Register({
 		totNumbers = "none",  -- chiffres de la vie : none, percent (85 %), values (2 480 / 2 900)
 		totPower = true,      -- fine barre de ressource sous la vie
 		totYou = true,        -- nom en turquoise quand la cible te regarde
+		-- sous-rubrique Focalisation (0.9.6)
+		focusShow = true,     -- cadre de la focalisation (coupé : celui du jeu revient)
+		focusWidth = 150,
+		focusHeight = 7,
+		focusNumbers = "none", -- none, percent, values
+		focusPower = true,
 	},
 	pages = PAGES,
 	Enable = function()
@@ -1667,6 +1725,7 @@ el = UI.Elements:Register({
 			frames.target = build("target", true, "HydreUITargetFrame", DIMS.target)
 			frames.targettarget = build("targettarget", true, "HydreUITargetTargetFrame", DIMS.targettarget)
 			frames.pet = build("pet", false, "HydreUIPetFrame", DIMS.pet)
+			frames.focus = build("focus", false, "HydreUIFocusFrame", DIMS.focus)
 		end
 		for _, f in pairs(frames) do place(f) end
 		hideGame()
@@ -1678,7 +1737,7 @@ el = UI.Elements:Register({
 		refreshAll() -- dimensions réglées, puis « Montrer » (ton cadre, celui du familier)
 	end,
 	Disable = function()
-		for _, unit in ipairs({ "target", "targettarget", "pet" }) do
+		for _, unit in ipairs({ "target", "targettarget", "pet", "focus" }) do
 			local f = frames[unit]
 			if f then
 				_G.UnregisterUnitWatch(f)
