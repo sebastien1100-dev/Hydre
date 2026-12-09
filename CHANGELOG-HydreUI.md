@@ -2,6 +2,31 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.9.11 · 09/12/2026
+
+- Mana : bleu roi, plus foncé que toutes les couleurs de classe, visible à côté de chacune (sur ton cadre, la
+  cible, la barre détachée et le mana du druide en forme).
+
+## 0.9.10 · 09/12/2026
+
+- Ressources : « Détacher » met ta ressource, le mana du druide et tes points de combo dans une barre à part, hors
+  de ton cadre (Maj + glisser pour la placer, place gardée), avec sa largeur (80 à 400) et sa hauteur (2 à 20).
+
+## 0.9.9 · 09/12/2026
+
+- Barre d'incantation : réglages propres à chaque barre (toi, cible, focalisation), choisie en haut : montrer,
+  hauteur (4 à 20), icône du sort ou non ; place, largeur et latence restent pour la tienne. Réglages d'avant repris.
+
+## 0.9.8 · 09/12/2026
+
+- Cadres d'unité : barres d'incantation (docs/maquette-ui-cadres-sous-pages.png) : icône du sort, barre fine, nom
+  du sort et temps restant. La tienne remplace celle du jeu (couleur de ta classe, latence au bout en rouge sombre),
+  au centre de l'écran ou sous ton cadre ; celles de la cible et de la focalisation sous leur cadre : or si le sort
+  s'interrompt, gris « non interruptible » sinon ; interrompue : rouge adouci un instant. Canalisation : la barre se
+  vide.
+- Nouvelle sous-rubrique Barre d'incantation : les tiennes, cible et focalisation, place de la tienne, largeur,
+  latence ; aperçu des quatre états.
+
 ## 0.9.7 · 09/12/2026
 
 - Menu de gauche : « Cadres d'unité » devient un tiroir. Un clic l'ouvre (« – ») et montre ses sous-rubriques, un

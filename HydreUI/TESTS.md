@@ -232,3 +232,31 @@
 1. « Cadres d'unité » avec « + » à droite ; clic : sous-rubriques montrées, « – », la dernière ouverte s'affiche.
 2. Clic de nouveau : sous-rubriques cachées, « + », la rubrique affichée ne change pas ; rouvert : elles reviennent.
 3. Depuis Réglages ou un autre élément : clic sur le tiroir fermé » il s'ouvre sur la dernière sous-rubrique.
+
+## Sous-rubrique Barre d'incantation (0.9.8)
+
+1. Un sort à incantation : notre barre au centre de l'écran (icône, nom, « 1,4 s » qui descend, couleur de ta classe,
+   bout rouge sombre = latence) ; celle du jeu invisible. Fin du sort : la barre disparaît.
+2. Bouger pendant l'incantation : « Interrompu » en rouge adouci un instant, puis plus rien.
+3. Canalisation (Évocation, Drain de vie...) : la barre se vide de droite à gauche.
+4. Cible ou focalisation qui lance un sort : barre sous son cadre, alignée sur la vie ; or (interruptible) ou gris
+   « non interruptible » ; en combat aussi (temps caché si le jeu le garde secret).
+5. Place de la tienne : sous ton cadre ; largeur 150 à 400 ; Latence coupée : plus de bout rouge.
+6. Les tiennes coupé : la barre du jeu revient ; Cible et focalisation coupé : plus de barre sous leurs cadres.
+7. Aperçu : quatre états figés (toi, or, gris, interrompu), latence suivant le réglage.
+8. Élément coupé : la barre du jeu revient.
+9. (0.9.9) En haut : Barre (Toi, Cible, Focus) ; chacune : Montrer, Hauteur (4 à 20), Icône du sort ; Toi en plus :
+   place, largeur, latence. Un changement ne touche que la barre choisie (en jeu et dans l'aperçu).
+10. (0.9.9) Sans icône : la barre commence au bord (cible, focus : alignée sur leur vie) ; hauteur 20 : icône plus
+    grande, texte toujours au-dessus.
+
+## Ressource détachée (0.9.10)
+
+1. Ressources » Détacher : ta ressource (et mana du druide, points de combo) quitte ton cadre pour une barre à part
+   sous le centre de l'écran ; ton cadre ne garde que la vie. Aperçu : la barre sous le cadre.
+2. Maj + glisser : elle se déplace, place gardée après /reload. Largeur 80 à 400, hauteur 2 à 20 : elle suit (points
+   un peu plus fins que la ressource).
+3. Voleur (ou druide en félin) : 5 points sous la barre détachée, remplis comme avant ; mana du druide en forme dessous.
+4. Détacher coupé : tout revient dans ton cadre, à la place choisie (collée, incrustée, languette).
+5. Joueur » Montrer coupé ou élément coupé : la barre détachée disparaît aussi.
+6. (0.9.11) Mana : bleu roi, bien visible sous la vie d'un chaman, d'un mage et d'un voleur.

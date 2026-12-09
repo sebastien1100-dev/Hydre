@@ -304,6 +304,15 @@ test("cadres d'unité : nombres, couleurs, ligne d'infos", function()
 	eq(F.Rank("rare"), "diamond", "rare : losange")
 	eq(F.Rank("rareelite"), "star", "rare élite : étoile")
 	eq(F.Rank("normal"), nil, "monstre normal : pas de pastille")
+	eq(F.CastTime(1.44, true), "1,4 s", "temps d'incantation : virgule en français")
+	eq(F.CastTime(0.95, false), "0.9 s", "anglais : point") -- (arrondi de %.1f)
+	eq(F.CastTime(-0.2, true), "0,0 s", "jamais négatif")
+	local old = { castPlayer = true, castUnits = false }
+	eq(F.CastSet(old, "player").show, true, "barre du joueur reprise")
+	eq(F.CastSet(old, "focus").show, false, "focalisation : « Cible et focalisation » repris")
+	F.CastSet(old, "target").height = 14
+	eq(F.CastSet(old, "focus").height, 8, "chaque barre a sa hauteur")
+	eq(F.CastSet({}, "target").icon, true, "nouveau : icône montrée")
 	for _, k in ipairs({ "star", "diamond", "crown" }) do eq(type(UI.Theme.tex[k]), "string", "texture " .. k) end
 	eq(F.HasCombo("ROGUE", 3), true, "voleur")
 	eq(F.HasCombo("DRUID", 3), true, "druide en félin")

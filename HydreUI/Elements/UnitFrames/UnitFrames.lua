@@ -562,6 +562,96 @@ local function put(f, bar, x, y, w, h)
 	bar:SetSize(w, h)
 end
 
+-- Ressource détachée (0.9.10, demande du joueur) : la ressource de ton cadre, le mana du druide et les points de
+-- combo dans une barre à part, de la taille choisie ; Maj + glisser pour la placer (aperçu : sous le cadre).
+local function detached(f)
+	return f.unit == "player" and f.d.full and S().resDetach == true
+end
+
+local function detFrame(f)
+	if f.det then return f.det end
+	local det
+	if f.preview then
+		det = CreateFrame("Frame", nil, f:GetParent())
+	else
+		det = CreateFrame("Frame", "HydreUIResourceFrame", UIParent)
+		det:SetFrameStrata("LOW")
+		det:SetMovable(true)
+		det:SetClampedToScreen(true)
+		det:EnableMouse(true)
+		det:RegisterForDrag("LeftButton")
+		det:SetScript("OnDragStart", function(self)
+			if _G.IsShiftKeyDown() then self:StartMoving() end
+		end)
+		det:SetScript("OnDragStop", function(self)
+			self:StopMovingOrSizing()
+			local point, _, relPoint, x, y = self:GetPoint(1)
+			S().pos.resource = { point, x, y, relPoint }
+		end)
+	end
+	det.bg = det:CreateTexture(nil, "BACKGROUND")
+	det.bg:SetColorTexture(T:RGB("track"))
+	f.det = det
+	return det
+end
+
+-- Remet ressource, mana et points dans le bloc du cadre (détachement coupé).
+local function attach(f)
+	if not f.det then return end
+	f.power:SetParent(f.block)
+	f.mana:SetParent(f.block)
+	for _, p in ipairs(f.pips) do
+		p:SetParent(f.block)
+		p:SetHeight(PIP_H)
+	end
+	f.det:Hide()
+end
+
+local function layoutDetached(f, alpha)
+	local s, det = S(), detFrame(f)
+	local W, H = s.resWidth or 200, s.resHeight or 6
+	local pipH = math.max(PIP_H, math.floor(H * 0.6 + 0.5))
+	f.power:SetParent(det)
+	f.mana:SetParent(det)
+	f.power:ClearAllPoints()
+	f.power:SetPoint("TOPLEFT")
+	f.power:SetSize(W, H)
+	f.power.bg:Hide()
+	local y = H
+	local mana = showMana(f)
+	f.mana:SetShown(mana)
+	f.mana.bg:Hide()
+	if mana then
+		f.mana:ClearAllPoints()
+		f.mana:SetPoint("TOPLEFT", 0, -(y + 1))
+		f.mana:SetSize(W, MANA_H)
+		y = y + 1 + MANA_H
+	end
+	det.bg:ClearAllPoints()
+	det.bg:SetPoint("TOPLEFT")
+	det.bg:SetSize(W, y)
+	det.bg:SetAlpha(alpha)
+	local pips = showPips(f)
+	local pipW = (W - (PIP_N - 1) * PIP_GAP) / PIP_N
+	for i, p in ipairs(f.pips) do
+		p:SetParent(det)
+		p:ClearAllPoints()
+		p:SetPoint("TOPLEFT", (i - 1) * (pipW + PIP_GAP), -(y + 3))
+		p:SetSize(pipW, pipH)
+		p:SetShown(pips)
+	end
+	if pips then y = y + 3 + pipH end
+	det:SetSize(W, y)
+	det:ClearAllPoints()
+	if f.preview then
+		det:SetPoint("TOPLEFT", f, "BOTTOMLEFT", inner(f.d), -6)
+	else
+		local pos = s.pos.resource or { "CENTER", 0, -230, "CENTER" }
+		det:SetPoint(pos[1], UIParent, pos[4] or pos[1], pos[2], pos[3])
+	end
+	det:SetShown(f.preview or s.playerShow ~= false)
+end
+
 -- Place les barres du bloc (la vie en haut, puis ce qui est montré), le fond et les textures.
 local function layout(f)
 	local d, s = f.d, S()
@@ -578,77 +668,86 @@ local function layout(f)
 	setTexture(f.mana, pTex)
 	f.mana.tex:SetVertexColor(T:RGB("mana"))
 
-	-- ressource ; y : bas de ce qui est soudé au bloc (sur son fond) ; « Ressource » coupée (cible de la cible) : rien
-	local y, tabX, tabW
-	f.power:SetShown(not d.noPower)
-	if d.noPower then
-		y = d.hpH
-		if res == "tab" then res = "glued" end
-	elseif res == "inset" then
-		local ph = math.min(PW_H, d.hpH - 4)
-		f.power:ClearAllPoints()
-		f.power:SetPoint("BOTTOMLEFT", f.health, "BOTTOMLEFT", 2, 1)
-		f.power:SetPoint("BOTTOMRIGHT", f.health, "BOTTOMRIGHT", -2, 1)
-		f.power:SetHeight(ph)
-		y = d.hpH
-	elseif res == "tab" then
-		tabW = math.floor(W * TAB_FRAC)
-		tabX = W - TAB_INSET - tabW
-		put(f, f.power, tabX, d.hpH, tabW, TAB_H)
-		y = d.hpH
+	-- ressource détachée (0.9.10) : ressource, mana et points dans leur propre barre, hors du cadre
+	if detached(f) then
+		layoutDetached(f, alpha)
+		f.bottomY = d.hpH
+		placeBelow(f)
+		f.block:SetHeight(d.hpH)
 	else
-		put(f, f.power, 0, d.hpH + 1, W, PW_H)
-		y = d.hpH + 1 + PW_H
-	end
-	f.power.bg:SetShown(res ~= "glued")
-	f.power.bg:SetAlpha(alpha)
-
-	-- mana du druide en forme : sous la languette, ou sur toute la largeur
-	local mana = showMana(f)
-	f.mana:SetShown(mana)
-	f.mana.bg:SetShown(mana and res == "tab")
-	f.mana.bg:SetAlpha(alpha)
-	if mana then
-		if res == "tab" then
-			put(f, f.mana, tabX, d.hpH + TAB_H + 1, tabW, MANA_H)
+		attach(f)
+		-- ressource ; y : bas de ce qui est soudé au bloc (sur son fond) ; « Ressource » coupée (cible de la cible) : rien
+		local y, tabX, tabW
+		f.power:SetShown(not d.noPower)
+		if d.noPower then
+			y = d.hpH
+			if res == "tab" then res = "glued" end
+		elseif res == "inset" then
+			local ph = math.min(PW_H, d.hpH - 4)
+			f.power:ClearAllPoints()
+			f.power:SetPoint("BOTTOMLEFT", f.health, "BOTTOMLEFT", 2, 1)
+			f.power:SetPoint("BOTTOMRIGHT", f.health, "BOTTOMRIGHT", -2, 1)
+			f.power:SetHeight(ph)
+			y = d.hpH
+		elseif res == "tab" then
+			tabW = math.floor(W * TAB_FRAC)
+			tabX = W - TAB_INSET - tabW
+			put(f, f.power, tabX, d.hpH, tabW, TAB_H)
+			y = d.hpH
 		else
-			put(f, f.mana, 0, y + 1, W, MANA_H)
-			y = y + 1 + MANA_H
+			put(f, f.power, 0, d.hpH + 1, W, PW_H)
+			y = d.hpH + 1 + PW_H
 		end
-	end
+		f.power.bg:SetShown(res ~= "glued")
+		f.power.bg:SetAlpha(alpha)
 
-	-- points de combo : soudés au bloc, à gauche de la languette, ou rangée séparée
-	local pips = showPips(f)
-	local x0, span, py = 2, W - 4, y + 2
-	if where == "left" then
-		span = tabX - 6
-		x0 = 0
-		py = d.hpH + 1 + math.floor((TAB_H - PIP_H) / 2)
-	elseif where == "row" then
-		x0, span, py = 0, W, y + ROW_GAP
-	end
-	local pipW = (span - (PIP_N - 1) * PIP_GAP) / PIP_N
-	for i, p in ipairs(f.pips) do
-		-- sur la cible (miroir), le premier point à droite et la place des points de l'autre côté
-		local px
-		if f.mirror then
-			px = (W - x0 - span) + (PIP_N - i) * (pipW + PIP_GAP)
-		else
-			px = x0 + (i - 1) * (pipW + PIP_GAP)
+		-- mana du druide en forme : sous la languette, ou sur toute la largeur
+		local mana = showMana(f)
+		f.mana:SetShown(mana)
+		f.mana.bg:SetShown(mana and res == "tab")
+		f.mana.bg:SetAlpha(alpha)
+		if mana then
+			if res == "tab" then
+				put(f, f.mana, tabX, d.hpH + TAB_H + 1, tabW, MANA_H)
+			else
+				put(f, f.mana, 0, y + 1, W, MANA_H)
+				y = y + 1 + MANA_H
+			end
 		end
-		p:ClearAllPoints()
-		p:SetPoint("TOPLEFT", px, -py)
-		p:SetWidth(pipW)
-		p:SetShown(pips)
+
+		-- points de combo : soudés au bloc, à gauche de la languette, ou rangée séparée
+		local pips = showPips(f)
+		local x0, span, py = 2, W - 4, y + 2
+		if where == "left" then
+			span = tabX - 6
+			x0 = 0
+			py = d.hpH + 1 + math.floor((TAB_H - PIP_H) / 2)
+		elseif where == "row" then
+			x0, span, py = 0, W, y + ROW_GAP
+		end
+		local pipW = (span - (PIP_N - 1) * PIP_GAP) / PIP_N
+		for i, p in ipairs(f.pips) do
+			-- sur la cible (miroir), le premier point à droite et la place des points de l'autre côté
+			local px
+			if f.mirror then
+				px = (W - x0 - span) + (PIP_N - i) * (pipW + PIP_GAP)
+			else
+				px = x0 + (i - 1) * (pipW + PIP_GAP)
+			end
+			p:ClearAllPoints()
+			p:SetPoint("TOPLEFT", px, -py)
+			p:SetWidth(pipW)
+			p:SetShown(pips)
+		end
+		if pips and where == "glued" then y = y + 2 + PIP_H + 1 end
+		-- bas de ce qui est montré (textes « dessous » juste en dessous) : languette et mana dessous, points en rangée
+		local bottom = y
+		if res == "tab" then bottom = math.max(bottom, d.hpH + TAB_H + (mana and (1 + MANA_H) or 0)) end
+		if pips and where ~= "glued" then bottom = math.max(bottom, py + PIP_H) end
+		f.bottomY = bottom
+		placeBelow(f)
+		f.block:SetHeight(y)
 	end
-	if pips and where == "glued" then y = y + 2 + PIP_H + 1 end
-	-- bas de ce qui est montré (textes « dessous » juste en dessous) : languette et mana dessous, points en rangée
-	local bottom = y
-	if res == "tab" then bottom = math.max(bottom, d.hpH + TAB_H + (mana and (1 + MANA_H) or 0)) end
-	if pips and where ~= "glued" then bottom = math.max(bottom, py + PIP_H) end
-	f.bottomY = bottom
-	placeBelow(f)
-	f.block:SetHeight(y)
 	f.recent:SetShown(s.recent and true or false)
 
 	local th = (f.unit == "target" and d.full and not f.preview) and (s.threshold or 0) or 0
@@ -941,6 +1040,7 @@ local function applyDims()
 end
 
 local applyShownRef -- applyShown, défini plus bas
+local placeCastsRef -- placeCasts (barres d'incantation), défini plus bas
 
 -- « En miroir » (sous-rubrique Cible, 0.9.0) : icône à droite, barres qui se vident vers la droite ; coupé, comme
 -- ton cadre. Les places (icône, bloc, textes, points) suivent dans resize et layout.
@@ -963,13 +1063,15 @@ local function refreshAll()
 		updateAll(f)
 	end
 	if applyShownRef then applyShownRef() end
+	if placeCastsRef then placeCastsRef() end
 end
 
 ---------------------------------------------------------------------------
 -- Cadres du jeu : rangés dans un cadre invisible, rendus tels quels.
 ---------------------------------------------------------------------------
 local hidden
-local GAME = { "PlayerFrame", "TargetFrame", "ComboFrame", "PetFrame", "TargetFrameToT", "FocusFrame" }
+local GAME = { "PlayerFrame", "TargetFrame", "ComboFrame", "PetFrame", "TargetFrameToT", "FocusFrame",
+	"PlayerCastingBarFrame" }
 local saved = {} -- [nom] = parent d'avant
 
 -- names : ceux à cacher (tous si absent)
@@ -1051,6 +1153,275 @@ end
 applyShownRef = applyShown
 
 ---------------------------------------------------------------------------
+-- Barres d'incantation (0.9.8, docs/maquette-ui-cadres-sous-pages.png) : icône du sort, barre fine, nom du sort à
+-- gauche, temps restant à droite. La tienne : couleur de ta classe, latence au bout ; cible et focalisation : or
+-- (interruptible) ou gris (« non interruptible ») ; interrompue : rouge adouci un instant. Valeurs secrètes (sort
+-- d'un monstre en combat) : bornes et position données au jeu, ni calcul ni comparaison ; temps caché.
+---------------------------------------------------------------------------
+local CAST_H, CAST_ICON, CAST_GAP = 8, 18, 6
+local CAST_KEEP = 0.6 -- interrompue : la barre reste un instant
+local casts = {}      -- [unité] = barre (player, target, focus)
+local isSecret = Logic.IsSecret
+
+local function makeCast(parent)
+	local c = CreateFrame("Frame", nil, parent)
+	c:SetHeight(CAST_ICON)
+	-- icône habillée : liseré de la couleur de la barre, coins arrondis
+	local box = CreateFrame("Frame", nil, c)
+	box:SetSize(CAST_ICON, CAST_ICON)
+	box:SetPoint("BOTTOMLEFT")
+	c.box = box
+	local outer = box:CreateMaskTexture()
+	outer:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	outer:SetAllPoints()
+	local mask = box:CreateMaskTexture()
+	mask:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetPoint("TOPLEFT", 1, -1)
+	mask:SetPoint("BOTTOMRIGHT", -1, 1)
+	c.border = box:CreateTexture(nil, "BORDER")
+	c.border:SetAllPoints()
+	c.border:SetColorTexture(1, 1, 1)
+	c.border:AddMaskTexture(outer)
+	local back = box:CreateTexture(nil, "BORDER", nil, 1)
+	back:SetPoint("TOPLEFT", 1, -1)
+	back:SetPoint("BOTTOMRIGHT", -1, 1)
+	back:SetColorTexture(T:RGB("tile"))
+	back:AddMaskTexture(mask)
+	c.icon = box:CreateTexture(nil, "ARTWORK")
+	c.icon:SetAllPoints(back)
+	c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	c.icon:AddMaskTexture(mask)
+
+	c.bar = CreateFrame("StatusBar", nil, c)
+	c.bar:SetStatusBarTexture(T.tex.plain)
+	c.bar.tex = c.bar:GetStatusBarTexture()
+	c.bar:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", CAST_GAP, 0)
+	c.bar:SetPoint("BOTTOMRIGHT")
+	c.bar:SetHeight(CAST_H)
+	c.bar:SetMinMaxValues(0, 1)
+	c.bg = c.bar:CreateTexture(nil, "BACKGROUND")
+	c.bg:SetAllPoints()
+	-- latence : fin de la barre en rouge sombre (tu peux déjà relancer)
+	c.lat = c.bar:CreateTexture(nil, "OVERLAY")
+	c.lat:SetColorTexture(T:RGB("loss"))
+	c.lat:SetAlpha(0.35)
+	c.lat:SetPoint("TOPRIGHT")
+	c.lat:SetPoint("BOTTOMRIGHT")
+	c.lat:Hide()
+
+	c.name = Widgets:Text(c, "unitValue", "text")
+	c.name:SetPoint("BOTTOMLEFT", c.bar, "TOPLEFT", 0, 3)
+	c.shield = Widgets:Text(c, "unitInfo", "text3", L.UF_CAST_SHIELD)
+	c.shield:SetPoint("BOTTOMLEFT", c.name, "BOTTOMRIGHT", 8, 0)
+	c.time = Widgets:Text(c, "unitValue", "text2")
+	c.time:SetPoint("BOTTOMRIGHT", c.bar, "TOPRIGHT", 0, 3)
+	for _, fs in ipairs({ c.name, c.shield, c.time }) do
+		fs:SetShadowOffset(1, -1)
+		fs:SetShadowColor(0, 0, 0, 0.9)
+	end
+	c.gen = 0
+	c:Hide()
+	return c
+end
+
+-- Couleur et sens : incantation » la barre se remplit ; canalisation » elle se vide (fond coloré, partie passée
+-- sombre, remplie depuis la droite : sans calcul, valeurs secrètes comprises).
+local function paintCast(c, colorName, channel)
+	local r, g, b = T:RGB(colorName)
+	c.border:SetVertexColor(r, g, b)
+	if c.bar.SetReverseFill then c.bar:SetReverseFill(channel and true or false) end
+	if channel then
+		c.bg:SetColorTexture(r, g, b)
+		c.bar.tex:SetVertexColor(T:RGB("track"))
+	else
+		c.bg:SetColorTexture(T:RGB("track"))
+		c.bar.tex:SetVertexColor(r, g, b)
+	end
+end
+
+-- Aperçu : un état figé (part remplie frac, latence lat en part de la barre).
+local function staticCast(c, name, time, frac, colorName, lat, shield, icon)
+	paintCast(c, colorName, false)
+	c.bar:SetMinMaxValues(0, 1)
+	c.bar:SetValue(frac)
+	c.name:SetText(name)
+	c.time:SetText(time or "")
+	c.shield:SetShown(shield and true or false)
+	c.icon:SetTexture(icon)
+	c.lat:SetShown(lat and lat > 0 or false)
+	if lat and lat > 0 then c.lat:SetWidth(math.max(1, c.bar:GetWidth() * lat)) end
+	c.live = false
+	c:Show()
+end
+
+-- Hauteur de la barre et icône du sort (0.9.9) : l'icône couvre la barre et le texte au-dessus, 18 px au moins.
+-- Rend la place prise par l'icône (0 sans icône).
+local function sizeCast(c, h, icon)
+	local is = math.max(CAST_ICON, h + 10)
+	c:SetHeight(icon and is or (h + 14))
+	c.box:SetShown(icon and true or false)
+	c.box:SetSize(is, is)
+	c.bar:ClearAllPoints()
+	if icon then
+		c.bar:SetPoint("BOTTOMLEFT", c.box, "BOTTOMRIGHT", CAST_GAP, 0)
+	else
+		c.bar:SetPoint("BOTTOMLEFT")
+	end
+	c.bar:SetPoint("BOTTOMRIGHT")
+	c.bar:SetHeight(h)
+	return icon and (is + CAST_GAP) or 0
+end
+
+local function castSet(unit) return Logic.CastSet(S(), unit) end
+
+local function hideCast(c)
+	c.live = false
+	c.gen = c.gen + 1
+	c:Hide()
+end
+
+local function castOn(unit) return castSet(unit).show ~= false end
+
+local function castTick(c)
+	if not c.live then return end
+	local now = _G.GetTime() * 1000
+	c.bar:SetValue(now)
+	if c.endMS and not isSecret(c.endMS) then
+		c.time:SetText(Logic.CastTime((c.endMS - now) / 1000, _G.GetLocale and _G.GetLocale() == "frFR"))
+	end
+end
+
+-- Ce que lance l'unité : nom, icône, début, fin (ms), non interruptible, canalisation ; nil si rien.
+local function readCast(unit)
+	local ok, name, _, texture, startMS, endMS, _, _, shield = pcall(_G.UnitCastingInfo, unit)
+	if ok and (isSecret(name) or name ~= nil) then return name, texture, startMS, endMS, shield, false end
+	local ok2, name2, _, texture2, start2, end2, _, shield2 = pcall(_G.UnitChannelInfo, unit)
+	if ok2 and (isSecret(name2) or name2 ~= nil) then return name2, texture2, start2, end2, shield2, true end
+	return nil
+end
+
+-- Relit ce que lance l'unité : incantation, sinon canalisation ; rien » barre cachée.
+local function startCast(unit)
+	local c = casts[unit]
+	if not c then return end
+	if not castOn(unit) or not _G.UnitExists(unit) then return hideCast(c) end
+	local name, texture, startMS, endMS, shield, channel = readCast(unit)
+	if not (isSecret(name) or name ~= nil) then return hideCast(c) end
+	local color
+	if unit == "player" then
+		local _, classFile = call(_G.UnitClass, "player")
+		color = classFile or "text"
+		shield = false
+	elseif isSecret(shield) then
+		color, shield = "gold", false -- inconnu en combat : comme un sort interruptible
+	else
+		color = shield and "label" or "gold"
+	end
+	paintCast(c, color, channel)
+	pcall(c.bar.SetMinMaxValues, c.bar, startMS, endMS)
+	c.name:SetText(name)
+	c.icon:SetTexture(texture)
+	c.shield:SetShown(shield and true or false)
+	c.endMS = endMS
+	c.time:SetText("")
+	-- latence (la tienne, incantation) : part de la barre que prend l'aller-retour vers le serveur
+	local lat = 0
+	if unit == "player" and not channel and S().castLatency ~= false and not isSecret(startMS) and not isSecret(endMS)
+		and endMS and startMS and endMS > startMS then
+		local _, _, home, world = call(_G.GetNetStats)
+		lat = math.min(1, math.max(home or 0, world or 0) / (endMS - startMS))
+	end
+	c.lat:SetShown(lat > 0)
+	if lat > 0 then c.lat:SetWidth(math.max(1, c.bar:GetWidth() * lat)) end
+	c.live = true
+	c.gen = c.gen + 1
+	c:Show()
+	castTick(c)
+end
+
+local function stopCast(unit, interrupted)
+	local c = casts[unit]
+	if not (c and c:IsShown()) then return end
+	if not interrupted then return hideCast(c) end
+	c.live = false
+	paintCast(c, "loss", false)
+	c.bar:SetMinMaxValues(0, 1)
+	c.bar:SetValue(1)
+	c.name:SetText(L.UF_CAST_INTERRUPTED)
+	c.time:SetText("")
+	c.shield:Hide()
+	c.lat:Hide()
+	c.gen = c.gen + 1
+	local gen = c.gen
+	_G.C_Timer.After(CAST_KEEP, function()
+		if c.gen == gen then hideCast(c) end
+	end)
+end
+
+-- Places : la tienne sous ton cadre (s'il est montré) ou au centre de l'écran ; cible et focalisation sous leur
+-- cadre, alignées sur la barre de vie. La barre du jeu (la tienne) : rendue invisible tant que la nôtre la remplace.
+local function placeCasts()
+	local s = S()
+	local p = casts.player
+	if p then
+		local f = frames.player
+		p:ClearAllPoints()
+		local cs = castSet("player")
+		sizeCast(p, cs.height, cs.icon)
+		p:SetWidth(s.castWidth or 240)
+		if s.castPlace == "frame" and s.playerShow ~= false and f then
+			p:SetParent(f --[[@as Frame]])
+			p:SetPoint("TOPLEFT", f, "BOTTOMLEFT", inner(f.d), -6)
+		else
+			p:SetParent(UIParent)
+			p:SetPoint("CENTER", UIParent, "CENTER", 0, -180)
+		end
+		p:SetFrameStrata("MEDIUM")
+		if not castOn("player") then hideCast(p) end
+		-- (rangée dans le cadre invisible : le jeu règle lui-même sa transparence quand elle apparaît)
+		UI:AfterCombat(function()
+			if not el.on then return end
+			if castOn("player") then hideGame({ "PlayerCastingBarFrame" }) else showGame({ "PlayerCastingBarFrame" }) end
+		end)
+	end
+	for _, unit in ipairs({ "target", "focus" }) do
+		local c, f = casts[unit], frames[unit]
+		if c and f then
+			c:ClearAllPoints()
+			local cs = castSet(unit)
+			local extra = sizeCast(c, cs.height, cs.icon) -- l'icône dépasse à gauche, la barre suit la vie
+			c:SetWidth(f.d.barW + extra)
+			local x = f.mirror and 0 or inner(f.d)
+			c:SetPoint("TOPLEFT", f, "BOTTOMLEFT", x - extra, -4)
+			if not castOn(unit) then hideCast(c) end
+		end
+	end
+end
+
+local CAST_EVENTS = {
+	UNIT_SPELLCAST_START = function(u) startCast(u) end,
+	UNIT_SPELLCAST_CHANNEL_START = function(u) startCast(u) end,
+	UNIT_SPELLCAST_DELAYED = function(u) startCast(u) end,
+	UNIT_SPELLCAST_CHANNEL_UPDATE = function(u) startCast(u) end,
+	UNIT_SPELLCAST_INTERRUPTIBLE = function(u) startCast(u) end,
+	UNIT_SPELLCAST_NOT_INTERRUPTIBLE = function(u) startCast(u) end,
+	UNIT_SPELLCAST_STOP = function(u) stopCast(u, false) end,
+	UNIT_SPELLCAST_CHANNEL_STOP = function(u) stopCast(u, false) end,
+	UNIT_SPELLCAST_FAILED = function(u) stopCast(u, false) end,
+	UNIT_SPELLCAST_INTERRUPTED = function(u) stopCast(u, true) end,
+}
+
+placeCastsRef = function() placeCasts() end
+
+local function makeCasts()
+	if casts.player then return end
+	casts.player = makeCast(UIParent)
+	casts.target = makeCast(frames.target)
+	casts.focus = makeCast(frames.focus)
+	for _, c in pairs(casts) do c:SetScript("OnUpdate", castTick) end
+end
+
+---------------------------------------------------------------------------
 -- Évènements
 ---------------------------------------------------------------------------
 -- (pas « f:IsShown() » : le cadre de la cible est montré par le jeu un instant après le changement de cible)
@@ -1121,6 +1492,11 @@ local function register()
 			end
 		end)
 	end
+	for event, fn in pairs(CAST_EVENTS) do
+		on(event, function(unit)
+			if unit == "player" or unit == "target" or unit == "focus" then fn(unit) end
+		end)
+	end
 	on("UNIT_PET", function(unit)
 		if unit == "player" then forUnit("pet", updateAll) end
 	end)
@@ -1128,8 +1504,12 @@ local function register()
 		forUnit("target", updateAll)
 		forUnit("player", updateCombo)
 		forUnit("targettarget", updateAll)
+		startCast("target")
 	end)
-	on("PLAYER_FOCUS_CHANGED", function() forUnit("focus", updateAll) end)
+	on("PLAYER_FOCUS_CHANGED", function()
+		forUnit("focus", updateAll)
+		startCast("focus")
+	end)
 	on("PLAYER_ENTERING_WORLD", refreshAll)
 	local function status() forUnit("player", updateStatus) end
 	on("PLAYER_REGEN_DISABLED", status)
@@ -1406,6 +1786,15 @@ local function buildResources(frame)
 	c.druidMana = Widgets:Switch(frame, setter(frame, "druidMana"))
 	rows:Row(L.UF_DRUID_MANA, L.UF_DRUID_MANA_DESC, c.druidMana)
 
+	rows:Gap()
+	rows:Section(L.UF_SEC_DETACH)
+	c.resDetach = Widgets:Switch(frame, setter(frame, "resDetach"))
+	rows:Row(L.UF_DETACH, L.UF_DETACH_DESC, c.resDetach)
+	c.resWidth = numSlider(frame, "resWidth", 80, 400, 10)
+	rows:Row(L.UF_WIDTH, nil, c.resWidth)
+	c.resHeight = numSlider(frame, "resHeight", 2, 20, 1)
+	rows:Row(L.UF_CAST_HEIGHT, nil, c.resHeight)
+
 	makePreview(frame, false)
 	-- « à gauche » seulement avec la languette
 	function frame.sync()
@@ -1420,6 +1809,9 @@ local function showResources(frame)
 	c.powerTexture:SetValue(s.powerTexture)
 	c.pips:SetValue(s.pips)
 	c.combo:SetValue(s.combo)
+	c.resDetach:SetChecked(s.resDetach)
+	c.resWidth:SetValue(s.resWidth)
+	c.resHeight:SetValue(s.resHeight)
 	c.druidMana:SetChecked(s.druidMana)
 	showPreview(frame)
 end
@@ -1605,6 +1997,105 @@ local function showFocus(frame)
 end
 
 ---------------------------------------------------------------------------
+-- Barre d'incantation (0.9.8) : réglages à gauche, quatre états en aperçu à droite
+---------------------------------------------------------------------------
+local showCast -- défini plus bas
+
+-- Réglage de la barre choisie en haut (0.9.9)
+local function castSetter(frame, key)
+	return function(v)
+		local cs = castSet(frame.sel)
+		if cs[key] == v then return end
+		cs[key] = v
+		refreshAll()
+		showCast(frame)
+	end
+end
+
+local function buildCast(frame)
+	local c = {}
+	frame.sel = "player"
+	local rows = Widgets:Rows(frame, LEFT_W, ROW_H, GAP)
+	c.unit = Widgets:Choice(frame, {
+		{ "player", L.UF_CAST_ME }, { "target", L.UF_SUB_TARGET }, { "focus", L.UF_FRAME_FOCUS },
+	}, function(v)
+		frame.sel = v
+		showCast(frame)
+	end)
+	rows:Row(L.UF_CAST_BAR, nil, c.unit)
+	rows:Gap()
+	rows:Section(L.UF_SEC_CASTS)
+	c.show = Widgets:Switch(frame, castSetter(frame, "show"))
+	rows:Row(L.UF_SHOW, L.UF_CAST_SHOW_DESC, c.show)
+	c.height = Widgets:Slider(frame, {
+		min = 4, max = 20, step = 1, width = SLIDER_W, value = castSet("player").height,
+		onChange = castSetter(frame, "height"),
+	})
+	rows:Row(L.UF_CAST_HEIGHT, nil, c.height)
+	c.icon = Widgets:Switch(frame, castSetter(frame, "icon"))
+	rows:Row(L.UF_CAST_ICON, nil, c.icon)
+	rows:Gap()
+
+	-- la tienne seulement : place, largeur, latence
+	local mine = CreateFrame("Frame", nil, frame)
+	mine:SetPoint("TOPLEFT", 0, -rows.y)
+	mine:SetSize(LEFT_W, 250)
+	frame.mine = mine
+	local rows2 = Widgets:Rows(mine, LEFT_W, ROW_H, GAP)
+	rows2:Section(L.UF_CAST_ME)
+	c.castPlace = Widgets:Choice(mine, { { "frame", L.UF_CAST_UNDER }, { "center", L.UF_CAST_CENTER } },
+		setter(frame, "castPlace"))
+	rows2:Row(L.UF_CAST_PLACE, nil, c.castPlace)
+	c.castWidth = numSlider(mine, "castWidth", 150, 400, 10)
+	rows2:Row(L.UF_WIDTH, nil, c.castWidth)
+	c.castLatency = Widgets:Switch(mine, setter(frame, "castLatency"))
+	rows2:Row(L.UF_CAST_LATENCY, L.UF_CAST_LATENCY_DESC, c.castLatency)
+
+	-- aperçu : quatre états
+	local label = Widgets:Label(frame, L.UF_CAST_PREVIEW)
+	label:SetPoint("TOPLEFT", PREVIEW_X, 0)
+	frame.examples = {}
+	local states = {
+		{ L.UF_CAST_EX_ME, L.UF_CAST_EX_SPELL1, "1,4 s", 0.62, "me", 0.08, false, 135915 },
+		{ L.UF_CAST_EX_GOLD, L.UF_CAST_EX_SPELL2, "0,9 s", 0.71, "gold", 0, false, 135812 },
+		{ L.UF_CAST_EX_GREY, L.UF_CAST_EX_SPELL3, "2,0 s", 0.33, "label", 0, true, 136116 },
+		{ L.UF_CAST_EX_STOP, L.UF_CAST_INTERRUPTED, "", 1, "loss", 0, false, 135812 },
+	}
+	for i, st in ipairs(states) do
+		local y = -24 - (i - 1) * 64
+		local cap = Widgets:Text(frame, "small", "text2", st[1])
+		cap:SetPoint("TOPLEFT", PREVIEW_X, y)
+		local bar = makeCast(frame)
+		bar:SetPoint("TOPLEFT", PREVIEW_X, y - 22)
+		bar:SetWidth(PREVIEW_W - 10)
+		bar.state = st
+		frame.examples[i] = bar
+	end
+	frame.controls = c
+end
+
+function showCast(frame)
+	local s, c = S(), frame.controls
+	local cs = castSet(frame.sel)
+	c.unit:SetValue(frame.sel)
+	c.show:SetChecked(cs.show)
+	c.height:SetValue(cs.height)
+	c.icon:SetChecked(cs.icon)
+	frame.mine:SetShown(frame.sel == "player")
+	c.castPlace:SetValue(s.castPlace)
+	c.castWidth:SetValue(s.castWidth)
+	c.castLatency:SetChecked(s.castLatency)
+	local _, classFile = call(_G.UnitClass, "player")
+	for _, bar in ipairs(frame.examples) do
+		local st = bar.state
+		local color = st[5] == "me" and (classFile or "text") or st[5]
+		local lat = (st[6] > 0 and s.castLatency ~= false) and st[6] or 0
+		sizeCast(bar, cs.height, cs.icon) -- l'aperçu suit la barre choisie
+		staticCast(bar, st[2], st[3], st[4], color, lat, st[7], st[8])
+	end
+end
+
+---------------------------------------------------------------------------
 -- Joueur : ton cadre et celui de ton familier
 ---------------------------------------------------------------------------
 local function buildPlayer(frame)
@@ -1656,6 +2147,7 @@ local PAGES = {
 	{ key = "target", label = L.UF_SUB_TARGET, desc = L.UF_SUB_TARGET_DESC, build = buildTarget, onShow = showTarget },
 	{ key = "tot", label = L.UF_SUB_TOT, desc = L.UF_SUB_TOT_DESC, build = buildToT, onShow = showToT },
 	{ key = "focus", label = L.UF_SUB_FOCUS, desc = L.UF_SUB_FOCUS_DESC, build = buildFocus, onShow = showFocus },
+	{ key = "cast", label = L.UF_SUB_CAST, desc = L.UF_SUB_CAST_DESC, build = buildCast, onShow = showCast },
 	{ key = "resources", label = L.UF_SUB_RESOURCES, desc = L.UF_SUB_RESOURCES_DESC, build = buildResources,
 		onShow = showResources },
 }
@@ -1678,6 +2170,9 @@ el = UI.Elements:Register({
 		pips = "glued",   -- place des points : glued (A soudés), left (C à gauche, avec la languette), row (D rangée)
 		combo = "player", -- points de combo : player, target, both
 		druidMana = true, -- mana du druide en forme, fine ligne sous l'énergie ou la rage
+		resDetach = false, -- ressource, mana et points de ton cadre dans une barre à part (0.9.10)
+		resWidth = 200,   -- sa largeur
+		resHeight = 6,    -- hauteur de sa ressource (points : un peu plus fins)
 		numbers = "values", -- chiffres : values (2 480 / 2 900), percent (85 %), both
 		recent = true,    -- dégâts récents
 		heals = true,     -- soins prévisionnels (soins en route, au bout de la vie)
@@ -1716,6 +2211,12 @@ el = UI.Elements:Register({
 		focusHeight = 7,
 		focusNumbers = "none", -- none, percent, values
 		focusPower = true,
+		-- sous-rubrique Barre d'incantation (0.9.8)
+		-- par barre (0.9.9) : casts[player|target|focus] = { show, height, icon } (voir Logic.CastSet)
+		casts = {},
+		castPlace = "center", -- la tienne : frame (sous ton cadre) ou center (centre de l'écran)
+		castWidth = 240,      -- largeur de la tienne
+		castLatency = true,   -- fin de la barre en rouge : tu peux déjà relancer
 	},
 	pages = PAGES,
 	Enable = function()
@@ -1727,6 +2228,7 @@ el = UI.Elements:Register({
 			frames.pet = build("pet", false, "HydreUIPetFrame", DIMS.pet)
 			frames.focus = build("focus", false, "HydreUIFocusFrame", DIMS.focus)
 		end
+		makeCasts()
 		for _, f in pairs(frames) do place(f) end
 		hideGame()
 		frames.player:Show()
@@ -1745,6 +2247,8 @@ el = UI.Elements:Register({
 			end
 		end
 		if frames.player then frames.player:Hide() end
+		for _, c in pairs(casts) do hideCast(c) end
+		if frames.player and frames.player.det then frames.player.det:Hide() end -- ressource détachée
 		if poller then poller:SetScript("OnUpdate", nil) end
 		showGame()
 	end,

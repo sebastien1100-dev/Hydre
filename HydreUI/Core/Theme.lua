@@ -32,7 +32,7 @@ local PALETTE = {
 	track  = "141517", -- fond des barres des cadres d'unité
 	barDark = "4a4c53", -- barres de vie « sombre » (réglage Couleur de la vie, HydreUI 0.8.1)
 	-- ressources des cadres d'unité (adoucies)
-	mana   = "8fb8f0",
+	mana   = "3d6fe0", -- bleu roi (0.9.11, choix du joueur) : plus foncé que toutes les classes, pastel ; avant 8fb8f0
 	rage   = "f2a27e",
 	energy = "f6e7a1",
 	focus  = "ffc89a",

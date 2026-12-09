@@ -54,6 +54,26 @@ local RANK = {
 	worldboss = { "UF_BOSS", "gold", "crown" },
 }
 
+-- Réglages d'une barre d'incantation (0.9.9, un par barre : player, target, focus) : montrée, hauteur, icône du
+-- sort ; première lecture : reprend « Les tiennes » et « Cible et focalisation » de 0.9.8.
+function Logic.CastSet(s, unit)
+	s.casts = s.casts or {}
+	local c = s.casts[unit]
+	if not c then
+		local show
+		if unit == "player" then show = s.castPlayer ~= false else show = s.castUnits ~= false end
+		c = { show = show, height = 8, icon = true }
+		s.casts[unit] = c
+	end
+	return c
+end
+
+-- Temps restant d'une incantation (0.9.8) : « 1.4 s », virgule en français (« 1,4 s ») ; jamais négatif.
+function Logic.CastTime(sec, comma)
+	local s = string.format("%.1f s", math.max(0, sec or 0))
+	return comma and (s:gsub("%.", ",")) or s
+end
+
 -- Pastille de rang sur le portrait (0.9.3, docs/maquette-ui-cible-rang.png, B) : icône (clé de T.tex), couleur,
 -- mot de l'infobulle ; nil pour un monstre normal ou un joueur.
 function Logic.Rank(classification)
