@@ -27,7 +27,6 @@ local open, busy = false, false
 local closed = false -- fermé à la croix : ne revient qu'à la prochaine ouverture de la boîte aux lettres
 local waiting -- envoi en cours : function(ok) appelée par MAIL_SEND_SUCCESS / MAIL_FAILED
 local lastError, current -- message d'erreur du jeu pendant l'envoi ; lettre en cours (pour le message)
-local thenTake = false -- relever tout seul après l'envoi tout seul (les deux interrupteurs : envoyer d'abord)
 local fresh = false -- boîte tout juste ouverte : choisir l'onglet
 
 function UI:SetModule(m) module = m end
@@ -173,7 +172,7 @@ end
 -- Piles à couper (trajet d'une récupération) : le jeu joint la pile ENTIÈRE si on joint une pile tout juste coupée
 -- (60 envoyés au lieu de 56, 0.7.21). On coupe donc d'abord chaque pile dans une case libre des sacs, une à une,
 -- puis on relit les sacs : les piles ont alors le bon nombre et partent entières. Rend false s'il n'y a pas de place.
-local function prepareSplits(splits, done)
+local function prepareSplits(splits, done, failed)
 	local C, taken = _G.C_Container, {}
 	local function step(i)
 		if i > #splits or not open then return done() end
@@ -183,6 +182,7 @@ local function prepareSplits(splits, done)
 			busy = false
 			Hydre:Print(L.REP_MAIL_SPLIT_ROOM)
 			UI:Refresh()
+			failed()
 			return
 		end
 		taken[bag .. ":" .. slot] = true
@@ -197,8 +197,15 @@ end
 
 -- only = { id, to, fetch } : un seul objet pour un seul perso (clic gauche sur sa ligne, 0.7.22), sans tri des sacs ;
 -- only = { gold = true } : seulement l'or (envoi tout seul de l'or, 0.7.34).
-function UI:Send(auto, tries, only)
-	if busy or R.InboxUI:Busy() or not open or (_G.InCombatLockdown and _G.InCombatLockdown()) then return end
+-- take : relever les composants à la fin de CET envoi (envoi tout seul à l'ouverture, les deux interrupteurs). Rend
+-- true si l'envoi est lancé (il relèvera lui-même à la fin) ; false : rien n'est parti, à l'appelant de relever
+-- (0.7.96 : avant, un drapeau restait levé après un envoi interrompu et relevait plus tard, tout seul).
+local function takeLater(take)
+	if take then Hydre:After(2.5, function() if open then R.InboxUI:TakeAll(true) end end) end
+end
+
+function UI:Send(auto, tries, only, take)
+	if busy or R.InboxUI:Busy() or not open or (_G.InCombatLockdown and _G.InCombatLockdown()) then return false end
 	local list = letters()
 	if only and only.gold then
 		local mine = {}
@@ -223,7 +230,7 @@ function UI:Send(auto, tries, only)
 	end
 	if #list == 0 then
 		if not auto then Hydre:Print(L.REP_MAIL_NOTHING) end
-		return
+		return false
 	end
 	local splits = {}
 	for _, lt in ipairs(list) do
@@ -234,7 +241,7 @@ function UI:Send(auto, tries, only)
 	if #splits > 0 then
 		if (tries or 0) >= 2 then
 			Hydre:Print(L.REP_MAIL_SPLIT_FAILED)
-			return
+			return false
 		end
 		busy = true
 		UI:Refresh()
@@ -242,21 +249,22 @@ function UI:Send(auto, tries, only)
 			-- le temps que le jeu range les piles coupées, puis l'envoi avec les sacs relus
 			Hydre:After(0.8, function()
 				busy = false
-				UI:Send(auto, (tries or 0) + 1, only)
+				if not UI:Send(auto, (tries or 0) + 1, only, take) then takeLater(take) end
 			end)
-		end)
-		return
+		end, function() takeLater(take) end)
+		return true
 	end
 	local fees = 0
 	for _, lt in ipairs(list) do fees = fees + fee(lt) + (lt.money or 0) end
 	if (_G.GetMoney and _G.GetMoney() or 0) < fees then
 		Hydre:Print(L.REP_MAIL_NO_GOLD)
-		return
+		return false
 	end
 	busy = true
 	local sent, C = 0, _G.C_Container
 	local function finish(failed)
 		busy, waiting = false, nil
+		takeLater(take)
 		if failed then
 			-- la raison donnée par le jeu (message rouge) et la lettre refusée
 			Hydre:Print(L.REP_MAIL_FAILED_WHY, sent, current and current.name or "?", current and current.n or 0,
@@ -272,10 +280,6 @@ function UI:Send(auto, tries, only)
 			if C and C.SortBags then pcall(C.SortBags) end
 			UI:Refresh()
 		end)
-		if thenTake then
-			thenTake = false
-			Hydre:After(2.5, function() R.InboxUI:TakeAll(true) end)
-		end
 	end
 	local function step(i)
 		if i > #list or not open then return finish(false) end
@@ -644,12 +648,8 @@ function UI:MailOpened()
 		-- puis relever les composants
 		if module.db.autoMail then
 			Hydre:After(1, function()
-				thenTake = module.db.autoTake and true or false
-				UI:Send(true)
-				if not busy and thenTake then
-					thenTake = false
-					R.InboxUI:TakeAll(true)
-				end
+				local take = module.db.autoTake and true or false
+				if not UI:Send(true, nil, nil, take) and take then R.InboxUI:TakeAll(true) end
 			end)
 		elseif module.db.autoTake then
 			Hydre:After(1, function() R.InboxUI:TakeAll(true) end)
@@ -664,14 +664,14 @@ function UI:MailOpened()
 end
 
 function UI:MailClosed()
-	open, busy, waiting, thenTake = false, false, nil, false
+	open, busy, waiting = false, false, nil
 	R.InboxUI:Stop()
 	self:Hide()
 end
 
 -- Module coupé : tout s'arrête (envoi et relevé en cours compris).
 function UI:Stop()
-	open, busy, waiting, thenTake = false, false, nil, false
+	open, busy, waiting = false, false, nil
 	R.InboxUI:Stop()
 	self:Hide()
 end

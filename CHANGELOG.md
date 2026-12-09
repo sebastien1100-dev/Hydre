@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.96 · 09/12/2026
+
+- Rangement : quand l'envoi tout seul à l'ouverture de la boîte aux lettres s'arrête avant la fin (pas de place
+  pour couper une pile, pas assez d'or), les composants sont relevés tout de suite, comme prévu ; ils ne sont plus
+  relevés plus tard, tout seuls, à la fin d'un envoi que tu lances toi-même.
+
 ## 0.7.95 · 09/12/2026
 
 - Macros : Hydre garde toutes ses macros, même au-delà des places du jeu. Une case devant chaque macro choisit

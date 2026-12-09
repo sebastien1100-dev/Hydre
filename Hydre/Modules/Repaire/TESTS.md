@@ -252,3 +252,10 @@ Redémarrer le jeu (nouveau fichier).
    par Hydre : « reçue · Hydre ».
 5. Recherche « lin » : seulement les lettres avec de l'étoffe de lin ; un prénom : ses lettres. Envoyées / Reçues
    filtrent. Survol d'une ligne : le détail complet. Molette : défile. Aucune erreur Lua.
+
+## Envoi tout seul interrompu (0.7.96)
+
+1. « Envoyer tout seul » et « Relever tout seul » activés, sacs pleins (aucune case libre) et une pile à couper :
+   ouvrir la boîte aux lettres. Message « Il faut une case libre... », puis le relevé des composants se lance.
+2. Faire de la place, puis cliquer « Envoyer » : les lettres partent ; rien n'est relevé ensuite, tout seul.
+3. Cas normal (place, assez d'or) : envoi puis relevé, comme avant. Aucune erreur Lua.
