@@ -136,6 +136,61 @@ end
 -- mirror : cible (icône à droite, barres remplies depuis la droite) ; preview : aperçu de la rubrique (cadre simple,
 -- ni clic ni déplacement)
 ---------------------------------------------------------------------------
+-- Contour et ombre portée (0.9.12, demande du joueur : les cadres faisaient trop plats ;
+-- docs/maquette-ui-contour.png, A + D) : trait noir d'1 px autour de region, ombre douce dessous. Posés sur owner
+-- (sous region), ils suivent sa taille.
+local function decorate(owner, region)
+	for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+		local t = owner:CreateTexture(nil, "BACKGROUND", nil, 2)
+		t:SetColorTexture(0, 0, 0, 0.85)
+		if side == "TOP" then
+			t:SetPoint("BOTTOMLEFT", region, "TOPLEFT", -1, 0)
+			t:SetPoint("BOTTOMRIGHT", region, "TOPRIGHT", 1, 0)
+			t:SetHeight(1)
+		elseif side == "BOTTOM" then
+			t:SetPoint("TOPLEFT", region, "BOTTOMLEFT", -1, 0)
+			t:SetPoint("TOPRIGHT", region, "BOTTOMRIGHT", 1, 0)
+			t:SetHeight(1)
+		elseif side == "LEFT" then
+			t:SetPoint("TOPRIGHT", region, "TOPLEFT", 0, 0)
+			t:SetPoint("BOTTOMRIGHT", region, "BOTTOMLEFT", 0, 0)
+			t:SetWidth(1)
+		else
+			t:SetPoint("TOPLEFT", region, "TOPRIGHT", 0, 0)
+			t:SetPoint("BOTTOMLEFT", region, "BOTTOMRIGHT", 0, 0)
+			t:SetWidth(1)
+		end
+	end
+	local sh = owner:CreateTexture(nil, "BACKGROUND", nil, -8)
+	sh:SetTexture(T.tex.shadow)
+	sh:SetVertexColor(0, 0, 0, 0.7)
+	-- découpée en 9 : les bords flous gardent leur taille quelle que soit la longueur de la barre
+	if sh.SetTextureSliceMargins then
+		pcall(sh.SetTextureSliceMargins, sh, 16, 16, 16, 16)
+		local E = _G.Enum
+		if sh.SetTextureSliceMode and E and E.UITextureSliceMode then
+			pcall(sh.SetTextureSliceMode, sh, E.UITextureSliceMode.Stretched)
+		end
+	end
+	sh:SetPoint("TOPLEFT", region, "TOPLEFT", -12, 9)
+	sh:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", 12, -15)
+	return sh
+end
+
+-- Même chose autour d'une icône aux coins arrondis : liseré noir arrondi, ombre douce dessous.
+local function decorateIcon(box)
+	local edge = box:CreateTexture(nil, "BACKGROUND", nil, 1)
+	edge:SetTexture(T.tex.roundMask)
+	edge:SetVertexColor(0, 0, 0, 0.85)
+	edge:SetPoint("TOPLEFT", -1, 1)
+	edge:SetPoint("BOTTOMRIGHT", 1, -1)
+	local sh = box:CreateTexture(nil, "BACKGROUND", nil, -8)
+	sh:SetTexture(T.tex.shadow)
+	sh:SetVertexColor(0, 0, 0, 0.7)
+	sh:SetPoint("TOPLEFT", -12, 9)
+	sh:SetPoint("BOTTOMRIGHT", 12, -15)
+end
+
 local function makeBar(parent, mirror)
 	local bar = CreateFrame("StatusBar", nil, parent)
 	bar:SetStatusBarTexture(T.tex.plain)
@@ -191,6 +246,7 @@ local function makeIcon(f, d, mirror)
 	veil:AddMaskTexture(mask)
 
 	box.glow, box.border, box.icon, box.veil = glow, border, icon, veil
+	decorateIcon(box)
 
 	-- pastille de rang (0.9.3, maquette B) : rond sombre cerclé, au coin haut extérieur du portrait ; infobulle : le mot
 	local rank = CreateFrame("Frame", nil, box)
@@ -258,6 +314,7 @@ local function build(unit, mirror, globalName, d, parent)
 	f.track:SetAllPoints()
 	f.track:SetColorTexture(T:RGB("track"))
 	f.block = block
+	decorate(f, block)
 
 	f.recent = makeBar(block, mirror)
 	f.recent:SetPoint("TOPLEFT")
@@ -591,6 +648,7 @@ local function detFrame(f)
 	end
 	det.bg = det:CreateTexture(nil, "BACKGROUND")
 	det.bg:SetColorTexture(T:RGB("track"))
+	decorate(det, det.bg)
 	f.det = det
 	return det
 end
@@ -1201,6 +1259,8 @@ local function makeCast(parent)
 	c.bar:SetMinMaxValues(0, 1)
 	c.bg = c.bar:CreateTexture(nil, "BACKGROUND")
 	c.bg:SetAllPoints()
+	decorate(c, c.bar)
+	decorateIcon(box)
 	-- latence : fin de la barre en rouge sombre (tu peux déjà relancer)
 	c.lat = c.bar:CreateTexture(nil, "OVERLAY")
 	c.lat:SetColorTexture(T:RGB("loss"))

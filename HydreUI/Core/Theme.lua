@@ -98,6 +98,7 @@ T.tex = {
 	star    = MEDIA .. "Textures\\Star32",      -- rang de la cible : élite, rare élite (0.9.3)
 	diamond = MEDIA .. "Textures\\Diamond32",   -- rare
 	crown   = MEDIA .. "Textures\\Crown32",     -- boss
+	shadow  = MEDIA .. "Textures\\Shadow64",    -- ombre portée des cadres d'unité (0.9.12, découpée en 9)
 }
 
 -- Textures des barres (docs/maquette-ui-cadres-reglages.png), dans l'ordre du menu ; blanches, teintées en jeu par

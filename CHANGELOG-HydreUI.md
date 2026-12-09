@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.9.12 · 09/12/2026
+
+- Cadres d'unité moins plats (docs/maquette-ui-contour.png, A + D) : fin contour noir et ombre douce sous les barres,
+  le portrait, les barres d'incantation (et leur icône) et la barre détachée. Nouvelle texture : redémarrer le jeu.
+
 ## 0.9.11 · 09/12/2026
 
 - Mana : bleu roi, plus foncé que toutes les couleurs de classe, visible à côté de chacune (sur ton cadre, la

@@ -260,3 +260,11 @@
 4. Détacher coupé : tout revient dans ton cadre, à la place choisie (collée, incrustée, languette).
 5. Joueur » Montrer coupé ou élément coupé : la barre détachée disparaît aussi.
 6. (0.9.11) Mana : bleu roi, bien visible sous la vie d'un chaman, d'un mage et d'un voleur.
+
+## Contour et ombre (0.9.12, après redémarrage du jeu)
+
+1. Tous les cadres (toi, cible, sa cible, familier, focalisation) : trait noir d'1 px autour des barres, ombre douce
+   dessous ; portrait : liseré noir arrondi autour de son liseré de couleur, ombre dessous.
+2. Barres d'incantation (barre et icône) et barre détachée : même contour, même ombre.
+3. Ombre régulière sur toute la longueur d'une barre de 400 px (pas plus forte au milieu) ; sur fond clair (neige) les
+   cadres se détachent nettement.

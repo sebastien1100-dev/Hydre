@@ -8260,6 +8260,73 @@ def mockup_ui_rank():
     return cv.img
 
 
+def mockup_ui_outline():
+    """HydreUI, cadres d'unité : léger contour pour qu'ils ne fassent plus « plats » (demande du joueur, 09/12/2026).
+    Quatre propositions, sur un fond qui imite le monde du jeu (clair en haut, sombre en bas)."""
+    from PIL import ImageFilter
+    W2, H2 = 1900, 1180
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · cadres d'unité · contour · à valider")
+    cv.hline(60, W2 - 60, 74)
+    k = 1.6
+    icon, gap, bw, hh = 34, 10, 280, 11
+    FW = (icon + gap + bw) * k
+    variants = (("A", "contour sombre", "1 px noir, discret : détache les barres du décor"),
+                ("B", "contour gris", "1 px gris clair (#696b72), comme le liseré des infobulles"),
+                ("C", "relief", "contour sombre + reflet clair en haut de la vie : léger volume"),
+                ("D", "ombre portée", "pas de trait : ombre douce sous les barres et le portrait"))
+    top = 110
+    rowh = 260
+    for vi, (letter, title, sub) in enumerate(variants):
+        y0 = top + vi * rowh
+        # fond « monde du jeu » : dégradé vert-gris, plus clair à gauche (neige, pierre) qu'à droite
+        for xx in range(60, W2 - 60):
+            tx = (xx - 60) / (W2 - 120)
+            for band, (c0, c1) in enumerate((((150, 160, 150), (70, 84, 66)),)):
+                pass
+            r = int(150 + (60 - 150) * tx)
+            g = int(158 + (74 - 158) * tx)
+            b = int(150 + (58 - 150) * tx)
+            cv.d.line((xx, y0 + 40, xx, y0 + rowh - 20), fill=(r, g, b))
+        cv.text((60, y0 + 26), letter + "  " + title, 26, "text", weight="Light")
+        cv.text((60 + cv.width(letter + "  " + title, 26) + 24, y0 + 26), sub, 16, "text2")
+        frames_ = ((100, False, "MAGE", "Freezy Mercury", "Mage lvl. 8", "1 840 / 2 100", 0.86),
+                   (1000, True, "loss", "Défias pillard", "Humanoïde lvl. 35", "1 020 / 3 000", 0.34))
+        for fx, mirror, col, name, info, values, hp in frames_:
+            fy = y0 + 100
+            bx = fx if mirror else fx + (icon + gap) * k
+            by = fy + (15 + 4) * k
+            ix = fx + FW - icon * k if mirror else fx
+            iy = fy + (15 + 4) * k - (icon * k - (hh + 4) * k) / 2 - 4 * k
+            block = (bx, by, bx + bw * k, by + (hh + 4) * k)
+            port = (ix, iy, ix + icon * k, iy + icon * k)
+            if letter == "D":
+                for box_ in (block, port):
+                    pad = 14
+                    w_, h_ = int(box_[2] - box_[0]) + pad * 2, int(box_[3] - box_[1]) + pad * 2
+                    m = Image.new("L", (w_, h_), 0)
+                    ImageDraw.Draw(m).rectangle((pad, pad + 3, w_ - pad, h_ - pad + 3), fill=170)
+                    m = m.filter(ImageFilter.GaussianBlur(4))
+                    cv.img.paste(Image.new("RGB", (w_, h_), (0, 0, 0)), (int(box_[0]) - pad, int(box_[1]) - pad), m)
+            _ui_frame(cv, fx, fy, k, col, name, info, values, hp, "#3d6fe0" if col == "MAGE" else "#f2a27e",
+                      0.7, mirror=mirror, color=col, portrait=True)
+            if letter in ("A", "C"):
+                cv.rrect((block[0] - 2, block[1] - 2, block[2] + 2, block[3] + 2), 0, "#000000", width=1.6, alpha=210)
+                cv.rrect((port[0] - 2, port[1] - 2, port[2] + 2, port[3] + 2), 6 * k / 1.6 + 2, "#000000",
+                         width=1.6, alpha=210)
+            elif letter == "B":
+                cv.rrect((block[0] - 2, block[1] - 2, block[2] + 2, block[3] + 2), 0, "label", width=1.6)
+            if letter == "C":
+                # reflet : fine ligne claire en haut de la vie, ombre en bas
+                cv.shape((block[0], block[1], block[2], block[1] + 2),
+                         lambda d, w, h: d.rectangle((0, 0, w, h), fill=255), "#ffffff", alpha=80)
+                cv.shape((block[0], by + hh * k - 2, block[2], by + hh * k),
+                         lambda d, w, h: d.rectangle((0, 0, w, h), fill=255), "#000000", alpha=70)
+    cv.text((60, H2 - 36), "Le contour suit les barres (vie, ressource) et le portrait ; les textes gardent leur ombre.", 16,
+            "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -8345,7 +8412,8 @@ def main() -> int:
                      ("maquette-lfg-messages.png", mockup_lfg_whispers),
                      ("maquette-ui-cadres-sous-rubriques.png", mockup_ui_subs_nav),
                      ("maquette-ui-cadres-sous-pages.png", mockup_ui_subs_pages),
-                     ("maquette-ui-cible-rang.png", mockup_ui_rank)):
+                     ("maquette-ui-cible-rang.png", mockup_ui_rank),
+                     ("maquette-ui-contour.png", mockup_ui_outline)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

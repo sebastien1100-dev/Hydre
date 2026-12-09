@@ -813,6 +813,18 @@ def rank_icons():
             "Crown32": white_shape(32, crown)}
 
 
+def soft_shadow(size=64, inset=16, blur=6):
+    """Ombre portée des cadres d'HydreUI (0.9.12) : rectangle blanc aux bords très flous, teinté noir en jeu et
+    découpé en 9 (bords de 16 px) pour s'étirer sous une barre sans déformer le flou."""
+    from PIL import ImageFilter
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).rectangle((inset, inset, size - inset - 1, size - inset - 1), fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(blur))
+    img = Image.new("RGBA", (size, size), (255, 255, 255, 255))
+    img.putalpha(mask)
+    return img
+
+
 def bar_textures():
     """Les 7 textures de barre d'HydreUI après « Plate », au plus près de la maquette validée
     (docs/maquette-ui-cadres-reglages.png, liste « Textures ») : effets discrets, motifs fins (HydreUI 0.7.4 ; 0.7.3 :
@@ -870,6 +882,7 @@ def bar_textures():
         "BarEdge": edge(256, 8),
         "Swords32": swords_icon(32),
         **rank_icons(),
+        "Shadow64": soft_shadow(),
     }
 
 
