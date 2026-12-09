@@ -235,6 +235,37 @@ test("/hui vie : relevé de la vie, gardé à part hors combat et en combat", fu
 		saved[1], saved[2], saved[3], saved[4], saved[5]
 end)
 
+test("/hui focus : relevé de la focalisation et des barres d'incantation", function()
+	local UI = load()
+	local saved = { _G.UnitExists, _G.UnitCastingInfo, _G.CreateFrame, _G.GetNetStats }
+	_G.UnitExists = function(u)
+		if u == "focustarget" then error("unité inconnue") end
+		return u == "player" or u == "focus"
+	end
+	_G.UnitCastingInfo = function(u) if u == "player" then return "Soins inférieurs", "Soins", 1, 1000, 2500 end end
+	_G.GetNetStats = function() return 0, 0, 42, 60 end
+	local fake = {}
+	function fake:RegisterEvent(ev) if ev == "UNIT_SPELLCAST_EMPOWER_START" then error("inconnu") end end
+	function fake:UnregisterAllEvents() end
+	function fake:SetScript(_, fn) self.onEvent = fn end
+	_G.CreateFrame = function() return fake end
+	local out = slash("focus")
+	has(out, "pendant 2 minutes", "relevé des sorts qui commencent")
+	local n = #UI.db.probe.focus
+	fake.onEvent(fake, "UNIT_SPELLCAST_START", "player")
+	fake.onEvent(fake, "UNIT_SPELLCAST_START", "party1") -- pas relevé
+	eq(#UI.db.probe.focus, n + 3, "sort relevé à son début (titre et deux lignes)")
+	has(UI.db.probe.focus[n + 1], "UNIT_SPELLCAST_START · player", "évènement noté")
+	has(out, "focus : nom", "focalisation lue")
+	has(out, "focustarget : unité refusée", "unité inconnue du jeu")
+	has(out, "UnitCastingInfo : Soins inférieurs", "sort en cours")
+	has(out, "PLAYER_FOCUS_CHANGED oui", "évènement connu")
+	has(out, "UNIT_SPELLCAST_EMPOWER_START non", "évènement inconnu")
+	has(out, "latence : 42 ms / 60 ms", "latence")
+	eq(#UI.db.probe.focus > 0, true, "relevé gardé")
+	_G.UnitExists, _G.UnitCastingInfo, _G.CreateFrame, _G.GetNetStats = saved[1], saved[2], saved[3], saved[4]
+end)
+
 test("cadres d'unité : nombres, couleurs, ligne d'infos", function()
 	local UI = load()
 	local F = UI.UnitFramesLogic
@@ -293,6 +324,20 @@ test("sauvegarde d'avant 0.5.0 : l'élément « Échelle » devient le Scaling d
 	eq(UI.db.elements.echelle, nil, "plus d'élément « echelle »")
 	eq(UI.db.settings.echelle, nil, "plus de réglages d'élément")
 	eq(UI.db.elements.cadres, true, "les autres éléments gardés")
+end)
+
+test("textures des barres : 8, chacune nommée, inconnue = plate", function()
+	local UI = load()
+	local T = UI.Theme
+	eq(#T.barTextures, 8, "huit textures")
+	eq(T.barTextures[1].key, "flat", "« Plate » en premier")
+	for _, tx in ipairs(T.barTextures) do
+		eq(type(UI.L["UF_TEX_" .. tx.key:upper()]), "string", "nom de la texture " .. tx.key)
+		eq(type(tx.file), "string", "fichier de la texture " .. tx.key)
+	end
+	eq(T:BarTexture("scales").key, "scales", "texture trouvée")
+	eq(T:BarTexture("inconnue").key, "flat", "texture inconnue : plate")
+	eq(T:BarTexture("liquid").edge, true, "bord liquide : lueur au bout")
 end)
 
 ---------------------------------------------------------------------------

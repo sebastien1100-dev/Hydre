@@ -92,7 +92,29 @@ T.tex = {
 	puzzle = MEDIA .. "Textures\\Puzzle32",     -- pièce de puzzle : Éléments (bas du menu)
 	gear   = MEDIA .. "Textures\\Gear32",       -- roue dentée : Réglages (bas du menu)
 	plain  = "Interface\\Buttons\\WHITE8X8",    -- texture « Plate » des barres (blanche, teintée)
+	barEdge = MEDIA .. "Textures\\BarEdge",     -- « Bord liquide » : lueur au bout de la partie remplie
 }
+
+-- Textures des barres (docs/maquette-ui-cadres-reglages.png), dans l'ordre du menu ; blanches, teintées en jeu par
+-- la couleur de la barre. « Bord liquide » : texture plate et lueur (T.tex.barEdge) au bout de la partie remplie.
+T.barTextures = {
+	{ key = "flat",     file = T.tex.plain },
+	{ key = "gradient", file = MEDIA .. "Textures\\BarGradient" },
+	{ key = "glass",    file = MEDIA .. "Textures\\BarGlass" },
+	{ key = "satin",    file = MEDIA .. "Textures\\BarSatin" },
+	{ key = "stripes",  file = MEDIA .. "Textures\\BarStripes" },
+	{ key = "grain",    file = MEDIA .. "Textures\\BarGrain" },
+	{ key = "scales",   file = MEDIA .. "Textures\\BarScales" },
+	{ key = "liquid",   file = T.tex.plain, edge = true },
+}
+
+-- Texture d'une clé (« flat » si inconnue).
+function T:BarTexture(key)
+	for _, t in ipairs(self.barTextures) do
+		if t.key == key then return t end
+	end
+	return self.barTextures[1]
+end
 
 ---------------------------------------------------------------------------
 -- Polices (Inter, licence OFL : Media/Fonts/OFL.txt) et tailles : un rôle = une police, une part de la taille de

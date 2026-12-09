@@ -761,6 +761,72 @@ def star_icon(size, filled):
     return white_shape(size, draw)
 
 
+def _bar(w, h, shade):
+    """Texture de barre blanche (teintée en jeu par la couleur de la barre) : shade(x, y) » clarté de 0 à 1."""
+    img = Image.new("RGBA", (w, h))
+    px = img.load()
+    for y in range(h):
+        for x in range(w):
+            v = max(0, min(255, round(shade(x, y) * 255)))
+            px[x, y] = (v, v, v, 255)
+    return img
+
+
+def bar_textures():
+    """Les 7 textures de barre d'HydreUI après « Plate » (docs/maquette-ui-cadres-reglages.png, cadres d'unité,
+    HydreUI 0.6.0). Hauteur 16 : à peu près l'échelle d'une barre de vie de 11 px sur 280 px de long (512 x 16)."""
+    import random
+    h = 16
+
+    def fy(y):  # 0 en haut, 1 en bas
+        return y / (h - 1)
+
+    def glass(x, y):  # moitié haute claire (reflet), moitié basse plus sombre, trait clair tout en haut
+        t = fy(y)
+        if y == 0:
+            return 1.0
+        return 0.97 if t < 0.45 else 0.85
+
+    def satin(x, y):  # bande claire douce un peu au-dessus du milieu
+        return 0.80 + 0.20 * math.cos(min(1.0, abs(fy(y) - 0.35) / 0.65) * math.pi / 2)
+
+    def stripes(x, y):  # hachures en biais, fines
+        return 0.84 if (x + y) % 8 < 3 else 1.0
+
+    rnd = random.Random(16001)
+    grain_map = [[rnd.random() for _ in range(512)] for _ in range(h)]
+
+    def grain(x, y):
+        return 0.80 + 0.20 * grain_map[y][x]
+
+    def scales(x, y):  # écailles : arcs en quinconce, 8 px de large, 5 px de haut (trois rangées)
+        row = y // 5
+        cx = (x + (4 if row % 2 else 0)) % 8 - 3.5
+        cy = y % 5
+        d = math.hypot(cx, cy + 1.5)
+        return 0.76 if 3.4 <= d <= 4.5 else 0.96
+
+    def edge(w, h):
+        """Bord liquide : posée sur toute la partie remplie, transparente au début, lueur blanche tout au bout
+        (rien à 0 : la partie remplie n'a plus de largeur)."""
+        img = Image.new("RGBA", (w, h))
+        px = img.load()
+        for y in range(h):
+            for x in range(w):
+                px[x, y] = (255, 255, 255, round(0.85 * (x / (w - 1)) ** 10 * 255))
+        return img
+
+    return {
+        "BarGradient": _bar(8, 32, lambda x, y: 1.0 - 0.26 * (y / 31)),  # clair en haut, plus sombre en bas
+        "BarGlass": _bar(8, h, glass),
+        "BarSatin": _bar(8, h, satin),
+        "BarStripes": _bar(512, h, stripes),
+        "BarGrain": _bar(512, h, grain),
+        "BarScales": _bar(512, h, scales),
+        "BarEdge": edge(256, 8),
+    }
+
+
 def textures():
     return {
         # logo complet (tuile + trois têtes) ; « petit » = les trois cous seuls (32 px et moins)
@@ -843,6 +909,12 @@ def main() -> int:
         if args.preview:
             img.save(args.preview / f"{name}.png")
         print(f"{name}.tga  {img.size[0]}x{img.size[1]}")
+    # textures d'HydreUI seulement (barres des cadres d'unité)
+    for name, img in bar_textures().items():
+        save_tga(img, UI_OUT / f"{name}.tga")
+        if args.preview:
+            img.save(args.preview / f"{name}.png")
+        print(f"HydreUI {name}.tga  {img.size[0]}x{img.size[1]}")
     return 0
 
 

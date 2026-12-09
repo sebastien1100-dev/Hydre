@@ -70,3 +70,25 @@
    change aussitôt ; l'explication n'est plus cachée.
 5. Curseur : l'interface change au lâcher, pas pendant le glissé.
 6. Échelle changée dans les options du jeu : la nôtre est remise. /reload : le réglage est gardé.
+
+## Cadres d'unité, sous-étape 3 (0.6.0, docs/maquette-ui-cadres.png)
+
+1. Rubrique « Cadres d'unité » : tout tient dans la fenêtre ; à droite, sous l'aperçu, la liste des 8 textures à la
+   couleur de ton perso, la texture choisie sur fond plus clair.
+2. Place de la ressource « B incrustée » : fine barre de ressource dans le bas de la vie (fond sombre pour la partie
+   vide) ; « C languette » : barre plus épaisse sous la vie, côté extérieur (à droite sur toi, à gauche sur la cible).
+3. Place des points : « C à gauche » grisé (infobulle qui dit pourquoi) tant que la ressource n'est pas en languette ;
+   avec la languette : les 5 points à côté d'elle (côté icône) ; sur la cible, de l'autre côté.
+4. « D rangée » : les points sous le bloc, un peu détachés ; « A soudés » : dans le bloc, comme avant.
+5. Texture : chacune des 8, par le menu ou un clic dans la liste ; vie et ressource changent sur l'aperçu et les
+   cadres ; « Bord liquide » : bout de la partie remplie plus clair, rien quand la barre est vide (rage à 0).
+6. Texture de la ressource : une autre que la vie ; « comme la vie » : la suit.
+7. Druide en forme avec la languette : fine ligne de mana sous la languette.
+8. En combat : barres, textures et points suivent comme avant ; /reload : tout est gardé.
+
+## Relevé /hui focus (0.6.2)
+
+1. Sans focalisation : `/hui focus` » lignes dans le chat, « focus : personne » ; rien ne change à l'écran.
+2. Une cible, `/focus`, puis `/hui focus` : « focus : nom ... », cadre FocusFrame là ou absent.
+3. Macro `/cast <un sort avec incantation>` puis `/hui focus` sur la ligne suivante : « UnitCastingInfo : ... » sur
+   player ; idem quand la cible ou la focalisation incante (lignes target / focus).

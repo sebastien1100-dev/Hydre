@@ -2,6 +2,31 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.6.3 · 09/12/2026
+
+- Relevé `/hui focus` : pendant 2 minutes, chaque sort qui commence (toi, ta cible, ta focalisation) est relevé à
+  son début ; lancé dans une macro juste après `/cast`, le sort n'était pas encore commencé.
+
+## 0.6.2 · 09/12/2026
+
+- Relevé `/hui focus` : ce que le jeu donne de la focalisation (cadre, unité, évènement) et des barres d'incantation
+  (toi, ta cible, ta focalisation), avant de faire ces deux sous-rubriques. Rien n'est changé.
+
+## 0.6.1 · 09/12/2026
+
+- Fenêtre un peu plus haute : la rubrique « Cadres d'unité » ne dépasse plus en bas (« Seuil » coupé).
+- « Place des points » : l'explication n'est plus cachée sous les choix ; elle passe dans l'infobulle de
+  « C à gauche » grisé. Titres et explications des lignes centrés dans leur ligne.
+
+## 0.6.0 · 09/12/2026
+
+- Cadres d'unité, sous-étape 3 : trois places pour la ressource, « A collée » sous la vie, « B incrustée » dans le
+  bas de la vie, « C languette » dessous, plus épaisse, côté extérieur.
+- Trois places pour les points de combo : « A soudés » au bloc, « C à gauche » de la languette (seulement avec elle),
+  « D rangée » séparée sous le bloc.
+- Huit textures pour la vie et la ressource : Plate, Dégradé, Verre, Satin, Hachures, Grain, Écailles, Bord liquide ;
+  la ressource peut avoir la sienne. Liste des textures dans la rubrique, à la couleur de ton perso : un clic choisit.
+
 ## 0.4.3 · 09/12/2026
 
 - Échelle de l'interface : les lignes prennent toute la largeur ; les choix « pixel parfait · 0,53 ... 0,71 » ne

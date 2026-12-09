@@ -7788,6 +7788,384 @@ def mockup_micro_hydreui():
     return cv.img
 
 
+# --------------------------------------------------------------------------- HydreUI : sous-rubriques des cadres
+UI_MENU = ["Cadres d'unité", "Groupe et raid", "Barres d'action", "Minicarte", "Infobulles"]
+UF_SUBS = ["Général", "Joueur", "Cible", "Cible de la cible", "Ressources", "Focalisation", "Barre d'incantation"]
+
+
+def _ui_canvas(w, h):
+    cv = Canvas()
+    cv.img = Image.new("RGB", (w, h), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    return cv
+
+
+def _ui_choice(cv, x_right, cy, items, active, disabled=()):
+    """Boutons à choix : case encadrée, choix séparés d'un trait fin ; actif sur fond sombre en blanc."""
+    size, pad, h = 18, 22, 40
+    ws = [cv.width(s, size) + pad * 2 for s in items]
+    x0 = x_right - sum(ws) - (len(items) - 1)
+    cv.d.rectangle((x0, cy - h // 2, x_right, cy + h // 2), fill=rgb("tile"), outline=rgb("line2"), width=2)
+    x = x0
+    for i, (s, w) in enumerate(zip(items, ws)):
+        if s == active:
+            cv.d.rectangle((x + 2, cy - h // 2 + 2, x + w, cy + h // 2 - 2), fill=rgb("bg"))
+        col = "white" if s == active else ("#4a4c52" if s in disabled else "text2")
+        cv.text((x + w / 2, cy + 6), s, size, col, anchor="ms")
+        x += w
+        if i < len(items) - 1:
+            cv.d.line((x, cy - h // 2 + 2, x, cy + h // 2 - 2), fill=rgb("line2"), width=2)
+            x += 1
+
+
+def _ui_drop(cv, x_right, cy, s, w=270):
+    cv.d.rectangle((x_right - w, cy - 20, x_right, cy + 20), fill=rgb("tile"), outline=rgb("line2"), width=2)
+    cv.text((x_right - w + 16, cy + 6), s, 18, "text")
+    cv.text((x_right - 16, cy + 5), "v", 15, "text2", anchor="rs")
+
+
+def _ui_slider(cv, x_right, cy, frac, value, w=230):
+    x1 = x_right - 112
+    x0 = x1 - w
+    cv.rrect((x0, cy - 2, x1, cy + 3), 2, "label")
+    xk = int(x0 + w * frac)
+    cv.rrect((x0, cy - 2, xk, cy + 3), 2, "accent")
+    cv.dot(xk, cy, 10, "white")
+    cv.d.rectangle((x_right - 92, cy - 20, x_right, cy + 20), fill=rgb("tile"), outline=rgb("line2"), width=2)
+    cv.text((x_right - 14, cy + 6), value, 18, "text", anchor="rs")
+
+
+def _ui_switch(cv, x_right, cy, on):
+    w, h = 64, 34
+    x0 = x_right - w
+    cv.rrect((x0, cy - h // 2, x_right, cy + h // 2), h // 2, "accent" if on else "label")
+    k = h - 8
+    kx = x_right - 4 - k if on else x0 + 4
+    cv.dot(kx + k // 2, cy, k // 2, "white" if on else "text")
+    cv.text((x0 - 16, cy + 6), "Activé" if on else "Désactivé", 16, "text2" if on else "text3", anchor="rs")
+
+
+class _Rows:
+    """Lignes de réglages (comme Widgets:Rows d'HydreUI) : section soulignée, puis titre (et explication) à gauche,
+    réglage à droite, trait fin dessous."""
+
+    def __init__(self, cv, x0, x1, y):
+        self.cv, self.x0, self.x1, self.y = cv, x0, x1, y
+
+    def section(self, s, first=False):
+        if not first:
+            self.y += 30
+        self.cv.label((self.x0, self.y + 16), s, 15)
+        self.y += 26
+        self.cv.hline(self.x0, self.x1, self.y)
+
+    def row(self, title, desc=None, ctl=None, *args, **kw):
+        cv, h = self.cv, 64
+        cy = self.y + h // 2
+        if desc:
+            cv.text((self.x0, cy - 4), title, 21, "text")
+            cv.text((self.x0, cy + 20), desc, 15, "text2")
+        else:
+            cv.text((self.x0, cy + 7), title, 21, "text")
+        if ctl:
+            ctl(cv, self.x1, cy, *args, **kw)
+        self.y += h
+        cv.hline(self.x0, self.x1, self.y)
+
+
+def _ui_frame(cv, x, y, k, cls, name, info, values, hp, pw_col, pw, mirror=False, pips=0, small=False,
+              res="glued", where="glued", color=None, portrait=False):
+    """Cadre d'unité d'HydreUI (docs/maquette-ui-cadres.png) à l'échelle k : icône, nom, infos, chiffres, barres."""
+    icon, gap, bw, hh = (24, 8, 150, 7) if small else (34, 10, 280, 11)
+    col = color or cls
+    W = icon + gap + bw
+    ix = x + W * k - icon * k if mirror else x
+    iy = y + (15 + 4) * k - (icon * k - (hh + 4) * k) / 2 - 4 * k
+    cv.glow(int(ix + icon * k / 2), int(iy + icon * k / 2), int(icon * k * 1.1), col, 0.25)
+    cv.rrect((ix, iy, ix + icon * k, iy + icon * k), 6 * k / 1.6, col)
+    cv.rrect((ix + 2, iy + 2, ix + icon * k - 2, iy + icon * k - 2), 6 * k / 1.6, "#2b3038" if portrait else "tile")
+    bx = x if mirror else x + (icon + gap) * k
+    by = y + (15 + 4) * k
+    # textes
+    ns = int((11 if small else 13) * k)
+    if mirror:
+        cv.text((bx + bw * k, by - 6 * k), name, ns, col, anchor="rs")
+        if info:
+            cv.text((bx + bw * k - cv.width(name, ns) - 8 * k, by - 6.5 * k), info, int(9.5 * k), "text2", anchor="rs")
+        if values:
+            cv.text((bx, by - 6 * k), values, int(10 * k), "text")
+    else:
+        cv.text((bx, by - 6 * k), name, ns, col)
+        if info:
+            cv.text((bx + cv.width(name, ns) + 8 * k, by - 6.5 * k), info, int(9.5 * k), "text2")
+        if values:
+            cv.text((bx + bw * k, by - 6 * k), values, int(10 * k), "text", anchor="rs")
+
+    def bar(x0, y0, w, h, frac, c, back=True):
+        if back:
+            cv.d.rectangle((x0, y0, x0 + w, y0 + h), fill=rgb("#1d1e21"))
+        if mirror:
+            cv.d.rectangle((x0 + w * (1 - frac), y0, x0 + w, y0 + h), fill=rgb(c))
+        else:
+            cv.d.rectangle((x0, y0, x0 + w * frac, y0 + h), fill=rgb(c))
+
+    W2 = bw * k
+    bar(bx, by, W2, hh * k, hp, cls if not color else color)
+    yb = by + hh * k
+    tabx = None
+    if pw_col:
+        if res == "inset":
+            bar(bx + 2 * k, yb - 4 * k, W2 - 4 * k, 3 * k, pw, pw_col)
+        elif res == "tab":
+            tw = W2 * 0.58
+            tabx = bx + (8 * k if mirror else W2 - 8 * k - tw)
+            bar(tabx, yb, tw, 5 * k, pw, pw_col)
+        else:
+            bar(bx, yb + 1 * k, W2, 3 * k, pw, pw_col)
+            yb += 4 * k
+    if pips:
+        x0p, span = bx + 2 * k, W2 - 4 * k
+        py = yb + 2 * k + (3 * k if where == "row" else 0)
+        if where == "left" and tabx is not None:  # à côté de la languette, côté icône
+            span = (tabx - bx) - 6 * k
+            x0p, py = bx, yb + 2 * k
+        pw_ = (span - 8 * k) / 5
+        for i in range(5):
+            px = x0p + i * (pw_ + 2 * k)
+            on = (4 - i) < pips if mirror else i < pips
+            cv.d.rectangle((px, py, px + pw_, py + 3 * k), fill=rgb("#f2a07a" if on else "#2a2c30"))
+    return W * k
+
+
+def _ui_cast(cv, x, y, w, k, spell, time, frac, color, icon=True, lat=0.0, shield=False):
+    """Barre d'incantation proposée : icône du sort, barre fine, nom à gauche, temps restant à droite."""
+    h = 9 * k
+    x0 = x
+    if icon:
+        cv.rrect((x, y - 4 * k, x + 17 * k, y + 13 * k), 4 * k / 1.6, color)
+        cv.rrect((x + 2, y - 4 * k + 2, x + 17 * k - 2, y + 13 * k - 2), 4 * k / 1.6, "tile")
+        x0 = x + 23 * k
+    bw = w - (x0 - x)
+    cv.d.rectangle((x0, y, x0 + bw, y + h), fill=rgb("#1d1e21"))
+    cv.d.rectangle((x0, y, x0 + bw * frac, y + h), fill=rgb(color))
+    if lat:
+        cv.d.rectangle((x0 + bw * (1 - lat), y, x0 + bw, y + h), fill=rgb("#5a3d3f"))
+    cv.text((x0, y - 5 * k), spell, int(9.5 * k), "text")
+    cv.text((x0 + bw, y - 5 * k), time, int(9.5 * k), "text2", anchor="rs")
+    if shield:
+        cv.text((x0 + cv.width(spell, int(9.5 * k)) + 8 * k, y - 5 * k), "non interruptible", int(8.5 * k), "text3")
+
+
+def _ui_window(cv, x, y, w, h, title, subtitle, menu_active, subs_in_menu=None, sub_active=None):
+    """Fenêtre d'HydreUI (docs/maquette-ui-cadres-reglages.png) : menu à gauche, titre, sous-titre."""
+    cv.d.rectangle((x, y, x + w, y + h), fill=rgb("bg"), outline=rgb("line2"), width=2)
+    side = 290
+    cv.d.line((x + side, y, x + side, y + h), fill=rgb("line2"), width=2)
+    cv.rrect((x + 32, y + 40, x + 80, y + 88), 9, "accent", width=2)
+    cv.icon("MicroHydre32", x + 42, y + 50, 28, "accent")
+    cv.label((x + 100, y + 72), "Hydre", 22, "text", track=0.5)
+    cv.label((x + 100 + cv.width("HYDRE", 22) * 1.5 + 18, y + 72), "UI", 22, "text2", track=0.5)
+    my = y + 150
+    cv.text((x + 32, my), "Éléments", 20, "text2")
+    cv.faded_line(x + 32, x + side - 32, my + 26)
+    my += 76
+    for item in UI_MENU:
+        on = item == menu_active
+        cv.text((x + 32, my), item, 20, "white" if on and not subs_in_menu else ("text" if on else "text2"))
+        if on and not subs_in_menu:
+            cv.dot(int(x + 40 + cv.width(item, 20)), my - 6, 3, "accent")
+        my += 46
+        if on and subs_in_menu:
+            my -= 6
+            for s in subs_in_menu:
+                act = s == sub_active
+                cv.text((x + 54, my), s, 17, "white" if act else "text3")
+                if act:
+                    cv.dot(int(x + 62 + cv.width(s, 17)), my - 5, 3, "accent")
+                my += 34
+            my += 12
+    gx, gy = x + side - 40, y + h - 40
+    gear_icon(cv, gx, gy, 12, "accent")
+    puzzle_icon(cv, gx - 44, gy, 12, "accent")
+    cx = x + side + 56
+    cv.text((cx, y + 82), title, 34, "text", weight="Light")
+    cv.text((cx, y + 112), subtitle, 16, "text2")
+    cv.icon("Close32", x + w - 36, y + 12, 20, "accent")
+    cv.icon("Reload32", x + w - 68, y + 12, 20, "accent")
+    return cx
+
+
+def _ui_preview(cv, x, y, w, h, draw):
+    cv.label((x, y - 14), "Aperçu", 15)
+    cv.d.rectangle((x, y, x + w, y + h), fill=rgb("tile"), outline=rgb("line2"), width=2)
+    draw(x, y)
+
+
+def _general_rows(r):
+    r.section("Barres", first=True)
+    r.row("Texture", "vie et ressource", _ui_drop, "Plate")
+    r.row("Fond des barres", "opacité", _ui_slider, 0.78, "80 %")
+    r.section("Chiffres")
+    r.row("Chiffres", None, _ui_choice, ["2 480 / 2 900", "85 %", "les deux"], "2 480 / 2 900")
+    r.row("Dégâts récents", "le dernier coup reste un instant en plus clair", _ui_switch, True)
+    r.section("Couleurs")
+    r.row("Couleur de la vie", None, _ui_choice, ["classe", "humeur", "unie"], "classe")
+    r.row("Vie basse en rouge", "sous 25 %", _ui_switch, True)
+
+
+def mockup_ui_subs_nav():
+    """HydreUI, cadres d'unité (09/12/2026, demande du joueur) : sous-rubriques Général, Joueur, Cible, Cible de la
+    cible, Ressources, Focalisation, Barre d'incantation. Deux façons de les montrer : A, onglets sous le titre ;
+    B, sous-rubriques dans le menu de gauche, sous « Cadres d'unité ». Page montrée : Général."""
+    W2, H2 = 1800, 2330
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · cadres d'unité · sous-rubriques · deux propositions")
+    cv.hline(60, W2 - 60, 74)
+    for n, (tag, y) in enumerate((("A · onglets sous le titre", 120), ("B · sous-rubriques dans le menu de gauche", 1230))):
+        cv.label((60, y), tag, 17, "text")
+        wy = y + 30
+        if n == 0:
+            cx = _ui_window(cv, 60, wy, 1680, 1040, "Cadres d'unité", "joueur, cible, cible de la cible, familier, "
+                            "focalisation", "Cadres d'unité")
+            tx, ty = cx, wy + 170
+            for s in UF_SUBS:
+                on = s == "Général"
+                cv.text((tx, ty), s, 19, "white" if on else "text2")
+                if on:
+                    cv.d.rectangle((tx, ty + 12, tx + cv.width(s, 19), ty + 14), fill=rgb("accent"))
+                tx += cv.width(s, 19) + 34
+            cv.hline(cx, 60 + 1680 - 56, ty + 14)
+            top = ty + 40
+        else:
+            cx = _ui_window(cv, 60, wy, 1680, 1040, "Général", "Cadres d'unité · réglages communs à tous les cadres",
+                            "Cadres d'unité", UF_SUBS, "Général")
+            top = wy + 170
+        r = _Rows(cv, cx, cx + 820, top)
+        _general_rows(r)
+        px = cx + 880
+        _ui_preview(cv, px, top + 20, 1680 + 60 - 56 - px, 150,
+                    lambda x, y: _ui_frame(cv, x + 22, y + 40, 1.0, "ROGUE", "Arsène Lupink", "13 · Voleur",
+                                           "480 / 520", 0.92, "ROGUE", 0.68, pips=3))
+    return cv.img
+
+
+def mockup_ui_subs_pages():
+    """Contenu proposé des sept sous-rubriques des cadres d'unité (09/12/2026). Chaque page : réglages à gauche,
+    aperçu à droite quand il aide."""
+    W2, H2 = 2000, 3080
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · cadres d'unité · contenu des sous-rubriques · à valider")
+    cv.hline(60, W2 - 60, 74)
+    PW, PH = 920, 700
+    pos = [(60, 120), (1020, 120), (60, 860), (1020, 860), (60, 1600), (1020, 1600), (60, 2340)]
+
+    def panel(i, title, sub):
+        x, y = pos[i]
+        cv.d.rectangle((x, y, x + PW, y + PH), fill=rgb("bg"), outline=rgb("line2"), width=2)
+        cv.text((x + 36, y + 56), title, 28, "text", weight="Light")
+        cv.text((x + 36, y + 84), sub, 15, "text2")
+        return x + 36, y + 120, x + PW - 36
+
+    # 1 Général
+    x0, y0, x1 = panel(0, "Général", "réglages communs à tous les cadres")
+    r = _Rows(cv, x0, x1, y0)
+    _general_rows(r)
+
+    # 2 Joueur (et familier)
+    x0, y0, x1 = panel(1, "Joueur", "ton cadre et celui de ton familier")
+    r = _Rows(cv, x0, x1, y0)
+    r.section("Joueur", first=True)
+    r.row("Montrer", None, _ui_switch, True)
+    r.row("Largeur", "barre de vie", _ui_slider, 0.5, "280")
+    r.row("Hauteur de la vie", None, _ui_slider, 0.35, "11")
+    r.row("Icône", None, _ui_choice, ["classe", "portrait", "aucune"], "classe")
+    r.row("Repos et combat", "« repos », point rouge en combat", _ui_switch, True)
+    r.section("Familier")
+    r.row("Montrer", None, _ui_switch, True)
+    r.row("Largeur", None, _ui_slider, 0.3, "150")
+
+    # 3 Cible
+    x0, y0, x1 = panel(2, "Cible", "cadre de la cible, en miroir du tien")
+    r = _Rows(cv, x0, x1, y0)
+    r.section("Cible", first=True)
+    r.row("Montrer", None, _ui_switch, True)
+    r.row("Largeur", "barre de vie", _ui_slider, 0.5, "280")
+    r.row("Icône", "joueurs : classe ; monstres : portrait", _ui_choice, ["auto", "portrait", "aucune"], "auto")
+    r.row("Seuil", "trait sur la barre de la cible", _ui_slider, 0.4, "20 %")
+    r.row("Élite, rare, boss", "écrit devant le nom", _ui_switch, True)
+    r.row("En miroir", "icône à droite, vie qui se vide vers la droite", _ui_switch, True)
+    cv.label((x0, r.y + 46), "Aperçu", 15)
+    _ui_frame(cv, x0 + 60, r.y + 64, 1.5, "loss", "Défias pillard", "Élite · 35", "1 020 / 3 000", 0.34, None, 0.0,
+              mirror=True, color="loss", portrait=True)
+
+    # 4 Cible de la cible
+    x0, y0, x1 = panel(3, "Cible de la cible", "petit cadre : qui ta cible regarde")
+    r = _Rows(cv, x0, x1, y0)
+    r.section("Cible de la cible", first=True)
+    r.row("Montrer", None, _ui_switch, True)
+    r.row("Place", None, _ui_choice, ["sous la cible", "à côté", "libre"], "sous la cible")
+    r.row("Largeur", None, _ui_slider, 0.3, "150")
+    r.row("Ressource", "fine barre sous la vie", _ui_switch, True)
+    r.row("C'est toi", "nom en turquoise quand la cible te regarde", _ui_switch, True)
+    cv.label((x0, r.y + 46), "Aperçu", 15)
+    _ui_frame(cv, x0 + 80, r.y + 70, 1.6, "accent", "Arsène Lupink", None, None, 0.92, "ROGUE", 0.6, small=True,
+              mirror=True, color="accent")
+
+    # 5 Ressources
+    x0, y0, x1 = panel(4, "Ressources", "mana, rage, énergie et points de combo")
+    r = _Rows(cv, x0, x1, y0)
+    r.section("Ressource", first=True)
+    r.row("Place de la ressource", None, _ui_choice, ["A collée", "B incrustée", "C languette"], "C languette")
+    r.row("Texture de la ressource", None, _ui_drop, "comme la vie")
+    r.section("Points de combo")
+    r.row("Place des points", None, _ui_choice, ["A soudés", "C à gauche", "D rangée"], "C à gauche")
+    r.row("Montrer les points", None, _ui_choice, ["joueur", "cible", "les deux"], "joueur")
+    r.row("Mana en forme (druide)", "fine ligne sous l'énergie ou la rage", _ui_switch, True)
+    cv.label((x0, r.y + 46), "Aperçu", 15)
+    _ui_frame(cv, x0 + 60, r.y + 64, 1.5, "ROGUE", "Arsène Lupink", "13 · Voleur", "480 / 520", 0.92, "ROGUE", 0.7,
+              res="tab", pips=3, where="left")
+
+    # 6 Focalisation
+    x0, y0, x1 = panel(5, "Focalisation", "cadre de ta focalisation (/focus), comme celui de la cible")
+    r = _Rows(cv, x0, x1, y0)
+    r.section("Focalisation", first=True)
+    r.row("Montrer", None, _ui_switch, True)
+    r.row("Taille", None, _ui_choice, ["grande", "petite"], "petite")
+    r.row("Barre d'incantation", "ce qu'elle lance, sous son cadre", _ui_switch, True)
+    r.row("Sa cible", "petit cadre de la cible de la focalisation", _ui_switch, False)
+    cv.label((x0, r.y + 46), "Aperçu", 15)
+    _ui_frame(cv, x0 + 80, r.y + 70, 1.6, "MAGE", "Givre Lune", None, None, 0.7, "#86aef0", 0.55, small=True)
+    _ui_cast(cv, x0 + 80, r.y + 70 + 52 * 1.6, 182 * 1.6, 1.6, "Polymorphe", "1,1 s", 0.45, "gold")
+
+    # 7 Barre d'incantation
+    x0, y0, x1 = panel(6, "Barre d'incantation", "la tienne, celle de la cible, celle de la focalisation")
+    r = _Rows(cv, x0, x1, y0)
+    r.section("Barres", first=True)
+    r.row("Les tiennes", "remplace celle du jeu", _ui_switch, True)
+    r.row("Cible et focalisation", "sous leur cadre", _ui_switch, True)
+    r.row("Place de la tienne", None, _ui_choice, ["sous ton cadre", "centre de l'écran"], "centre de l'écran")
+    r.row("Largeur", None, _ui_slider, 0.5, "240")
+    r.section("En plus")
+    r.row("Latence", "fin de la barre en rouge : tu peux déjà relancer", _ui_switch, True)
+    x2 = pos[6][0] + PW + 40
+    cv.label((x2, pos[6][1] + 56), "Aperçu · quatre états", 15, "text")
+    cy = pos[6][1] + 120
+    for title, args in (
+            ("Toi · Soins inférieurs (couleur de ta classe, latence au bout)",
+             ("Soins inférieurs", "1,4 s", 0.62, "SHAMAN", True, 0.08, False)),
+            ("Cible · sort interruptible (or)", ("Boule de feu", "0,9 s", 0.71, "gold", True, 0, False)),
+            ("Cible · non interruptible (gris)", ("Explosion des Arcanes", "2,0 s", 0.33, "label", True, 0, True)),
+            ("Interrompu · la barre reste un instant, en rouge adouci", ("Interrompu", "", 1.0, "loss", True, 0, False)),
+    ):
+        cv.text((x2, cy), title, 17, "text2")
+        a = args
+        _ui_cast(cv, x2, cy + 46, 760, 1.8, a[0], a[1], a[2], a[3], a[4], a[5], a[6])
+        cy += 150
+    cv.text((x2, cy + 10), "Couleurs proposées : accent turquoise jamais utilisé (réservé à « prêt / plein »).", 16,
+            "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -7870,7 +8248,12 @@ def main() -> int:
                      ("maquette-lfg-inscrire.png", lambda: mockup_lfg_group(listing="off")),
                      ("maquette-lfg-inscrit.png", lambda: mockup_lfg_group(listing="on")),
                      ("maquette-lfg-candidats.png", mockup_lfg_applicants),
-                     ("maquette-lfg-messages.png", mockup_lfg_whispers)):
+                     ("maquette-lfg-messages.png", mockup_lfg_whispers),
+                     ("maquette-ui-cadres-sous-rubriques.png", mockup_ui_subs_nav),
+                     ("maquette-ui-cadres-sous-pages.png", mockup_ui_subs_pages)):
+        # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
+        if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
+            continue
         fn().save(DOCS / name)
         print(DOCS / name)
     return 0

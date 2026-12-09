@@ -1,7 +1,8 @@
 -- HydreUI · Cadres d'unité (docs/maquette-ui-cadres.png) : joueur, cible, cible de la cible, familier, dans le style
 -- d'Hydre ; ceux du jeu sont cachés (rangés dans un cadre invisible), puis rendus tels quels quand l'élément est coupé.
--- Texture plate, ressource « A collée » sous la vie, points de combo « A soudés » sous la ressource (les autres
--- places et textures : sous-étape 3). Réglages dans la rubrique « Cadres d'unité » (docs/maquette-ui-cadres-reglages.png).
+-- Ressource « A collée » sous la vie, « B incrustée » dans le bas de la vie ou « C languette » dessous ; points de
+-- combo « A soudés » au bloc, « C à gauche » de la languette ou « D rangée » séparée ; 8 textures (HydreUI 0.6.0).
+-- Réglages dans la rubrique « Cadres d'unité » (docs/maquette-ui-cadres-reglages.png).
 -- Icône : celle de la classe pour un joueur, le portrait du jeu pour un monstre (choix du joueur, 08/12/2026).
 -- En combat, vie et ressource sont secrètes (relevé /hui vie) : passées telles quelles aux barres et aux textes ;
 -- vie basse, pourcentage : calculés par le jeu lui-même (courbes de C_CurveUtil).
@@ -23,6 +24,10 @@ local MANA_H = 2        -- mana du druide en forme, 1 px sous la ressource
 local PIP_H = 3         -- points de combo, 2 px sous le reste
 local PIP_N = 5
 local PIP_GAP = 2
+local TAB_H = 5         -- ressource « C languette » : plus épaisse, sous la vie, côté extérieur
+local TAB_FRAC = 0.58   -- longueur de la languette (part de la barre de vie)
+local TAB_INSET = 8     -- rentrée de la languette depuis le bout de la vie
+local ROW_GAP = 3       -- points « D rangée » : écart sous le bloc
 local VALUES_W = 90     -- place gardée pour « 2 480 / 2 900 » (le nom est raccourci s'il la prendrait)
 local LOW = 0.25        -- vie basse : moins de 25 %
 local RECENT_DELAY = 0.35 -- dégâts récents : la barre claire attend un instant puis glisse
@@ -114,6 +119,12 @@ local function makeBar(parent, mirror)
 	bar:SetMinMaxValues(0, 1)
 	bar:SetValue(0)
 	bar.tex = bar:GetStatusBarTexture()
+	bar.mirror = mirror
+	-- fond propre (ressource incrustée ou en languette : hors du fond du bloc)
+	bar.bg = bar:CreateTexture(nil, "BACKGROUND")
+	bar.bg:SetAllPoints()
+	bar.bg:SetColorTexture(T:RGB("track"))
+	bar.bg:Hide()
 	return bar
 end
 
@@ -223,19 +234,15 @@ local function build(unit, mirror, globalName, d, parent)
 	f.threshold:Hide()
 
 	f.power = makeBar(block, mirror)
-	f.power:SetHeight(PW_H)
+	f.power:SetFrameLevel(f.health:GetFrameLevel() + 1) -- incrustée : par-dessus la vie
 	f.mana = makeBar(block, mirror)
-	f.mana:SetHeight(MANA_H)
-	f.mana.tex:SetVertexColor(T:RGB("mana"))
 
 	f.pips = {}
-	local pipW = (d.barW - 4 - (PIP_N - 1) * PIP_GAP) / PIP_N
 	for i = 1, PIP_N do
 		local p = block:CreateTexture(nil, "ARTWORK")
-		p:SetSize(pipW, PIP_H)
+		p:SetHeight(PIP_H)
 		f.pips[i] = p
 	end
-	f.pipW = pipW
 
 	-- textes
 	local anchor = mirror and "BOTTOMRIGHT" or "BOTTOMLEFT"
@@ -308,31 +315,113 @@ local function showMana(f)
 	return classFile == "DRUID" and call(_G.UnitPowerType, "player") ~= 0
 end
 
--- Place les barres du bloc (la vie en haut, puis ce qui est montré) et le fond.
+-- Texture d'une barre (T.barTextures) ; « Bord liquide » : lueur posée sur toute la partie remplie.
+local function setTexture(bar, key)
+	local tx = T:BarTexture(key)
+	if bar.texKey ~= tx.key then
+		bar:SetStatusBarTexture(tx.file)
+		bar.tex = bar:GetStatusBarTexture()
+		bar.texKey = tx.key
+		if tx.edge and not bar.edge then
+			bar.edge = bar:CreateTexture(nil, "OVERLAY")
+			bar.edge:SetTexture(T.tex.barEdge)
+			if bar.mirror then bar.edge:SetTexCoord(1, 0, 0, 1) end
+		end
+		if bar.edge then
+			bar.edge:ClearAllPoints()
+			bar.edge:SetAllPoints(bar.tex)
+		end
+	end
+	if bar.edge then bar.edge:SetShown(tx.edge and true or false) end
+end
+
+-- Barre posée dans le bloc : x depuis le bord intérieur (côté icône), y depuis le haut du bloc.
+local function put(f, bar, x, y, w, h)
+	bar:ClearAllPoints()
+	if f.mirror then
+		bar:SetPoint("TOPRIGHT", -x, -y)
+	else
+		bar:SetPoint("TOPLEFT", x, -y)
+	end
+	bar:SetSize(w, h)
+end
+
+-- Place les barres du bloc (la vie en haut, puis ce qui est montré), le fond et les textures.
 local function layout(f)
 	local d, s = f.d, S()
-	f.track:SetAlpha((s.trackAlpha or 78) / 100)
-	local y = d.hpH + 1
-	f.power:ClearAllPoints()
-	f.power:SetPoint("TOPLEFT", 0, -y)
-	f.power:SetPoint("TOPRIGHT", 0, -y)
-	y = y + PW_H
+	local W = d.barW
+	local alpha = (s.trackAlpha or 78) / 100
+	f.track:SetAlpha(alpha)
+	local res = s.resource or "glued"
+	local where = s.pips or "glued"
+	if where == "left" and res ~= "tab" then where = "glued" end -- « à gauche » : seulement avec la languette
+
+	setTexture(f.health, s.texture)
+	local pTex = (s.powerTexture == nil or s.powerTexture == "same") and s.texture or s.powerTexture
+	setTexture(f.power, pTex)
+	setTexture(f.mana, pTex)
+	f.mana.tex:SetVertexColor(T:RGB("mana"))
+
+	-- ressource ; y : bas de ce qui est soudé au bloc (sur son fond)
+	local y, tabX, tabW
+	if res == "inset" then
+		local ph = math.min(PW_H, d.hpH - 4)
+		f.power:ClearAllPoints()
+		f.power:SetPoint("BOTTOMLEFT", f.health, "BOTTOMLEFT", 2, 1)
+		f.power:SetPoint("BOTTOMRIGHT", f.health, "BOTTOMRIGHT", -2, 1)
+		f.power:SetHeight(ph)
+		y = d.hpH
+	elseif res == "tab" then
+		tabW = math.floor(W * TAB_FRAC)
+		tabX = W - TAB_INSET - tabW
+		put(f, f.power, tabX, d.hpH, tabW, TAB_H)
+		y = d.hpH
+	else
+		put(f, f.power, 0, d.hpH + 1, W, PW_H)
+		y = d.hpH + 1 + PW_H
+	end
+	f.power.bg:SetShown(res ~= "glued")
+	f.power.bg:SetAlpha(alpha)
+
+	-- mana du druide en forme : sous la languette, ou sur toute la largeur
 	local mana = showMana(f)
 	f.mana:SetShown(mana)
+	f.mana.bg:SetShown(mana and res == "tab")
+	f.mana.bg:SetAlpha(alpha)
 	if mana then
-		f.mana:ClearAllPoints()
-		f.mana:SetPoint("TOPLEFT", 0, -(y + 1))
-		f.mana:SetPoint("TOPRIGHT", 0, -(y + 1))
-		y = y + 1 + MANA_H
+		if res == "tab" then
+			put(f, f.mana, tabX, d.hpH + TAB_H + 1, tabW, MANA_H)
+		else
+			put(f, f.mana, 0, y + 1, W, MANA_H)
+			y = y + 1 + MANA_H
+		end
 	end
+
+	-- points de combo : soudés au bloc, à gauche de la languette, ou rangée séparée
 	local pips = showPips(f)
+	local x0, span, py = 2, W - 4, y + 2
+	if where == "left" then
+		span = tabX - 6
+		x0 = 0
+		py = d.hpH + 1 + math.floor((TAB_H - PIP_H) / 2)
+	elseif where == "row" then
+		x0, span, py = 0, W, y + ROW_GAP
+	end
+	local pipW = (span - (PIP_N - 1) * PIP_GAP) / PIP_N
 	for i, p in ipairs(f.pips) do
-		local k = f.mirror and (PIP_N - i) or (i - 1) -- sur la cible, le premier point à droite
+		-- sur la cible (miroir), le premier point à droite et la place des points de l'autre côté
+		local px
+		if f.mirror then
+			px = (W - x0 - span) + (PIP_N - i) * (pipW + PIP_GAP)
+		else
+			px = x0 + (i - 1) * (pipW + PIP_GAP)
+		end
 		p:ClearAllPoints()
-		p:SetPoint("TOPLEFT", 2 + k * (f.pipW + PIP_GAP), -(y + 2))
+		p:SetPoint("TOPLEFT", px, -py)
+		p:SetWidth(pipW)
 		p:SetShown(pips)
 	end
-	if pips then y = y + 2 + PIP_H + 1 end
+	if pips and where == "glued" then y = y + 2 + PIP_H + 1 end
 	f.block:SetHeight(y)
 	f.recent:SetShown(s.recent and true or false)
 
@@ -411,6 +500,7 @@ local function updateHealth(f, instant)
 	local unit = f.unit
 	if not _G.UnitExists(unit) then return end
 	local hp, hpMax = call(_G.UnitHealth, unit), call(_G.UnitHealthMax, unit)
+	if f.health.edge then f.health.edge:SetShown(f.health.texKey == "liquid" and not isDead(unit)) end
 	if isDead(unit) then
 		f.health:SetValue(0)
 		f.recent:SetValue(0)
@@ -637,20 +727,39 @@ end
 ---------------------------------------------------------------------------
 local LEFT_W = 450
 local SLIDER_W = 150
+local DROP_W = 170
+local ROW_H, GAP = 40, 20 -- lignes plus serrées : la rubrique tient dans la fenêtre
+local TEX_ROW = 24
+
+local function texName(key) return L["UF_TEX_" .. key:upper()] end
 
 local function buildPage(frame)
 	local s = S()
 	local controls = {}
-	local rows = Widgets:Rows(frame, LEFT_W)
+	local rows = Widgets:Rows(frame, LEFT_W, ROW_H, GAP)
 	local function set(key)
 		return function(v)
 			s[key] = v
 			refreshAll()
+			if frame.sync then frame.sync() end
 		end
+	end
+	local texItems, powerItems = {}, { { "same", L.UF_TEX_SAME } }
+	for _, tx in ipairs(T.barTextures) do
+		texItems[#texItems + 1] = { tx.key, texName(tx.key) }
+		powerItems[#powerItems + 1] = { tx.key, texName(tx.key) }
 	end
 
 	-- Barres
 	rows:Section(L.UF_SEC_BARS)
+	controls.resource = Widgets:Choice(frame, {
+		{ "glued", L.UF_RES_GLUED }, { "inset", L.UF_RES_INSET }, { "tab", L.UF_RES_TAB },
+	}, set("resource"))
+	rows:Row(L.UF_RES, nil, controls.resource)
+	controls.texture = Widgets:Dropdown(frame, DROP_W, texItems, set("texture"))
+	rows:Row(L.UF_TEX, L.UF_TEX_DESC, controls.texture)
+	controls.powerTexture = Widgets:Dropdown(frame, DROP_W, powerItems, set("powerTexture"))
+	rows:Row(L.UF_TEX_POWER, nil, controls.powerTexture)
 	controls.trackAlpha = Widgets:Slider(frame, {
 		min = 0, max = 100, step = 5, width = SLIDER_W, value = s.trackAlpha,
 		format = function(v) return L.UF_PERCENT:format(v) end,
@@ -661,6 +770,10 @@ local function buildPage(frame)
 	-- Points de combo
 	rows:Gap()
 	rows:Section(L.UF_SEC_COMBO)
+	controls.pips = Widgets:Choice(frame, {
+		{ "glued", L.UF_PIPS_GLUED }, { "left", L.UF_PIPS_LEFT }, { "row", L.UF_PIPS_ROW },
+	}, set("pips"))
+	rows:Row(L.UF_PIPS, nil, controls.pips) -- « à gauche » grisé : l'infobulle dit pourquoi
 	controls.combo = Widgets:Choice(frame, {
 		{ "player", L.UF_COMBO_PLAYER }, { "target", L.UF_COMBO_TARGET }, { "both", L.UF_BOTH },
 	}, set("combo"))
@@ -702,17 +815,84 @@ local function buildPage(frame)
 	holder:SetPoint("CENTER")
 	local preview = build("player", false, nil, BIG, holder)
 	preview:SetAllPoints()
+
+	-- Textures : les 8, d'un coup d'œil, dans la couleur de ton perso ; un clic choisit celle de la vie
+	local texLabel = Widgets:Label(frame, L.UF_TEXTURES)
+	texLabel:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -22)
+	local list = CreateFrame("Frame", nil, frame)
+	list:SetPoint("TOPLEFT", texLabel, "BOTTOMLEFT", 0, -8)
+	list:SetPoint("RIGHT", box, "RIGHT")
+	list:SetHeight(#T.barTextures * TEX_ROW + 8)
+	local lbg = list:CreateTexture(nil, "BACKGROUND")
+	lbg:SetAllPoints()
+	lbg:SetColorTexture(T:RGB("bg"))
+	Widgets:Border(list, "line2")
+	local texRows = {}
+	for i, tx in ipairs(T.barTextures) do
+		local r = CreateFrame("Button", nil, list)
+		r:SetPoint("TOPLEFT", 1, -(4 + (i - 1) * TEX_ROW))
+		r:SetPoint("TOPRIGHT", -1, -(4 + (i - 1) * TEX_ROW))
+		r:SetHeight(TEX_ROW)
+		r.key = tx.key
+		r.sel = r:CreateTexture(nil, "BACKGROUND")
+		r.sel:SetAllPoints()
+		r.sel:SetColorTexture(T:RGB("tile"))
+		r.name = Widgets:Text(r, "text", "text2", texName(tx.key))
+		r.name:SetPoint("LEFT", 12, 0)
+		local track = r:CreateTexture(nil, "ARTWORK")
+		track:SetPoint("LEFT", 96, 0)
+		track:SetPoint("RIGHT", -12, 0)
+		track:SetHeight(9)
+		track:SetColorTexture(T:RGB("track"))
+		r.bar = r:CreateTexture(nil, "ARTWORK", nil, 1)
+		r.bar:SetTexture(tx.file)
+		r.bar:SetPoint("TOPLEFT", track, "TOPLEFT")
+		r.bar:SetPoint("BOTTOMLEFT", track, "BOTTOMLEFT")
+		r.bar:SetWidth(110)
+		if tx.edge then
+			local edge = r:CreateTexture(nil, "ARTWORK", nil, 2)
+			edge:SetTexture(T.tex.barEdge)
+			edge:SetAllPoints(r.bar)
+		end
+		r:SetScript("OnClick", function(self)
+			controls.texture:SetValue(self.key)
+			set("texture")(self.key)
+		end)
+		r:SetScript("OnEnter", function(self)
+			if self.key ~= s.texture then self.name:SetTextColor(T:RGB("accent")) end
+		end)
+		r:SetScript("OnLeave", function() frame.sync() end)
+		texRows[i] = r
+	end
+
+	-- Réglages liés : « à gauche » seulement avec la languette ; liste des textures (choix, couleur du perso)
+	function frame.sync()
+		local isTab = s.resource == "tab"
+		controls.pips:SetEnabled("left", isTab, L.UF_PIPS_LEFT_OFF, L.UF_PIPS_LEFT_OFF_DESC)
+		local _, classFile = call(_G.UnitClass, "player")
+		for _, r in ipairs(texRows) do
+			local on = r.key == s.texture
+			r.sel:SetShown(on)
+			r.name:SetTextColor(T:RGB(on and "white" or "text2"))
+			r.bar:SetVertexColor(T:RGB(classFile or "text"))
+		end
+	end
 	frame.preview, frame.controls = preview, controls
 end
 
 local function showPage(frame)
 	local s, c = S(), frame.controls
+	c.resource:SetValue(s.resource)
+	c.texture:SetValue(s.texture)
+	c.powerTexture:SetValue(s.powerTexture)
 	c.trackAlpha:SetValue(s.trackAlpha)
+	c.pips:SetValue(s.pips)
 	c.combo:SetValue(s.combo)
 	c.druidMana:SetChecked(s.druidMana)
 	c.numbers:SetValue(s.numbers)
 	c.recent:SetChecked(s.recent)
 	c.threshold:SetValue(s.threshold)
+	frame.sync()
 	layout(frame.preview)
 	updateAll(frame.preview)
 end
@@ -729,6 +909,10 @@ el = UI.Elements:Register({
 	settings = {
 		pos = {},
 		trackAlpha = 78,  -- fond des barres, en %
+		resource = "glued", -- place de la ressource : glued (A collée), inset (B incrustée), tab (C languette)
+		texture = "flat",   -- texture de la vie et de la ressource (T.barTextures)
+		powerTexture = "same", -- texture de la ressource : same (comme la vie) ou une de T.barTextures
+		pips = "glued",   -- place des points : glued (A soudés), left (C à gauche, avec la languette), row (D rangée)
 		combo = "player", -- points de combo : player, target, both
 		druidMana = true, -- mana du druide en forme, fine ligne sous l'énergie ou la rage
 		numbers = "values", -- chiffres : values (2 480 / 2 900), percent (85 %), both

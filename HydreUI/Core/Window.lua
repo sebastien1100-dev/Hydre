@@ -16,7 +16,7 @@ local W = {}
 UI.Window = W
 
 -- Dimensions (unités de l'interface, échelle 1)
-local WIDTH, HEIGHT = 1000, 560
+local WIDTH, HEIGHT = 1000, 600 -- 600 (0.6.1) : la rubrique « Cadres d'unité » dépassait en bas
 local SIDE_W = 168      -- menu de gauche
 local SIDE_PAD = 19     -- marge gauche du menu
 local PAD = 31          -- marges gauche et droite du contenu

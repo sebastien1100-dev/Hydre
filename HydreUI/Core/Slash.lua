@@ -189,6 +189,113 @@ local function probeLife()
 	UI:Print(L.PROBE_SAVED)
 end
 
+---------------------------------------------------------------------------
+-- /hui focus (HydreUI 0.6.2) : la focalisation existe-t-elle sur WoW Forever (unité « focus », cadre du jeu,
+-- évènement), et que laisse lire le jeu des barres d'incantation (toi, ta cible, ta focalisation) ? Avant de dessiner
+-- les sous-rubriques Focalisation et Barre d'incantation (docs/maquette-ui-cadres-sous-pages.png). Rien n'est
+-- changé. Gardé dans la sauvegarde (HydreUIDB.probe.focus).
+---------------------------------------------------------------------------
+-- Sort en cours d'une unité : les 10 valeurs du jeu (nom, texte, icône, début, fin, métier, n°, ininterruptible, sort).
+local function castLines(unit, out)
+	for _, fn in ipairs({ "UnitCastingInfo", "UnitChannelInfo" }) do
+		local res = { pcall(_G[fn] or error, unit) }
+		if not res[1] then
+			out(("   %s : erreur"):format(fn))
+		elseif res[2] == nil then
+			out(("   %s : rien en cours"):format(fn))
+		else
+			local vals = {}
+			for i = 2, math.min(#res, 11) do vals[#vals + 1] = show(res[i]) end
+			out(("   %s : %s"):format(fn, table.concat(vals, " | ")))
+		end
+	end
+end
+
+-- 0.6.3 : le sort n'est « en cours » qu'un instant après /cast (la ligne suivante d'une macro arrive trop tôt) ;
+-- pendant 2 minutes après /hui focus, chaque sort qui commence (toi, ta cible, ta focalisation) est relevé à son début
+-- (trois par unité au plus), puis le relevé s'arrête tout seul.
+local CAST_UNITS = { player = true, target = true, focus = true }
+local castWatch
+local function watchCasts(out)
+	castWatch = castWatch or _G.CreateFrame("Frame")
+	local seen = {}
+	castWatch:UnregisterAllEvents()
+	for _, ev in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_INTERRUPTED",
+		"UNIT_SPELLCAST_NOT_INTERRUPTIBLE" }) do
+		pcall(castWatch.RegisterEvent, castWatch, ev)
+	end
+	castWatch:SetScript("OnEvent", function(_, event, unit)
+		if not CAST_UNITS[unit] then return end
+		seen[unit] = (seen[unit] or 0) + 1
+		if seen[unit] > 3 then return end
+		out(("%s · %s · en combat %s"):format(event, unit, show(_G.InCombatLockdown() and true or false)))
+		castLines(unit, out)
+	end)
+	local token = {}
+	castWatch.token = token
+	_G.C_Timer.After(120, function()
+		if castWatch.token ~= token then return end
+		castWatch:UnregisterAllEvents()
+		UI:Print(L.PROBE_FOCUS_END)
+	end)
+end
+
+local function probeFocus()
+	local lines = {}
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.focus = lines
+	local function out(line)
+		lines[#lines + 1] = line
+		UI:Print(line)
+	end
+	UI:Print(L.PROBE_FOCUS)
+	local function has(name) return type(_G[name]) == "function" and "oui" or "non" end
+	local function frame(name)
+		local f = _G[name]
+		if type(f) ~= "table" then return "absent" end
+		local okS, shown = pcall(f.IsShown, f)
+		local okP, parent = pcall(f.GetParent, f)
+		local pName = okP and parent and parent.GetName and parent:GetName() or "?"
+		return ("là (montré %s, parent %s)"):format(okS and show(shown) or "?", tostring(pName))
+	end
+	out(("version %s · en combat %s"):format(UI.version, show(_G.InCombatLockdown() and true or false)))
+	out(("fonctions : FocusUnit %s · ClearFocus %s · UnitCastingInfo %s · UnitChannelInfo %s · GetNetStats %s"):format(
+		has("FocusUnit"), has("ClearFocus"), has("UnitCastingInfo"), has("UnitChannelInfo"), has("GetNetStats")))
+	out(("cadres du jeu : FocusFrame %s · FocusFrameToT %s"):format(frame("FocusFrame"), frame("FocusFrameToT")))
+	out(("barres du jeu : PlayerCastingBarFrame %s · CastingBarFrame %s · TargetFrameSpellBar %s · FocusFrameSpellBar %s")
+		:format(frame("PlayerCastingBarFrame"), frame("CastingBarFrame"), frame("TargetFrameSpellBar"),
+		frame("FocusFrameSpellBar")))
+	-- évènements : le jeu les connaît-il ? (inscription essayée sur un cadre à nous, puis retirée)
+	local probe = _G.CreateFrame("Frame")
+	local evs = {}
+	for _, ev in ipairs({ "PLAYER_FOCUS_CHANGED", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START",
+		"UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "UNIT_SPELLCAST_DELAYED",
+		"UNIT_SPELLCAST_EMPOWER_START" }) do
+		local ok = pcall(probe.RegisterEvent, probe, ev)
+		evs[#evs + 1] = ev .. " " .. (ok and "oui" or "non")
+	end
+	probe:UnregisterAllEvents()
+	out("évènements : " .. table.concat(evs, " · "))
+	for _, unit in ipairs({ "focus", "focustarget", "player", "target" }) do
+		local okE, exists = pcall(_G.UnitExists, unit)
+		if not okE then
+			out(("%s : unité refusée par le jeu"):format(unit))
+		elseif not exists then
+			out(("%s : personne"):format(unit))
+		else
+			out(("%s : nom %s · niv. %s · vie %s / %s · ressource %s / %s"):format(unit,
+				show(try(_G.GetUnitName, unit, true)), show(try(_G.UnitLevel, unit)), show(try(_G.UnitHealth, unit)),
+				show(try(_G.UnitHealthMax, unit)), show(try(_G.UnitPower, unit)), show(try(_G.UnitPowerMax, unit))))
+		end
+		if okE and exists and unit ~= "focustarget" then castLines(unit, out) end
+	end
+	local okN, _, _, home, world = pcall(_G.GetNetStats or error)
+	out(("latence : %s"):format(okN and (show(home) .. " ms / " .. show(world) .. " ms") or "absente"))
+	UI:Print(L.PROBE_SAVED)
+	watchCasts(out)
+	UI:Print(L.PROBE_FOCUS_WATCH)
+end
+
 local COMMANDS = {
 	[""] = function() UI.Window:Toggle() end,
 	liste = printList,
@@ -206,6 +313,8 @@ local COMMANDS = {
 	aide = printHelp,
 	vie = probeLife,
 	life = probeLife,
+	focus = probeFocus,
+	focalisation = probeFocus,
 	on = function(arg) switch(arg, true) end,
 	off = function(arg) switch(arg, false) end,
 }

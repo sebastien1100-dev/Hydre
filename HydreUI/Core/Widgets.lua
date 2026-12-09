@@ -2,6 +2,7 @@
 -- n'a jamais besoin d'Hydre). Chaque pièce arrive avec le premier écran qui s'en sert :
 --   0.2 : texte, étiquette, traits, trait estompé, cadre de 1 px, infobulle, icône cliquable, interrupteur
 --   0.4 : curseur, boutons à choix
+--   0.6 : choix qu'on peut griser, menu déroulant
 local UI = _G.HydreUI
 local T = UI.Theme
 local L = UI.L
@@ -426,12 +427,15 @@ function Widgets:Choice(parent, items, onChange)
 			x = x + 1
 		end
 		b:SetScript("OnClick", function(self)
+			if self.disabled then return end
 			f:SetValue(self.value)
 			if onChange then onChange(self.value) end
 		end)
 		b:SetScript("OnEnter", function(self)
-			if self.value ~= f.value then self.text:SetTextColor(T:RGB("accent")) end
+			if self.value ~= f.value and not self.disabled then self.text:SetTextColor(T:RGB("accent")) end
+			if self.tip then Widgets:ShowTooltip(self, self.tip[1], self.tip[2], "ANCHOR_BOTTOM") end
 		end)
+		b:HookScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
 		b:SetScript("OnLeave", function() f:SetValue(f.value) end)
 		f.buttons[i] = b
 	end
@@ -443,21 +447,129 @@ function Widgets:Choice(parent, items, onChange)
 			local on = b.value == v
 			b.sel:SetShown(on)
 			b.text:SetTextColor(T:RGB(on and "white" or "text2"))
+			b.text:SetAlpha(b.disabled and 0.35 or 1)
 		end
 	end
+
+	-- c:SetEnabled(value, false, titre, explication) : choix grisé, sans effet au clic ; infobulle qui dit pourquoi
+	function f:SetEnabled(v, enabled, tipTitle, tipText)
+		for _, b in ipairs(self.buttons) do
+			if b.value == v then
+				b.disabled = not enabled
+				b.tip = (not enabled and tipTitle) and { tipTitle, tipText } or nil
+			end
+		end
+		self:SetValue(self.value)
+	end
 	return f
+end
+
+---------------------------------------------------------------------------
+-- Menu déroulant (0.6, comme celui d'Hydre) : case encadrée (fond d'icône), texte du choix et petite flèche ; clic :
+-- la liste dessous. local d = Widgets:Dropdown(parent, 200, { { value, text }, ... }, function(value) end)
+-- d:SetValue(value)
+---------------------------------------------------------------------------
+local openList
+function Widgets:Dropdown(parent, width, items, onSelect)
+	local d = CreateFrame("Button", nil, parent)
+	d:SetSize(width, 24)
+	local bg = d:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("tile"))
+	Widgets:Border(d, "line2")
+	d.text = Widgets:Text(d, "text", "text")
+	d.text:SetPoint("LEFT", 10, 0)
+	d.text:SetWidth(width - 34)
+	d.arrow = Widgets:Text(d, "small", "text2", "v")
+	d.arrow:SetPoint("RIGHT", -10, 0)
+
+	function d:SetValue(v)
+		self.value = v
+		for _, it in ipairs(items) do
+			if it[1] == v then self.text:SetText(it[2]) end
+		end
+	end
+
+	d:SetScript("OnEnter", function(self) self:SetBorderColor("accent") end)
+	d:SetScript("OnLeave", function(self) self:SetBorderColor("line2") end)
+	d:SetScript("OnClick", function(self)
+		if openList and openList:IsShown() and openList.owner == self then
+			openList:Hide()
+			return
+		end
+		if not openList then
+			openList = CreateFrame("Frame", "HydreUIDropdownList", UIParent)
+			openList:SetFrameStrata("TOOLTIP")
+			openList:SetClampedToScreen(true)
+			local lbg = openList:CreateTexture(nil, "BACKGROUND")
+			lbg:SetAllPoints()
+			lbg:SetColorTexture(T:RGB("tile"))
+			Widgets:Border(openList, "label")
+			openList.rows = {}
+			openList:EnableMouse(true)
+		end
+		openList.owner = self
+		openList:SetScale(self:GetEffectiveScale() / UIParent:GetEffectiveScale())
+		openList:SetWidth(self:GetWidth())
+		for _, r in ipairs(openList.rows) do r:Hide() end
+		for i, it in ipairs(items) do
+			local r = openList.rows[i]
+			if not r then
+				r = CreateFrame("Button", nil, openList)
+				r:SetHeight(22)
+				r.hover = r:CreateTexture(nil, "BACKGROUND")
+				r.hover:SetAllPoints()
+				r.hover:SetColorTexture(T:RGB("line2"))
+				r.hover:Hide()
+				r.text = Widgets:Text(r, "text", "text")
+				r.text:SetPoint("LEFT", 10, 0)
+				r:SetScript("OnEnter", function(row)
+					row.hover:Show()
+					row.text:SetTextColor(T:RGB("white"))
+				end)
+				r:SetScript("OnLeave", function(row)
+					row.hover:Hide()
+					row.text:SetTextColor(T:RGB(row.current and "white" or "text"))
+				end)
+				openList.rows[i] = r
+			end
+			r.text:SetText(it[2])
+			r.current = it[1] == self.value
+			r.text:SetTextColor(T:RGB(r.current and "white" or "text"))
+			r:SetScript("OnClick", function()
+				openList:Hide()
+				self:SetValue(it[1])
+				if onSelect then onSelect(it[1]) end
+			end)
+			r:ClearAllPoints()
+			r:SetPoint("TOPLEFT", 1, -(1 + (i - 1) * 22))
+			r:SetPoint("TOPRIGHT", -1, -(1 + (i - 1) * 22))
+			r:Show()
+		end
+		openList:SetHeight(#items * 22 + 2)
+		openList:ClearAllPoints()
+		openList:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
+		openList:Show()
+	end)
+	d:HookScript("OnHide", function(self)
+		if openList and openList.owner == self then openList:Hide() end
+	end)
+	return d
 end
 
 ---------------------------------------------------------------------------
 -- Lignes de réglages (0.4, docs/maquette-ui-cadres-reglages.png) : étiquette de section soulignée, puis des lignes
 -- « titre (et explication dessous) à gauche, réglage à droite », séparées d'un trait fin.
 -- local rows = Widgets:Rows(frame, 450) ; rows:Section("Barres") ; rows:Row("Fond des barres", "opacité", control)
--- rows:Gap() ; rows.y : hauteur déjà prise.
+-- rows:Gap() ; rows.y : hauteur déjà prise. rowH : hauteur d'une ligne (46 par défaut ; plus serré pour une longue
+-- rubrique), gap : espace avant une section (24 par défaut).
 ---------------------------------------------------------------------------
-local ROW_H = 46
+local ROW_H, GAP = 46, 24
 
-function Widgets:Rows(frame, rowWidth)
+function Widgets:Rows(frame, rowWidth, rowH, gap)
 	local rows = { y = 0 }
+	rowH = rowH or ROW_H
+	gap = gap or GAP
 
 	function rows:Section(title)
 		local label = Widgets:Label(frame, title)
@@ -471,10 +583,10 @@ function Widgets:Rows(frame, rowWidth)
 	function rows:Row(title, desc, control)
 		local r = CreateFrame("Frame", nil, frame)
 		r:SetPoint("TOPLEFT", 0, -self.y)
-		r:SetSize(rowWidth, ROW_H)
+		r:SetSize(rowWidth, rowH)
 		local name = Widgets:Text(r, "name", "text", title)
 		if desc then
-			name:SetPoint("TOPLEFT", 0, -8)
+			name:SetPoint("TOPLEFT", 0, -math.max(4, math.floor((rowH - 30) / 2))) -- titre et explication centrés
 			local text = Widgets:Text(r, "small", "text2", desc)
 			text:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -3)
 		else
@@ -486,11 +598,11 @@ function Widgets:Rows(frame, rowWidth)
 		control:SetParent(r)
 		control:ClearAllPoints()
 		control:SetPoint("RIGHT", 0, 0)
-		self.y = self.y + ROW_H
+		self.y = self.y + rowH
 		return r
 	end
 
-	function rows:Gap() self.y = self.y + 24 end
+	function rows:Gap() self.y = self.y + gap end
 
 	return rows
 end
