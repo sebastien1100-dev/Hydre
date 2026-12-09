@@ -22,7 +22,7 @@ local AW, BX, BW, CX = 230, 260, 360, 650 -- colonnes : sorts (largeur), nouvell
 local TOP = 57                           -- étiquettes des colonnes
 local SPELL_H, MAX_SPELLS = 32, 13
 local TARGET_H = 40
-local MADE_H, MAX_MADE = 40, 12
+local MADE_H, MAX_MADE = 40, 11 -- 11 lignes visibles, la molette fait défiler (0.7.95)
 local SEQ_H, MAX_SEQ = 32, 3              -- sorts d'une macro à plusieurs sorts
 
 local function call(fn, ...)
@@ -123,7 +123,8 @@ local function macroIndex(name)
 	return 0
 end
 
--- Macros créées par Hydre pour le perso en jeu ; celles supprimées dans le jeu sont oubliées.
+-- Macros créées par Hydre pour le perso en jeu ; celles supprimées dans le jeu sont oubliées, sauf celles gardées dans
+-- Hydre (off = true, décochées : 0.7.95, docs/maquette-macros-garder-a.png ; leur texte et leur icône : body, icon).
 local function made()
 	local key = Data:Key()
 	if not (module and key) then return {} end
@@ -135,7 +136,7 @@ local function made()
 	-- oubliées si supprimées dans le jeu ; en double (0.7.82) : une seule gardée
 	for i = #list, 1, -1 do
 		local n = list[i].name
-		if macroIndex(n) == 0 or known[n] then table.remove(list, i) else known[n] = true end
+		if (not list[i].off and macroIndex(n) == 0) or known[n] then table.remove(list, i) else known[n] = true end
 	end
 	-- macros du perso écrites comme Hydre les écrit, pour un sort du grimoire, absentes de la liste : reprises
 	local spells = {}
@@ -156,6 +157,26 @@ local function made()
 		end
 	end
 	return list
+end
+
+-- Places du jeu pour les macros d'Hydre : 18 moins les autres macros du perso. Rend places, macros d'Hydre en jeu,
+-- autres macros.
+local function places(list)
+	local mine = 0
+	for _, e in ipairs(list) do
+		if not e.off then mine = mine + 1 end
+	end
+	local others = math.max(0, charMacros() - mine)
+	return M.CHAR_MAX - others, mine, others
+end
+
+-- Nom déjà pris : par une macro du jeu ou par une macro gardée dans Hydre (sauf except).
+local function nameTaken(list, name, except)
+	if name ~= except and macroIndex(name) > 0 then return true end
+	for _, e in ipairs(list) do
+		if e.name == name and e.name ~= except then return true end
+	end
+	return false
 end
 
 ---------------------------------------------------------------------------
@@ -301,6 +322,23 @@ local function save()
 	local icon = sp.icon or 134400 -- point d'interrogation du jeu
 	local list = made()
 	if state.editing then
+		-- macro gardée dans Hydre (0.7.95) : modifiée dans Hydre seulement
+		local kept
+		for _, e in ipairs(list) do
+			if e.name == state.editing and e.off then kept = e end
+		end
+		if kept then
+			if nameTaken(list, name, state.editing) then
+				Hydre:Print(L.MAC_NAME_TAKEN:format(name))
+				return
+			end
+			kept.name, kept.spell, kept.spellID, kept.targets, kept.kind, kept.opts = name, sp.name, sp.id, targets, sp.kind, opts
+			kept.seq, kept.body, kept.icon = seq, body, icon
+			Hydre:Print(L.MAC_SAVED:format(name))
+			state.editing = name
+			refresh()
+			return
+		end
 		local idx = macroIndex(state.editing)
 		if idx > 0 then
 			if name ~= state.editing and macroIndex(name) > 0 then
@@ -311,7 +349,7 @@ local function save()
 			for _, e in ipairs(list) do
 				if e.name == state.editing then
 					e.name, e.spell, e.spellID, e.targets, e.kind, e.opts = name, sp.name, sp.id, targets, sp.kind, opts
-					e.seq = seq
+					e.seq, e.body, e.icon = seq, body, icon
 				end
 			end
 			Hydre:Print(L.MAC_SAVED:format(name))
@@ -321,12 +359,17 @@ local function save()
 		end
 		state.editing = nil -- supprimée entre-temps : recréée
 	end
-	if macroIndex(name) > 0 then
+	if nameTaken(list, name) then
 		Hydre:Print(L.MAC_NAME_TAKEN:format(name))
 		return
 	end
+	-- plus de place dans le jeu : gardée dans Hydre, décochée (0.7.95)
 	if charMacros() >= M.CHAR_MAX then
-		Hydre:Print(L.MAC_FULL)
+		list[#list + 1] = { name = name, spell = sp.name, spellID = sp.id, targets = targets, kind = sp.kind, opts = opts,
+			seq = seq, body = body, icon = icon, off = true }
+		Hydre:Print(L.MAC_KEPT:format(name))
+		state.editing = name
+		refresh()
 		return
 	end
 	local ok = call(_G.CreateMacro, name, icon, body, true)
@@ -341,10 +384,10 @@ local function save()
 	end
 	if found then
 		found.spell, found.spellID, found.targets, found.kind, found.opts = sp.name, sp.id, targets, sp.kind, opts
-		found.seq = seq
+		found.seq, found.body, found.icon = seq, body, icon
 	else
 		list[#list + 1] = { name = name, spell = sp.name, spellID = sp.id, targets = targets, kind = sp.kind, opts = opts,
-			seq = seq }
+			seq = seq, body = body, icon = icon }
 	end
 	Hydre:Print(L.MAC_CREATED:format(name))
 	state.editing = name
@@ -391,10 +434,58 @@ local function remove(e)
 		return
 	end
 	state.confirm = nil
-	local idx = macroIndex(e.name)
-	if idx > 0 then call(_G.DeleteMacro, idx) end
+	if e.off then
+		-- gardée dans Hydre : seulement oubliée (0.7.95)
+		local list = made()
+		for i = #list, 1, -1 do
+			if list[i] == e then table.remove(list, i) end
+		end
+	else
+		local idx = macroIndex(e.name)
+		if idx > 0 then call(_G.DeleteMacro, idx) end
+	end
 	if state.editing == e.name then state.editing = nil end
 	Hydre:Print(L.MAC_DELETED:format(e.name))
+	refresh()
+end
+
+-- Case « dans le jeu » (0.7.95) : décochée, la macro quitte le jeu (et les barres) et Hydre garde son texte et son
+-- icône ; recochée, elle est recréée à l'identique s'il reste une place.
+local function toggle(e)
+	if inCombat() then
+		Hydre:Print(L.MAC_COMBAT)
+		return
+	end
+	if e.off then
+		if charMacros() >= M.CHAR_MAX then
+			Hydre:Print(L.MAC_CHECK_FULL)
+			return
+		end
+		if macroIndex(e.name) > 0 then
+			Hydre:Print(L.MAC_NAME_TAKEN:format(e.name))
+			return
+		end
+		local ok = type(e.body) == "string" and call(_G.CreateMacro, e.name, e.icon or 134400, e.body, true)
+		if not ok or macroIndex(e.name) == 0 then
+			Hydre:Print(L.MAC_FAILED)
+			return
+		end
+		e.off = nil
+		Hydre:Print(L.MAC_ON:format(e.name))
+	else
+		local idx = macroIndex(e.name)
+		if idx > 0 then
+			local ok, _, icon, body = call(_G.GetMacroInfo, idx)
+			if ok and type(readable(body)) == "string" then e.icon, e.body = readable(icon), readable(body) end
+		end
+		if type(e.body) ~= "string" then
+			Hydre:Print(L.MAC_FAILED)
+			return
+		end
+		e.off = true -- avant la suppression : le jeu redessine la page pendant DeleteMacro (UPDATE_MACROS)
+		if idx > 0 then call(_G.DeleteMacro, idx) end
+		Hydre:Print(L.MAC_OFF:format(e.name))
+	end
 	refresh()
 end
 
@@ -683,12 +774,38 @@ local function madeRow(i)
 	if r then return r end
 	r = CreateFrame("Frame", nil, page)
 	r:SetHeight(MADE_H)
+	r:EnableMouseWheel(true)
+	r:SetScript("OnMouseWheel", function(_, delta)
+		page.madeOffset = math.max(0, (page.madeOffset or 0) - delta)
+		refresh()
+	end)
+	-- case « dans le jeu » (0.7.95)
+	local c = CreateFrame("Button", nil, r)
+	c:SetSize(15, 15)
+	c:SetPoint("TOPLEFT", 0, -8)
+	c.bg = c:CreateTexture(nil, "BACKGROUND")
+	c.bg:SetAllPoints()
+	Widgets:Border(c, "line2")
+	c.mark = c:CreateTexture(nil, "ARTWORK")
+	c.mark:SetTexture(T.tex.check)
+	c.mark:SetSize(12, 12)
+	c.mark:SetPoint("CENTER")
+	c.mark:SetVertexColor(T:RGB("bg"))
+	c:SetScript("OnClick", function() if r.e then toggle(r.e) end end)
+	c:SetScript("OnEnter", function(self)
+		local p, _, others = places(made())
+		local tip = L.MAC_CHECK_TIP:format(p, M.CHAR_MAX, others)
+		if r.e and r.e.off and charMacros() >= M.CHAR_MAX then tip = L.MAC_CHECK_FULL .. "\n\n" .. tip end
+		Widgets:ShowTooltip(self, r.e and r.e.name or "", tip)
+	end)
+	c:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+	r.check = c
 	r.icon = Widgets:ClassIcon(r, 22)
-	r.icon:SetPoint("TOPLEFT", 0, -4)
+	r.icon:SetPoint("TOPLEFT", 24, -4)
 	-- glisser (ou cliquer) l'icône ou le nom : la macro en main, à poser sur une barre d'action (0.7.84, demande du
 	-- joueur) ; PickupMacro n'est pas protégé, mais rien en combat
 	r.grab = CreateFrame("Button", nil, r)
-	r.grab:SetPoint("TOPLEFT", 0, 0)
+	r.grab:SetPoint("TOPLEFT", 24, 0)
 	r.grab:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -80, 0)
 	r.grab:RegisterForDrag("LeftButton")
 	r.grab:RegisterForClicks("LeftButtonUp")
@@ -697,6 +814,7 @@ local function madeRow(i)
 			Hydre:Print(L.MAC_COMBAT)
 			return
 		end
+		if r.e and r.e.off then return end -- gardée dans Hydre : pas dans le jeu
 		local idx = r.e and macroIndex(r.e.name) or 0
 		if idx > 0 then call(_G.PickupMacro, idx) end
 	end
@@ -704,16 +822,17 @@ local function madeRow(i)
 	r.grab:SetScript("OnClick", pickup)
 	r.grab:SetScript("OnEnter", function(self)
 		r.name:SetTextColor(T:RGB("white"))
-		Widgets:ShowTooltip(self, r.e and r.e.name or "", L.MAC_DRAG_TIP)
+		Widgets:ShowTooltip(self, r.e and r.e.name or "", r.e and r.e.off and L.MAC_OFF_DRAG or L.MAC_DRAG_TIP)
 	end)
 	r.grab:SetScript("OnLeave", function(self)
-		r.name:SetTextColor(T:RGB(state.editing == (r.e and r.e.name) and "white" or "text"))
+		local off = r.e and r.e.off
+		r.name:SetTextColor(T:RGB(state.editing == (r.e and r.e.name) and "white" or (off and "text2" or "text")))
 		Widgets:HideTooltip(self)
 	end)
 	r.name = Widgets:Text(r, "text", "text")
-	r.name:SetPoint("TOPLEFT", 30, -3)
+	r.name:SetPoint("TOPLEFT", 54, -3)
 	r.sub = Widgets:Text(r, "small", "text3")
-	r.sub:SetPoint("TOPLEFT", 30, -18)
+	r.sub:SetPoint("TOPLEFT", 54, -18)
 	r.edit = textLink(r, L.MAC_EDIT, "accent", function() edit(r.e) end)
 	r.edit:SetPoint("TOPRIGHT", 0, -3)
 	r.del = textLink(r, L.MAC_DELETE, "text3", function() remove(r.e) end)
@@ -1098,6 +1217,15 @@ local function build(root)
 	end)
 	root.madeNone = Widgets:Text(root, "small", "text3", L.MAC_MADE_NONE)
 	root.madeNone:SetPoint("TOPLEFT", CX, -(TOP + 28))
+	-- « Dans le jeu 9 / 11 places » (0.7.95)
+	root.inGame = Widgets:Text(root, "small", "text2", L.MAC_INGAME)
+	root.inGame:SetPoint("TOPLEFT", CX, -(TOP + 28))
+	root.places = Widgets:Text(root, "small", "accent")
+	root.places:SetPoint("LEFT", root.inGame, "RIGHT", 6, 0)
+	root.offHint = Widgets:Text(root, "small", "text3", L.MAC_OFF_HINT)
+	root.offHint:SetPoint("TOPRIGHT", root, "TOPLEFT", 870, -(TOP + 28))
+	root.madeMore = Widgets:Text(root, "small", "text3")
+	root.madeMore:SetJustifyH("CENTER")
 	-- autres macros du perso (0.7.87)
 	root.othersLabel = Widgets:Label(root, L.MAC_OTHERS)
 	root.othersCount = Widgets:Text(root, "small", "text3")
@@ -1276,8 +1404,8 @@ refresh = function()
 		page.save:SetWidth(math.ceil(page.save.label:GetStringWidth()) + 28)
 		page.save:ClearAllPoints()
 		page.save:SetPoint("TOPRIGHT", page, "TOPLEFT", BX + BW, -y)
-		local why = inCombat() and L.MAC_COMBAT
-			or (not state.editing and charMacros() >= M.CHAR_MAX and L.MAC_FULL) or nil
+		-- plus de place dans le jeu : la macro est gardée dans Hydre (0.7.95), le bouton reste
+		local why = inCombat() and L.MAC_COMBAT or nil
 		page.save.why = why
 		page.save:SetAlpha(why and 0.4 or 1)
 		page.save:SetEnabled(why == nil)
@@ -1286,38 +1414,54 @@ refresh = function()
 	end
 	-- créées par Hydre
 	local list = made()
-	page.madeCount:SetText(tostring(#list))
+	local nPlaces, mine = places(list)
+	page.madeCount:SetText(L.MAC_MADE_N:format(#list, mine))
 	page.madeNone:SetShown(#list == 0)
+	for _, f in ipairs({ page.inGame, page.places, page.offHint }) do f:SetShown(#list > 0) end
+	page.places:SetText(L.MAC_PLACES:format(mine, nPlaces))
+	local first = TOP + 26 + 24
+	page.madeOffset = math.max(0, math.min(page.madeOffset or 0, #list - MAX_MADE))
 	for _, r in ipairs(page.madeRows) do r:Hide() end
-	for i = 1, math.min(#list, MAX_MADE) do
-		local e = list[i]
+	local shownMade = math.min(#list - page.madeOffset, MAX_MADE)
+	for i = 1, shownMade do
+		local e = list[page.madeOffset + i]
 		local r = madeRow(i)
 		r.e = e
+		local off = e.off == true
+		r.check.mark:SetShown(not off)
+		r.check.bg:SetColorTexture(T:RGB(off and "tile" or "accent"))
+		r.check:SetBorderColor(off and "line2" or "accent")
+		r.check:SetAlpha(off and charMacros() >= M.CHAR_MAX and 0.4 or 1)
 		local okT, icon = call(_G.C_Spell and _G.C_Spell.GetSpellTexture, e.spellID)
-		r.icon:SetItem(okT and readable(icon) or nil, c.class or "line2")
+		r.icon:SetItem(okT and readable(icon) or e.icon, c.class or "line2")
+		r.icon:SetAlpha(off and 0.5 or 1)
 		r.name:SetText(e.name)
-		r.name:SetTextColor(T:RGB(state.editing == e.name and "white" or "text"))
+		r.name:SetTextColor(T:RGB(state.editing == e.name and "white" or (off and "text2" or "text")))
 		local sub = #(e.targets or {}) > 0 and M:Summary(e.targets, words()) or e.spell
 		if type(e.seq) == "table" and #e.seq > 1 then sub = sub .. " · " .. L.MAC_MULTI_N:format(#e.seq - 1) end
 		r.sub:SetText(sub)
-		fit(r.sub, 870 - CX - 100)
+		fit(r.sub, 870 - CX - 124)
 		local confirm = state.confirm == e.name
 		r.del.text:SetText(confirm and L.MAC_DELETE_SURE or L.MAC_DELETE)
 		r.del.color = confirm and "loss" or "text3"
 		r.del.text:SetTextColor(T:RGB(r.del.color))
 		r.del:SetWidth(math.ceil(r.del.text:GetStringWidth()) + 4)
 		r:ClearAllPoints()
-		r:SetPoint("TOPLEFT", CX, -(TOP + 26 + (i - 1) * MADE_H))
-		r:SetPoint("TOPRIGHT", page, "TOPLEFT", 870, -(TOP + 26 + (i - 1) * MADE_H))
+		r:SetPoint("TOPLEFT", CX, -(first + (i - 1) * MADE_H))
+		r:SetPoint("TOPRIGHT", page, "TOPLEFT", 870, -(first + (i - 1) * MADE_H))
 		r:Show()
 	end
+	local hidden = #list - shownMade
+	page.madeMore:SetShown(hidden > 0)
+	page.madeMore:SetText(L.MAC_MORE:format(hidden))
+	page.madeMore:ClearAllPoints()
+	page.madeMore:SetPoint("TOP", page, "TOPLEFT", (CX + 870) / 2, -(first + shownMade * MADE_H + 4))
 	-- vue « Améliorer »
 	if state.imp and macroIndex(state.imp.name) == 0 then state.imp = nil end -- supprimée dans le jeu entre-temps
 	if state.imp then drawImprove(c) else page.imp:Hide() end
 	page.newLabel:SetText(T:SmallCaps(state.imp and L.MAC_IMP_TITLE or L.MAC_NEW))
 	-- autres macros du perso (0.7.87)
-	local shownMade = math.min(#list, MAX_MADE)
-	local y = TOP + 26 + math.max(shownMade, 1) * MADE_H + 22
+	local y = first + math.max(shownMade, 1) * MADE_H + (hidden > 0 and 40 or 22)
 	local rest = others(list)
 	page.othersLabel:ClearAllPoints()
 	page.othersLabel:SetPoint("TOPLEFT", CX, -y)
@@ -1364,8 +1508,8 @@ module = Hydre:RegisterModule({
 	defaultOn = true,
 	order = 63,
 	defaults = {
-		made = {}, -- [clé du perso] = { { name, spell, spellID, targets = { clés }, kind, opts, seq = { noms } } } :
-		-- macros créées par Hydre (seq : plusieurs sorts, 0.7.86)
+		made = {}, -- [clé du perso] = { { name, spell, spellID, targets = { clés }, kind, opts, seq = { noms }, body, icon,
+		-- off } } : macros créées par Hydre (seq : plusieurs sorts, 0.7.86 ; off : gardée dans Hydre, hors du jeu, 0.7.95)
 	},
 	pages = {
 		{

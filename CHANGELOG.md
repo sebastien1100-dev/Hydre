@@ -2,6 +2,14 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.95 · 09/12/2026
+
+- Macros : Hydre garde toutes ses macros, même au-delà des places du jeu. Une case devant chaque macro choisit
+  celles qui sont dans le jeu : décochée, la macro quitte le jeu (et tes barres) mais Hydre garde son texte et son
+  icône ; recochée, elle est recréée à l'identique. En haut, « Dans le jeu 9 / 11 places » (18 moins tes autres
+  macros). Une nouvelle macro sans place libre est gardée dans Hydre, décochée. Modifier et supprimer marchent
+  aussi sur une macro gardée. La molette fait défiler la liste.
+
 ## 0.7.94 · 08/12/2026
 
 - Rangement : nouvel onglet « Journal », toutes les lettres envoyées et reçues par les persos du compte, par Hydre

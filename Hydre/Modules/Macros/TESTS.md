@@ -31,3 +31,17 @@
    Hydre (ex. « Soins+ »), avec un autre texte. Dans Hydre, modifier la macro puis l'enregistrer : seule la macro
    du perso change, celle du compte garde son texte. Glisser la macro de la liste : c'est celle du perso.
    Supprimer : la macro du compte reste.
+
+## Garder les macros dans Hydre, case « dans le jeu » (0.7.95, docs/maquette-macros-garder-a.png)
+
+1. En haut de « Créées par Hydre » : « Dans le jeu N / M places » (M = 18 moins les autres macros du perso). Toutes
+   les macros d'Hydre sont cochées.
+2. Une macro posée sur une barre : la décocher. Message « retirée du jeu » ; elle disparaît de /macro et de la barre ;
+   son nom passe en gris, elle reste dans la liste. On ne peut plus la glisser (infobulle).
+3. La recocher : recréée avec le même texte et la même icône (vérifier dans /macro) ; la reposer sur la barre.
+4. Remplir les 18 places, puis créer une nouvelle macro : « gardée dans Hydre, décochée ». Les cases décochées sont
+   grisées ; un clic dit qu'il n'y a plus de place.
+5. Modifier une macro décochée puis « Enregistrer » : changée dans Hydre seulement ; la recocher : la nouvelle
+   version est créée. Supprimer une macro décochée : elle quitte la liste.
+6. Plus de 11 macros : « molette · N de plus » ; la molette sur la liste fait défiler. En combat : rien ne change
+   (message). Aucune erreur Lua.

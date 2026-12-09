@@ -6063,7 +6063,7 @@ def mockup_sell_list():
     return cv.img
 
 
-def mockup_macros(multi=False):
+def mockup_macros(multi=False, library=None):
     """Idée 19 (07/12/2026, choix du joueur) : module Macros, rubrique « Macros » dans la section Interface. Macros du
     perso (18 au plus), créées par « sort + cibles » : un sort du grimoire à gauche, les cibles dans l'ordre au milieu
     (survol, cible, focus, soi-même ; ami ou ennemi selon le sort), aperçu de la macro, nom, « Créer la macro » (icône
@@ -6080,11 +6080,12 @@ def mockup_macros(multi=False):
                 [("Leveling", True), ("Métiers", True), ("Rangement", True), ("Marchand", True)],
                 [("Quêtes", True), ("LFG", True)],
                 [("Micro-menu", True), ("Curseur", True), ("Buffs et auras", True), ("Macros", True)]])
-    cv.label((150, 158), "v0.7.81", size=17, color="text2", track=0.3, upper=False)
+    cv.label((150, 158), "v0.7.95" if library else "v0.7.81", size=17, color="text2", track=0.3, upper=False)
     puzzle_icon(cv, 262, 1264, 16, "accent")
     gear_icon(cv, 318, 1264, 16, "accent")
     cv.text((CX0, 296), "Macros", 26, "text")
-    cv.text((CX0 + cv.width("Macros", 26) + 16, 296), "de Tilleul Doux · 7 / 18", 20, "text3")
+    cv.text((CX0 + cv.width("Macros", 26) + 16, 296), "de Tilleul Doux · 16 / 18" if library else "de Tilleul Doux · 7 / 18",
+            20, "text3")
 
     # --- gauche : sorts du grimoire
     A0, A1 = CX0, CX0 + 440
@@ -6176,6 +6177,9 @@ def mockup_macros(multi=False):
 
     # --- droite : macros créées par Hydre
     C0, C1 = B1 + 70, CX1
+    if library:
+        _macros_library(cv, C0, C1, library)
+        return cv.img
     cv.label((C0, 366), "Créées par Hydre")
     cv.text((C1, 368), "3", 18, "text3", anchor="rs")
     cv.hline(C0, C1, 384)
@@ -6192,6 +6196,94 @@ def mockup_macros(multi=False):
         cv.hline(C0, C1, y + 36, "line")
         y += 70
     return cv.img
+
+
+MAC_LIB = [("Bouclier survol", "survol » cible » soi", True), ("Soins survol", "survol » cible » soi", True),
+           ("Rénov survol", "survol » cible » soi", True), ("Dissip survol", "survol » cible", True),
+           ("Douleur focus", "focus » cible", True), ("Châtiment cible", "cible · attaque auto", True),
+           ("Focus soins", "2 sorts · survol » soi", True), ("Robu groupe", "cible » soi", True),
+           ("Guérison survol", "survol » cible » soi", True),
+           ("Cri psy", "sans cible", False), ("Soins sup survol", "survol » cible » soi", False),
+           ("Lévitation", "cible » soi", False), ("Mot de l'ombre", "focus » cible", False),
+           ("Résurrection", "cible", False)]
+
+
+def _checkbox(cv, x, cy, on, enabled=True):
+    box = (x, cy - 12, x + 24, cy + 12)
+    if on:
+        cv.rrect(box, 6, "accent")
+        cv.icon("Check32", x + 3, cy - 9, 18, "bg")
+    else:
+        cv.rrect(box, 6, "tile")
+        cv.rrect(box, 6, "line2" if enabled else "line", width=2)
+
+
+def _macros_library(cv, C0, C1, variant):
+    """Plus de 12 macros créées par Hydre (08/12/2026, demande du joueur) : Hydre les garde toutes ; une case à cocher
+    choisit celles qui sont dans le jeu (macros du perso, 18 places moins ses autres macros). Décochée : retirée du jeu
+    (et donc de ses barres), gardée dans Hydre ; recochée : recréée. A : une seule liste, case devant chaque macro ;
+    B : deux groupes, « Dans le jeu » puis « Gardées dans Hydre ». La molette fait défiler."""
+    ingame = [m for m in MAC_LIB if m[2]]
+    kept = [m for m in MAC_LIB if not m[2]]
+    places = 11  # 18 places du perso moins ses 7 autres macros
+    cv.label((C0, 366), "Créées par Hydre")
+    cv.text((C1, 368), f"{len(MAC_LIB)} · {len(ingame)} en jeu", 18, "text3", anchor="rs")
+    cv.hline(C0, C1, 384)
+
+    def line(y, name, how, on, box=True, link=None):
+        if box:
+            _checkbox(cv, C0, y + 6, on)
+            x = C0 + 40
+        else:
+            x = C0
+        _spell_tile(cv, x, y + 6, 32, "PRIEST")
+        if not on:
+            cv.shape((x, y - 10, x + 32, y + 22), lambda d, w, h: d.rectangle((0, 0, w, h), fill=255), "bg", alpha=120)
+        cv.text((x + 44, y + 2), name, 18, "text" if on else "text2")
+        cv.text((x + 44, y + 22), how, 14, "text3")
+        if link:
+            cv.text((C1, y + 2), link[0], 15, link[1], anchor="rs")
+            cv.text((C1, y + 22), "modifier", 14, "text3", anchor="rs")
+        else:
+            cv.text((C1, y + 2), "modifier", 15, "accent" if on else "text2", anchor="rs")
+            cv.text((C1, y + 22), "supprimer", 14, "text3", anchor="rs")
+        cv.hline(C0, C1, y + 36, "line")
+
+    if variant == "a":
+        cv.text((C0, 412), "Dans le jeu", 16, "text2")
+        cv.text((C0 + cv.width("Dans le jeu", 16) + 10, 412), f"{len(ingame)} / {places} places", 16, "accent")
+        cv.text((C1, 412), "décochée : gardée dans Hydre", 14, "text3", anchor="rs")
+        y = 450
+        for name, how, on in MAC_LIB[:12]:
+            line(y, name, how, on)
+            y += 56
+        cv.text((C0 + (C1 - C0) // 2, y + 6), "molette · 2 de plus", 14, "text3", anchor="ms")
+    else:
+        cv.label((C0, 418), "Dans le jeu", size=15)
+        cv.text((C1, 418), f"{len(ingame)} / {places} places", 16, "accent", anchor="rs")
+        y = 456
+        for name, how, on in ingame[:7]:
+            line(y, name, how, on, box=False, link=("retirer", "text2"))
+            y += 56
+        cv.text((C0 + (C1 - C0) // 2, y + 4), "molette · 2 de plus", 14, "text3", anchor="ms")
+        y += 40
+        cv.label((C0, y), "Gardées dans Hydre", size=15)
+        cv.text((C1, y), str(len(kept)), 16, "text3", anchor="rs")
+        y += 38
+        for name, how, on in kept[:4]:
+            line(y, name, how, on, box=False, link=("mettre en jeu", "accent"))
+            y += 56
+    # infobulle de la case (A) ou de « retirer » (B)
+    tx, ty = C0 - 360, 830 if variant == "a" else 560
+    cv.rrect((tx, ty, tx + 340, ty + 150), 10, "bg")
+    cv.rrect((tx, ty, tx + 340, ty + 150), 10, "label", width=2)
+    cv.text((tx + 18, ty + 34), "Cri psy" if variant == "a" else "Retirer du jeu", 19, "text")
+    tip = (["Cochée : dans le jeu, à poser sur", "tes barres. Décochée : retirée du jeu",
+            "et des barres, gardée dans Hydre.", "11 places : 18 moins tes 7 autres."] if variant == "a" else
+           ["La macro quitte le jeu et tes barres ;", "Hydre la garde. « mettre en jeu » la",
+            "recrée (à reposer sur tes barres).", "11 places : 18 moins tes 7 autres."])
+    for i, ln in enumerate(tip):
+        cv.text((tx + 18, ty + 66 + 22 * i), ln, 15, "text2")
 
 
 def mockup_macros_improve():
@@ -7638,6 +7730,8 @@ def main() -> int:
                      ("maquette-macros.png", mockup_macros),
                      ("maquette-macros-plusieurs.png", lambda: mockup_macros(multi=True)),
                      ("maquette-macros-ameliorer.png", mockup_macros_improve),
+                     ("maquette-macros-garder-a.png", lambda: mockup_macros(library="a")),
+                     ("maquette-macros-garder-b.png", lambda: mockup_macros(library="b")),
                      ("maquette-rangement-journal.png", mockup_mail_log),
                      ("maquette-curseur.png", mockup_cursor_ring),
                      ("maquette-curseur-trainee.png", mockup_cursor_trails),
