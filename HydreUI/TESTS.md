@@ -200,3 +200,19 @@
    joueur : rien. Survol : le mot ; clic sur la pastille : cible et menu comme le reste du cadre.
 10. (0.9.3) Ligne d'infos : « Humanoïde lvl. 35 » (plus le mot du rang). Élite rare boss coupé ou icône « aucune » :
     pas de pastille. Aperçu de Cible : pastille d'exemple (élite) ; en miroir coupé, elle passe à gauche.
+
+## Sous-rubrique Cible de la cible (0.9.4)
+
+1. Menu : Général, Textes, Joueur, Cible, Cible de la cible, Ressources. Cadre : sans portrait, nom et « Mage lvl. 8 »
+   (monstre : « Bête lvl. 33 »), vie et fine ressource.
+2. Place : sous la cible (collée dessous, suit la cible), à côté (à droite de la cible), libre (Maj + glisser ;
+   collée : Maj + glisser sans effet). Cible du jeu (Cible » Montrer coupé) : place libre.
+3. Largeur 100 à 250 ; Ressource coupée : plus de fine barre, cadre plus court.
+4. C'est toi : un monstre te cible » sa cible de la cible porte ton nom en turquoise ; coupé : couleur de classe.
+5. Montrer coupé : notre cadre disparaît (avec la cible du jeu montrée, sa petite cible de la cible revient).
+6. Textes » Sa cible : Nom et Infos réglables, pas de Chiffres ; Familier : Nom seulement.
+7. (0.9.5) Sous la cible : alignée sur le bout droit de la barre de vie de ta cible (en miroir : pas sur le portrait). Hauteur de la vie 4 à 30 : le
+   petit cadre suit, toujours collé sous la cible.
+8. (0.9.5) Vie : rien » pas de chiffres ; % » « 85 % » ; montant » « 2 480 / 2 900 » ; Textes » Sa cible montre
+   alors Chiffres de la vie (place, taille), le nom se raccourcit s'il le faut.
+9. (0.9.5) Aperçus de Cible de la cible et de Textes » Sa cible : pas de trait du seuil (seulement sur la cible).

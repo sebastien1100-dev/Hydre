@@ -230,6 +230,7 @@ local function build(unit, mirror, globalName, d, parent)
 		f:RegisterForDrag("LeftButton")
 		f:SetScript("OnDragStart", function(self)
 			if InCombatLockdown() or not _G.IsShiftKeyDown() then return end
+			if unit == "targettarget" and (S().totPlace or "below") ~= "free" then return end -- collé à la cible
 			self:StartMoving()
 		end)
 		f:SetScript("OnDragStop", function(self)
@@ -314,7 +315,7 @@ local function build(unit, mirror, globalName, d, parent)
 	else
 		f.info:SetPoint("BOTTOMLEFT", f.name, "BOTTOMRIGHT", 6, 1)
 	end
-	f.info:SetShown(d.full)
+	f.info:SetShown(d.showInfo and true or false)
 
 	-- en combat : deux épées croisées rouges sur la gauche de la barre de vie (0.8.3, demande du joueur ; avant :
 	-- petit point après les infos), posées au-dessus des barres ; au repos : « repos » (joueur seulement)
@@ -439,7 +440,11 @@ local function resize(f)
 		f.name:SetPoint("BOTTOM" .. near, f, "TOP" .. side, x, -d.nameH)
 	end
 	-- infos (0.8.9) : à la place du nom, elles le suivent ; ailleurs, au bord, côté nom
-	f.info:SetShown(d.full and d.infoPos ~= "hidden")
+	f.info:SetShown(d.showInfo and d.infoPos ~= "hidden" and true or false)
+	-- chiffres de la vie : cadres complets, et cible de la cible quand ils y sont choisis (0.9.5)
+	local hasValues = d.full or d.numbers ~= nil
+	f.cur:SetShown(hasValues)
+	f.max:SetShown(hasValues)
 	f.info:ClearAllPoints()
 	if d.infoPos == d.namePos then
 		if f.mirror then
@@ -481,8 +486,22 @@ local function resize(f)
 	end
 end
 
+-- Cible de la cible (0.9.4) : sous la cible, à côté, ou libre (Maj + glisser) ; collée seulement à notre cadre.
 local function place(f)
-	local pos = S().pos[f.unit] or DEFAULT_POS[f.unit]
+	local s = S()
+	local where = s.totPlace or "below"
+	local tf = frames.target
+	if f.unit == "targettarget" and where ~= "free" and tf and s.targetShow ~= false then
+		f:ClearAllPoints()
+		if where == "side" then
+			f:SetPoint("TOPLEFT", tf, "TOPRIGHT", 12, 0)
+		else
+			-- sous la cible, alignée sur le bout droit de sa barre de vie (en miroir : pas sur le portrait)
+			f:SetPoint("TOPRIGHT", tf, "BOTTOMRIGHT", tf.mirror and -inner(tf.d) or 0, -4)
+		end
+		return
+	end
+	local pos = s.pos[f.unit] or DEFAULT_POS[f.unit]
 	f:ClearAllPoints()
 	f:SetPoint(pos[1], UIParent, pos[4] or pos[1], pos[2], pos[3])
 end
@@ -557,9 +576,13 @@ local function layout(f)
 	setTexture(f.mana, pTex)
 	f.mana.tex:SetVertexColor(T:RGB("mana"))
 
-	-- ressource ; y : bas de ce qui est soudé au bloc (sur son fond)
+	-- ressource ; y : bas de ce qui est soudé au bloc (sur son fond) ; « Ressource » coupée (cible de la cible) : rien
 	local y, tabX, tabW
-	if res == "inset" then
+	f.power:SetShown(not d.noPower)
+	if d.noPower then
+		y = d.hpH
+		if res == "tab" then res = "glued" end
+	elseif res == "inset" then
 		local ph = math.min(PW_H, d.hpH - 4)
 		f.power:ClearAllPoints()
 		f.power:SetPoint("BOTTOMLEFT", f.health, "BOTTOMLEFT", 2, 1)
@@ -627,7 +650,7 @@ local function layout(f)
 	f.recent:SetShown(s.recent and true or false)
 
 	local th = (f.unit == "target" and d.full and not f.preview) and (s.threshold or 0) or 0
-	if f.preview and f.mirror then th = s.threshold or 0 end -- l'aperçu « cible » montre le trait pour qu'on le voie
+	if f.preview and f.followsTarget then th = s.threshold or 0 end -- l'aperçu « cible » montre le trait pour qu'on le voie
 	f.threshold:ClearAllPoints()
 	if th > 0 then
 		local off = d.barW * th / 100
@@ -678,16 +701,27 @@ local function updateIdentity(f)
 	f.lastName = name
 	f.name:SetText(name or "")
 	-- (dans la barre de vie, de sa couleur : en blanc)
-	f.name:SetTextColor(T:RGB(dead and "text3" or (f.d.namePos == "inside" and "white") or color))
+	-- cible de la cible : « C'est toi » (0.9.4) : nom en turquoise quand la cible te regarde (aperçu : en exemple)
+	local nameColor = color
+	if unit == "targettarget" or (f.preview and f.d == DIMS.targettarget) then
+		local me = f.preview
+		if not me then
+			local ok, v = pcall(function() return _G.UnitIsUnit("targettarget", "player") == true end)
+			me = ok and v
+		end
+		if me and S().totYou ~= false then nameColor = "accent" end
+	end
+	f.name:SetTextColor(T:RGB(dead and "text3" or (f.d.namePos == "inside" and "white") or nameColor))
 	f.name:SetWidth(0)
-	if f.d.full then
+	if f.d.showInfo then
 		f.info:SetText(Logic.Info(isPlayer, call(_G.UnitLevel, unit), className, call(_G.UnitClassification, unit),
 			call(_G.UnitCreatureType, unit), true)) -- rang : pastille sur le portrait (0.9.3)
 		-- nom raccourci (« ... ») s'il pousserait la ligne d'infos sous les chiffres de la vie (0.3.1)
 		-- (les chiffres ne comptent que s'ils sont à la même place que le nom)
-		local vw = (VALUES_W[S().numbers] or VALUES_W.values) * (f.d.valueSize or 10) / 10
-		local values = f.d.namePos == f.d.valuePos and vw + 8 or 0
-		if f.d.namePos == "inside" and f.d.valuePos == "center" then values = f.d.barW / 2 + vw / 2 + 4 end
+		local vw = (VALUES_W[f.d.numbers or S().numbers] or VALUES_W.values) * (f.d.valueSize or 10) / 10
+		local hasValues = f.d.full or f.d.numbers ~= nil
+		local values = (hasValues and f.d.namePos == f.d.valuePos) and vw + 8 or 0
+		if hasValues and f.d.namePos == "inside" and f.d.valuePos == "center" then values = f.d.barW / 2 + vw / 2 + 4 end
 		local info = (f.info:IsShown() and f.d.infoPos == f.d.namePos) and f.info:GetStringWidth() + 6 or 0
 		local resting = unit == "player" and S().playerStatus and call(_G.IsResting) == true
 			and (f.d.infoPos == f.d.namePos or f.d.infoPos == "hidden")
@@ -777,9 +811,9 @@ local function updateHealth(f, instant)
 		end
 	end
 	f.health.tex:SetVertexColor(healthRGB(unit, healthBase(f), hp, hpMax))
-	if not f.d.full then return end
+	if not (f.d.full or f.d.numbers) then return end
 
-	local numbers = S().numbers
+	local numbers = f.d.numbers or S().numbers
 	if f.d.valuePos == "center" then
 		-- au centre : une seule ligne, centrée dans la barre
 		if numbers == "percent" then
@@ -865,6 +899,14 @@ local function applyDims()
 	p.noIcon = s.playerIcon == "none"
 	p.iconMode = s.playerIcon
 	DIMS.pet.barW = s.petWidth or SMALL.barW
+	-- cible de la cible (0.9.4, demande du joueur : plus simple) : sans portrait, nom et « Mage lvl. 8 »
+	local tt = DIMS.targettarget
+	tt.noIcon, tt.showInfo = true, true
+	tt.barW, tt.hpH = s.totWidth or SMALL.barW, s.totHeight or SMALL.hpH
+	tt.noPower = s.totPower == false
+	-- chiffres de la vie (0.9.5) : aucun, pourcentage ou montant (nil : pas de chiffres)
+	tt.numbers = (s.totNumbers == "percent" or s.totNumbers == "values") and s.totNumbers or nil
+	DIMS.player.showInfo, DIMS.target.showInfo = true, true
 	-- sous-rubrique Cible (0.9.0) ; icône « auto » : classe pour un joueur, portrait pour un monstre
 	local t = DIMS.target
 	t.barW, t.hpH = s.targetWidth or BIG.barW, s.targetHeight or BIG.hpH
@@ -881,8 +923,8 @@ local function applyDims()
 		-- places des textes : la place au-dessus ou dessous n'est gardée que si un texte y est
 		d.namePos, d.infoPos, d.valuePos = t.namePos, t.infoPos, t.valuePos
 		d.font = t.font
-		local valuePos = d.full and d.valuePos or nil -- petits cadres : pas de chiffres
-		local infoPos = d.full and d.infoPos or nil
+		local valuePos = (d.full or d.numbers) and d.valuePos or nil -- petits cadres : chiffres seulement choisis
+		local infoPos = d.showInfo and d.infoPos or nil
 		local above = d.namePos == "above" or valuePos == "above" or infoPos == "above"
 		local below = d.namePos == "below" or valuePos == "below" or infoPos == "below"
 		d.topH = above and (d.nameH + 4) or 3
@@ -969,6 +1011,16 @@ local function applyShown()
 			frames.target:Hide()
 			showGame({ "TargetFrame", "ComboFrame" })
 		end
+		-- cible de la cible : coupé, celle du jeu revient (visible avec le cadre de cible du jeu)
+		if s.totShow ~= false then
+			hideGame({ "TargetFrameToT" })
+			_G.RegisterUnitWatch(frames.targettarget)
+		else
+			_G.UnregisterUnitWatch(frames.targettarget)
+			frames.targettarget:Hide()
+			showGame({ "TargetFrameToT" })
+		end
+		place(frames.targettarget)
 		if s.petShow then
 			hideGame({ "PetFrame" })
 			_G.RegisterUnitWatch(frames.pet)
@@ -1415,14 +1467,20 @@ local function buildTexts(frame)
 	rows2:Row(L.UF_PLACE, nil, c.infoPos)
 	c.infoSize = textSlider(frame, more, "infoSize", 6, 16)
 	rows2:Row(L.UF_SIZE, nil, c.infoSize)
-
 	rows2:Gap()
-	rows2:Section(L.UF_SEC_VALUES)
-	c.valuePos = Widgets:Choice(more, { places[1], places[2], { "center", L.UF_POS_CENTER }, places[3] },
+
+	-- chiffres : cadres complets seulement (toi, ta cible)
+	local vals = CreateFrame("Frame", nil, more)
+	vals:SetPoint("TOPLEFT", 0, -rows2.y)
+	vals:SetSize(LEFT_W, 150)
+	frame.vals = vals
+	local rows3 = Widgets:Rows(vals, LEFT_W, ROW_H, GAP)
+	rows3:Section(L.UF_SEC_VALUES)
+	c.valuePos = Widgets:Choice(vals, { places[1], places[2], { "center", L.UF_POS_CENTER }, places[3] },
 		textSetter(frame, "valuePos"))
-	rows2:Row(L.UF_PLACE, nil, c.valuePos)
-	c.valueSize = textSlider(frame, more, "valueSize", 6, 16)
-	rows2:Row(L.UF_SIZE, nil, c.valueSize)
+	rows3:Row(L.UF_PLACE, nil, c.valuePos)
+	c.valueSize = textSlider(frame, vals, "valueSize", 6, 16)
+	rows3:Row(L.UF_SIZE, nil, c.valueSize)
 
 	-- un aperçu par cadre, celui choisi seul montré
 	frame.previews = {}
@@ -1444,12 +1502,54 @@ function showTexts(frame)
 	c.infoSize:SetValue(t.infoSize)
 	c.valuePos:SetValue(t.valuePos)
 	c.valueSize:SetValue(t.valueSize)
-	frame.more:SetShown(DIMS[sel].full)
+	frame.more:SetShown(DIMS[sel].showInfo and true or false)
+	frame.vals:SetShown(DIMS[sel].full or DIMS[sel].numbers ~= nil)
 	for unit, p in pairs(frame.previews) do
 		p.box:SetShown(unit == sel)
 		p.label:SetShown(unit == sel)
 	end
 	frame.preview = frame.previews[sel].preview
+	showPreview(frame)
+end
+
+---------------------------------------------------------------------------
+-- Cible de la cible (0.9.4) : petit cadre sans portrait, nom et « Mage lvl. 8 »
+---------------------------------------------------------------------------
+local function buildToT(frame)
+	local c = {}
+	local rows = Widgets:Rows(frame, LEFT_W, ROW_H, GAP)
+	rows:Section(L.UF_SUB_TOT)
+	c.totShow = Widgets:Switch(frame, setter(frame, "totShow"))
+	rows:Row(L.UF_SHOW, L.UF_SHOW_DESC, c.totShow)
+	c.totPlace = Widgets:Choice(frame, {
+		{ "below", L.UF_TOT_BELOW }, { "side", L.UF_TOT_SIDE }, { "free", L.UF_TOT_FREE },
+	}, setter(frame, "totPlace"))
+	rows:Row(L.UF_PLACE, nil, c.totPlace)
+	c.totWidth = numSlider(frame, "totWidth", 100, 250, 10)
+	rows:Row(L.UF_WIDTH, L.UF_WIDTH_DESC, c.totWidth)
+	c.totHeight = numSlider(frame, "totHeight", 4, 30, 1)
+	rows:Row(L.UF_HP_HEIGHT, nil, c.totHeight)
+	c.totNumbers = Widgets:Choice(frame, {
+		{ "none", L.UF_TOT_NUM_NONE }, { "percent", L.UF_TOT_NUM_PERCENT }, { "values", L.UF_TOT_NUM_VALUES },
+	}, setter(frame, "totNumbers"))
+	rows:Row(L.UF_TOT_NUM, nil, c.totNumbers)
+	c.totPower = Widgets:Switch(frame, setter(frame, "totPower"))
+	rows:Row(L.UF_TOT_POWER, L.UF_TOT_POWER_DESC, c.totPower)
+	c.totYou = Widgets:Switch(frame, setter(frame, "totYou"))
+	rows:Row(L.UF_TOT_YOU, L.UF_TOT_YOU_DESC, c.totYou)
+	makePreview(frame, true, DIMS.targettarget)
+	frame.controls = c
+end
+
+local function showToT(frame)
+	local s, c = S(), frame.controls
+	c.totShow:SetChecked(s.totShow)
+	c.totPlace:SetValue(s.totPlace)
+	c.totWidth:SetValue(s.totWidth)
+	c.totHeight:SetValue(s.totHeight)
+	c.totNumbers:SetValue(s.totNumbers)
+	c.totPower:SetChecked(s.totPower)
+	c.totYou:SetChecked(s.totYou)
 	showPreview(frame)
 end
 
@@ -1503,6 +1603,7 @@ local PAGES = {
 	{ key = "texts", label = L.UF_SUB_TEXTS, desc = L.UF_SUB_TEXTS_DESC, build = buildTexts, onShow = showTexts },
 	{ key = "player", label = L.UF_SUB_PLAYER, desc = L.UF_SUB_PLAYER_DESC, build = buildPlayer, onShow = showPlayer },
 	{ key = "target", label = L.UF_SUB_TARGET, desc = L.UF_SUB_TARGET_DESC, build = buildTarget, onShow = showTarget },
+	{ key = "tot", label = L.UF_SUB_TOT, desc = L.UF_SUB_TOT_DESC, build = buildToT, onShow = showToT },
 	{ key = "resources", label = L.UF_SUB_RESOURCES, desc = L.UF_SUB_RESOURCES_DESC, build = buildResources,
 		onShow = showResources },
 }
@@ -1549,6 +1650,14 @@ el = UI.Elements:Register({
 		targetIcon = "auto",  -- icône : auto (joueur : classe ; monstre : portrait), portrait, none
 		targetRank = true,    -- « Élite », « Rare », « Boss » dans la ligne d'infos
 		targetMirror = true,  -- en miroir du tien (icône à droite)
+		-- sous-rubrique Cible de la cible (0.9.4)
+		totShow = true,       -- cadre de la cible de la cible (coupé : celui du jeu revient)
+		totPlace = "below",   -- below (sous la cible), side (à côté), free (Maj + glisser)
+		totWidth = 150,       -- largeur de sa barre de vie
+		totHeight = 7,        -- hauteur de sa barre de vie (0.9.5)
+		totNumbers = "none",  -- chiffres de la vie : none, percent (85 %), values (2 480 / 2 900)
+		totPower = true,      -- fine barre de ressource sous la vie
+		totYou = true,        -- nom en turquoise quand la cible te regarde
 	},
 	pages = PAGES,
 	Enable = function()

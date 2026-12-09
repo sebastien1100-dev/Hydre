@@ -2,6 +2,22 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.9.5 · 09/12/2026
+
+- Cible de la cible « sous la cible » : alignée sous ta cible, sur le bout droit de sa barre de vie (pas sur le
+  portrait).
+- Cible de la cible : hauteur de la vie réglable (4 à 30).
+- Aperçu de la cible de la cible : plus de trait du seuil (il n'existe que sur la cible).
+- Cible de la cible : vie en chiffres au choix (rien, %, montant) ; place et taille dans Textes » Sa cible.
+
+## 0.9.4 · 09/12/2026
+
+- Cible de la cible, plus simple : plus de portrait ; le nom et « Mage lvl. 8 » (classe et niveau).
+- Nouvelle sous-rubrique Cible de la cible : montrer (coupé : celle du jeu revient), place (sous la cible, à côté,
+  libre avec Maj + glisser), largeur, ressource (fine barre sous la vie), « C'est toi » (nom en turquoise quand ta
+  cible te regarde).
+- Textes » Sa cible : la ligne d'infos se règle aussi (place, taille).
+
 ## 0.9.3 · 09/12/2026
 
 - Cible : le rang devient une petite pastille au coin haut du portrait (docs/maquette-ui-cible-rang.png, B) :
