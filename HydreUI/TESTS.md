@@ -58,12 +58,15 @@
 9. Druide en ours ou en félin : fine ligne de mana sous la rage ou l'énergie ; coupé : non.
 10. Couper l'élément : les cadres du jeu reviennent tous (joueur, cible, cible de la cible, familier).
 
-## Échelle de l'interface (0.4.1)
+## Réglages et Scaling (0.5.0)
 
-1. `/hui` » Éléments : « Échelle de l'interface » ; allumé : toute l'interface prend l'échelle « pixel parfait »
-   de ton écran ; la rubrique « Échelle de l'interface » apparaît dans le menu.
-2. Rubrique : « Ton écran » donne ta résolution ; premier choix « pixel parfait · 0,53 » (en 1440p).
-3. Choisir 0,63, puis 0,71 : l'interface change de taille aussitôt ; le curseur suit.
-4. Curseur : glisser puis lâcher sur 0,45 : l'interface change au lâcher, pas pendant le glissé.
-5. Échelle du jeu changée dans ses options (Système > Interface) : la nôtre est remise.
-6. /reload : l'échelle choisie est gardée. Couper l'élément : l'interface reprend sa taille d'avant.
+1. Bas du menu de la fenêtre : pièce de puzzle et roue dentée, turquoise (blanches au survol, infobulle) ; un clic
+   ouvre « Éléments » ou « Réglages », l'icône devient blanche avec un point dessous.
+2. « Éléments » ne montre plus « Échelle de l'interface » ; ton Scaling d'avant est repris dans Réglages (allumé ou
+   non, même valeur).
+3. Réglages » Scaling : interrupteur ; coupé, les lignes dessous sont plus discrètes et l'interface reprend sa
+   taille d'avant ; allumé, elle prend la valeur choisie.
+4. « Ton écran » : ta résolution ; « pixel parfait · 0,53 » puis 0,53, 0,63, 0,64, 0,71 : un clic, l'interface
+   change aussitôt ; l'explication n'est plus cachée.
+5. Curseur : l'interface change au lâcher, pas pendant le glissé.
+6. Échelle changée dans les options du jeu : la nôtre est remise. /reload : le réglage est gardé.

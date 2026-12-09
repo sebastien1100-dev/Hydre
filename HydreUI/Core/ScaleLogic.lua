@@ -1,4 +1,4 @@
--- HydreUI · Échelle de l'interface : calculs sans cadre (testés hors du jeu, tools/tests/run_ui.lua).
+-- HydreUI · Scaling (Réglages) : calculs sans cadre (testés hors du jeu, tools/tests/run_ui.lua).
 -- L'interface du jeu fait 768 unités de haut à l'échelle 1 : à l'échelle 768 / hauteur de l'écran en pixels, une
 -- unité vaut un pixel (« pixel parfait » : traits nets, rien entre deux pixels). 1080p » 0,71 ; 1200p » 0,64 ;
 -- 1440p » 0,53 ; 4K » 0,36.
@@ -6,7 +6,7 @@ local UI = _G.HydreUI
 local L = UI.L
 
 local Logic = {}
-UI.UIScaleLogic = Logic
+UI.ScaleLogic = Logic
 
 Logic.MIN, Logic.MAX = 0.30, 1.15 -- le réglage du jeu s'arrête à 0,64 ; un addon peut descendre plus bas
 Logic.PRESETS = { 0.53, 0.63, 0.64, 0.71 } -- valeurs courantes (0,53 et 0,63 : demande du joueur, 09/12/2026)

@@ -11,10 +11,10 @@ local FILES = {
 	"HydreUI/Locales/enUS.lua",
 	"HydreUI/Core/DB.lua",
 	"HydreUI/Core/Theme.lua",
+	"HydreUI/Core/ScaleLogic.lua",
 	"HydreUI/Core/Elements.lua",
 	"HydreUI/Core/Slash.lua",
 	"HydreUI/Elements/UnitFrames/Logic.lua", -- calculs des cadres d'unité (le reste crée des cadres du jeu)
-	"HydreUI/Elements/UIScale/Logic.lua",    -- calculs de l'échelle de l'interface
 }
 
 -- CVars du faux jeu
@@ -98,7 +98,9 @@ end
 ---------------------------------------------------------------------------
 test("sans élément : /hui le dit, version et aide", function()
 	local UI = load()
-	eq(UI.db.schema, 1, "schéma de la sauvegarde")
+	eq(UI.db.schema, 2, "schéma de la sauvegarde")
+	eq(UI.db.scale.on, false, "Scaling coupé par défaut")
+	eq(UI.db.scale.value, "pixel", "pixel parfait par défaut")
 	has(slash("liste"), "aucun élément")
 	eq(slash(""), "", "/hui seule : rien dans le chat")
 	eq(UI.Window.toggles, 1, "/hui seule ouvre la fenêtre")
@@ -269,7 +271,7 @@ end)
 
 test("échelle de l'interface : pixel parfait selon l'écran", function()
 	local UI = load()
-	local S = UI.UIScaleLogic
+	local S = UI.ScaleLogic
 	eq(S.PixelPerfect(1080), 0.71, "1080p")
 	eq(S.PixelPerfect(1200), 0.64, "1200p")
 	eq(S.PixelPerfect(1440), 0.53, "1440p")
@@ -281,6 +283,16 @@ test("échelle de l'interface : pixel parfait selon l'écran", function()
 	eq(S.ParseResolution("auto"), nil, "résolution « auto »")
 	eq(S.Format(0.53), "0,53", "virgule en français")
 	eq(S.Format(1), "1,00", "deux chiffres")
+end)
+
+test("sauvegarde d'avant 0.5.0 : l'élément « Échelle » devient le Scaling des Réglages", function()
+	_G.HydreUIDB = { schema = 1, elements = { echelle = true, cadres = true }, settings = { echelle = { scale = 0.63 } } }
+	local UI = load(nil, true)
+	eq(UI.db.scale.on, true, "état repris")
+	eq(UI.db.scale.value, 0.63, "valeur reprise")
+	eq(UI.db.elements.echelle, nil, "plus d'élément « echelle »")
+	eq(UI.db.settings.echelle, nil, "plus de réglages d'élément")
+	eq(UI.db.elements.cadres, true, "les autres éléments gardés")
 end)
 
 ---------------------------------------------------------------------------

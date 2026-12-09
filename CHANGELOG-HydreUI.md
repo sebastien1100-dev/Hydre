@@ -2,6 +2,19 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.4.3 · 09/12/2026
+
+- Échelle de l'interface : les lignes prennent toute la largeur ; les choix « pixel parfait · 0,53 ... 0,71 » ne
+  cachent plus l'explication.
+
+## 0.5.0 · 09/12/2026
+
+- Deux icônes en bas du menu de la fenêtre, comme dans Hydre : pièce de puzzle pour « Éléments », roue dentée pour
+  « Réglages » ; la fenêtre s'ouvre sur la première rubrique du menu.
+- L'échelle de l'interface n'est plus un élément : c'est le « Scaling » des Réglages (interrupteur, ton écran,
+  valeurs courantes, curseur). Ton réglage d'avant est repris (allumé ou non, valeur).
+- Ses lignes prennent toute la largeur : les choix « pixel parfait · 0,53 ... 0,71 » ne cachent plus l'explication.
+
 ## 0.4.2 · 09/12/2026
 
 - Échelle de l'interface : quand le jeu ne donnait pas la taille de l'écran, l'interface passait à 1 et la barre

@@ -34,6 +34,8 @@ W.current = nil
 -- Rubriques : celles du noyau (W:AddPage), puis une par élément allumé qui a des réglages (el.page)
 ---------------------------------------------------------------------------
 -- W:AddPage({ key, label, tooltip, title, subtitle, build = function(frame, page) end, onShow = ... })
+-- icon = texture : la rubrique n'est pas dans la liste, mais en icône en bas du menu (Éléments, Réglages : comme
+-- Modules et Réglages dans Hydre, demande du joueur 09/12/2026).
 function W:AddPage(def)
 	assert(def.key and def.label and def.build, "HydreUI.Window:AddPage : key, label, build")
 	def.group = def.group or 0
@@ -44,7 +46,7 @@ end
 local function menuPages()
 	local list = {}
 	for _, p in pairs(W.pages) do
-		if p.group == 0 then list[#list + 1] = p end
+		if p.group == 0 and not p.icon then list[#list + 1] = p end
 	end
 	table.sort(list, function(a, b) return (a.order or 50) < (b.order or 50) end)
 	for _, el in ipairs(UI.Elements:MenuList()) do
@@ -65,7 +67,19 @@ local function menuPages()
 	return list
 end
 
+-- Rubriques en icône en bas du menu, dans l'ordre (la dernière tout à droite).
+local function iconPages()
+	local list = {}
+	for _, p in pairs(W.pages) do
+		if p.icon then list[#list + 1] = p end
+	end
+	table.sort(list, function(a, b) return (a.order or 50) < (b.order or 50) end)
+	return list
+end
+
 local function inMenu(key)
+	local p = W.pages[key]
+	if p and p.icon then return true end
 	for _, p in ipairs(menuPages()) do
 		if p.key == key then return true end
 	end
@@ -95,7 +109,31 @@ end
 ---------------------------------------------------------------------------
 -- Menu de gauche
 ---------------------------------------------------------------------------
-local itemPool, linePool = {}, {}
+local itemPool, linePool, iconPool = {}, {}, {}
+
+-- Icône en bas du menu : turquoise, blanche au survol ; rubrique ouverte : blanche avec le point turquoise dessous.
+local function menuIcon(i)
+	local b = iconPool[i]
+	if b then return b end
+	b = Widgets:IconButton(W.frame, T.tex.gear, 16, "accent")
+	b.hoverColor = "white"
+	b.dot = b:CreateTexture(nil, "OVERLAY")
+	b.dot:SetTexture(T.tex.dot)
+	b.dot:SetSize(4, 4)
+	b.dot:SetPoint("TOP", b, "BOTTOM", 0, 2)
+	b.dot:SetVertexColor(T:RGB("accent"))
+	b:SetScript("OnClick", function(self) W:Select(self.key) end)
+	b:HookScript("OnEnter", function(self)
+		local p = W.pages[self.key]
+		if p then Widgets:ShowTooltip(self, p.label, p.tooltip) end
+	end)
+	b:HookScript("OnLeave", function(self)
+		W:RefreshMenu()
+		Widgets:HideTooltip(self)
+	end)
+	iconPool[i] = b
+	return b
+end
 
 local function menuItem(i)
 	local item = itemPool[i]
@@ -137,6 +175,18 @@ function W:BuildMenu()
 	if not self.frame then return end
 	for _, it in ipairs(itemPool) do it:Hide() end
 	for _, ln in ipairs(linePool) do ln:Hide() end
+	for _, b in ipairs(iconPool) do b:Hide() end
+	-- icônes en bas à droite du menu, de droite à gauche (la dernière rubrique tout à droite)
+	local icons, x = iconPages(), -8
+	for i = #icons, 1, -1 do
+		local b = menuIcon(i)
+		b.key = icons[i].key
+		b.icon:SetTexture(icons[i].icon)
+		b:ClearAllPoints()
+		b:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", SIDE_W + x, 17)
+		b:Show()
+		x = x - (b:GetWidth() + 4)
+	end
 	local y, n, nLines, lastGroup = MENU_TOP, 0, 0, nil
 	for _, page in ipairs(menuPages()) do
 		if lastGroup and page.group ~= lastGroup then
@@ -167,6 +217,13 @@ function W:RefreshMenu()
 			local active = item.key == self.current
 			item.text:SetTextColor(T:RGB(active and "white" or "text2"))
 			item.dot:SetShown(active)
+		end
+	end
+	for _, b in ipairs(iconPool) do
+		if b:IsShown() then
+			local active = b.key == self.current
+			b:SetColor(active and "white" or "accent", "white")
+			b.dot:SetShown(active)
 		end
 	end
 end
@@ -388,7 +445,7 @@ function W:Create()
 	self:BuildMenu()
 end
 
--- Ouvre la fenêtre (toujours sur « Éléments »), ou la ferme si elle est ouverte.
+-- Ouvre la fenêtre sur la première rubrique du menu (« Éléments » s'il n'y en a pas), ou la ferme.
 function W:Toggle()
 	self:Create()
 	local f = self.frame
@@ -398,5 +455,6 @@ function W:Toggle()
 	end
 	f:Show()
 	self:BuildMenu()
-	self:Select("elements")
+	local first = menuPages()[1]
+	self:Select(first and first.key or "elements")
 end

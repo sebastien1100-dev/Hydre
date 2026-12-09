@@ -89,6 +89,8 @@ T.tex = {
 	reload = MEDIA .. "Textures\\Reload32",
 	roundMask = MEDIA .. "Textures\\RoundMask64", -- coins arrondis des icônes
 	glow   = MEDIA .. "Textures\\Glow128",      -- lueur douce autour d'une icône
+	puzzle = MEDIA .. "Textures\\Puzzle32",     -- pièce de puzzle : Éléments (bas du menu)
+	gear   = MEDIA .. "Textures\\Gear32",       -- roue dentée : Réglages (bas du menu)
 	plain  = "Interface\\Buttons\\WHITE8X8",    -- texture « Plate » des barres (blanche, teintée)
 }
 

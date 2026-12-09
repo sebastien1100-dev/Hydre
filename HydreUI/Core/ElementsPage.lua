@@ -123,6 +123,7 @@ UI.Window:AddPage({
 	title = L.PAGE_ELEMENTS,
 	subtitle = L.PAGE_ELEMENTS_SUB,
 	order = 1,
+	icon = T.tex.puzzle, -- en bas du menu, comme Modules dans Hydre
 	build = build,
 	onShow = refresh,
 })

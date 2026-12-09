@@ -5,7 +5,7 @@ local DB = {}
 UI.DB = DB
 
 -- Numéro de schéma : monté quand la forme de la sauvegarde change, avec une migration ci-dessous.
-local SCHEMA = 1
+local SCHEMA = 2
 
 local DEFAULTS = {
 	schema = SCHEMA,
@@ -13,11 +13,20 @@ local DEFAULTS = {
 	settings = {},  -- [clé] = réglages de l'élément
 	cvars = {},     -- [clé] = { [CVar] = valeur d'avant } : rendue quand l'élément est coupé (Core/Elements.lua)
 	window = {},    -- position de la fenêtre de réglages (Core/Window.lua)
+	scale = { on = false, value = "pixel" }, -- Scaling, rubrique Réglages (Core/Settings.lua) : « pixel » ou un nombre
 }
 
 -- Migrations : MIGRATIONS[n] fait passer une sauvegarde du schéma n - 1 au schéma n.
 local MIGRATIONS = {
-	-- [2] = function(db) end,
+	-- 2 (0.5.0) : l'élément « Échelle de l'interface » devient le Scaling des Réglages ; son état et sa valeur sont
+	-- repris.
+	[2] = function(db)
+		local on = type(db.elements) == "table" and db.elements.echelle
+		local s = type(db.settings) == "table" and db.settings.echelle
+		db.scale = { on = on == true, value = type(s) == "table" and s.scale or "pixel" }
+		if type(db.elements) == "table" then db.elements.echelle = nil end
+		if type(db.settings) == "table" then db.settings.echelle = nil end
+	end,
 }
 
 local function fillDefaults(t, defaults)
