@@ -2,6 +2,32 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.4.2 · 09/12/2026
+
+- Échelle de l'interface : quand le jeu ne donnait pas la taille de l'écran, l'interface passait à 1 et la barre
+  d'XP sortait de l'écran. La taille de l'écran est maintenant lue de trois façons ; inconnue, l'échelle n'est
+  plus touchée du tout.
+
+## 0.4.1 · 09/12/2026
+
+- Nouvel élément « Échelle de l'interface » (demande du joueur) : taille de toute l'interface du jeu, plus petite
+  que son propre réglage (qui s'arrête à 0,64) si besoin. « Pixel parfait » pour ton écran (768 / hauteur de
+  l'écran : 0,71 en 1080p, 0,53 en 1440p, 0,36 en 4K), valeurs courantes 0,53, 0,63, 0,64, 0,71, ou au curseur
+  de 0,30 à 1,15. Jamais changée en combat ; l'échelle d'avant est rendue quand on coupe l'élément.
+
+## 0.4.0 · 09/12/2026
+
+- Cadres d'unité : cible de la cible (sous la cible, en miroir) et familier (sous ton cadre), plus petits : nom et
+  barres ; ceux du jeu sont cachés à leur tour, et rendus quand on coupe l'élément.
+- Rubrique « Cadres d'unité » dans la fenêtre d'HydreUI (docs/maquette-ui-cadres-reglages.png), avec l'aperçu de
+  ton propre cadre, en direct :
+  - fond des barres : opacité, de 0 à 100 % ;
+  - montrer les points de combo sur ton cadre, sur la cible, ou les deux ;
+  - mana du druide en forme : fine ligne sous l'énergie ou la rage ;
+  - chiffres : « 2 480 / 2 900 », « 85 % » ou les deux (même en combat, calculés par le jeu) ;
+  - dégâts récents : le dernier coup reste un instant en plus clair, puis la barre glisse ;
+  - seuil : trait fin sur la barre de la cible (0 : pas de trait).
+
 ## 0.3.1 · 09/12/2026
 
 - Cadres d'unité : barres plus longues et texte un peu plus petit, aux proportions de la maquette ; un nom trop long

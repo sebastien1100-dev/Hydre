@@ -1,6 +1,7 @@
 -- HydreUI : pièces d'interface communes, aux couleurs du thème (les mêmes que celles d'Hydre, en copie : HydreUI
 -- n'a jamais besoin d'Hydre). Chaque pièce arrive avec le premier écran qui s'en sert :
 --   0.2 : texte, étiquette, traits, trait estompé, cadre de 1 px, infobulle, icône cliquable, interrupteur
+--   0.4 : curseur, boutons à choix
 local UI = _G.HydreUI
 local T = UI.Theme
 local L = UI.L
@@ -274,4 +275,222 @@ function Widgets:Switch(parent, onChange)
 	b.track:SetAlpha(0.9)
 	b:SetChecked(false)
 	return b
+end
+
+---------------------------------------------------------------------------
+-- Curseur (0.4, comme celui d'Hydre) : piste fine grise, partie remplie turquoise, bouton rond blanc ; valeur dans
+-- une case encadrée à droite, où l'on peut aussi la taper (remise dans les bornes).
+-- Widgets:Slider(parent, { min, max, step, width, value, format = function(v) end, onChange = function(v, final) end })
+---------------------------------------------------------------------------
+function Widgets:Slider(parent, opts)
+	local holder = CreateFrame("Frame", nil, parent)
+	local width = opts.width or 200
+	holder:SetSize(width + 16 + 59, 24)
+
+	local s = CreateFrame("Slider", nil, holder)
+	s:SetOrientation("HORIZONTAL")
+	s:SetSize(width, 16)
+	s:SetPoint("LEFT")
+	s:SetMinMaxValues(opts.min, opts.max)
+	s:SetValueStep(opts.step or 1)
+	if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
+	s:SetHitRectInsets(0, 0, -4, -4)
+
+	local track = s:CreateTexture(nil, "BACKGROUND")
+	track:SetHeight(3)
+	track:SetPoint("LEFT")
+	track:SetPoint("RIGHT")
+	track:SetColorTexture(T:RGB("label"))
+
+	local thumb = s:CreateTexture(nil, "OVERLAY")
+	thumb:SetTexture(T.tex.dot)
+	thumb:SetSize(13, 13)
+	thumb:SetVertexColor(T:RGB("white"))
+	s:SetThumbTexture(thumb)
+
+	local fill = s:CreateTexture(nil, "ARTWORK")
+	fill:SetHeight(3)
+	fill:SetPoint("LEFT", track, "LEFT")
+	fill:SetPoint("RIGHT", thumb, "CENTER")
+	fill:SetColorTexture(T:RGB("accent"))
+
+	local box = CreateFrame("EditBox", nil, holder)
+	box:SetSize(59, 24)
+	box:SetPoint("RIGHT")
+	box:SetAutoFocus(false)
+	box:SetJustifyH("RIGHT")
+	box:SetTextInsets(6, 9, 0, 0)
+	box:SetMaxLetters(4)
+	T:Apply(box, "text", "text")
+	-- valeur affichée par un texte posé sur la case (le champ de saisie ne sert que pendant la frappe)
+	local shown = Widgets:Text(holder, "text", "text")
+	shown:SetPoint("RIGHT", box, "RIGHT", -9, 0)
+	shown:SetJustifyH("RIGHT")
+	local boxBg = holder:CreateTexture(nil, "BACKGROUND")
+	boxBg:SetAllPoints(box)
+	boxBg:SetColorTexture(T:RGB("tile"))
+	Widgets:Border(box, "line2")
+
+	local fmt = opts.format or tostring
+	local step = opts.step or 1
+	local function snap(v)
+		v = math.floor((v - opts.min) / step + 0.5) * step + opts.min
+		return math.max(opts.min, math.min(opts.max, v))
+	end
+
+	function holder:SetValue(v)
+		v = snap(v)
+		self.value = v
+		s.updating = true
+		s:SetValue(v)
+		s.updating = false
+		shown:SetText(fmt(v))
+	end
+
+	function holder:GetValue() return self.value end
+
+	local function changed(final)
+		if opts.onChange then opts.onChange(holder.value, final) end
+	end
+
+	s:SetScript("OnValueChanged", function(self, v)
+		if self.updating then return end
+		v = snap(v)
+		if v == holder.value then return end
+		holder.value = v
+		shown:SetText(fmt(v))
+		changed(false)
+	end)
+	s:SetScript("OnMouseUp", function() changed(true) end)
+	s:SetScript("OnEnter", function() thumb:SetVertexColor(T:RGB("accent")) end)
+	s:SetScript("OnLeave", function() thumb:SetVertexColor(T:RGB("white")) end)
+
+	box:SetScript("OnEditFocusGained", function(self)
+		shown:Hide()
+		self:SetText(tostring(holder.value or ""))
+		self:HighlightText()
+		self:SetBorderColor("accent")
+	end)
+	box:SetScript("OnEditFocusLost", function(self)
+		self:SetText("")
+		shown:SetText(fmt(holder.value))
+		shown:Show()
+		self:SetBorderColor("line2")
+	end)
+	box:SetScript("OnEnterPressed", function(self)
+		local n = tonumber((self:GetText() or ""):match("%-?%d+"))
+		if n then
+			holder:SetValue(n)
+			changed(true)
+		end
+		self:ClearFocus()
+	end)
+	box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+
+	holder:SetValue(opts.value or opts.min)
+	return holder
+end
+
+---------------------------------------------------------------------------
+-- Boutons à choix (0.4, docs/maquette-ui-cadres-reglages.png : « joueur | cible | les deux ») : une case encadrée,
+-- un choix par case séparé d'un trait fin ; le choix actif sur fond sombre, en blanc ; les autres en gris clair,
+-- turquoise au survol. local c = Widgets:Choice(parent, { { value, text }, ... }, function(value) end)
+-- c:SetValue(value)
+---------------------------------------------------------------------------
+local CHOICE_H, CHOICE_PAD = 24, 14
+
+function Widgets:Choice(parent, items, onChange)
+	local f = CreateFrame("Frame", nil, parent)
+	local bg = f:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("tile"))
+	Widgets:Border(f, "line2")
+	f.buttons = {}
+	local x = 1
+	for i, it in ipairs(items) do
+		local b = CreateFrame("Button", nil, f)
+		b.value = it[1]
+		b.sel = b:CreateTexture(nil, "BACKGROUND", nil, 1)
+		b.sel:SetAllPoints()
+		b.sel:SetColorTexture(T:RGB("bg"))
+		b.text = Widgets:Text(b, "text", "text2", it[2])
+		b.text:SetPoint("CENTER")
+		local w = math.ceil(b.text:GetStringWidth()) + CHOICE_PAD * 2
+		b:SetSize(w, CHOICE_H - 2)
+		b:SetPoint("TOPLEFT", x, -1)
+		x = x + w
+		if i < #items then
+			local sep = Widgets:VLine(f, "line2")
+			sep:SetPoint("TOPLEFT", x, -1)
+			sep:SetPoint("BOTTOMLEFT", x, 1)
+			x = x + 1
+		end
+		b:SetScript("OnClick", function(self)
+			f:SetValue(self.value)
+			if onChange then onChange(self.value) end
+		end)
+		b:SetScript("OnEnter", function(self)
+			if self.value ~= f.value then self.text:SetTextColor(T:RGB("accent")) end
+		end)
+		b:SetScript("OnLeave", function() f:SetValue(f.value) end)
+		f.buttons[i] = b
+	end
+	f:SetSize(x + 1, CHOICE_H)
+
+	function f:SetValue(v)
+		self.value = v
+		for _, b in ipairs(self.buttons) do
+			local on = b.value == v
+			b.sel:SetShown(on)
+			b.text:SetTextColor(T:RGB(on and "white" or "text2"))
+		end
+	end
+	return f
+end
+
+---------------------------------------------------------------------------
+-- Lignes de réglages (0.4, docs/maquette-ui-cadres-reglages.png) : étiquette de section soulignée, puis des lignes
+-- « titre (et explication dessous) à gauche, réglage à droite », séparées d'un trait fin.
+-- local rows = Widgets:Rows(frame, 450) ; rows:Section("Barres") ; rows:Row("Fond des barres", "opacité", control)
+-- rows:Gap() ; rows.y : hauteur déjà prise.
+---------------------------------------------------------------------------
+local ROW_H = 46
+
+function Widgets:Rows(frame, rowWidth)
+	local rows = { y = 0 }
+
+	function rows:Section(title)
+		local label = Widgets:Label(frame, title)
+		label:SetPoint("TOPLEFT", 0, -self.y)
+		local line = Widgets:Line(frame, "line")
+		line:SetPoint("TOPLEFT", 0, -(self.y + 14))
+		line:SetWidth(rowWidth)
+		self.y = self.y + 14
+	end
+
+	function rows:Row(title, desc, control)
+		local r = CreateFrame("Frame", nil, frame)
+		r:SetPoint("TOPLEFT", 0, -self.y)
+		r:SetSize(rowWidth, ROW_H)
+		local name = Widgets:Text(r, "name", "text", title)
+		if desc then
+			name:SetPoint("TOPLEFT", 0, -8)
+			local text = Widgets:Text(r, "small", "text2", desc)
+			text:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -3)
+		else
+			name:SetPoint("LEFT", 0, 0)
+		end
+		local line = Widgets:Line(r, "line")
+		line:SetPoint("BOTTOMLEFT")
+		line:SetPoint("BOTTOMRIGHT")
+		control:SetParent(r)
+		control:ClearAllPoints()
+		control:SetPoint("RIGHT", 0, 0)
+		self.y = self.y + ROW_H
+		return r
+	end
+
+	function rows:Gap() self.y = self.y + 24 end
+
+	return rows
 end

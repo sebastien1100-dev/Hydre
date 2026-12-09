@@ -43,3 +43,27 @@
    reste à sa place.
 10. Mort : « mort », cadre grisé ; en fantôme : « fantôme ».
 11. Couper l'élément : les cadres du jeu reviennent tels quels (familier et cible de la cible aussi).
+
+## Cadres d'unité, sous-étape 2 (0.4.0, docs/maquette-ui-cadres-reglages.png)
+
+1. Cible de la cible : petit cadre sous celui de la cible (nom, barres) ; il suit quand elle change, aussi en combat.
+2. Familier (démoniste, chasseur...) : petit cadre sous le tien ; il disparaît quand le familier est renvoyé.
+3. `/hui` : « Cadres d'unité » dans le menu, sous « Éléments » ; titre, sous-titre, réglages à gauche, aperçu de ton
+   cadre à droite.
+4. Fond des barres à 0 puis 100 % : le fond sombre des barres disparaît, puis devient opaque (aperçu et cadres).
+5. Chiffres « 85 % », puis « les deux » : en combat aussi ; vie basse : chiffre en rouge adouci.
+6. Dégâts récents : un coup reçu laisse un instant une partie plus claire, qui se vide en glissant ; coupé : non.
+7. Seuil 20 % : trait fin sur la barre de la cible, à 20 % depuis son bord droit ; 0 : plus de trait.
+8. Voleur : « cible » » les 5 points sous la barre de la cible ; « les deux » » sur les deux.
+9. Druide en ours ou en félin : fine ligne de mana sous la rage ou l'énergie ; coupé : non.
+10. Couper l'élément : les cadres du jeu reviennent tous (joueur, cible, cible de la cible, familier).
+
+## Échelle de l'interface (0.4.1)
+
+1. `/hui` » Éléments : « Échelle de l'interface » ; allumé : toute l'interface prend l'échelle « pixel parfait »
+   de ton écran ; la rubrique « Échelle de l'interface » apparaît dans le menu.
+2. Rubrique : « Ton écran » donne ta résolution ; premier choix « pixel parfait · 0,53 » (en 1440p).
+3. Choisir 0,63, puis 0,71 : l'interface change de taille aussitôt ; le curseur suit.
+4. Curseur : glisser puis lâcher sur 0,45 : l'interface change au lâcher, pas pendant le glissé.
+5. Échelle du jeu changée dans ses options (Système > Interface) : la nôtre est remise.
+6. /reload : l'échelle choisie est gardée. Couper l'élément : l'interface reprend sa taille d'avant.

@@ -14,6 +14,7 @@ local FILES = {
 	"HydreUI/Core/Elements.lua",
 	"HydreUI/Core/Slash.lua",
 	"HydreUI/Elements/UnitFrames/Logic.lua", -- calculs des cadres d'unité (le reste crée des cadres du jeu)
+	"HydreUI/Elements/UIScale/Logic.lua",    -- calculs de l'échelle de l'interface
 }
 
 -- CVars du faux jeu
@@ -264,6 +265,22 @@ test("cadres d'unité : nombres, couleurs, ligne d'infos", function()
 	eq(F.HasCombo("DRUID", 3), true, "druide en félin")
 	eq(F.HasCombo("DRUID", 0), false, "druide sans énergie")
 	eq(F.HasCombo("PALADIN", 0), false, "paladin")
+end)
+
+test("échelle de l'interface : pixel parfait selon l'écran", function()
+	local UI = load()
+	local S = UI.UIScaleLogic
+	eq(S.PixelPerfect(1080), 0.71, "1080p")
+	eq(S.PixelPerfect(1200), 0.64, "1200p")
+	eq(S.PixelPerfect(1440), 0.53, "1440p")
+	eq(S.PixelPerfect(2160), 0.36, "4K")
+	eq(S.PixelPerfect(4320), 0.3, "8K : bornée à 0,30")
+	eq(S.PixelPerfect(nil), nil, "écran inconnu : on ne touche à rien (jamais 1 par défaut)")
+	local w, h = S.ParseResolution("2560x1440")
+	eq(w == 2560 and h == 1440, true, "résolution lue dans une CVar")
+	eq(S.ParseResolution("auto"), nil, "résolution « auto »")
+	eq(S.Format(0.53), "0,53", "virgule en français")
+	eq(S.Format(1), "1,00", "deux chiffres")
 end)
 
 ---------------------------------------------------------------------------
