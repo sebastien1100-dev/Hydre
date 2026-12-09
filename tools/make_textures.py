@@ -773,51 +773,54 @@ def _bar(w, h, shade):
 
 
 def bar_textures():
-    """Les 7 textures de barre d'HydreUI après « Plate » (docs/maquette-ui-cadres-reglages.png, cadres d'unité,
-    HydreUI 0.6.0, redessinées en 0.7.3 : on ne les distinguait pas). 256 x 16 : à peu près un point de texture par
-    point d'écran sur une barre de vie de 280 x 11 ; contrastes forts (la couleur de la barre les assombrit encore)."""
+    """Les 7 textures de barre d'HydreUI après « Plate », au plus près de la maquette validée
+    (docs/maquette-ui-cadres-reglages.png, liste « Textures ») : effets discrets, motifs fins (HydreUI 0.7.4 ; 0.7.3 :
+    trop marquées). 256 x 16 : un point de texture par point d'écran sur une barre de vie de 280 x 11. Blanches,
+    multipliées en jeu par la couleur de la barre : un effet ne peut qu'assombrir, la base est donc un peu sous 1."""
     import random
     h, w = 16, 256
+    base = 0.90
 
-    def fy(y):  # 0 en haut, 1 en bas
-        return y / (h - 1)
+    def fy(y):  # 0 en haut, 1 en bas (sur les 11 points d'une barre de vie)
+        return min(1.0, y / 10)
 
-    def glass(x, y):  # reflet : moitié haute claire, trait blanc en haut ; moitié basse nettement plus sombre
-        if y <= 1:
-            return 1.0
-        return 0.95 if fy(y) < 0.45 else 0.58 + 0.12 * (1 - fy(y))
+    def gradient(x, y):  # haut clair, bas un peu plus sombre
+        return 1.0 - 0.18 * fy(y)
 
-    def satin(x, y):  # bande claire marquée un peu au-dessus du milieu, bords sombres
-        return 0.50 + 0.50 * math.cos(min(1.0, abs(fy(y) - 0.38) / 0.62) * math.pi / 2) ** 1.5
+    def glass(x, y):  # reflet : moitié haute claire, moitié basse plus sombre, net entre les deux
+        return 1.0 if fy(y) < 0.45 else 0.84
 
-    def stripes(x, y):  # hachures en biais : 3 points clairs, 3 sombres
-        return 0.55 if (x + y) % 6 < 3 else 1.0
+    def satin(x, y):  # bande claire douce au tiers haut
+        return 0.84 + 0.16 * math.cos(min(1.0, abs(fy(y) - 0.3) / 0.7) * math.pi / 2)
+
+    def stripes(x, y):  # hachures fines en biais, plus claires que le fond
+        return 1.0 if (x + y) % 7 < 2 else base
 
     rnd = random.Random(16001)
-    grain_map = [[rnd.random() for _ in range(w // 2)] for _ in range(h // 2)]
+    grain_map = [[rnd.random() for _ in range(w)] for _ in range(h)]
 
-    def grain(x, y):  # grain par carrés de 2 points, de 0,5 à 1
-        return 0.50 + 0.50 * grain_map[y // 2][x // 2]
+    def grain(x, y):  # grain fin, d'un point
+        return 0.80 + 0.20 * grain_map[y][x]
 
-    def scales(x, y):  # écailles : arcs foncés en quinconce, 10 points de large, 8 de haut
-        row = y // 8
-        cx = (x + (5 if row % 2 else 0)) % 10 - 4.5
-        cy = y % 8
-        d = math.hypot(cx, cy + 1.0)
-        return 0.45 if 4.0 <= d <= 5.6 else 1.0
+    def scales(x, y):  # écailles en quinconce, 8 x 5 points, contour un peu plus sombre
+        row = y // 5
+        cx = (x + (4 if row % 2 else 0)) % 8 - 3.5
+        cy = y % 5
+        d = math.hypot(cx, (cy + 1.2) * 1.15)
+        return 0.80 if 3.4 <= d <= 4.4 else 0.97
 
     def edge(w2, h2):
-        """Bord liquide : posée sur toute la partie remplie, transparente au début, lueur blanche tout au bout
+        """Bord liquide : posée sur toute la partie remplie, transparente au début, lueur blanche douce tout au bout
         (rien à 0 : la partie remplie n'a plus de largeur)."""
         img = Image.new("RGBA", (w2, h2))
         px = img.load()
         for y in range(h2):
             for x in range(w2):
-                px[x, y] = (255, 255, 255, round(0.95 * (x / (w2 - 1)) ** 8 * 255))
+                px[x, y] = (255, 255, 255, round(0.80 * (x / (w2 - 1)) ** 9 * 255))
         return img
 
     return {
-        "BarGradient": _bar(8, 32, lambda x, y: 1.0 - 0.55 * (y / 31)),  # clair en haut, bien plus sombre en bas
+        "BarGradient": _bar(8, h, gradient),
         "BarGlass": _bar(8, h, glass),
         "BarSatin": _bar(8, h, satin),
         "BarStripes": _bar(w, h, stripes),

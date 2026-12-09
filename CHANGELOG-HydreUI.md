@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.4 · 09/12/2026
+
+- Textures des barres redessinées au plus près de la maquette : effets discrets, motifs fins (hachures claires,
+  grain d'un point, petites écailles), à l'échelle d'une barre de vie (0.7.3 : trop marquées).
+
 ## 0.7.3 · 09/12/2026
 
 - Textures des barres redessinées, bien plus marquées : on ne les distinguait pas. Dégradé et Verre nettement plus
