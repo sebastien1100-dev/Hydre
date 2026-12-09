@@ -109,8 +109,6 @@ local function build()
 	close:SetPoint("TOPRIGHT", -8, -9)
 	close:SetScript("OnClick", function() UI:Close() end)
 	Widgets:SetTooltip(close, L.FW_CLOSE, L.REP_TIDY_CLOSE_TIP)
-	local cancel = Widgets:IconButton(win, T.tex.cancel, 12, "accent")
-	cancel.hoverColor = "white"
 	-- réduire : la fenêtre ne garde que son titre et l'avancement (0.7.27)
 	local mini = Widgets:IconButton(win, T.tex.dash, 12, "accent")
 	mini.hoverColor = "white"

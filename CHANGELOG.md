@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.99 · 09/12/2026
+
+- Rangement : fenêtre du trajet de rangement, un bouton « Annuler » en double, jamais affiché, n'est plus créé
+  (nettoyage, rien ne change à l'écran).
+
 ## 0.7.98 · 09/12/2026
 
 - Micro-menu : nouveau raccourci « HydreUI » (le dessin d'Hydre avec une pastille « UI »), juste après celui
