@@ -24,3 +24,22 @@
 1. Hors combat, une cible choisie : `/hui vie` écrit dans le chat toi, ta cible et sa cible (vie, ressource,
    calculs, barre), puis « fin du relevé ».
 2. En combat contre un monstre ciblé : `/hui vie` de nouveau, sans erreur.
+
+## Cadres d'unité, sous-étape 1 (0.3.0, docs/maquette-ui-cadres.png)
+
+1. `/hui` » Éléments : « Cadres d'unité » coupé ; on l'allume : les cadres du joueur et de la cible du jeu
+   disparaissent, celui d'HydreUI apparaît en haut à gauche (pas encore de rubrique dans le menu : ses réglages
+   arrivent à la sous-étape 2).
+2. Cadre du joueur : icône de classe à liseré et lueur de la couleur de classe, nom en couleur de classe,
+   « 36 · Paladin », « 2 406 / 2 406 » à droite, barre de vie, mana fine collée dessous.
+3. Cibler un monstre hostile : cadre à droite du tien, en miroir (icône à droite, portrait du jeu), nom et barre
+   rouge adouci, barre remplie depuis la droite. Neutre : or ; amical : vert ; élite : « Élite · 35 » en or.
+4. Cibler un joueur : son icône de classe. Plus de cible : le cadre disparaît (aussi en combat).
+5. En combat : point rouge après « 36 · Paladin » ; la vie bouge, les chiffres aussi (avec l'espace des milliers).
+6. Vie sous 25 % : barre et chiffre de la vie en rouge adouci, en combat aussi.
+7. En ville ou auberge : « repos » en turquoise.
+8. Voleur (ou druide en félin) : 5 points sous l'énergie, ils se remplissent sur la cible.
+9. Clic sur un cadre : cible ; clic droit : menu du jeu. Maj + glisser hors combat : le cadre bouge, /reload : il
+   reste à sa place.
+10. Mort : « mort », cadre grisé ; en fantôme : « fantôme ».
+11. Couper l'élément : les cadres du jeu reviennent tels quels (familier et cible de la cible aussi).

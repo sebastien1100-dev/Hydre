@@ -10,8 +10,10 @@ local FILES = {
 	"HydreUI/Locales/frFR.lua",
 	"HydreUI/Locales/enUS.lua",
 	"HydreUI/Core/DB.lua",
+	"HydreUI/Core/Theme.lua",
 	"HydreUI/Core/Elements.lua",
 	"HydreUI/Core/Slash.lua",
+	"HydreUI/Elements/UnitFrames/Logic.lua", -- calculs des cadres d'unité (le reste crée des cadres du jeu)
 }
 
 -- CVars du faux jeu
@@ -228,6 +230,40 @@ test("/hui vie : relevé de la vie, gardé à part hors combat et en combat", fu
 	eq(#UI.db.probe.vie.horsCombat > 0 and #UI.db.probe.vie.combat > 0, true, "deux relevés gardés")
 	_G.UnitExists, _G.UnitHealth, _G.UnitHealthMax, _G.issecretvalue, _G.CreateFrame =
 		saved[1], saved[2], saved[3], saved[4], saved[5]
+end)
+
+test("cadres d'unité : nombres, couleurs, ligne d'infos", function()
+	local UI = load()
+	local F = UI.UnitFramesLogic
+	eq(F.Number(2480), "2 480", "milliers")
+	eq(F.Number(480), "480", "moins de mille")
+	eq(F.Number(1234567), "1 234 567", "millions")
+	eq(F.Number(0), "0", "zéro")
+	eq(F.Number(nil), "", "rien")
+	local secret = {}
+	local savedS, savedB = _G.issecretvalue, _G.BreakUpLargeNumbers
+	_G.issecretvalue = function(v) return v == secret end
+	_G.BreakUpLargeNumbers = function(v) return v == secret and "SECRET" or "?" end
+	eq(F.Number(secret), "SECRET", "valeur secrète : mise en forme par le jeu")
+	_G.issecretvalue, _G.BreakUpLargeNumbers = savedS, savedB
+
+	eq(F.UnitColor(true, "PALADIN", 5, false), "PALADIN", "joueur : couleur de classe")
+	eq(F.UnitColor(false, "WARRIOR", 2, false), "loss", "monstre hostile")
+	eq(F.UnitColor(false, nil, 4, false), "gold", "neutre")
+	eq(F.UnitColor(false, nil, 5, false), "gain", "amical")
+	eq(F.UnitColor(false, nil, 2, true), "text3", "déjà pris par un autre")
+	eq(F.PowerColor(0), "mana", "mana")
+	eq(F.PowerColor(1), "rage", "rage")
+	eq(F.PowerColor(3), "energy", "énergie")
+
+	eq(F.Info(true, 34, "Paladin"), "34 · Paladin", "joueur")
+	eq(F.Info(false, 33, nil, "normal", "Bête"), "33 · Bête", "monstre normal")
+	has(F.Info(false, 35, nil, "elite", "Humanoïde"), "Élite|r · 35", "élite : rang, sans le type")
+	eq(F.Info(false, -1, nil, "normal", nil), "??", "niveau inconnu")
+	eq(F.HasCombo("ROGUE", 3), true, "voleur")
+	eq(F.HasCombo("DRUID", 3), true, "druide en félin")
+	eq(F.HasCombo("DRUID", 0), false, "druide sans énergie")
+	eq(F.HasCombo("PALADIN", 0), false, "paladin")
 end)
 
 ---------------------------------------------------------------------------

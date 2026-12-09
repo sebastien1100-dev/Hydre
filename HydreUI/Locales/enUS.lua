@@ -18,6 +18,18 @@ L.SLASH_HELP_CENTER = "/hui center » put the window back in the middle of the s
 L.SLASH_CENTERED = "window put back in the middle of the screen."
 L.PROBE_LIFE = "what the game lets addons read of health (you, your target, its target):"
 L.PROBE_SAVED = "end of the check (also kept in HydreUI's saved data)."
+
+-- Unit frames (Elements/UnitFrames)
+L.UF_NAME = "Unit frames"
+L.UF_DESC = "you and your target, in Hydre's style (Shift + drag to move them)"
+L.UF_REST = "rested"
+L.UF_DEAD = "dead"
+L.UF_GHOST = "ghost"
+L.UF_ELITE = "Elite"
+L.UF_RARE = "Rare"
+L.UF_RAREELITE = "Rare elite"
+L.UF_BOSS = "Boss"
+L.UF_LEVEL_UNKNOWN = "??"
 L.SLASH_HELP_ON = "/hui on <key> » turn an element on"
 L.SLASH_HELP_OFF = "/hui off <key> » turn an element off (everything is given back to the game)"
 L.SLASH_HELP_VERSION = "/hui version » addon version"

@@ -2,6 +2,25 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.3.1 · 09/12/2026
+
+- Cadres d'unité : barres plus longues et texte un peu plus petit, aux proportions de la maquette ; un nom trop long
+  est raccourci au lieu de passer, avec « 12 · Chaman », sous les chiffres de la vie.
+
+## 0.3.0 · 08/12/2026
+
+- Premier élément : « Cadres d'unité » (docs/maquette-ui-cadres.png), à allumer dans la rubrique « Éléments ».
+  Cadres du joueur et de la cible dans le style d'Hydre ; ceux du jeu sont cachés, et rendus tels quels quand on
+  coupe l'élément.
+- Icône de classe pour un joueur, portrait du jeu pour un monstre, avec une lueur douce de sa couleur ; nom en
+  couleur de classe, ou selon l'humeur du monstre (hostile, neutre, amical, déjà pris par un autre).
+- « 34 · Paladin », « Élite · 35 », « 33 · Bête » à côté du nom ; « 2 480 / 2 900 » au-dessus de la barre.
+- Barre de vie, ressource collée dessous (mana, rage, énergie), points de combo dessous (voleur, druide en félin).
+- Vie basse (moins de 25 %) : barre et chiffre en rouge adouci, même en combat (couleur choisie par le jeu).
+- Point rouge en combat, « repos » en turquoise ; « mort » ou « fantôme », cadre grisé.
+- Clic : cibler ; clic droit : le menu du jeu ; Maj + glisser : déplacer (hors combat), la place est gardée.
+- Le cadre du familier et celui de la cible de la cible restent ceux du jeu pour l'instant.
+
 ## 0.2.2 · 08/12/2026
 
 - Relevé /hui vie complété : pourcentage et couleur de vie basse calculés par le jeu lui-même (en combat, la vie

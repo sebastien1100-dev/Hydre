@@ -25,6 +25,30 @@ local PALETTE = {
 	text3  = "7a7c83",
 	label  = "696b72", -- gris : liseré des infobulles, piste de l'interrupteur coupé
 	accent = "8fdcd2", -- turquoise d'eau
+	gold   = "f3d98b", -- élite, monstre neutre
+	silver = "d5d9df", -- rare
+	gain   = "a8e0b4", -- personnage ou monstre amical
+	loss   = "f19a9a", -- monstre hostile, vie basse, en combat
+	track  = "141517", -- fond des barres des cadres d'unité
+	-- ressources des cadres d'unité (adoucies)
+	mana   = "8fb8f0",
+	rage   = "f2a27e",
+	energy = "f6e7a1",
+	focus  = "ffc89a",
+	combo  = "f2a46b", -- points de combo
+}
+
+-- Couleurs de classe adoucies (les mêmes que dans Hydre), par nom de classe du jeu.
+local CLASS = {
+	WARRIOR = "e8cfae",
+	PALADIN = "f6b8d1",
+	HUNTER  = "c7e3a3",
+	ROGUE   = "f4eca0",
+	PRIEST  = "ece9e2",
+	SHAMAN  = "9cc8f5",
+	MAGE    = "a6e3e9",
+	WARLOCK = "c6b8f5",
+	DRUID   = "ffa95e",
 }
 
 local function toColor(hex)
@@ -36,11 +60,13 @@ local function toColor(hex)
 	}
 end
 
-T.colors = {}
+T.colors, T.classColors = {}, {}
 for name, hex in pairs(PALETTE) do T.colors[name] = toColor(hex) end
+for class, hex in pairs(CLASS) do T.classColors[class] = toColor(hex) end
 
+-- Couleur par nom de la palette ou nom de classe ; texte normal si inconnue.
 function T:Color(name)
-	return self.colors[name] or self.colors.text
+	return self.colors[name] or self.classColors[name] or self.colors.text
 end
 
 function T:RGB(name)
@@ -61,6 +87,9 @@ T.tex = {
 	dash   = MEDIA .. "Textures\\Dash32",
 	close  = MEDIA .. "Textures\\Close32",
 	reload = MEDIA .. "Textures\\Reload32",
+	roundMask = MEDIA .. "Textures\\RoundMask64", -- coins arrondis des icônes
+	glow   = MEDIA .. "Textures\\Glow128",      -- lueur douce autour d'une icône
+	plain  = "Interface\\Buttons\\WHITE8X8",    -- texture « Plate » des barres (blanche, teintée)
 }
 
 ---------------------------------------------------------------------------
@@ -84,6 +113,9 @@ T.roles = {
 	name   = { font = "regular", k = 1.15, color = "text" },  -- titre d'un réglage
 	title  = { font = "light",   k = 1.6,  color = "text" },  -- titre de la rubrique
 	strong = { font = "medium",  k = 1,    color = "text" },
+	unitName  = { font = "regular", k = 1.0,  color = "text" },  -- nom sur un cadre d'unité
+	unitInfo  = { font = "regular", k = 0.8,  color = "text2" }, -- « 34 · Paladin »
+	unitValue = { font = "regular", k = 0.85, color = "text" },  -- « 2 480 / 2 900 »
 }
 
 function T:Size(role)
