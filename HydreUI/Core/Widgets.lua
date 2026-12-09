@@ -435,8 +435,10 @@ function Widgets:Choice(parent, items, onChange)
 			if self.value ~= f.value and not self.disabled then self.text:SetTextColor(T:RGB("accent")) end
 			if self.tip then Widgets:ShowTooltip(self, self.tip[1], self.tip[2], "ANCHOR_BOTTOM") end
 		end)
-		b:HookScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
-		b:SetScript("OnLeave", function() f:SetValue(f.value) end)
+		b:SetScript("OnLeave", function(self)
+			Widgets:HideTooltip(self) -- (0.7.2 : l'infobulle restait, son « HookScript » était remplacé ici)
+			f:SetValue(f.value)
+		end)
 		f.buttons[i] = b
 	end
 	f:SetSize(x + 1, CHOICE_H)

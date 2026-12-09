@@ -25,10 +25,14 @@ local HOST_TOP = 88     -- haut du contenu de la rubrique
 local MENU_TOP = 91     -- centre de la première rubrique
 local MENU_STEP = 26    -- hauteur d'une rubrique
 local GROUP_GAP = 26    -- d'un groupe à l'autre (trait estompé au milieu)
+local SUB_STEP = 21     -- hauteur d'une sous-rubrique (en retrait sous son élément)
+local SUB_INDENT = 12   -- retrait d'une sous-rubrique
 local SCALE = 1.15      -- comme Hydre : à 1, les traits fins tombaient entre deux pixels
 
 W.pages = {}            -- [clé] = { key, label, tooltip, title, subtitle, group, build, onShow, frame }
+                        -- élément à sous-rubriques : subs = { pages } ; sous-rubrique : parent = clé de l'élément
 W.current = nil
+W.lastSub = {}          -- [clé de l'élément] = dernière sous-rubrique ouverte
 
 ---------------------------------------------------------------------------
 -- Rubriques : celles du noyau (W:AddPage), puis une par élément allumé qui a des réglages (el.page)
@@ -52,7 +56,23 @@ local function menuPages()
 	for _, el in ipairs(UI.Elements:MenuList()) do
 		local key = "el:" .. el.key
 		local p = W.pages[key]
-		if not p then
+		if not p and el.pages then
+			-- élément à sous-rubriques : il ouvre sa première (ou la dernière ouverte) ; titre = la sous-rubrique,
+			-- sous-titre = « Élément · ce qu'elle règle »
+			p = { key = key, group = 1, el = el, label = el.name or el.key, tooltip = el.desc, subs = {} }
+			for _, sub in ipairs(el.pages) do
+				local sp = {
+					key = key .. ":" .. sub.key, parent = key, group = 1, el = el,
+					label = sub.label, tooltip = sub.desc, title = sub.label,
+					subtitle = (el.name or el.key) .. (sub.desc and ("  ·  " .. sub.desc) or ""),
+					build = function(frame) sub.build(frame, el) end,
+					onShow = sub.onShow and function(frame) sub.onShow(frame, el) end,
+				}
+				W.pages[sp.key] = sp
+				p.subs[#p.subs + 1] = sp
+			end
+			W.pages[key] = p
+		elseif not p then
 			p = {
 				key = key, group = 1, el = el,
 				label = el.name or el.key, tooltip = el.desc,
@@ -80,6 +100,7 @@ end
 local function inMenu(key)
 	local p = W.pages[key]
 	if p and p.icon then return true end
+	if p and p.parent then key = p.parent end
 	for _, p in ipairs(menuPages()) do
 		if p.key == key then return true end
 	end
@@ -89,6 +110,12 @@ end
 function W:Select(key)
 	local page = key and self.pages[key]
 	if not page then return end
+	if page.subs then -- élément à sous-rubriques : la dernière ouverte, sinon la première
+		local sub = self.lastSub[key] and self.pages[self.lastSub[key]] or page.subs[1]
+		if sub then return self:Select(sub.key) end
+		return
+	end
+	if page.parent then self.lastSub[page.parent] = key end
 	if self.current and self.current ~= key then
 		local old = self.pages[self.current]
 		if old and old.frame then old.frame:Hide() end
@@ -103,7 +130,7 @@ function W:Select(key)
 	self.title:SetText(page.title or page.label)
 	self.subtitle:SetText(page.subtitle or "")
 	if page.onShow then page.onShow(page.frame, page) end
-	self:RefreshMenu()
+	self:BuildMenu() -- sous-rubriques montrées sous l'élément ouvert
 end
 
 ---------------------------------------------------------------------------
@@ -139,7 +166,6 @@ local function menuItem(i)
 	local item = itemPool[i]
 	if item then return item end
 	item = CreateFrame("Button", nil, W.frame)
-	item:SetHeight(MENU_STEP)
 	item.text = Widgets:Text(item, "menu", "text2")
 	item.text:SetPoint("LEFT")
 	item.dot = item:CreateTexture(nil, "OVERLAY")
@@ -201,12 +227,31 @@ function W:BuildMenu()
 		n = n + 1
 		local item = menuItem(n)
 		item.key = page.key
+		T:Apply(item.text, "menu")
 		item.text:SetText(page.label)
 		item:ClearAllPoints()
 		item:SetPoint("LEFT", self.frame, "TOPLEFT", SIDE_PAD, -y)
-		item:SetWidth(SIDE_W - SIDE_PAD - 8)
+		item:SetSize(SIDE_W - SIDE_PAD - 8, MENU_STEP)
 		item:Show()
 		y = y + MENU_STEP
+		-- sous-rubriques de l'élément ouvert : en retrait, plus petites
+		local cur = self.current and self.pages[self.current]
+		if page.subs and cur and cur.parent == page.key then
+			y = y - 4
+			for _, sub in ipairs(page.subs) do
+				n = n + 1
+				local s = menuItem(n)
+				s.key = sub.key
+				T:Apply(s.text, "small")
+				s.text:SetText(sub.label)
+				s:ClearAllPoints()
+				s:SetPoint("LEFT", self.frame, "TOPLEFT", SIDE_PAD + SUB_INDENT, -y)
+				s:SetSize(SIDE_W - SIDE_PAD - SUB_INDENT - 8, SUB_STEP)
+				s:Show()
+				y = y + SUB_STEP
+			end
+			y = y + 8
+		end
 	end
 	self:RefreshMenu()
 end
@@ -214,8 +259,20 @@ end
 function W:RefreshMenu()
 	for _, item in ipairs(itemPool) do
 		if item:IsShown() then
+			-- rubrique ouverte : blanche avec le point ; élément dont une sous-rubrique est ouverte : texte normal ;
+			-- autres sous-rubriques : gris plus discret
 			local active = item.key == self.current
-			item.text:SetTextColor(T:RGB(active and "white" or "text2"))
+			local p = self.pages[item.key]
+			local cur = self.current and self.pages[self.current]
+			local color = "text2"
+			if active then
+				color = "white"
+			elseif p and p.subs and cur and cur.parent == p.key then
+				color = "text"
+			elseif p and p.parent then
+				color = "text3"
+			end
+			item.text:SetTextColor(T:RGB(color))
 			item.dot:SetShown(active)
 		end
 	end

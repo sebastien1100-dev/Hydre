@@ -12,6 +12,10 @@
 --     page = {                    -- facultatif : rubrique de réglages dans le menu de la fenêtre (élément allumé)
 --       build = function(frame, el) end, onShow = function(frame, el) end,
 --     },
+--     pages = {                   -- ou des sous-rubriques (0.7, docs/maquette-ui-cadres-sous-rubriques.png) : en
+--       { key = "general", label = L.X, desc = L.Y,   -- retrait sous l'élément dans le menu quand l'une est ouverte
+--         build = function(frame, el) end, onShow = function(frame, el) end },
+--     },
 --     Enable = function(el) end,  -- retouche l'interface du jeu
 --     Disable = function(el) end, -- rend au jeu tout ce qui a été changé
 --   })
@@ -182,7 +186,7 @@ end
 function Elements:MenuList()
 	local list = {}
 	for _, el in ipairs(self:Sorted()) do
-		if el.page and self:IsWanted(el.key) then list[#list + 1] = el end
+		if (el.page or el.pages) and self:IsWanted(el.key) then list[#list + 1] = el end
 	end
 	return list
 end

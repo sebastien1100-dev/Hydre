@@ -92,3 +92,23 @@
 2. Une cible, `/focus`, puis `/hui focus` : « focus : nom ... », cadre FocusFrame là ou absent.
 3. Macro `/cast <un sort avec incantation>` puis `/hui focus` sur la ligne suivante : « UnitCastingInfo : ... » sur
    player ; idem quand la cible ou la focalisation incante (lignes target / focus).
+
+## Sous-rubriques des cadres d'unité (0.7.0, docs/maquette-ui-cadres-sous-rubriques.png)
+
+1. `/hui` : la fenêtre ouvre « Général » ; sous « Cadres d'unité » (texte normal), en retrait et plus petits :
+   Général (blanc, point turquoise), Cible, Ressources (gris) ; les autres rubriques glissent dessous.
+2. Titre « Général », sous-titre « Cadres d'unité · réglages communs à tous les cadres » ; texture, fond, chiffres,
+   dégâts récents, aperçu et liste des textures ; tout tient dans la fenêtre.
+3. « Cible » : seuil, aperçu en miroir avec le trait du seuil. « Ressources » : place de la ressource, sa texture,
+   place des points (« C à gauche » grisé sans la languette), montrer les points, mana du druide ; aperçu.
+4. Clic sur « Cadres d'unité » : ouvre la dernière sous-rubrique ouverte ; Éléments ou Réglages (icônes du bas) :
+   les sous-rubriques se replient. Fermer puis rouvrir : la dernière sous-rubrique revient.
+5. Couper l'élément « Cadres d'unité » : la rubrique et ses sous-rubriques disparaissent, « Éléments » s'ouvre.
+
+## Soins prévisionnels (0.7.1)
+
+1. « Général » : ligne « Soins prévisionnels » (activée), sous « Fond des barres ».
+2. Blessé, un soigneur te lance un soin (ou toi sur ta cible) : pendant l'incantation, partie vert pâle au bout de
+   ta vie, qui disparaît quand le soin arrive ; en combat aussi ; sur la cible : du côté où sa vie se vide.
+3. Presque toute ta vie et un gros soin en route : le vert s'arrête au bout de la barre, sans dépasser.
+4. Coupé : plus de vert.

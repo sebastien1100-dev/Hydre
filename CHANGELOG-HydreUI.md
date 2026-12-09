@@ -2,6 +2,32 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.3 · 09/12/2026
+
+- Textures des barres redessinées, bien plus marquées : on ne les distinguait pas. Dégradé et Verre nettement plus
+  sombres en bas, Satin avec une bande claire, Hachures, Grain et Écailles à l'échelle d'une barre de vie ; Bord
+  liquide plus lumineux.
+- La liste des textures les montre à la même échelle que sur les cadres (avant, tassées et illisibles).
+
+## 0.7.2 · 09/12/2026
+
+- Choix sans les lettres de la maquette : « collée · incrustée · languette », « soudés · à gauche · rangée ».
+- L'infobulle d'un choix (« à gauche » grisé) disparaît quand la souris s'en va.
+
+## 0.7.1 · 09/12/2026
+
+- Cadres d'unité, « Général » : soins prévisionnels (allumés par défaut) ; les soins en route sur toi, ta cible, sa
+  cible ou ton familier se voient en vert pâle au bout de la vie, aussi en combat ; jamais au-delà de la barre.
+
+## 0.7.0 · 09/12/2026
+
+- Cadres d'unité : sous-rubriques dans le menu de gauche (docs/maquette-ui-cadres-sous-rubriques.png) ; elles
+  apparaissent en retrait sous « Cadres d'unité » quand on l'ouvre, la sous-rubrique ouverte en blanc avec le point.
+- Les réglages actuels y sont rangés : « Général » (texture, fond des barres, chiffres, dégâts récents, liste des
+  textures), « Cible » (seuil), « Ressources » (place de la ressource et sa texture, points de combo, mana du
+  druide). Chaque sous-rubrique a son aperçu ; celui de « Cible » est en miroir.
+- La fenêtre se rouvre sur la dernière sous-rubrique ouverte.
+
 ## 0.6.3 · 09/12/2026
 
 - Relevé `/hui focus` : pendant 2 minutes, chaque sort qui commence (toi, ta cible, ta focalisation) est relevé à

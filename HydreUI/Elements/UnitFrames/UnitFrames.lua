@@ -221,6 +221,13 @@ local function build(unit, mirror, globalName, d, parent)
 	f.recent.tex:SetAlpha(0.45)
 
 	f.health = makeBar(block, mirror)
+	-- soins prévisionnels (0.7.1) : barre vert pâle qui part du bout de la vie ; sa longueur est calculée par le jeu
+	-- (soins en route sur la vie maximale, valeurs secrètes en combat) ; ce qui dépasse la barre de vie est coupé
+	f.heal = makeBar(f.health, mirror)
+	f.heal.tex:SetVertexColor(T:RGB("gain"))
+	f.heal.tex:SetAlpha(0.6)
+	f.heal:SetWidth(d.barW)
+	if f.health.SetClipsChildren then f.health:SetClipsChildren(true) end
 	f.health:SetFrameLevel(f.recent:GetFrameLevel() + 1)
 	f.health:SetPoint("TOPLEFT")
 	f.health:SetPoint("TOPRIGHT")
@@ -426,7 +433,7 @@ local function layout(f)
 	f.recent:SetShown(s.recent and true or false)
 
 	local th = (f.unit == "target" and d.full and not f.preview) and (s.threshold or 0) or 0
-	if f.preview then th = s.threshold or 0 end -- l'aperçu (ton cadre) montre le trait pour qu'on le voie
+	if f.preview and f.mirror then th = s.threshold or 0 end -- l'aperçu « cible » montre le trait pour qu'on le voie
 	f.threshold:ClearAllPoints()
 	if th > 0 then
 		local off = d.barW * th / 100
@@ -439,6 +446,17 @@ local function layout(f)
 		end
 	end
 	f.threshold:SetShown(th > 0)
+
+	-- soins prévisionnels : accrochés au bout de la partie remplie de la vie (sa texture peut avoir changé)
+	f.heal:ClearAllPoints()
+	if f.mirror then
+		f.heal:SetPoint("TOPRIGHT", f.health.tex, "TOPLEFT")
+		f.heal:SetPoint("BOTTOMRIGHT", f.health.tex, "BOTTOMLEFT")
+	else
+		f.heal:SetPoint("TOPLEFT", f.health.tex, "TOPRIGHT")
+		f.heal:SetPoint("BOTTOMLEFT", f.health.tex, "BOTTOMRIGHT")
+	end
+	f.heal:SetShown(s.heals and true or false)
 end
 
 ---------------------------------------------------------------------------
@@ -504,6 +522,7 @@ local function updateHealth(f, instant)
 	if isDead(unit) then
 		f.health:SetValue(0)
 		f.recent:SetValue(0)
+		f.heal:SetValue(0)
 		f.cur:SetText(call(_G.UnitIsGhost, unit) == true and L.UF_GHOST or L.UF_DEAD)
 		f.cur:SetTextColor(T:RGB("text3"))
 		f.max:SetText("")
@@ -512,7 +531,9 @@ local function updateHealth(f, instant)
 	if hpMax ~= nil then
 		f.health:SetMinMaxValues(0, hpMax)
 		f.recent:SetMinMaxValues(0, hpMax)
+		f.heal:SetMinMaxValues(0, hpMax)
 	end
+	if S().heals then f.heal:SetValue(call(_G.UnitGetIncomingHeals, unit) or 0) end
 	if hp ~= nil then
 		f.health:SetValue(hp)
 		-- dégâts récents : la barre claire, sous la vie, la rejoint un instant plus tard en glissant
@@ -644,6 +665,9 @@ end
 local UNIT_EVENTS = {
 	UNIT_HEALTH = function(f) updateHealth(f) end,
 	UNIT_MAXHEALTH = function(f) updateHealth(f) end,
+	UNIT_HEAL_PREDICTION = function(f)
+		if S().heals then f.heal:SetValue(call(_G.UnitGetIncomingHeals, f.unit) or 0) end
+	end,
 	UNIT_POWER_FREQUENT = function(f)
 		updatePower(f)
 		updateCombo(f)
@@ -722,87 +746,40 @@ local function register()
 end
 
 ---------------------------------------------------------------------------
--- Rubrique « Cadres d'unité » (docs/maquette-ui-cadres-reglages.png) : réglages à gauche, aperçu à droite (ton
--- propre cadre, en direct)
+-- Sous-rubriques de « Cadres d'unité » : réglages à gauche, aperçu à droite (ton propre cadre, en direct)
 ---------------------------------------------------------------------------
 local LEFT_W = 450
 local SLIDER_W = 150
 local DROP_W = 170
-local ROW_H, GAP = 40, 20 -- lignes plus serrées : la rubrique tient dans la fenêtre
+local ROW_H, GAP = 40, 20 -- lignes plus serrées : une rubrique tient dans la fenêtre
 local TEX_ROW = 24
+local PREVIEW_X = LEFT_W + 30
 
 local function texName(key) return L["UF_TEX_" .. key:upper()] end
 
-local function buildPage(frame)
-	local s = S()
-	local controls = {}
-	local rows = Widgets:Rows(frame, LEFT_W, ROW_H, GAP)
-	local function set(key)
-		return function(v)
-			s[key] = v
-			refreshAll()
-			if frame.sync then frame.sync() end
-		end
+-- Réglage changé : tous les cadres (aperçus compris), puis les réglages liés de la sous-rubrique.
+local function setter(frame, key)
+	return function(v)
+		S()[key] = v
+		refreshAll()
+		if frame.sync then frame.sync() end
 	end
-	local texItems, powerItems = {}, { { "same", L.UF_TEX_SAME } }
-	for _, tx in ipairs(T.barTextures) do
-		texItems[#texItems + 1] = { tx.key, texName(tx.key) }
-		powerItems[#powerItems + 1] = { tx.key, texName(tx.key) }
-	end
+end
 
-	-- Barres
-	rows:Section(L.UF_SEC_BARS)
-	controls.resource = Widgets:Choice(frame, {
-		{ "glued", L.UF_RES_GLUED }, { "inset", L.UF_RES_INSET }, { "tab", L.UF_RES_TAB },
-	}, set("resource"))
-	rows:Row(L.UF_RES, nil, controls.resource)
-	controls.texture = Widgets:Dropdown(frame, DROP_W, texItems, set("texture"))
-	rows:Row(L.UF_TEX, L.UF_TEX_DESC, controls.texture)
-	controls.powerTexture = Widgets:Dropdown(frame, DROP_W, powerItems, set("powerTexture"))
-	rows:Row(L.UF_TEX_POWER, nil, controls.powerTexture)
-	controls.trackAlpha = Widgets:Slider(frame, {
-		min = 0, max = 100, step = 5, width = SLIDER_W, value = s.trackAlpha,
+local function percentSlider(frame, key, max)
+	return Widgets:Slider(frame, {
+		min = 0, max = max, step = 5, width = SLIDER_W, value = S()[key],
 		format = function(v) return L.UF_PERCENT:format(v) end,
-		onChange = set("trackAlpha"),
+		onChange = setter(frame, key),
 	})
-	rows:Row(L.UF_TRACK, L.UF_TRACK_DESC, controls.trackAlpha)
+end
 
-	-- Points de combo
-	rows:Gap()
-	rows:Section(L.UF_SEC_COMBO)
-	controls.pips = Widgets:Choice(frame, {
-		{ "glued", L.UF_PIPS_GLUED }, { "left", L.UF_PIPS_LEFT }, { "row", L.UF_PIPS_ROW },
-	}, set("pips"))
-	rows:Row(L.UF_PIPS, nil, controls.pips) -- « à gauche » grisé : l'infobulle dit pourquoi
-	controls.combo = Widgets:Choice(frame, {
-		{ "player", L.UF_COMBO_PLAYER }, { "target", L.UF_COMBO_TARGET }, { "both", L.UF_BOTH },
-	}, set("combo"))
-	rows:Row(L.UF_COMBO, nil, controls.combo)
-	controls.druidMana = Widgets:Switch(frame, set("druidMana"))
-	rows:Row(L.UF_DRUID_MANA, L.UF_DRUID_MANA_DESC, controls.druidMana)
-
-	-- En plus
-	rows:Gap()
-	rows:Section(L.UF_SEC_MORE)
-	controls.numbers = Widgets:Choice(frame, {
-		{ "values", L.UF_NUMBERS_VALUES }, { "percent", L.UF_NUMBERS_PERCENT }, { "both", L.UF_BOTH },
-	}, set("numbers"))
-	rows:Row(L.UF_NUMBERS, nil, controls.numbers)
-	controls.recent = Widgets:Switch(frame, set("recent"))
-	rows:Row(L.UF_RECENT, L.UF_RECENT_DESC, controls.recent)
-	controls.threshold = Widgets:Slider(frame, {
-		min = 0, max = 50, step = 5, width = SLIDER_W, value = s.threshold,
-		format = function(v) return L.UF_PERCENT:format(v) end,
-		onChange = set("threshold"),
-	})
-	rows:Row(L.UF_THRESHOLD, L.UF_THRESHOLD_DESC, controls.threshold)
-
-	-- Aperçu : ton propre cadre, à droite
-	local px = LEFT_W + 30
+-- Aperçu à droite : ton propre cadre, en direct (en miroir : comme celui de la cible).
+local function makePreview(frame, mirror)
 	local label = Widgets:Label(frame, L.UF_PREVIEW)
-	label:SetPoint("TOPLEFT", px, 0)
+	label:SetPoint("TOPLEFT", PREVIEW_X, 0)
 	local box = CreateFrame("Frame", nil, frame)
-	box:SetPoint("TOPLEFT", px, -18)
+	box:SetPoint("TOPLEFT", PREVIEW_X, -18)
 	box:SetPoint("TOPRIGHT", 0, -18)
 	box:SetHeight(84)
 	local bg = box:CreateTexture(nil, "BACKGROUND")
@@ -813,8 +790,45 @@ local function buildPage(frame)
 	holder:SetSize(BIG_W, BIG_H)
 	holder:SetScale(0.8)
 	holder:SetPoint("CENTER")
-	local preview = build("player", false, nil, BIG, holder)
+	local preview = build("player", mirror, nil, BIG, holder)
 	preview:SetAllPoints()
+	frame.preview = preview
+	return box
+end
+
+local function showPreview(frame)
+	if frame.sync then frame.sync() end
+	layout(frame.preview)
+	updateAll(frame.preview)
+end
+
+---------------------------------------------------------------------------
+-- Général : réglages communs à tous les cadres
+---------------------------------------------------------------------------
+local function buildGeneral(frame)
+	local c = {}
+	local rows = Widgets:Rows(frame, LEFT_W, ROW_H, GAP)
+	local texItems = {}
+	for _, tx in ipairs(T.barTextures) do texItems[#texItems + 1] = { tx.key, texName(tx.key) } end
+
+	rows:Section(L.UF_SEC_BARS)
+	c.texture = Widgets:Dropdown(frame, DROP_W, texItems, setter(frame, "texture"))
+	rows:Row(L.UF_TEX, L.UF_TEX_DESC, c.texture)
+	c.trackAlpha = percentSlider(frame, "trackAlpha", 100)
+	rows:Row(L.UF_TRACK, L.UF_TRACK_DESC, c.trackAlpha)
+	c.heals = Widgets:Switch(frame, setter(frame, "heals"))
+	rows:Row(L.UF_HEALS, L.UF_HEALS_DESC, c.heals)
+
+	rows:Gap()
+	rows:Section(L.UF_SEC_NUMBERS)
+	c.numbers = Widgets:Choice(frame, {
+		{ "values", L.UF_NUMBERS_VALUES }, { "percent", L.UF_NUMBERS_PERCENT }, { "both", L.UF_BOTH },
+	}, setter(frame, "numbers"))
+	rows:Row(L.UF_NUMBERS, nil, c.numbers)
+	c.recent = Widgets:Switch(frame, setter(frame, "recent"))
+	rows:Row(L.UF_RECENT, L.UF_RECENT_DESC, c.recent)
+
+	local box = makePreview(frame, false)
 
 	-- Textures : les 8, d'un coup d'œil, dans la couleur de ton perso ; un clic choisit celle de la vie
 	local texLabel = Widgets:Label(frame, L.UF_TEXTURES)
@@ -849,53 +863,121 @@ local function buildPage(frame)
 		r.bar:SetPoint("TOPLEFT", track, "TOPLEFT")
 		r.bar:SetPoint("BOTTOMLEFT", track, "BOTTOMLEFT")
 		r.bar:SetWidth(110)
+		-- même échelle que sur une barre de vie de 280 : seulement le début de la texture (0.7.3 : la texture entière
+		-- tassée dans 110 points rendait les motifs illisibles)
+		r.bar:SetTexCoord(0, 110 / BIG.barW, 0, 1)
 		if tx.edge then
 			local edge = r:CreateTexture(nil, "ARTWORK", nil, 2)
 			edge:SetTexture(T.tex.barEdge)
 			edge:SetAllPoints(r.bar)
 		end
 		r:SetScript("OnClick", function(self)
-			controls.texture:SetValue(self.key)
-			set("texture")(self.key)
+			c.texture:SetValue(self.key)
+			setter(frame, "texture")(self.key)
 		end)
 		r:SetScript("OnEnter", function(self)
-			if self.key ~= s.texture then self.name:SetTextColor(T:RGB("accent")) end
+			if self.key ~= S().texture then self.name:SetTextColor(T:RGB("accent")) end
 		end)
 		r:SetScript("OnLeave", function() frame.sync() end)
 		texRows[i] = r
 	end
 
-	-- Réglages liés : « à gauche » seulement avec la languette ; liste des textures (choix, couleur du perso)
 	function frame.sync()
-		local isTab = s.resource == "tab"
-		controls.pips:SetEnabled("left", isTab, L.UF_PIPS_LEFT_OFF, L.UF_PIPS_LEFT_OFF_DESC)
 		local _, classFile = call(_G.UnitClass, "player")
 		for _, r in ipairs(texRows) do
-			local on = r.key == s.texture
+			local on = r.key == S().texture
 			r.sel:SetShown(on)
 			r.name:SetTextColor(T:RGB(on and "white" or "text2"))
 			r.bar:SetVertexColor(T:RGB(classFile or "text"))
 		end
 	end
-	frame.preview, frame.controls = preview, controls
+	frame.controls = c
 end
 
-local function showPage(frame)
+local function showGeneral(frame)
+	local s, c = S(), frame.controls
+	c.texture:SetValue(s.texture)
+	c.trackAlpha:SetValue(s.trackAlpha)
+	c.numbers:SetValue(s.numbers)
+	c.recent:SetChecked(s.recent)
+	c.heals:SetChecked(s.heals)
+	showPreview(frame)
+end
+
+---------------------------------------------------------------------------
+-- Cible : cadre de la cible, en miroir du tien
+---------------------------------------------------------------------------
+local function buildTarget(frame)
+	local c = {}
+	local rows = Widgets:Rows(frame, LEFT_W, ROW_H, GAP)
+	rows:Section(L.UF_SUB_TARGET)
+	c.threshold = percentSlider(frame, "threshold", 50)
+	rows:Row(L.UF_THRESHOLD, L.UF_THRESHOLD_DESC, c.threshold)
+	makePreview(frame, true)
+	frame.controls = c
+end
+
+local function showTarget(frame)
+	frame.controls.threshold:SetValue(S().threshold)
+	showPreview(frame)
+end
+
+---------------------------------------------------------------------------
+-- Ressources : mana, rage, énergie et points de combo
+---------------------------------------------------------------------------
+local function buildResources(frame)
+	local c = {}
+	local rows = Widgets:Rows(frame, LEFT_W, ROW_H, GAP)
+	local powerItems = { { "same", L.UF_TEX_SAME } }
+	for _, tx in ipairs(T.barTextures) do powerItems[#powerItems + 1] = { tx.key, texName(tx.key) } end
+
+	rows:Section(L.UF_SEC_RESOURCE)
+	c.resource = Widgets:Choice(frame, {
+		{ "glued", L.UF_RES_GLUED }, { "inset", L.UF_RES_INSET }, { "tab", L.UF_RES_TAB },
+	}, setter(frame, "resource"))
+	rows:Row(L.UF_RES, nil, c.resource)
+	c.powerTexture = Widgets:Dropdown(frame, DROP_W, powerItems, setter(frame, "powerTexture"))
+	rows:Row(L.UF_TEX_POWER, nil, c.powerTexture)
+
+	rows:Gap()
+	rows:Section(L.UF_SEC_COMBO)
+	c.pips = Widgets:Choice(frame, {
+		{ "glued", L.UF_PIPS_GLUED }, { "left", L.UF_PIPS_LEFT }, { "row", L.UF_PIPS_ROW },
+	}, setter(frame, "pips"))
+	rows:Row(L.UF_PIPS, nil, c.pips) -- « à gauche » grisé : l'infobulle dit pourquoi
+	c.combo = Widgets:Choice(frame, {
+		{ "player", L.UF_COMBO_PLAYER }, { "target", L.UF_COMBO_TARGET }, { "both", L.UF_BOTH },
+	}, setter(frame, "combo"))
+	rows:Row(L.UF_COMBO, nil, c.combo)
+	c.druidMana = Widgets:Switch(frame, setter(frame, "druidMana"))
+	rows:Row(L.UF_DRUID_MANA, L.UF_DRUID_MANA_DESC, c.druidMana)
+
+	makePreview(frame, false)
+	-- « à gauche » seulement avec la languette
+	function frame.sync()
+		c.pips:SetEnabled("left", S().resource == "tab", L.UF_PIPS_LEFT_OFF, L.UF_PIPS_LEFT_OFF_DESC)
+	end
+	frame.controls = c
+end
+
+local function showResources(frame)
 	local s, c = S(), frame.controls
 	c.resource:SetValue(s.resource)
-	c.texture:SetValue(s.texture)
 	c.powerTexture:SetValue(s.powerTexture)
-	c.trackAlpha:SetValue(s.trackAlpha)
 	c.pips:SetValue(s.pips)
 	c.combo:SetValue(s.combo)
 	c.druidMana:SetChecked(s.druidMana)
-	c.numbers:SetValue(s.numbers)
-	c.recent:SetChecked(s.recent)
-	c.threshold:SetValue(s.threshold)
-	frame.sync()
-	layout(frame.preview)
-	updateAll(frame.preview)
+	showPreview(frame)
 end
+
+-- Sous-rubriques (docs/maquette-ui-cadres-sous-rubriques.png, B ; contenu : docs/maquette-ui-cadres-sous-pages.png).
+-- Joueur, Cible de la cible, Focalisation, Barre d'incantation : ajoutées avec leurs réglages.
+local PAGES = {
+	{ key = "general", label = L.UF_SUB_GENERAL, desc = L.UF_SUB_GENERAL_DESC, build = buildGeneral, onShow = showGeneral },
+	{ key = "target", label = L.UF_SUB_TARGET, desc = L.UF_SUB_TARGET_DESC, build = buildTarget, onShow = showTarget },
+	{ key = "resources", label = L.UF_SUB_RESOURCES, desc = L.UF_SUB_RESOURCES_DESC, build = buildResources,
+		onShow = showResources },
+}
 
 ---------------------------------------------------------------------------
 -- Déclaration
@@ -917,9 +999,10 @@ el = UI.Elements:Register({
 		druidMana = true, -- mana du druide en forme, fine ligne sous l'énergie ou la rage
 		numbers = "values", -- chiffres : values (2 480 / 2 900), percent (85 %), both
 		recent = true,    -- dégâts récents
+		heals = true,     -- soins prévisionnels (soins en route, au bout de la vie)
 		threshold = 20,   -- seuil sur la barre de la cible, en % (0 : pas de trait)
 	},
-	page = { build = buildPage, onShow = showPage },
+	pages = PAGES,
 	Enable = function()
 		if not frames.player then
 			frames.player = build("player", false, "HydreUIPlayerFrame", BIG)

@@ -178,18 +178,20 @@ test("menu de la fenêtre : éléments allumés qui ont des réglages, dans l'or
 		UI.Elements:Register({ key = "zeta", order = 20, page = page, default = true })
 		UI.Elements:Register({ key = "alpha", order = 10, page = page, default = true })
 		UI.Elements:Register({ key = "sansPage", order = 5, default = true })
+		UI.Elements:Register({ key = "sous", order = 30, default = true,
+			pages = { { key = "general", label = "Général", build = function() end } } })
 		UI.Elements:Register({ key = "coupe", order = 1, page = page })
 	end)
 	local keys = {}
 	for _, el in ipairs(UI.Elements:MenuList()) do keys[#keys + 1] = el.key end
-	eq(table.concat(keys, ","), "alpha,zeta", "rubriques du menu")
+	eq(table.concat(keys, ","), "alpha,zeta,sous", "rubriques du menu (sous-rubriques comprises)")
 	eq(UI.Elements:Sorted()[1].key, "coupe", "écran Éléments : tous, dans l'ordre")
 	local before = UI.Window.changes
 	UI.Elements:Set("coupe", true)
 	eq(UI.Window.changes > before, true, "fenêtre prévenue")
 	eq(UI.Elements:MenuList()[1].key, "coupe", "allumé : dans le menu")
 	UI.Elements:Set("alpha", false)
-	eq(#UI.Elements:MenuList(), 2, "coupé : sorti du menu")
+	eq(#UI.Elements:MenuList(), 3, "coupé : sorti du menu")
 end)
 
 test("élément à recharger : en attente jusqu'au /reload, plus s'il est rallumé", function()
