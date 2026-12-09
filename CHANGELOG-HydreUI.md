@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.9.13 · 09/12/2026
+
+- Général : réglage « Vie basse en rouge » (sous 25 %, barre et chiffre en rouge adouci) ; coupé, la vie garde sa
+  couleur jusqu'au bout.
+
 ## 0.9.12 · 09/12/2026
 
 - Cadres d'unité moins plats (docs/maquette-ui-contour.png, A + D) : fin contour noir et ombre douce sous les barres,

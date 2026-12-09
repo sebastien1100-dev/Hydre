@@ -106,8 +106,10 @@ local function readable(hp, hpMax)
 		and hpMax > 0
 end
 
--- Couleur (r, g, b) d'une vie : rouge adouci sous 25 %, sinon la couleur de base.
+-- Couleur (r, g, b) d'une vie : rouge adouci sous 25 % (réglage « Vie basse en rouge », Général, 0.9.13), sinon la
+-- couleur de base.
 local function healthRGB(unit, baseName, hp, hpMax)
+	if S().lowRed == false then return T:RGB(baseName) end
 	local curve = lowCurve(baseName)
 	if curve and _G.UnitHealthPercent then
 		local ok, col = pcall(_G.UnitHealthPercent, unit, true, curve)
@@ -1674,6 +1676,8 @@ local function buildGeneral(frame)
 	rows:Row(L.UF_HPCOLOR, L.UF_HPCOLOR_DESC, c.hpColor)
 	c.heals = Widgets:Switch(frame, setter(frame, "heals"))
 	rows:Row(L.UF_HEALS, L.UF_HEALS_DESC, c.heals)
+	c.lowRed = Widgets:Switch(frame, setter(frame, "lowRed"))
+	rows:Row(L.UF_LOWRED, L.UF_LOWRED_DESC, c.lowRed)
 
 	rows:Gap()
 	rows:Section(L.UF_SEC_NUMBERS)
@@ -1759,6 +1763,7 @@ local function showGeneral(frame)
 	c.recent:SetChecked(s.recent)
 	c.heals:SetChecked(s.heals)
 	c.hpColor:SetValue(s.hpColor)
+	c.lowRed:SetChecked(s.lowRed)
 	showPreview(frame)
 end
 
@@ -2237,6 +2242,7 @@ el = UI.Elements:Register({
 		recent = true,    -- dégâts récents
 		heals = true,     -- soins prévisionnels (soins en route, au bout de la vie)
 		hpColor = "class", -- couleur des barres de vie : class, dark, hydre (0.8.1)
+		lowRed = true,    -- vie basse en rouge : barre et chiffre en rouge adouci sous 25 % (0.9.13)
 		-- textes, par cadre (0.8.7) : texts[unité] = { namePos, nameSize, infoPos, infoSize, valuePos, valueSize }
 		-- namePos : above, inside (dans la barre de vie), below ; infoPos : after, hidden ;
 		-- valuePos : above, inside, center, below ; tailles en points (voir textSet)

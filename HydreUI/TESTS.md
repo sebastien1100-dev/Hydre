@@ -268,3 +268,8 @@
 2. Barres d'incantation (barre et icône) et barre détachée : même contour, même ombre.
 3. Ombre régulière sur toute la longueur d'une barre de 400 px (pas plus forte au milieu) ; sur fond clair (neige) les
    cadres se détachent nettement.
+
+## Vie basse en rouge (0.9.13)
+
+1. Général : « Vie basse en rouge » allumé ; une cible sous 25 % : barre et chiffre en rouge adouci (en combat aussi).
+2. Coupé : sous 25 %, la barre garde sa couleur (classe, sombre ou Hydre) et le chiffre reste clair.
