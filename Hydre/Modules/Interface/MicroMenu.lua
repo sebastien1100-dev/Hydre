@@ -249,6 +249,12 @@ local SC
 SC = {
 	hydre = { name = L.MM_HYDRE, icon = T.tex.microHydre, tip = L.MM_HYDRE_TIP, -- le dessin du logo, sans tuile (0.7.36)
 		func = function() Hydre:ToggleWindow() end },
+	-- la fenêtre d'HydreUI (second addon, 0.7.98) : absent quand HydreUI n'est pas chargé ; Hydre n'en dépend pas
+	hydreui = { name = L.MM_HYDREUI, icon = T.tex.microHydreUI, tip = L.MM_HYDREUI_TIP, hydreui = true,
+		func = function()
+			local W = _G.HydreUI and _G.HydreUI.Window
+			if W and W.Toggle then pcall(W.Toggle, W) end
+		end },
 	char = { name = L.MM_CHAR, icon = T.tex.microChar, micro = { "CharacterMicroButton" }, bind = "TOGGLECHARACTER0" },
 	book = { name = L.MM_BOOK, icon = T.tex.microBook, micro = { "SpellbookMicroButton", "PlayerSpellsMicroButton" },
 		bind = "TOGGLESPELLBOOK" },
@@ -356,6 +362,7 @@ function MM.Available(key)
 	local s = SC[key]
 	if not s then return false end
 	if s.shortcut then return Hydre:Shortcut(s.shortcut) ~= nil end
+	if s.hydreui then return type(_G.HydreUI) == "table" and _G.HydreUI.Window ~= nil end
 	if s.micro then return microButton(s.micro) ~= nil or s.func ~= nil end
 	return true
 end

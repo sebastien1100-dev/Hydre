@@ -21,6 +21,8 @@ local MAX_IN = _G.ATTACHMENTS_MAX_RECEIVE or 16
 local W = 380 - 28 -- largeur utile du panneau (MailUI.lua)
 local module, box
 local busy, stop = false, false
+-- n° du relevé en cours : un relevé arrêté (boîte fermée puis rouverte vite) ne reprend jamais
+local run = 0
 local rows = {}
 
 function IN:SetModule(m) module = m end
@@ -105,6 +107,8 @@ function IN:Take(indices, auto)
 	for _, it in ipairs(F.items or {}) do want[it.id] = true end
 	table.sort(indices, function(a, b) return a > b end)
 	busy, stop = true, false
+	run = run + 1
+	local me = run
 	R.MailUI:Refresh()
 	local taken, li, last, tries = 0, 1, nil, 0
 	local function finish(msg)
@@ -114,6 +118,7 @@ function IN:Take(indices, auto)
 		R.MailUI:Refresh()
 	end
 	local function step()
+		if me ~= run then return end -- relevé arrêté, ou remplacé par un plus récent
 		if stop or not R.MailUI:IsOpen() then return finish() end
 		local i = indices[li]
 		if not i then return finish() end
@@ -157,6 +162,7 @@ end
 -- Boîte fermée, module coupé : le relevé s'arrête.
 function IN:Stop()
 	stop, busy = true, false
+	run = run + 1
 end
 
 ---------------------------------------------------------------------------

@@ -702,6 +702,25 @@ def logo_glyph(size):
     return out
 
 
+def hydreui_glyph(size):
+    """Raccourci HydreUI du micro-menu (docs/maquette-micro-menu-hydreui.png, variante C) : le dessin du logo
+    (MicroHydre) avec une pastille « UI » au coin bas droit, lettres creusées ; blanc, à teinter."""
+    from PIL import ImageFont
+    s = 256
+    mask = whiten(logo_glyph(s)).getchannel("A")
+    d = ImageDraw.Draw(mask)
+    r = s * 0.26
+    cx = cy = s - r - 1
+    m = s * 0.05  # vide autour de la pastille, pour la détacher du dessin
+    d.ellipse((cx - r - m, cy - r - m, cx + r + m, cy + r + m), fill=0)
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
+    f = ImageFont.truetype(str(REPO / "Hydre" / "Media" / "Fonts" / "Inter-Medium.ttf"), int(s * 0.27))
+    d.text((cx, cy + s * 0.005), "UI", font=f, fill=0, anchor="mm")
+    out = Image.new("RGBA", (s, s), (255, 255, 255, 0))
+    out.putalpha(mask)
+    return out.resize((size, size), Image.LANCZOS)
+
+
 def role_icon(kind):
     """Rôles de la recherche de groupe (module LFG, docs/maquette-lfg.png) : bouclier, croix, épée."""
     def draw(d, b):
@@ -753,6 +772,8 @@ def textures():
         # le dessin du logo (têtes comprises) sans la tuile, recadré, en blanc (à teinter) : raccourci Hydre du
         # micro-menu (0.7.36 : les trois cous seuls ressemblaient à une fourche)
         "MicroHydre32": whiten(logo_glyph(32)),
+        # le même avec une pastille « UI » : raccourci vers la fenêtre d'HydreUI (0.7.98)
+        "MicroHydreUI32": hydreui_glyph(32),
         # les mêmes logos en blanc, teintés en jeu par la couleur d'Hydre (couleur de classe possible, 0.7.49)
         "LogoTint128": tintable(render_svg(DOCS / "logo.svg", 128)),
         "LogoTint64": tintable(render_svg(DOCS / "logo.svg", 64)),

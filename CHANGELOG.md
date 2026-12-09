@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.98 · 09/12/2026
+
+- Micro-menu : nouveau raccourci « HydreUI » (le dessin d'Hydre avec une pastille « UI »), juste après celui
+  d'Hydre : un clic ouvre ou ferme la fenêtre d'HydreUI. Absent quand HydreUI n'est pas installé.
+
+## 0.7.97 · 09/12/2026
+
+- Rangement : boîte aux lettres fermée puis rouverte vite pendant un relevé des composants, l'ancien relevé ne
+  reprend plus en même temps que le nouveau (il s'arrête vraiment à la fermeture).
+
 ## 0.7.96 · 09/12/2026
 
 - Rangement : quand l'envoi tout seul à l'ouverture de la boîte aux lettres s'arrête avant la fin (pas de place

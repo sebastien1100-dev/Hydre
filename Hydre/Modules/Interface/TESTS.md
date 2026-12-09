@@ -65,3 +65,11 @@
 2. Clic : la fenêtre d'Hydre s'ouvre sur la page LFG (aussi si elle était ouverte sur une autre rubrique) ; second
    clic : elle se ferme. Infobulle : ce qu'il fait, et que « Groupe » ouvre celle du jeu.
 3. Couper le module LFG : le raccourci disparaît de la barre ; le rallumer : il revient. Aucune erreur Lua.
+
+## Raccourci HydreUI (0.7.98, docs/maquette-micro-menu-hydreui.png)
+
+1. Redémarrer le jeu (nouvelle texture). Le raccourci « HydreUI » (dessin d'Hydre, pastille « UI » au coin) est
+   sur la barre, juste après celui d'Hydre ; infobulle : « Clic : ouvrir ou fermer la fenêtre d'HydreUI (/hui). »
+2. Clic : la fenêtre d'HydreUI s'ouvre ; second clic : elle se ferme.
+3. Le retirer de la barre (réglages du micro-menu), /reload : il reste dans les raccourcis possibles, pas remis.
+4. HydreUI coupé dans la liste des addons du jeu : le raccourci n'apparaît nulle part. Aucune erreur Lua.

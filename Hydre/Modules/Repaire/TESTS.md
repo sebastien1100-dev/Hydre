@@ -259,3 +259,10 @@ Redémarrer le jeu (nouveau fichier).
    ouvrir la boîte aux lettres. Message « Il faut une case libre... », puis le relevé des composants se lance.
 2. Faire de la place, puis cliquer « Envoyer » : les lettres partent ; rien n'est relevé ensuite, tout seul.
 3. Cas normal (place, assez d'or) : envoi puis relevé, comme avant. Aucune erreur Lua.
+
+## Fermer puis rouvrir pendant un relevé (0.7.97)
+
+1. Plusieurs lettres avec des composants : cliquer « Relever », puis fermer la boîte aux lettres et la rouvrir
+   aussitôt (moins d'une seconde). Relancer « Relever » : un seul relevé tourne (une pièce jointe toutes les
+   0,7 s environ, pas deux à la fois), un seul message « N composant(s) relevé(s)... » à la fin.
+2. Avec « Relever tout seul » activé : fermer et rouvrir vite pendant le relevé tout seul : même chose. Aucune erreur Lua.

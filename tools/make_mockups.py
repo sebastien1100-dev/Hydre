@@ -7669,6 +7669,125 @@ def mockup_mail_log():
     return cv.img
 
 
+def hydreui_glyph(variant, size=256):
+    """Icône du raccourci HydreUI du micro-menu : le dessin du logo d'Hydre (MicroHydre) avec « UI » dedans.
+    a : lettres découpées dans une bande pleine, en bas, où les cous se rejoignent ;
+    b : lettres pleines sous les cous, à la place du socle ;
+    c : pastille pleine au coin bas droit, lettres découpées.
+    Rend une image blanche (transparence = forme), à teinter comme les autres icônes."""
+    sys.path.insert(0, str(REPO / "tools"))
+    import make_textures as MT  # noqa: E402 (outil voisin : le même dessin que la texture MicroHydre32)
+    base = MT.whiten(MT.logo_glyph(size)).getchannel("A")
+    s = size
+    big = Image.new("L", (s, s), 0)
+    d = ImageDraw.Draw(big)
+    if variant == "a":
+        big.paste(base, (0, 0))
+        box = (s * 0.14, s * 0.6, s * 0.86, s * 0.99)
+        d.rounded_rectangle(box, radius=s * 0.1, fill=255)
+        f = font("Medium", int(s * 0.36))
+        d.text((s * 0.5, s * 0.8), "UI", font=f, fill=0, anchor="mm")
+    elif variant == "b":
+        # le haut du dessin (têtes et cous), le socle effacé, « UI » plein dessous
+        top = base.crop((0, 0, s, int(s * 0.66)))
+        big.paste(top, (0, 0))
+        f = font("Medium", int(s * 0.34))
+        d.text((s * 0.5, s * 0.84), "UI", font=f, fill=255, anchor="mm")
+    else:
+        big.paste(base, (0, 0))
+        r = s * 0.26
+        cx, cy = s - r - 1, s - r - 1
+        # liseré transparent autour de la pastille, pour la détacher du dessin
+        d.ellipse((cx - r - s * 0.05, cy - r - s * 0.05, cx + r + s * 0.05, cy + r + s * 0.05), fill=0)
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
+        f = font("Medium", int(s * 0.27))
+        d.text((cx, cy + s * 0.005), "UI", font=f, fill=0, anchor="mm")
+    out = Image.new("RGBA", (s, s), (255, 255, 255, 0))
+    out.putalpha(big)
+    return out
+
+
+def mockup_micro_hydreui():
+    """Raccourci HydreUI du micro-menu (maquette, 09/12/2026) : le dessin du logo d'Hydre avec « UI » dedans ; trois
+    variantes, en grand puis à la taille du jeu, dans la barre (survol : infobulle). Absent sans HydreUI."""
+    W2, H2 = 1800, 1180
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.label((80, 64), "Micro-menu · raccourci HydreUI · trois variantes")
+    cv.hline(80, W2 - 80, 82)
+
+    def paste(img, x, y, n, color):
+        mask = img.resize((n, n), Image.LANCZOS).getchannel("A")
+        cv.img.paste(Image.new("RGB", (n, n), rgb(color)), (int(x), int(y)), mask)
+
+    names = {"a": "A · « UI » découpé en bas", "b": "B · « UI » à la place du socle", "c": "C · pastille « UI » au coin"}
+    for i, v in enumerate("abc"):
+        x0 = 140 + i * 540
+        cv.label((x0, 140), names[v], color="text")
+        g = hydreui_glyph(v)
+        # en grand, puis 32 / 20 / 16 px (taille du jeu), au repos (gris) et survolé (blanc)
+        cv.rrect((x0, 170, x0 + 260, 430), 24, "bg")
+        cv.rrect((x0, 170, x0 + 260, 430), 24, "line2", width=2)
+        paste(g, x0 + 30, 200, 200, "accent")
+        x = x0 + 300
+        for n, col in ((32, "text2"), (20, "text2"), (16, "text2"), (16, "white")):
+            paste(g, x, 220 + (32 - n) // 2, n, col)
+            x += n + 22
+        cv.text((x0 + 300, 290), "32 · 20 · 16 px", 15, "text3")
+        cv.text((x0 + 300, 316), "(16 px blanc : survol)", 15, "text3")
+        # à côté du logo d'Hydre, pour comparer
+        paste(Image.open(REPO / "Hydre" / "Media" / "Textures" / "MicroHydre32.tga")
+              .convert("RGBA"), x0 + 300, 360, 32, "text2")
+        cv.text((x0 + 344, 384), "Hydre", 15, "text3")
+        paste(g, x0 + 420, 360, 32, "text2")
+        cv.text((x0 + 464, 384), "HydreUI", 15, "text3")
+
+    # en jeu : la barre, raccourci HydreUI juste après celui d'Hydre, survolé (variante A)
+    GY = 520
+    cv.d.rectangle((0, GY, W2, H2), fill=(52, 60, 48))
+    cv.d.rectangle((0, GY, W2, GY + 330), fill=(74, 86, 98))
+    cv.d.ellipse((-200, GY + 280, 900, H2 + 300), fill=(60, 70, 52))
+    cv.d.ellipse((700, GY + 320, 2100, H2 + 300), fill=(66, 74, 54))
+    cv.text((W2 / 2, H2 - 60), "(le jeu)", 22, "#9aa38f", anchor="ms")
+    for row, v in enumerate("abc"):
+        cy = GY + 90 + row * 150
+        cv.label((80, cy - 30), "Variante " + v.upper(), color="text")
+        step, r = 50, 12
+        left = ["hydre", "hydreui", "char", "book", "talents", "quests", "map"]
+        cx = 1000
+        cw = _mm_clock(cv, cx, cy, step, 17)
+        gap, h = step * 0.18, step * 0.92
+        inner = cx - (cw / 2 + gap)
+        outer = inner - (len(left) * step + step * 0.2)
+        cv.rrect((outer, cy - h / 2, inner, cy + h / 2), h * 0.24, "bg")
+        cv.rrect((outer, cy - h / 2, inner, cy + h / 2), h * 0.24, "line2", width=2)
+        for i, kind in enumerate(left):
+            icx = outer + step * 0.1 + step * (i + 0.5)
+            hover = kind == "hydreui"
+            if hover:
+                cv.rrect((icx - step * 0.42, cy - step * 0.38, icx + step * 0.42, cy + step * 0.38), step * 0.12, "tile")
+            if kind == "hydre":  # le dessin du logo, sans tuile (MicroHydre32, comme en jeu depuis 0.7.36)
+                n = int(r * 2.1)
+                paste(Image.open(REPO / "Hydre" / "Media" / "Textures" / "MicroHydre32.tga").convert("RGBA"),
+                      icx - n / 2, cy - n / 2, n, "text2")
+            elif kind == "hydreui":
+                n = int(r * 2.1)
+                paste(hydreui_glyph(v), icx - n / 2, cy - n / 2, n, "white")
+                hx = icx
+            else:
+                _mm_icon2(cv, kind, icx, cy, r, "text2")
+        # la barre de droite, sans changement
+        x0 = cx + cw / 2 + gap
+        cv.rrect((x0, cy - h / 2, x0 + 7 * step + step * 0.2, cy + h / 2), h * 0.24, "bg")
+        cv.rrect((x0, cy - h / 2, x0 + 7 * step + step * 0.2, cy + h / 2), h * 0.24, "line2", width=2)
+        for i, (kind, _, _) in enumerate(MM_RIGHT):
+            _mm_icon2(cv, kind, x0 + step * 0.1 + step * (i + 0.5), cy, r, "text2")
+        if v == "c":
+            _mm_tip(cv, int(hx - 40), cy + 36, 380, ("HydreUI",), [], foot="Clic : la fenêtre d'HydreUI (/hui)")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -7716,6 +7835,7 @@ def main() -> int:
                      ("maquette-progression-talents-panneau.png", mockup_talents_panel),
                      ("maquette-micro-menu.png", mockup_micro_menu),
                      ("maquette-micro-menu-reglages.png", mockup_micro_menu_settings),
+                     ("maquette-micro-menu-hydreui.png", mockup_micro_hydreui),
                      ("maquette-rangement-or.png", mockup_gold),
                      ("maquette-rangement-or-courrier.png", mockup_gold_mail),
                      ("maquette-rangement-or-besoins.png", mockup_gold_needs),

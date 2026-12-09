@@ -6,10 +6,10 @@ Hydre.Interface = Hydre.Interface or {}
 Hydre.Interface.Calc = C
 
 -- Raccourcis par défaut, de l'heure vers l'extérieur pour chaque côté (maquette docs/maquette-micro-menu.png).
-C.LEFT = { "hydre", "char", "book", "talents", "quests", "map" }
+C.LEFT = { "hydre", "hydreui", "char", "book", "talents", "quests", "map" }
 C.RIGHT = { "mail", "hearth", "social", "guild", "bags", "reload", "menu" }
 -- Tous les raccourcis connus, dans l'ordre de la ligne « Raccourcis possibles ».
-C.ALL = { "hydre", "char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags", "reload",
+C.ALL = { "hydre", "hydreui", "char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags", "reload",
 	"menu", "group", "prof", "help", "tidy", "lfg" }
 
 local function copy(list)
@@ -35,6 +35,20 @@ function C:Normalize(db)
 			end
 		end
 		db[side] = out
+	end
+	-- raccourci HydreUI (0.7.98) : posé une fois juste après celui d'Hydre (ou en tête de gauche), puis laissé où le
+	-- joueur le met (même retiré de la barre)
+	if not db.hydreuiAdded then
+		db.hydreuiAdded = true
+		if not seen.hydreui then
+			local side, at = db.left, 1
+			for _, s in ipairs({ db.left, db.right }) do
+				for i, k in ipairs(s) do
+					if k == "hydre" then side, at = s, i + 1 end
+				end
+			end
+			table.insert(side, at, "hydreui")
+		end
 	end
 	return db
 end
