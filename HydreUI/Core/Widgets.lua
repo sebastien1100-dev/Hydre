@@ -95,6 +95,38 @@ function Widgets:Border(frame, color)
 end
 
 ---------------------------------------------------------------------------
+-- Bouton texte (0.9.2, comme celui d'Hydre) : encadré ; principal : turquoise ; autre : gris, turquoise au survol.
+-- Widgets:Button(parent, texte, principal, function(self) end)
+---------------------------------------------------------------------------
+function Widgets:Button(parent, text, primary, onClick)
+	local b = CreateFrame("Button", nil, parent)
+	b.label = Widgets:Text(b, "text", primary and "accent" or "text2", text)
+	b.label:SetPoint("CENTER")
+	b:SetSize(math.ceil(b.label:GetStringWidth()) + 28, 26)
+	Widgets:Border(b, primary and "accent" or "line2")
+	b.hover = b:CreateTexture(nil, "BACKGROUND")
+	b.hover:SetAllPoints()
+	b.hover:SetColorTexture(T:RGB("accent"))
+	b.hover:SetAlpha(0)
+	b:SetScript("OnEnter", function(self)
+		self.hover:SetAlpha(0.08)
+		if not primary then
+			self.label:SetTextColor(T:RGB("accent"))
+			self:SetBorderColor("accent")
+		end
+	end)
+	b:SetScript("OnLeave", function(self)
+		self.hover:SetAlpha(0)
+		if not primary then
+			self.label:SetTextColor(T:RGB("text2"))
+			self:SetBorderColor("line2")
+		end
+	end)
+	if onClick then b:SetScript("OnClick", onClick) end
+	return b
+end
+
+---------------------------------------------------------------------------
 -- Infobulle d'HydreUI : titre et explication facultative. Cadre à nous, l'infobulle du jeu n'est pas touchée.
 -- anchor : "ANCHOR_RIGHT" (par défaut), "ANCHOR_BOTTOMLEFT" (dessous, bords droits alignés), "ANCHOR_BOTTOM".
 ---------------------------------------------------------------------------

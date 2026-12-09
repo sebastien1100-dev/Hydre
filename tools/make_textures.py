@@ -789,6 +789,30 @@ def swords_icon(size):
     return white_shape(size, draw)
 
 
+def rank_icons():
+    """Icônes de rang de la cible d'HydreUI (0.9.3, docs/maquette-ui-cible-rang.png, B) : étoile (élite, rare élite),
+    losange (rare), couronne (boss) ; blanches, teintées en jeu (or, argent)."""
+    import math
+
+    def star(d, b):
+        pts = []
+        for i in range(10):
+            a = -math.pi / 2 + i * math.pi / 5
+            r = b * 0.48 if i % 2 == 0 else b * 0.48 * 0.45
+            pts.append((b / 2 + r * math.cos(a), b * 0.53 + r * math.sin(a)))
+        d.polygon(pts, fill=255)
+
+    def diamond(d, b):
+        d.polygon([(b / 2, b * 0.04), (b * 0.84, b / 2), (b / 2, b * 0.96), (b * 0.16, b / 2)], fill=255)
+
+    def crown(d, b):
+        d.polygon([(0.06 * b, 0.82 * b), (0.06 * b, 0.26 * b), (0.3 * b, 0.55 * b), (0.5 * b, 0.12 * b),
+                   (0.7 * b, 0.55 * b), (0.94 * b, 0.26 * b), (0.94 * b, 0.82 * b)], fill=255)
+
+    return {"Star32": white_shape(32, star), "Diamond32": white_shape(32, diamond),
+            "Crown32": white_shape(32, crown)}
+
+
 def bar_textures():
     """Les 7 textures de barre d'HydreUI après « Plate », au plus près de la maquette validée
     (docs/maquette-ui-cadres-reglages.png, liste « Textures ») : effets discrets, motifs fins (HydreUI 0.7.4 ; 0.7.3 :
@@ -845,6 +869,7 @@ def bar_textures():
         "BarScales": _bar(w, h, scales),
         "BarEdge": edge(256, 8),
         "Swords32": swords_icon(32),
+        **rank_icons(),
     }
 
 

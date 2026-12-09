@@ -46,23 +46,31 @@ function Logic.PowerColor(powerType)
 	return POWER[powerType] or "mana"
 end
 
--- Rang d'un monstre : texte et couleur (nil pour un monstre normal).
+-- Rang d'un monstre : texte, couleur et icône (nil pour un monstre normal).
 local RANK = {
-	elite = { "UF_ELITE", "gold" },
-	rareelite = { "UF_RAREELITE", "silver" },
-	rare = { "UF_RARE", "silver" },
-	worldboss = { "UF_BOSS", "gold" },
+	elite = { "UF_ELITE", "gold", "star" },
+	rareelite = { "UF_RAREELITE", "silver", "star" },
+	rare = { "UF_RARE", "silver", "diamond" },
+	worldboss = { "UF_BOSS", "gold", "crown" },
 }
+
+-- Pastille de rang sur le portrait (0.9.3, docs/maquette-ui-cible-rang.png, B) : icône (clé de T.tex), couleur,
+-- mot de l'infobulle ; nil pour un monstre normal ou un joueur.
+function Logic.Rank(classification)
+	local r = RANK[classification or ""]
+	if not r then return nil end
+	return r[3], r[2], L[r[1]]
+end
 
 -- Ligne d'infos (0.8.9, demande du joueur) : joueur « Paladin lvl. 34 » ; monstre « Élite lvl. 35 » (rang en
 -- couleur) ou « Bête lvl. 33 ».
--- level : -1 ou nil » « ?? ».
-function Logic.Info(isPlayer, level, className, classification, creatureType)
+-- level : -1 ou nil » « ?? ». noRank : sans le rang (réglage « Élite, rare, boss » coupé, 0.9.0).
+function Logic.Info(isPlayer, level, className, classification, creatureType, noRank)
 	local lvl = L.UF_LVL:format((type(level) == "number" and level > 0) and tostring(level) or L.UF_LEVEL_UNKNOWN)
 	if isPlayer then
 		return className and (className .. " " .. lvl) or lvl
 	end
-	local rank = RANK[classification or ""]
+	local rank = not noRank and RANK[classification or ""]
 	if rank then
 		return T:Wrap(L[rank[1]], rank[2]) .. " " .. lvl
 	end

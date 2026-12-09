@@ -180,3 +180,23 @@
     accents français lisibles (« Élite ») avec chacune ; polices du jeu bien trouvées (pas de texte vide).
 19. (0.8.12) Textes lisibles sur un sol clair (neige) comme sombre : ombre sur tous ; dans la barre (« 100 % » sur
     barre pleine et claire) : contour sombre ; infos claires.
+
+## Sous-rubrique Cible (0.9.0)
+
+1. Cible : Montrer, Largeur, Hauteur de la vie, Icône, Seuil, Élite rare boss, En miroir ; l'aperçu suit chacun.
+2. Montrer coupé : le cadre de cible du jeu revient (points de combo du jeu aussi) ; rallumé : le nôtre. En combat :
+   attend la fin du combat.
+3. Largeur 180 à 400, hauteur 6 à 50 : ton cadre de cible suit, portrait centré et qui grandit avec la barre.
+4. Icône auto : joueur » icône de classe, monstre » portrait ; portrait : toujours ; aucune : barres collées à gauche.
+5. Élite rare boss coupé, sur une élite : « Humanoïde lvl. 35 » au lieu de « Élite lvl. 35 ».
+6. En miroir coupé : icône à gauche, vie qui se vide vers la gauche, nom à gauche, chiffres à droite (cadre, aperçu
+   de Cible et de Textes) ; rallumé : comme avant.
+7. (0.9.1) Seuil à 20 % : trait blanc bien visible dans un liseré sombre, sur la vie pleine (couleur claire) comme
+   sur la partie vide ; seuil à 0 : plus de trait du tout.
+8. (0.9.2) Cible » Réglages du joueur » Copier : largeur, hauteur, icône (classe » auto) et textes (places, tailles,
+   police) de ton cadre passent sur la cible ; réglages de Cible et Textes (Cible) à jour ; le reste inchangé.
+9. (0.9.3, après redémarrage du jeu) Cible élite : étoile d'or dans une pastille au coin haut du portrait (côté
+   extérieur) ; rare : losange d'argent ; rare élite : étoile d'argent ; boss : couronne d'or ; monstre normal,
+   joueur : rien. Survol : le mot ; clic sur la pastille : cible et menu comme le reste du cadre.
+10. (0.9.3) Ligne d'infos : « Humanoïde lvl. 35 » (plus le mot du rang). Élite rare boss coupé ou icône « aucune » :
+    pas de pastille. Aperçu de Cible : pastille d'exemple (élite) ; en miroir coupé, elle passe à gauche.

@@ -189,6 +189,26 @@ local function makeIcon(f, d, mirror)
 	veil:AddMaskTexture(mask)
 
 	box.glow, box.border, box.icon, box.veil = glow, border, icon, veil
+
+	-- pastille de rang (0.9.3, maquette B) : rond sombre cerclé, au coin haut extérieur du portrait ; infobulle : le mot
+	local rank = CreateFrame("Frame", nil, box)
+	rank:SetFrameLevel(box:GetFrameLevel() + 3)
+	rank.ring = rank:CreateTexture(nil, "ARTWORK")
+	rank.ring:SetTexture(T.tex.dot)
+	rank.ring:SetAllPoints()
+	rank.ring:SetVertexColor(T:RGB("line2"))
+	rank.disc = rank:CreateTexture(nil, "ARTWORK", nil, 1)
+	rank.disc:SetTexture(T.tex.dot)
+	rank.disc:SetPoint("TOPLEFT", 1, -1)
+	rank.disc:SetPoint("BOTTOMRIGHT", -1, 1)
+	rank.disc:SetVertexColor(T:RGB("bg"))
+	rank.icon = rank:CreateTexture(nil, "ARTWORK", nil, 2)
+	rank:EnableMouse(true)
+	if rank.SetMouseClickEnabled then rank:SetMouseClickEnabled(false) end -- le clic va au cadre (cibler, menu)
+	rank:SetScript("OnEnter", function(self) if self.word then Widgets:ShowTooltip(self, self.word) end end)
+	rank:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+	rank:Hide()
+	box.rank = rank
 	return box
 end
 
@@ -219,6 +239,7 @@ local function build(unit, mirror, globalName, d, parent)
 		end)
 	end
 	f.unit, f.mirror, f.d, f.preview = unit, mirror, d, preview
+	f.followsTarget = d == DIMS.target -- cadre de la cible (ou aperçu à ses dimensions) : réglage « En miroir »
 	f:SetSize(width(d), height(d))
 	f:HookScript("OnShow", function(self) updateAllRef(self) end) -- cible montrée par le jeu : tout à jour
 
@@ -256,11 +277,17 @@ local function build(unit, mirror, globalName, d, parent)
 	f.health:SetHeight(d.hpH)
 
 	-- seuil : trait fin sur la barre de la cible (mesuré depuis le bord où la vie se vide en dernier)
-	f.threshold = f.health:CreateTexture(nil, "OVERLAY")
-	f.threshold:SetWidth(1)
+	-- (0.9.1, plus visible : trait blanc de 2 px dans un liseré sombre, lisible sur une barre claire comme sur le vide)
+	f.threshold = f.health:CreateTexture(nil, "OVERLAY", nil, 2)
+	f.threshold:SetWidth(2)
 	f.threshold:SetColorTexture(T:RGB("white"))
-	f.threshold:SetAlpha(0.7)
 	f.threshold:Hide()
+	f.thresholdBack = f.health:CreateTexture(nil, "OVERLAY", nil, 1)
+	f.thresholdBack:SetWidth(4)
+	f.thresholdBack:SetColorTexture(0, 0, 0, 0.75)
+	f.thresholdBack:SetPoint("TOP", f.threshold, "TOP")
+	f.thresholdBack:SetPoint("BOTTOM", f.threshold, "BOTTOM")
+	f.thresholdBack:Hide()
 
 	f.power = makeBar(block, mirror)
 	f.power:SetFrameLevel(f.health:GetFrameLevel() + 1) -- incrustée : par-dessus la vie
@@ -368,6 +395,14 @@ local function resize(f)
 	f.iconBox:SetPoint(side, f.health, side, -x, 0)
 	f.iconBox:SetSize(d.icon, d.icon)
 	f.iconBox.glow:SetSize(d.icon * 2.2, d.icon * 2.2)
+	-- pastille de rang : un peu plus d'un tiers du portrait, centrée sur son coin haut extérieur
+	local rank, rs = f.iconBox.rank, math.max(14, math.floor(d.icon * 0.42 + 0.5))
+	rank:SetSize(rs, rs)
+	rank:ClearAllPoints()
+	rank:SetPoint("CENTER", f.iconBox, "TOP" .. side, f.mirror and -2 or 2, -2)
+	rank.icon:ClearAllPoints()
+	rank.icon:SetPoint("CENTER")
+	rank.icon:SetSize(rs * 0.6, rs * 0.6)
 	-- épées du combat : un peu plus hautes que la barre de vie (lisibles sur une barre fine), à sa gauche
 	local sw = math.max(12, math.min(22, d.hpH + 4))
 	f.combat:SetSize(sw, sw)
@@ -605,6 +640,7 @@ local function layout(f)
 		end
 	end
 	f.threshold:SetShown(th > 0)
+	f.thresholdBack:SetShown(th > 0)
 
 	-- soins prévisionnels : accrochés au bout de la partie remplie de la vie (sa texture peut avoir changé)
 	f.heal:ClearAllPoints()
@@ -646,7 +682,7 @@ local function updateIdentity(f)
 	f.name:SetWidth(0)
 	if f.d.full then
 		f.info:SetText(Logic.Info(isPlayer, call(_G.UnitLevel, unit), className, call(_G.UnitClassification, unit),
-			call(_G.UnitCreatureType, unit)))
+			call(_G.UnitCreatureType, unit), true)) -- rang : pastille sur le portrait (0.9.3)
 		-- nom raccourci (« ... ») s'il pousserait la ligne d'infos sous les chiffres de la vie (0.3.1)
 		-- (les chiffres ne comptent que s'ils sont à la même place que le nom)
 		local vw = (VALUES_W[S().numbers] or VALUES_W.values) * (f.d.valueSize or 10) / 10
@@ -660,6 +696,23 @@ local function updateIdentity(f)
 	elseif f.name:GetStringWidth() > f.d.barW then
 		f.name:SetWidth(f.d.barW)
 	end
+
+	-- pastille de rang (réglage « Élite, rare, boss », Cible) ; aperçu de la cible : un exemple (élite)
+	local rk, rkColor, rkWord
+	if S().targetRank ~= false and not f.d.noIcon then
+		if f.preview then
+			if f.followsTarget then rk, rkColor, rkWord = "star", "gold", L.UF_ELITE end
+		elseif unit ~= "player" and not isPlayer then
+			rk, rkColor, rkWord = Logic.Rank(call(_G.UnitClassification, unit))
+		end
+	end
+	local rank = f.iconBox.rank
+	if rk then
+		rank.icon:SetTexture(T.tex[rk])
+		rank.icon:SetVertexColor(T:RGB(rkColor))
+		rank.word = rkWord
+	end
+	rank:SetShown(rk ~= nil)
 
 	local box, c = f.iconBox, T:Color(dead and "label" or color)
 	box.border:SetVertexColor(c.r, c.g, c.b)
@@ -812,6 +865,11 @@ local function applyDims()
 	p.noIcon = s.playerIcon == "none"
 	p.iconMode = s.playerIcon
 	DIMS.pet.barW = s.petWidth or SMALL.barW
+	-- sous-rubrique Cible (0.9.0) ; icône « auto » : classe pour un joueur, portrait pour un monstre
+	local t = DIMS.target
+	t.barW, t.hpH = s.targetWidth or BIG.barW, s.targetHeight or BIG.hpH
+	t.noIcon = s.targetIcon == "none"
+	t.iconMode = s.targetIcon == "portrait" and "portrait" or "class"
 	-- textes, propres à chaque cadre (0.8.7) : le haut du cadre suit la taille du nom
 	for unit, d in pairs(DIMS) do
 		-- portrait : sa taille d'avant au moins, aussi haut que la barre de vie quand elle est plus haute (0.8.10)
@@ -834,9 +892,22 @@ end
 
 local applyShownRef -- applyShown, défini plus bas
 
+-- « En miroir » (sous-rubrique Cible, 0.9.0) : icône à droite, barres qui se vident vers la droite ; coupé, comme
+-- ton cadre. Les places (icône, bloc, textes, points) suivent dans resize et layout.
+local function setMirror(f, m)
+	if f.mirror == m then return end
+	f.mirror = m
+	for _, bar in ipairs({ f.recent, f.health, f.heal, f.power, f.mana }) do
+		if bar.SetReverseFill then bar:SetReverseFill(m) end
+		bar.mirror = m
+	end
+	f.name:SetJustifyH(m and "RIGHT" or "LEFT")
+end
+
 local function refreshAll()
 	applyDims()
 	for _, f in ipairs(all) do
+		if f.followsTarget then setMirror(f, S().targetMirror ~= false) end
 		resize(f)
 		layout(f)
 		updateAll(f)
@@ -888,6 +959,15 @@ local function applyShown()
 		else
 			frames.player:Hide()
 			showGame({ "PlayerFrame" })
+		end
+		-- cible : coupé, le cadre du jeu revient (avec ses points de combo) ; sa cible reste la nôtre
+		if s.targetShow ~= false then
+			hideGame({ "TargetFrame", "ComboFrame" })
+			_G.RegisterUnitWatch(frames.target)
+		else
+			_G.UnregisterUnitWatch(frames.target)
+			frames.target:Hide()
+			showGame({ "TargetFrame", "ComboFrame" })
 		end
 		if s.petShow then
 			hideGame({ "PetFrame" })
@@ -1179,14 +1259,50 @@ local function buildTarget(frame)
 	local c = {}
 	local rows = Widgets:Rows(frame, LEFT_W, ROW_H, GAP)
 	rows:Section(L.UF_SUB_TARGET)
+	c.targetShow = Widgets:Switch(frame, setter(frame, "targetShow"))
+	rows:Row(L.UF_SHOW, L.UF_SHOW_DESC, c.targetShow)
+	c.targetWidth = numSlider(frame, "targetWidth", 180, 400, 10)
+	rows:Row(L.UF_WIDTH, L.UF_WIDTH_DESC, c.targetWidth)
+	c.targetHeight = numSlider(frame, "targetHeight", 6, 50, 1)
+	rows:Row(L.UF_HP_HEIGHT, nil, c.targetHeight)
+	c.targetIcon = Widgets:Choice(frame, {
+		{ "auto", L.UF_ICON_AUTO }, { "portrait", L.UF_ICON_PORTRAIT }, { "none", L.UF_ICON_NONE },
+	}, setter(frame, "targetIcon"))
+	rows:Row(L.UF_ICON, nil, c.targetIcon)
 	c.threshold = percentSlider(frame, "threshold", 50)
 	rows:Row(L.UF_THRESHOLD, L.UF_THRESHOLD_DESC, c.threshold)
+	c.targetRank = Widgets:Switch(frame, setter(frame, "targetRank"))
+	rows:Row(L.UF_RANK, L.UF_RANK_DESC, c.targetRank)
+	c.targetMirror = Widgets:Switch(frame, setter(frame, "targetMirror"))
+	rows:Row(L.UF_MIRROR, L.UF_MIRROR_DESC, c.targetMirror)
+	-- copier ton cadre (0.9.2) : largeur, hauteur, icône (classe » auto) et textes ; le reste de la cible ne bouge pas
+	rows:Gap()
+	local copyBtn = Widgets:Button(frame, L.UF_COPY, false, function()
+		local s = S()
+		s.targetWidth, s.targetHeight = s.playerWidth, s.playerHeight
+		s.targetIcon = s.playerIcon == "class" and "auto" or s.playerIcon
+		local src = UI.UnitFramesLogic.TextSet(s, "player")
+		local dst = {}
+		for k, v in pairs(src) do dst[k] = v end
+		s.texts.target = dst
+		refreshAll()
+		frame.onShowTarget(frame)
+	end)
+	rows:Row(L.UF_COPY_PLAYER, L.UF_COPY_PLAYER_DESC, copyBtn)
 	makePreview(frame, true)
 	frame.controls = c
 end
 
 local function showTarget(frame)
-	frame.controls.threshold:SetValue(S().threshold)
+	frame.onShowTarget = showTarget
+	local s, c = S(), frame.controls
+	c.targetShow:SetChecked(s.targetShow)
+	c.targetWidth:SetValue(s.targetWidth)
+	c.targetHeight:SetValue(s.targetHeight)
+	c.targetIcon:SetValue(s.targetIcon)
+	c.threshold:SetValue(s.threshold)
+	c.targetRank:SetChecked(s.targetRank)
+	c.targetMirror:SetChecked(s.targetMirror)
 	showPreview(frame)
 end
 
@@ -1426,6 +1542,13 @@ el = UI.Elements:Register({
 		petShow = true,      -- cadre du familier (coupé : celui du jeu revient)
 		petWidth = 150,      -- largeur de sa barre de vie
 		threshold = 20,   -- seuil sur la barre de la cible, en % (0 : pas de trait)
+		-- sous-rubrique Cible (0.9.0)
+		targetShow = true,    -- cadre de la cible (coupé : celui du jeu revient)
+		targetWidth = 280,    -- largeur de sa barre de vie
+		targetHeight = 11,    -- hauteur de sa barre de vie
+		targetIcon = "auto",  -- icône : auto (joueur : classe ; monstre : portrait), portrait, none
+		targetRank = true,    -- « Élite », « Rare », « Boss » dans la ligne d'infos
+		targetMirror = true,  -- en miroir du tien (icône à droite)
 	},
 	pages = PAGES,
 	Enable = function()

@@ -8166,6 +8166,100 @@ def mockup_ui_subs_pages():
     return cv.img
 
 
+def _rank_icon(cv, kind, cx, cy, r):
+    """Petite icône de rang (HydreUI, proposée 09/12/2026) : élite étoile d'or, rare losange d'argent, rare élite
+    étoile d'argent, boss couronne d'or. Centrée sur (cx, cy), rayon r."""
+    import math
+
+    def star(d, w, h):
+        pts = []
+        for i in range(10):
+            a = -math.pi / 2 + i * math.pi / 5
+            rr = (w / 2) if i % 2 == 0 else (w / 2) * 0.45
+            pts.append((w / 2 + rr * math.cos(a), h / 2 + rr * math.sin(a)))
+        d.polygon(pts, fill=255)
+
+    def diamond(d, w, h):
+        d.polygon([(w / 2, 0), (w * 0.85, h / 2), (w / 2, h), (w * 0.15, h / 2)], fill=255)
+
+    def crown(d, w, h):
+        d.polygon([(0.05 * w, 0.85 * h), (0.05 * w, 0.25 * h), (0.3 * w, 0.55 * h), (0.5 * w, 0.1 * h),
+                   (0.7 * w, 0.55 * h), (0.95 * w, 0.25 * h), (0.95 * w, 0.85 * h)], fill=255)
+
+    fn, col = {"elite": (star, "gold"), "rare": (diamond, "silver"), "rareelite": (star, "silver"),
+               "boss": (crown, "gold")}[kind]
+    cv.shape((cx - r, cy - r, cx + r, cy + r), fn, col)
+
+
+def mockup_ui_rank():
+    """HydreUI, cadre de la cible : petites icônes de rang au lieu des mots « Élite », « Rare », « Boss » (demande du
+    joueur, 09/12/2026). Trois places proposées, quatre rangs chacune."""
+    W2, H2 = 1900, 1000
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · cible · icônes de rang · à valider")
+    cv.hline(60, W2 - 60, 74)
+    # les icônes, en grand
+    cv.label((60, 130), "Les icônes", 15)
+    x = 60
+    for kind, name in (("elite", "Élite"), ("rare", "Rare"), ("rareelite", "Rare élite"), ("boss", "Boss")):
+        _rank_icon(cv, kind, x + 20, 180, 18)
+        cv.text((x + 50, 188), name, 20, "text")
+        x += 260
+    cv.text((1120, 188), "or : élite et boss · argent : rare", 17, "text2")
+
+    k = 1.6
+    icon, gap, bw, hh = 34, 10, 280, 11
+    FW = (icon + gap + bw) * k
+    mobs = (("elite", "Défias pillard", "loss", 0.34), ("rare", "Gueule-de-pierre", "gold", 0.8),
+            ("rareelite", "Ombre ancienne", "loss", 0.62), ("boss", "Seigneur des cendres", "loss", 1.0))
+    cols = (("A", "dans la ligne d'infos", "l'icône remplace le mot, avant le niveau"),
+            ("B", "sur le portrait", "pastille au coin haut du portrait"),
+            ("C", "ailes du portrait", "deux fines ailes autour du portrait, couronne au-dessus du boss"))
+    for ci, (letter, title, sub) in enumerate(cols):
+        x0 = 60 + ci * 610
+        cv.text((x0, 290), letter + "  " + title, 26, "text", weight="Light")
+        cv.text((x0, 318), sub, 15, "text2")
+        y = 380
+        for kind, name, col, hp in mobs:
+            info = "lvl. 35"
+            _ui_frame(cv, x0 + 20, y, k, col, name, info, "1 020 / 3 000", hp, None, 0, mirror=True, color=col,
+                      portrait=True)
+            ix = x0 + 20 + FW - icon * k
+            iy = y + (15 + 4) * k - (icon * k - (hh + 4) * k) / 2 - 4 * k
+            bx = x0 + 20
+            by = y + (15 + 4) * k
+            if letter == "A":
+                ns = int(13 * k)
+                right = bx + bw * k - cv.width(name, ns) - 8 * k
+                left = right - cv.width(info, int(9.5 * k))
+                _rank_icon(cv, kind, int(left - 4 * k - 6 * k), int(by - 10.5 * k), int(6 * k))
+            elif letter == "B":
+                cx, cy = int(ix + icon * k - 2 * k), int(iy + 2 * k)
+                cv.dot(cx, cy, int(8 * k), "bg")
+                cv.dot(cx, cy, int(7.2 * k), "line2")
+                cv.dot(cx, cy, int(6.4 * k), "bg")
+                _rank_icon(cv, kind, cx, cy, int(4.6 * k))
+            else:
+                wc = "gold" if kind in ("elite", "boss") else "silver"
+                cx, cy = ix + icon * k / 2, iy + icon * k / 2
+                half = icon * k / 2
+                # trois plumes fines en éventail de chaque côté, de la plus longue (en haut) à la plus courte
+                for side in (-1, 1):
+                    x1 = cx + side * (half + 2 * k)
+                    for dy, ln, up in ((-7, 9, 6), (-2, 7, 3), (3, 5, 1)):
+                        y1 = cy + dy * k
+                        def feather(d, w, h, side=side):
+                            a, b = ((w, h), (0, 0)) if side < 0 else ((0, h), (w, 0))
+                            d.line((a, b), fill=255, width=int(1.6 * k * SS))
+                        bx0, bx1 = sorted((x1, x1 + side * ln * k))
+                        cv.shape((bx0, y1 - up * k - 1, bx1 + 1, y1 + 1), feather, wc)
+                if kind == "boss":
+                    _rank_icon(cv, "boss", int(cx), int(iy - 7 * k), int(6 * k))
+            y += 150
+    cv.text((60, H2 - 40), "Infobulle de l'icône : le mot (« Élite », « Rare », « Rare élite », « Boss »).", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -8250,7 +8344,8 @@ def main() -> int:
                      ("maquette-lfg-candidats.png", mockup_lfg_applicants),
                      ("maquette-lfg-messages.png", mockup_lfg_whispers),
                      ("maquette-ui-cadres-sous-rubriques.png", mockup_ui_subs_nav),
-                     ("maquette-ui-cadres-sous-pages.png", mockup_ui_subs_pages)):
+                     ("maquette-ui-cadres-sous-pages.png", mockup_ui_subs_pages),
+                     ("maquette-ui-cible-rang.png", mockup_ui_rank)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

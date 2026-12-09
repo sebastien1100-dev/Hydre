@@ -2,6 +2,28 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.9.3 · 09/12/2026
+
+- Cible : le rang devient une petite pastille au coin haut du portrait (docs/maquette-ui-cible-rang.png, B) :
+  étoile d'or (élite), losange d'argent (rare), étoile d'argent (rare élite), couronne d'or (boss) ; le mot dans
+  l'infobulle. La ligne d'infos garde le type du monstre. Nouvelles textures : redémarrer le jeu.
+
+## 0.9.2 · 09/12/2026
+
+- Cible : bouton « Copier » (Réglages du joueur) : la cible prend la largeur, la hauteur, l'icône et les textes de
+  ton cadre ; le reste (montrer, seuil, rang, miroir) ne change pas.
+
+## 0.9.1 · 09/12/2026
+
+- Cible : le trait du seuil se voit mieux (blanc, plus épais, dans un liseré sombre), sur une barre claire comme vide.
+
+## 0.9.0 · 09/12/2026
+
+- Cadres d'unité, sous-rubrique Cible, comme Joueur : montrer (coupé : le cadre de cible du jeu revient), largeur,
+  hauteur de la vie (jusqu'à 50), icône (auto : classe d'un joueur, portrait d'un monstre ; portrait ; aucune).
+- Cible : « Élite, rare, boss » dans la ligne d'infos (coupé : le type du monstre à la place) et « En miroir »
+  (coupé : icône à gauche, comme ton cadre) ; le seuil reste là.
+
 ## 0.8.12 · 09/12/2026
 
 - Textes plus lisibles : ombre sombre sur tous les textes des cadres (posés sur le monde du jeu) ; dans la barre,

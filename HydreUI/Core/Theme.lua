@@ -95,6 +95,9 @@ T.tex = {
 	gear   = MEDIA .. "Textures\\Gear32",       -- roue dentée : Réglages (bas du menu)
 	plain  = "Interface\\Buttons\\WHITE8X8",    -- texture « Plate » des barres (blanche, teintée)
 	barEdge = MEDIA .. "Textures\\BarEdge",     -- « Bord liquide » : lueur au bout de la partie remplie
+	star    = MEDIA .. "Textures\\Star32",      -- rang de la cible : élite, rare élite (0.9.3)
+	diamond = MEDIA .. "Textures\\Diamond32",   -- rare
+	crown   = MEDIA .. "Textures\\Crown32",     -- boss
 }
 
 -- Textures des barres (docs/maquette-ui-cadres-reglages.png), dans l'ordre du menu ; blanches, teintées en jeu par
