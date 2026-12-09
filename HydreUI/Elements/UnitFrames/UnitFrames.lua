@@ -28,14 +28,31 @@ local TAB_H = 5         -- ressource « C languette » : plus épaisse, sous la 
 local TAB_FRAC = 0.58   -- longueur de la languette (part de la barre de vie)
 local TAB_INSET = 8     -- rentrée de la languette depuis le bout de la vie
 local ROW_GAP = 3       -- points « D rangée » : écart sous le bloc
-local VALUES_W = 90     -- place gardée pour « 2 480 / 2 900 » (le nom est raccourci s'il la prendrait)
+-- place gardée pour les chiffres de la vie, selon leur forme (le nom est raccourci s'il la prendrait), à 10 points
+local VALUES_W = { values = 90, percent = 34, both = 130 }
+local REST_W = 40       -- place gardée pour « repos » (seulement quand tu te reposes), à 10 points
 local LOW = 0.25        -- vie basse : moins de 25 %
 local RECENT_DELAY = 0.35 -- dégâts récents : la barre claire attend un instant puis glisse
 
-local function width(d) return d.icon + d.gap + d.barW end
-local function height(d) return d.nameH + 4 + d.hpH + 1 + PW_H + 1 + MANA_H + 2 + PIP_H + 1 end
+-- place prise par l'icône (rien quand elle est cachée : réglage « Icône : aucune »)
+local function inner(d) return d.noIcon and 0 or (d.icon + d.gap) end
+local function width(d) return inner(d) + d.barW end
+-- topH : place au-dessus des barres (nom ou chiffres au-dessus) ; belowH : place dessous (nom ou chiffres dessous)
+local function height(d)
+	return (d.topH or (d.nameH + 4)) + d.hpH + 1 + PW_H + 1 + MANA_H + 2 + PIP_H + 1 + (d.belowH or 0)
+end
 
 local BIG_W, BIG_H, SMALL_W = width(BIG), height(BIG), width(SMALL)
+local PREVIEW_W = 290 -- largeur de la case d'aperçu des sous-rubriques
+
+-- Dimensions de chaque cadre : celles de départ, puis les réglages de la sous-rubrique Joueur (largeur, hauteur de la
+-- vie, icône du joueur ; largeur du familier). Les aperçus partagent celles de leur cadre.
+local function copy(t)
+	local c = {}
+	for k, v in pairs(t) do c[k] = v end
+	return c
+end
+local DIMS = { player = copy(BIG), target = copy(BIG), targettarget = copy(SMALL), pet = copy(SMALL) }
 local DEFAULT_POS = {
 	player = { "TOPLEFT", 30, -30 },
 	target = { "TOPLEFT", 30 + BIG_W + 40, -30 },
@@ -49,6 +66,11 @@ local frames = {} -- [unité] = cadre (ceux qui remplacent ceux du jeu)
 local all = {}    -- tous les cadres, aperçu de la rubrique compris
 
 local function S() return el:Settings() end
+
+-- Textes d'un cadre (sous-rubrique Textes, un réglage par cadre depuis 0.8.7) : place et taille du nom, des infos et
+-- des chiffres. Première lecture : reprend les réglages communs d'avant (0.8.2 à 0.8.6 ; petits cadres : nom 2 de moins).
+local TEXT_UNITS = { "player", "target", "targettarget", "pet" }
+local function textSet(unit) return UI.UnitFramesLogic.TextSet(S(), unit) end
 
 local function call(fn, ...)
 	if type(fn) ~= "function" then return nil end
@@ -204,7 +226,7 @@ local function build(unit, mirror, globalName, d, parent)
 
 	-- bloc des barres : fond sombre, vie (et dégâts récents dessous), ressource, mana du druide, points de combo
 	local side = mirror and "RIGHT" or "LEFT"
-	local x = mirror and -(d.icon + d.gap) or (d.icon + d.gap)
+	local x = mirror and -inner(d) or inner(d)
 	local block = CreateFrame("Frame", nil, f)
 	block:SetWidth(d.barW)
 	block:SetPoint("TOP" .. side, x, -(d.nameH + 4))
@@ -251,12 +273,15 @@ local function build(unit, mirror, globalName, d, parent)
 		f.pips[i] = p
 	end
 
-	-- textes
+	-- textes : sur un cadre posé au-dessus des barres (place « dans la barre », 0.8.4)
+	f.texts = CreateFrame("Frame", nil, f)
+	f.texts:SetAllPoints()
+	f.texts:SetFrameLevel(block:GetFrameLevel() + 10)
 	local anchor = mirror and "BOTTOMRIGHT" or "BOTTOMLEFT"
-	f.name = Widgets:Text(f, d.nameRole, "text")
+	f.name = Widgets:Text(f.texts, d.nameRole, "text")
 	f.name:SetPoint(anchor, f, "TOP" .. side, x, -d.nameH)
 	f.name:SetJustifyH(mirror and "RIGHT" or "LEFT")
-	f.info = Widgets:Text(f, "unitInfo", "text2")
+	f.info = Widgets:Text(f.texts, "unitInfo", "text") -- clair : posé sur le monde du jeu (0.8.12)
 	if mirror then
 		f.info:SetPoint("BOTTOMRIGHT", f.name, "BOTTOMLEFT", -6, 1)
 	else
@@ -264,19 +289,21 @@ local function build(unit, mirror, globalName, d, parent)
 	end
 	f.info:SetShown(d.full)
 
-	-- en combat : petit point rouge adouci ; au repos : « repos » (joueur seulement)
-	f.combat = f:CreateTexture(nil, "OVERLAY")
-	f.combat:SetTexture(T.tex.dot)
-	f.combat:SetSize(5, 5)
+	-- en combat : deux épées croisées rouges sur la gauche de la barre de vie (0.8.3, demande du joueur ; avant :
+	-- petit point après les infos), posées au-dessus des barres ; au repos : « repos » (joueur seulement)
+	local over = CreateFrame("Frame", nil, f.block)
+	over:SetAllPoints(f.health)
+	over:SetFrameLevel(f.health:GetFrameLevel() + 5)
+	f.combat = over:CreateTexture(nil, "OVERLAY")
+	f.combat:SetTexture(T.tex.swords)
 	f.combat:SetVertexColor(T:RGB("loss"))
-	f.combat:SetPoint("LEFT", f.info, "RIGHT", 7, 0)
 	f.combat:Hide()
-	f.rest = Widgets:Text(f, "unitInfo", "accent", L.UF_REST)
+	f.rest = Widgets:Text(f.texts, "unitInfo", "accent", L.UF_REST)
 	f.rest:Hide()
 
 	-- « 2 480 / 2 900 » : vie actuelle (rouge sous 25 %) puis « / maximum » (et le pourcentage)
-	f.cur = Widgets:Text(f, "unitValue", "text")
-	f.max = Widgets:Text(f, "unitValue", "text")
+	f.cur = Widgets:Text(f.texts, "unitValue", "text")
+	f.max = Widgets:Text(f.texts, "unitValue", "text")
 	local valueY = -d.nameH + 1
 	if mirror then
 		f.cur:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, valueY)
@@ -291,6 +318,132 @@ local function build(unit, mirror, globalName, d, parent)
 	f.gen = 0 -- monté à chaque changement d'unité (dégâts récents d'avant oubliés)
 	all[#all + 1] = f
 	return f
+end
+
+-- Dimensions réglées (sous-rubrique Joueur) : taille du cadre, bloc des barres, nom, icône. Cadre protégé : en combat,
+-- attend la fin du combat. Aperçu : sa case (échelle réduite s'il est trop large pour elle).
+-- Textes « dessous » : juste sous ce qui est montré (bas posé par layout : barres, languette, points en rangée).
+local function placeBelow(f)
+	local d = f.d
+	local y = -((f.bottomY or (d.hpH + 5)) + 2)
+	local near, far = f.mirror and "RIGHT" or "LEFT", f.mirror and "LEFT" or "RIGHT"
+	if d.namePos == "below" then
+		f.name:ClearAllPoints()
+		f.name:SetPoint("TOP" .. near, f.block, "TOP" .. near, 0, y)
+	end
+	if d.valuePos == "below" then
+		local lead = f.mirror and f.cur or f.max
+		lead:ClearAllPoints()
+		lead:SetPoint("TOP" .. far, f.block, "TOP" .. far, 0, y)
+	end
+	if d.infoPos == "below" and d.namePos ~= "below" then
+		f.info:ClearAllPoints()
+		f.info:SetPoint("TOP" .. near, f.block, "TOP" .. near, 0, y)
+	end
+end
+
+local function resize(f)
+	if not f.preview and InCombatLockdown() then
+		UI:AfterCombat(function() resize(f) end)
+		return
+	end
+	local d = f.d
+	local side = f.mirror and "RIGHT" or "LEFT"
+	local x = f.mirror and -inner(d) or inner(d)
+	f:SetSize(width(d), height(d))
+	if f.preview then
+		local holder = f:GetParent()
+		holder:SetSize(width(d), height(d))
+		holder:SetScale(math.min(0.8, (PREVIEW_W - 24) / width(d)))
+	end
+	f.block:ClearAllPoints()
+	f.block:SetWidth(d.barW)
+	f.block:SetPoint("TOP" .. side, x, -(d.topH or (d.nameH + 4)))
+	f.health:SetHeight(d.hpH)
+	f.recent:SetHeight(d.hpH)
+	f.heal:SetWidth(d.barW)
+	f.iconBox:SetShown(not d.noIcon)
+	-- portrait centré sur la barre de vie, quelle que soit la place des textes (0.8.6)
+	f.iconBox:ClearAllPoints()
+	f.iconBox:SetPoint(side, f.health, side, -x, 0)
+	f.iconBox:SetSize(d.icon, d.icon)
+	f.iconBox.glow:SetSize(d.icon * 2.2, d.icon * 2.2)
+	-- épées du combat : un peu plus hautes que la barre de vie (lisibles sur une barre fine), à sa gauche
+	local sw = math.max(12, math.min(22, d.hpH + 4))
+	f.combat:SetSize(sw, sw)
+	f.combat:ClearAllPoints()
+	f.combat:SetPoint("LEFT", f.health, "LEFT", 2, 0)
+	-- tailles des textes : nom, ligne d'infos (et « repos »), chiffres de la vie
+	if d.nameSize then
+		-- dans la barre : contour sombre (lisible sur une barre claire comme sur la partie vide, 0.8.12)
+		local function flags(pos) return (pos == "inside" or pos == "center") and "OUTLINE" or "" end
+		local restPos = d.infoPos == "hidden" and d.namePos or d.infoPos
+		T:SetFontSize(f.name, d.nameRole, d.nameSize, d.font, flags(d.namePos))
+		T:SetFontSize(f.info, "unitInfo", d.infoSize, d.font, flags(d.infoPos))
+		T:SetFontSize(f.rest, "unitInfo", d.infoSize, d.font, flags(restPos))
+		T:SetFontSize(f.cur, "unitValue", d.valueSize, d.font, flags(d.valuePos))
+		T:SetFontSize(f.max, "unitValue", d.valueSize, d.font, flags(d.valuePos))
+		-- même hauteur pour les deux morceaux des chiffres : vide (« 85 % » seul, « Mort »), le second n'a plus
+		-- de hauteur nulle et le premier reste centré dans la barre (0.8.8)
+		local vh = math.ceil(d.valueSize * 1.4)
+		f.cur:SetHeight(vh)
+		f.max:SetHeight(vh)
+	end
+	-- places des textes (sous-rubrique Textes, 0.8.4) : au-dessus des barres, dans la barre de vie, ou dessous ; sur
+	-- la cible, en miroir (nom à droite, chiffres à gauche)
+	local near, far = f.mirror and "RIGHT" or "LEFT", f.mirror and "LEFT" or "RIGHT"
+	local dir = f.mirror and -1 or 1
+	f.name:ClearAllPoints()
+	if d.namePos == "inside" then
+		-- après les épées du combat sur ton cadre
+		local pad = (f.unit == "player" and not f.mirror) and (sw + 4) or 4
+		f.name:SetPoint(near, f.health, near, dir * pad, 0)
+	elseif d.namePos == "below" then
+		placeBelow(f)
+	else
+		f.name:SetPoint("BOTTOM" .. near, f, "TOP" .. side, x, -d.nameH)
+	end
+	-- infos (0.8.9) : à la place du nom, elles le suivent ; ailleurs, au bord, côté nom
+	f.info:SetShown(d.full and d.infoPos ~= "hidden")
+	f.info:ClearAllPoints()
+	if d.infoPos == d.namePos then
+		if f.mirror then
+			f.info:SetPoint("BOTTOMRIGHT", f.name, "BOTTOMLEFT", -6, 1)
+		else
+			f.info:SetPoint("BOTTOMLEFT", f.name, "BOTTOMRIGHT", 6, 1)
+		end
+	elseif d.infoPos == "inside" then
+		local pad = (f.unit == "player" and not f.mirror) and (sw + 4) or 4
+		f.info:SetPoint(near, f.health, near, dir * pad, 0)
+	elseif d.infoPos == "below" then
+		placeBelow(f)
+	elseif d.infoPos == "above" then
+		f.info:SetPoint("BOTTOM" .. near, f, "TOP" .. side, x, -d.nameH)
+	end
+	-- ombre sombre sur tous les textes (0.8.12) : ils sont posés sur le monde du jeu, clair ou sombre
+	for _, fs in ipairs({ f.name, f.info, f.rest, f.cur, f.max }) do
+		fs:SetShadowOffset(1, -1)
+		fs:SetShadowColor(0, 0, 0, 0.9)
+	end
+	-- le chiffre posé au bord, l'autre le suit ; au centre, tout est écrit dans f.cur (updateHealth)
+	local lead = f.mirror and f.cur or f.max
+	f.cur:ClearAllPoints()
+	f.max:ClearAllPoints()
+	if f.mirror or d.valuePos == "center" then
+		f.max:SetPoint("BOTTOMLEFT", f.cur, "BOTTOMRIGHT", 0, 0)
+	else
+		f.cur:SetPoint("BOTTOMRIGHT", f.max, "BOTTOMLEFT", 0, 0)
+	end
+	if d.valuePos == "center" then
+		-- f.max (vide) suit f.cur : jamais l'inverse (ancrage en boucle refusé par le jeu)
+		f.cur:SetPoint("CENTER", f.health, "CENTER", 0, 0)
+	elseif d.valuePos == "inside" then
+		lead:SetPoint(far, f.health, far, -dir * 4, 0)
+	elseif d.valuePos == "below" then
+		placeBelow(f)
+	else
+		lead:SetPoint("BOTTOM" .. far, f, "TOP" .. far, 0, -d.nameH + 1)
+	end
 end
 
 local function place(f)
@@ -429,6 +582,12 @@ local function layout(f)
 		p:SetShown(pips)
 	end
 	if pips and where == "glued" then y = y + 2 + PIP_H + 1 end
+	-- bas de ce qui est montré (textes « dessous » juste en dessous) : languette et mana dessous, points en rangée
+	local bottom = y
+	if res == "tab" then bottom = math.max(bottom, d.hpH + TAB_H + (mana and (1 + MANA_H) or 0)) end
+	if pips and where ~= "glued" then bottom = math.max(bottom, py + PIP_H) end
+	f.bottomY = bottom
+	placeBelow(f)
 	f.block:SetHeight(y)
 	f.recent:SetShown(s.recent and true or false)
 
@@ -482,13 +641,21 @@ local function updateIdentity(f)
 	local name = call(_G.GetUnitName, unit, true) or call(_G.UnitName, unit) -- nom complet (« Prénom Nom »)
 	f.lastName = name
 	f.name:SetText(name or "")
-	f.name:SetTextColor(T:RGB(dead and "text3" or color))
+	-- (dans la barre de vie, de sa couleur : en blanc)
+	f.name:SetTextColor(T:RGB(dead and "text3" or (f.d.namePos == "inside" and "white") or color))
 	f.name:SetWidth(0)
 	if f.d.full then
 		f.info:SetText(Logic.Info(isPlayer, call(_G.UnitLevel, unit), className, call(_G.UnitClassification, unit),
 			call(_G.UnitCreatureType, unit)))
 		-- nom raccourci (« ... ») s'il pousserait la ligne d'infos sous les chiffres de la vie (0.3.1)
-		local room = f.d.barW - VALUES_W - f.info:GetStringWidth() - 6 - (unit == "player" and 50 or 0)
+		-- (les chiffres ne comptent que s'ils sont à la même place que le nom)
+		local vw = (VALUES_W[S().numbers] or VALUES_W.values) * (f.d.valueSize or 10) / 10
+		local values = f.d.namePos == f.d.valuePos and vw + 8 or 0
+		if f.d.namePos == "inside" and f.d.valuePos == "center" then values = f.d.barW / 2 + vw / 2 + 4 end
+		local info = (f.info:IsShown() and f.d.infoPos == f.d.namePos) and f.info:GetStringWidth() + 6 or 0
+		local resting = unit == "player" and S().playerStatus and call(_G.IsResting) == true
+			and (f.d.infoPos == f.d.namePos or f.d.infoPos == "hidden")
+		local room = f.d.barW - values - info - (resting and (REST_W * (f.d.infoSize or 10) / 10 + 7) or 0)
 		if f.name:GetStringWidth() > room then f.name:SetWidth(math.max(40, room)) end
 	elseif f.name:GetStringWidth() > f.d.barW then
 		f.name:SetWidth(f.d.barW)
@@ -498,7 +665,7 @@ local function updateIdentity(f)
 	box.border:SetVertexColor(c.r, c.g, c.b)
 	box.glow:SetVertexColor(c.r, c.g, c.b, dead and 0 or 0.35)
 	box.veil:SetColorTexture(c.r, c.g, c.b, 0.12)
-	if isPlayer and classFile then
+	if isPlayer and classFile and f.d.iconMode ~= "portrait" then
 		box.icon:SetTexture("Interface\\Icons\\ClassIcon_" .. classFile)
 		box.icon:SetTexCoord(0, 1, 0, 1)
 	else
@@ -511,6 +678,15 @@ end
 local function interp()
 	local E = _G.Enum
 	return E and E.StatusBarInterpolation and E.StatusBarInterpolation.ExponentialEaseOut
+end
+
+-- Couleur de base d'une barre de vie (réglage « Couleur de la vie », Général) : celle de la classe (ou de l'humeur
+-- d'un monstre), sombre, ou la couleur d'Hydre (turquoise : choix du joueur, 09/12/2026). Rouge adouci sous 25 %.
+local function healthBase(f)
+	local mode = S().hpColor
+	if mode == "dark" then return "barDark" end
+	if mode == "hydre" then return "accent" end
+	return f.color or "text"
 end
 
 -- instant : nouvelle unité (pas de dégâts récents à montrer)
@@ -547,11 +723,22 @@ local function updateHealth(f, instant)
 			end)
 		end
 	end
-	f.health.tex:SetVertexColor(healthRGB(unit, f.color or "text", hp, hpMax))
+	f.health.tex:SetVertexColor(healthRGB(unit, healthBase(f), hp, hpMax))
 	if not f.d.full then return end
 
 	local numbers = S().numbers
-	if numbers == "percent" then
+	if f.d.valuePos == "center" then
+		-- au centre : une seule ligne, centrée dans la barre
+		if numbers == "percent" then
+			f.cur:SetFormattedText("%d %%", healthPercent(unit, hp, hpMax))
+		elseif numbers == "both" then
+			f.cur:SetFormattedText("%s / %s  ·  %d %%", Logic.Number(hp), Logic.Number(hpMax),
+				healthPercent(unit, hp, hpMax))
+		else
+			f.cur:SetFormattedText("%s / %s", Logic.Number(hp), Logic.Number(hpMax))
+		end
+		f.max:SetText("")
+	elseif numbers == "percent" then
 		f.cur:SetFormattedText("%d %%", healthPercent(unit, hp, hpMax))
 		f.max:SetText("")
 	elseif numbers == "both" then
@@ -590,16 +777,17 @@ end
 
 -- Joueur : point « en combat », mot « repos ».
 local function updateStatus(f)
-	if f.unit ~= "player" or not f.d.full then return end
+	if f.unit ~= "player" or not f.d.full or f.mirror then return end
+	if not S().playerStatus then
+		f.combat:Hide()
+		f.rest:Hide()
+		return
+	end
 	local combat = InCombatLockdown() or call(_G.UnitAffectingCombat, "player") == true
 	local resting = call(_G.IsResting) == true
 	f.combat:SetShown(combat)
 	f.rest:ClearAllPoints()
-	if combat then
-		f.rest:SetPoint("LEFT", f.combat, "RIGHT", 5, 0)
-	else
-		f.rest:SetPoint("BOTTOMLEFT", f.info, "BOTTOMRIGHT", 7, 0)
-	end
+	f.rest:SetPoint("BOTTOMLEFT", f.info:IsShown() and f.info or f.name, "BOTTOMRIGHT", 7, 0)
 	f.rest:SetShown(resting)
 end
 
@@ -616,11 +804,44 @@ end
 updateAllRef = updateAll
 
 -- Réglage changé : tous les cadres, aperçu compris.
+-- Réglages de la sous-rubrique Joueur » dimensions des cadres.
+local function applyDims()
+	local s = S()
+	local p = DIMS.player
+	p.barW, p.hpH = s.playerWidth or BIG.barW, s.playerHeight or BIG.hpH
+	p.noIcon = s.playerIcon == "none"
+	p.iconMode = s.playerIcon
+	DIMS.pet.barW = s.petWidth or SMALL.barW
+	-- textes, propres à chaque cadre (0.8.7) : le haut du cadre suit la taille du nom
+	for unit, d in pairs(DIMS) do
+		-- portrait : sa taille d'avant au moins, aussi haut que la barre de vie quand elle est plus haute (0.8.10)
+		d.icon = math.max((d.full and BIG or SMALL).icon, d.hpH)
+		local t = textSet(unit)
+		local nameSize = t.nameSize
+		d.nameSize, d.infoSize, d.valueSize = nameSize, t.infoSize, t.valueSize
+		d.nameH = math.max((d.full and BIG or SMALL).nameH, nameSize + 3)
+		-- places des textes : la place au-dessus ou dessous n'est gardée que si un texte y est
+		d.namePos, d.infoPos, d.valuePos = t.namePos, t.infoPos, t.valuePos
+		d.font = t.font
+		local valuePos = d.full and d.valuePos or nil -- petits cadres : pas de chiffres
+		local infoPos = d.full and d.infoPos or nil
+		local above = d.namePos == "above" or valuePos == "above" or infoPos == "above"
+		local below = d.namePos == "below" or valuePos == "below" or infoPos == "below"
+		d.topH = above and (d.nameH + 4) or 3
+		d.belowH = below and (math.max(nameSize, d.valueSize, d.infoSize) + 4) or 0
+	end
+end
+
+local applyShownRef -- applyShown, défini plus bas
+
 local function refreshAll()
+	applyDims()
 	for _, f in ipairs(all) do
+		resize(f)
 		layout(f)
 		updateAll(f)
 	end
+	if applyShownRef then applyShownRef() end
 end
 
 ---------------------------------------------------------------------------
@@ -630,10 +851,11 @@ local hidden
 local GAME = { "PlayerFrame", "TargetFrame", "ComboFrame", "PetFrame", "TargetFrameToT" }
 local saved = {} -- [nom] = parent d'avant
 
-local function hideGame()
+-- names : ceux à cacher (tous si absent)
+local function hideGame(names)
 	hidden = hidden or CreateFrame("Frame")
 	hidden:Hide()
-	for _, name in ipairs(GAME) do
+	for _, name in ipairs(names or GAME) do
 		local g = _G[name]
 		if g and not saved[name] then
 			saved[name] = g:GetParent() or UIParent
@@ -642,14 +864,42 @@ local function hideGame()
 	end
 end
 
-local function showGame()
-	for i = #GAME, 1, -1 do
-		local name = GAME[i]
+-- names : ceux à rendre (tous si absent)
+local function showGame(names)
+	names = names or GAME
+	for i = #names, 1, -1 do
+		local name = names[i]
 		local g = _G[name]
 		if g and saved[name] then g:SetParent(saved[name]) end
 		saved[name] = nil
 	end
 end
+
+-- « Montrer » (sous-rubrique Joueur) : ton cadre et celui du familier, ou ceux du jeu rendus à leur place.
+-- Cadres protégés : hors combat seulement.
+local function applyShown()
+	if not (el and el.on and frames.player) then return end
+	UI:AfterCombat(function()
+		if not el.on then return end
+		local s = S()
+		if s.playerShow then
+			hideGame({ "PlayerFrame" })
+			frames.player:Show()
+		else
+			frames.player:Hide()
+			showGame({ "PlayerFrame" })
+		end
+		if s.petShow then
+			hideGame({ "PetFrame" })
+			_G.RegisterUnitWatch(frames.pet)
+		else
+			_G.UnregisterUnitWatch(frames.pet)
+			frames.pet:Hide()
+			showGame({ "PetFrame" })
+		end
+	end)
+end
+applyShownRef = applyShown
 
 ---------------------------------------------------------------------------
 -- Évènements
@@ -734,7 +984,10 @@ local function register()
 	local function status() forUnit("player", updateStatus) end
 	on("PLAYER_REGEN_DISABLED", status)
 	on("PLAYER_REGEN_ENABLED", status)
-	on("PLAYER_UPDATE_RESTING", status)
+	on("PLAYER_UPDATE_RESTING", function()
+		forUnit("player", updateIdentity) -- place du nom : « repos » apparaît ou disparaît
+		status()
+	end)
 	local function life()
 		forUnit("player", updateIdentity)
 		forUnit("player", updateHealth)
@@ -774,8 +1027,15 @@ local function percentSlider(frame, key, max)
 	})
 end
 
--- Aperçu à droite : ton propre cadre, en direct (en miroir : comme celui de la cible).
-local function makePreview(frame, mirror)
+local function numSlider(frame, key, min, max, step)
+	return Widgets:Slider(frame, {
+		min = min, max = max, step = step, width = SLIDER_W, value = S()[key],
+		onChange = setter(frame, key),
+	})
+end
+
+-- Aperçu à droite : ton propre cadre, en direct (en miroir : comme celui de la cible ; d : dimensions d'un autre cadre).
+local function makePreview(frame, mirror, d)
 	local label = Widgets:Label(frame, L.UF_PREVIEW)
 	label:SetPoint("TOPLEFT", PREVIEW_X, 0)
 	local box = CreateFrame("Frame", nil, frame)
@@ -790,14 +1050,16 @@ local function makePreview(frame, mirror)
 	holder:SetSize(BIG_W, BIG_H)
 	holder:SetScale(0.8)
 	holder:SetPoint("CENTER")
-	local preview = build("player", mirror, nil, BIG, holder)
-	preview:SetAllPoints()
+	-- ton cadre (ou, en miroir, avec les dimensions de celui de la cible) ; resize() règle la case et l'échelle
+	local preview = build("player", mirror, nil, d or (mirror and DIMS.target or DIMS.player), holder)
+	preview:SetPoint("CENTER")
 	frame.preview = preview
-	return box
+	return box, label, preview
 end
 
 local function showPreview(frame)
 	if frame.sync then frame.sync() end
+	resize(frame.preview)
 	layout(frame.preview)
 	updateAll(frame.preview)
 end
@@ -816,6 +1078,10 @@ local function buildGeneral(frame)
 	rows:Row(L.UF_TEX, L.UF_TEX_DESC, c.texture)
 	c.trackAlpha = percentSlider(frame, "trackAlpha", 100)
 	rows:Row(L.UF_TRACK, L.UF_TRACK_DESC, c.trackAlpha)
+	c.hpColor = Widgets:Choice(frame, {
+		{ "class", L.UF_HPCOLOR_CLASS }, { "dark", L.UF_HPCOLOR_DARK }, { "hydre", L.UF_HPCOLOR_HYDRE },
+	}, setter(frame, "hpColor"))
+	rows:Row(L.UF_HPCOLOR, L.UF_HPCOLOR_DESC, c.hpColor)
 	c.heals = Widgets:Switch(frame, setter(frame, "heals"))
 	rows:Row(L.UF_HEALS, L.UF_HEALS_DESC, c.heals)
 
@@ -888,7 +1154,8 @@ local function buildGeneral(frame)
 			local on = r.key == S().texture
 			r.sel:SetShown(on)
 			r.name:SetTextColor(T:RGB(on and "white" or "text2"))
-			r.bar:SetVertexColor(T:RGB(classFile or "text"))
+			local mode = S().hpColor
+			r.bar:SetVertexColor(T:RGB(mode == "dark" and "barDark" or mode == "hydre" and "accent" or classFile or "text"))
 		end
 	end
 	frame.controls = c
@@ -901,6 +1168,7 @@ local function showGeneral(frame)
 	c.numbers:SetValue(s.numbers)
 	c.recent:SetChecked(s.recent)
 	c.heals:SetChecked(s.heals)
+	c.hpColor:SetValue(s.hpColor)
 	showPreview(frame)
 end
 
@@ -970,10 +1238,154 @@ local function showResources(frame)
 	showPreview(frame)
 end
 
+---------------------------------------------------------------------------
+-- Textes (0.8.4) : place et taille du nom, de la ligne d'infos et des chiffres de la vie ; un réglage par cadre,
+-- choisi en haut (0.8.7). Sa cible et familier : nom seulement (petits cadres, sans infos ni chiffres).
+---------------------------------------------------------------------------
+local showTexts -- défini plus bas
+
+local function textSetter(frame, key)
+	return function(v)
+		local t = textSet(frame.sel)
+		if t[key] == v then return end
+		t[key] = v
+		refreshAll()
+	end
+end
+
+local function textSlider(frame, parent, key, min, max)
+	return Widgets:Slider(parent, {
+		min = min, max = max, step = 1, width = SLIDER_W, value = textSet("player")[key],
+		onChange = textSetter(frame, key),
+	})
+end
+
+local function buildTexts(frame)
+	local c = {}
+	frame.sel = "player"
+	local rows = Widgets:Rows(frame, LEFT_W, ROW_H, GAP)
+	local places = { { "above", L.UF_POS_ABOVE }, { "inside", L.UF_POS_INSIDE }, { "below", L.UF_POS_BELOW } }
+
+	c.unit = Widgets:Choice(frame, {
+		{ "player", L.UF_SUB_PLAYER }, { "target", L.UF_SUB_TARGET }, { "targettarget", L.UF_FRAME_TOT },
+		{ "pet", L.UF_SEC_PET },
+	}, function(v)
+		frame.sel = v
+		showTexts(frame)
+	end)
+	rows:Row(L.UF_FRAME, nil, c.unit)
+	local fontItems = {}
+	for _, ft in ipairs(T.fontChoices) do fontItems[#fontItems + 1] = { ft.key, L["UF_FONT_" .. ft.key:upper()] } end
+	c.font = Widgets:Dropdown(frame, DROP_W, fontItems, textSetter(frame, "font"))
+	rows:Row(L.UF_FONT, nil, c.font)
+	rows:Gap()
+
+	rows:Section(L.UF_SEC_NAME)
+	c.namePos = Widgets:Choice(frame, places, textSetter(frame, "namePos"))
+	rows:Row(L.UF_PLACE, nil, c.namePos)
+	c.nameSize = textSlider(frame, frame, "nameSize", 8, 20)
+	rows:Row(L.UF_SIZE, nil, c.nameSize)
+	rows:Gap()
+
+	-- infos et chiffres : cachés pour les petits cadres
+	local more = CreateFrame("Frame", nil, frame)
+	more:SetPoint("TOPLEFT", 0, -rows.y)
+	more:SetSize(LEFT_W, 300)
+	frame.more = more
+	local rows2 = Widgets:Rows(more, LEFT_W, ROW_H, GAP)
+	rows2:Section(L.UF_SEC_INFO)
+	c.infoPos = Widgets:Choice(more, { places[1], places[2], places[3], { "hidden", L.UF_POS_HIDDEN } },
+		textSetter(frame, "infoPos"))
+	rows2:Row(L.UF_PLACE, nil, c.infoPos)
+	c.infoSize = textSlider(frame, more, "infoSize", 6, 16)
+	rows2:Row(L.UF_SIZE, nil, c.infoSize)
+
+	rows2:Gap()
+	rows2:Section(L.UF_SEC_VALUES)
+	c.valuePos = Widgets:Choice(more, { places[1], places[2], { "center", L.UF_POS_CENTER }, places[3] },
+		textSetter(frame, "valuePos"))
+	rows2:Row(L.UF_PLACE, nil, c.valuePos)
+	c.valueSize = textSlider(frame, more, "valueSize", 6, 16)
+	rows2:Row(L.UF_SIZE, nil, c.valueSize)
+
+	-- un aperçu par cadre, celui choisi seul montré
+	frame.previews = {}
+	for _, unit in ipairs(TEXT_UNITS) do
+		local box, label, preview = makePreview(frame, unit == "target" or unit == "targettarget", DIMS[unit])
+		frame.previews[unit] = { box = box, label = label, preview = preview }
+	end
+	frame.controls = c
+end
+
+function showTexts(frame)
+	local c, sel = frame.controls, frame.sel
+	local t = textSet(sel)
+	c.unit:SetValue(sel)
+	c.font:SetValue(t.font)
+	c.namePos:SetValue(t.namePos)
+	c.nameSize:SetValue(t.nameSize)
+	c.infoPos:SetValue(t.infoPos)
+	c.infoSize:SetValue(t.infoSize)
+	c.valuePos:SetValue(t.valuePos)
+	c.valueSize:SetValue(t.valueSize)
+	frame.more:SetShown(DIMS[sel].full)
+	for unit, p in pairs(frame.previews) do
+		p.box:SetShown(unit == sel)
+		p.label:SetShown(unit == sel)
+	end
+	frame.preview = frame.previews[sel].preview
+	showPreview(frame)
+end
+
+---------------------------------------------------------------------------
+-- Joueur : ton cadre et celui de ton familier
+---------------------------------------------------------------------------
+local function buildPlayer(frame)
+	local c = {}
+	local rows = Widgets:Rows(frame, LEFT_W, ROW_H, GAP)
+	rows:Section(L.UF_SUB_PLAYER)
+	c.playerShow = Widgets:Switch(frame, setter(frame, "playerShow"))
+	rows:Row(L.UF_SHOW, L.UF_SHOW_DESC, c.playerShow)
+	c.playerWidth = numSlider(frame, "playerWidth", 180, 400, 10)
+	rows:Row(L.UF_WIDTH, L.UF_WIDTH_DESC, c.playerWidth)
+	c.playerHeight = numSlider(frame, "playerHeight", 6, 50, 1)
+	rows:Row(L.UF_HP_HEIGHT, nil, c.playerHeight)
+	c.playerIcon = Widgets:Choice(frame, {
+		{ "class", L.UF_ICON_CLASS }, { "portrait", L.UF_ICON_PORTRAIT }, { "none", L.UF_ICON_NONE },
+	}, setter(frame, "playerIcon"))
+	rows:Row(L.UF_ICON, nil, c.playerIcon)
+	c.playerStatus = Widgets:Switch(frame, setter(frame, "playerStatus"))
+	rows:Row(L.UF_STATUS, L.UF_STATUS_DESC, c.playerStatus)
+
+	rows:Gap()
+	rows:Section(L.UF_SEC_PET)
+	c.petShow = Widgets:Switch(frame, setter(frame, "petShow"))
+	rows:Row(L.UF_SHOW, L.UF_SHOW_DESC, c.petShow)
+	c.petWidth = numSlider(frame, "petWidth", 100, 250, 10)
+	rows:Row(L.UF_WIDTH, L.UF_WIDTH_DESC, c.petWidth)
+
+	makePreview(frame, false)
+	frame.controls = c
+end
+
+local function showPlayer(frame)
+	local s, c = S(), frame.controls
+	c.playerShow:SetChecked(s.playerShow)
+	c.playerWidth:SetValue(s.playerWidth)
+	c.playerHeight:SetValue(s.playerHeight)
+	c.playerIcon:SetValue(s.playerIcon)
+	c.playerStatus:SetChecked(s.playerStatus)
+	c.petShow:SetChecked(s.petShow)
+	c.petWidth:SetValue(s.petWidth)
+	showPreview(frame)
+end
+
 -- Sous-rubriques (docs/maquette-ui-cadres-sous-rubriques.png, B ; contenu : docs/maquette-ui-cadres-sous-pages.png).
--- Joueur, Cible de la cible, Focalisation, Barre d'incantation : ajoutées avec leurs réglages.
+-- Cible de la cible, Focalisation, Barre d'incantation : ajoutées avec leurs réglages.
 local PAGES = {
 	{ key = "general", label = L.UF_SUB_GENERAL, desc = L.UF_SUB_GENERAL_DESC, build = buildGeneral, onShow = showGeneral },
+	{ key = "texts", label = L.UF_SUB_TEXTS, desc = L.UF_SUB_TEXTS_DESC, build = buildTexts, onShow = showTexts },
+	{ key = "player", label = L.UF_SUB_PLAYER, desc = L.UF_SUB_PLAYER_DESC, build = buildPlayer, onShow = showPlayer },
 	{ key = "target", label = L.UF_SUB_TARGET, desc = L.UF_SUB_TARGET_DESC, build = buildTarget, onShow = showTarget },
 	{ key = "resources", label = L.UF_SUB_RESOURCES, desc = L.UF_SUB_RESOURCES_DESC, build = buildResources,
 		onShow = showResources },
@@ -1000,15 +1412,29 @@ el = UI.Elements:Register({
 		numbers = "values", -- chiffres : values (2 480 / 2 900), percent (85 %), both
 		recent = true,    -- dégâts récents
 		heals = true,     -- soins prévisionnels (soins en route, au bout de la vie)
+		hpColor = "class", -- couleur des barres de vie : class, dark, hydre (0.8.1)
+		-- textes, par cadre (0.8.7) : texts[unité] = { namePos, nameSize, infoPos, infoSize, valuePos, valueSize }
+		-- namePos : above, inside (dans la barre de vie), below ; infoPos : after, hidden ;
+		-- valuePos : above, inside, center, below ; tailles en points (voir textSet)
+		texts = {},
+		-- sous-rubrique Joueur (0.8.0)
+		playerShow = true,   -- ton cadre (coupé : celui du jeu revient)
+		playerWidth = 280,   -- largeur de ta barre de vie
+		playerHeight = 11,   -- hauteur de ta barre de vie
+		playerIcon = "class", -- icône : class, portrait, none
+		playerStatus = true, -- « repos » et épées rouges en combat
+		petShow = true,      -- cadre du familier (coupé : celui du jeu revient)
+		petWidth = 150,      -- largeur de sa barre de vie
 		threshold = 20,   -- seuil sur la barre de la cible, en % (0 : pas de trait)
 	},
 	pages = PAGES,
 	Enable = function()
+		applyDims()
 		if not frames.player then
-			frames.player = build("player", false, "HydreUIPlayerFrame", BIG)
-			frames.target = build("target", true, "HydreUITargetFrame", BIG)
-			frames.targettarget = build("targettarget", true, "HydreUITargetTargetFrame", SMALL)
-			frames.pet = build("pet", false, "HydreUIPetFrame", SMALL)
+			frames.player = build("player", false, "HydreUIPlayerFrame", DIMS.player)
+			frames.target = build("target", true, "HydreUITargetFrame", DIMS.target)
+			frames.targettarget = build("targettarget", true, "HydreUITargetTargetFrame", DIMS.targettarget)
+			frames.pet = build("pet", false, "HydreUIPetFrame", DIMS.pet)
 		end
 		for _, f in pairs(frames) do place(f) end
 		hideGame()
@@ -1017,7 +1443,7 @@ el = UI.Elements:Register({
 		_G.RegisterUnitWatch(frames.targettarget)
 		_G.RegisterUnitWatch(frames.pet)
 		register()
-		refreshAll()
+		refreshAll() -- dimensions réglées, puis « Montrer » (ton cadre, celui du familier)
 	end,
 	Disable = function()
 		for _, unit in ipairs({ "target", "targettarget", "pet" }) do

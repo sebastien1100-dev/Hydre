@@ -2,6 +2,82 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.8.12 · 09/12/2026
+
+- Textes plus lisibles : ombre sombre sur tous les textes des cadres (posés sur le monde du jeu) ; dans la barre,
+  contour sombre en plus ; ligne d'infos plus claire.
+
+## 0.8.11 · 09/12/2026
+
+- Textes : liste déroulante « Police », cadre par cadre : Inter (normale, fine, grasse) ou une police du jeu
+  (Friz Quadrata, Arial étroite, Skurri, Morpheus). Nom, infos, « repos » et chiffres la prennent.
+
+## 0.8.10 · 09/12/2026
+
+- Portrait : garde sa taille d'avant au moins, et grandit avec la barre de vie quand tu la rends plus haute que lui.
+
+## 0.8.9 · 09/12/2026
+
+- Ligne d'infos : « Mage lvl. 8 » (classe puis niveau) ; monstres : « Bête lvl. 33 », « Élite lvl. 35 ».
+- Infos déplaçables, cadre par cadre : au-dessus, dans la barre, dessous ou cachées. À la même place que le nom,
+  elles le suivent ; ailleurs, elles se posent au bord, côté nom. « repos » suit les infos.
+
+## 0.8.8 · 09/12/2026
+
+- Chiffres dans la barre : bien centrés en hauteur (« 100 % » seul n'est plus remonté dans le haut de la barre).
+- Textes : plus d'explication sous « Cadre » (elle passait sous les choix).
+
+## 0.8.7 · 09/12/2026
+
+- Textes : chaque cadre a ses propres réglages (toi, ta cible, sa cible, familier), choisis en haut de la
+  sous-rubrique ; l'aperçu montre le cadre choisi. Tes réglages d'avant sont repris pour chacun.
+- Sa cible et familier : seulement le nom (ces petits cadres n'ont ni infos ni chiffres).
+- Chiffres « au centre » : plus d'erreur à l'affichage sur ton cadre.
+
+## 0.8.6 · 09/12/2026
+
+- Chiffres de la vie : nouvelle place « au centre », au milieu de la barre de vie, sur une seule ligne.
+- Le portrait reste centré sur la barre de vie, où que soient les textes.
+
+## 0.8.5 · 09/12/2026
+
+- Textes « dessous » : juste sous les barres (ou sous la languette, les points en rangée), plus en bas du cadre.
+- Le nom n'est plus raccourci pour rien : la place gardée pour les chiffres suit leur forme (« 100 % » est court),
+  et celle de « repos » n'est gardée que quand tu te reposes.
+
+## 0.8.4 · 09/12/2026
+
+- Cadres d'unité : nouvelle sous-rubrique « Textes », après Général. Place du nom et des chiffres de la vie :
+  au-dessus des barres, dans la barre de vie ou dessous (sur la cible, en miroir) ; ligne d'infos après le nom ou
+  cachée ; les tailles des textes (avant dans Général) y sont aussi.
+- La place au-dessus ou sous les barres n'est gardée que si un texte y est : le cadre se resserre.
+
+## 0.8.3 · 09/12/2026
+
+- Cadres d'unité, « Joueur » : hauteur de la vie jusqu'à 50.
+- En combat : deux épées croisées rouges sur la gauche de ta barre de vie, à la place du petit point après les
+  infos ; « repos » reste après les infos.
+
+## 0.8.2 · 09/12/2026
+
+- Cadres d'unité, « Général » : section « Textes », taille du nom, de la ligne d'infos (« niveau · classe »,
+  « repos ») et des chiffres de la vie, chacune à part ; le haut des cadres s'agrandit avec le nom.
+
+## 0.8.1 · 09/12/2026
+
+- Cadres d'unité, « Général » : couleur des barres de vie de tous les cadres, « classe » (comme avant : classe d'un
+  joueur, humeur d'un monstre), « sombre » (gris foncé) ou « Hydre » (turquoise) ; toujours rouge adouci sous 25 %.
+  Les noms gardent leur couleur ; la liste des textures suit la couleur choisie.
+
+## 0.8.0 · 09/12/2026
+
+- Cadres d'unité : nouvelle sous-rubrique « Joueur » (docs/maquette-ui-cadres-sous-pages.png), entre Général et
+  Cible.
+- Ton cadre : le montrer ou non (coupé : celui du jeu revient), largeur de la barre de vie (180 à 400), hauteur de
+  la vie (6 à 20), icône (classe, portrait ou aucune), « repos » et point rouge en combat.
+- Familier : le montrer ou non (coupé : celui du jeu revient), largeur de sa barre de vie (100 à 250).
+- Changés en combat, taille et cadres montrés attendent la fin du combat ; l'aperçu suit tout de suite.
+
 ## 0.7.4 · 09/12/2026
 
 - Textures des barres redessinées au plus près de la maquette : effets discrets, motifs fins (hachures claires,

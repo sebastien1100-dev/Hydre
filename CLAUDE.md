@@ -25,7 +25,7 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
   seuls. Vectoriel (`docs/logo.svg`), textures du jeu en TGA 128 / 64 / 32 générées par un script de `tools/`.
 - **Couleur d'accent : turquoise d'eau `#8fdcd2`**, réservée au logo, à la rubrique active, aux états « prêt / plein »
   et aux boutons principaux. Jamais ailleurs, pour qu'on la repère tout de suite (exception voulue par le joueur, 0.7.45 : couleur au choix du
-  cercle autour du curseur ; icône survolée du micro-menu). Réglage « Couleur d'Hydre : couleur de classe » (0.7.46) :
+  cercle autour du curseur ; icône survolée du micro-menu ; HydreUI 0.8.1 : barres de vie « Hydre », au choix). Réglage « Couleur d'Hydre : couleur de classe » (0.7.46) :
   l'accent devient la couleur de classe du perso en jeu (`T:ApplyAccent`, au chargement), le logo aussi (0.7.49, demande du joueur : `T:SetLogo`, textures `LogoTint*` blanches teintées).
 - **Palette pastel** : fond `#1a1b1d` (fenêtre ; la maquette de référence, plus sombre, avait `#0e0f11`, éclairci de
   5 % à la demande du joueur, avec tous les gris) et `#060607` (autour), traits `#242427` / `#292a2e`, fond d'icône

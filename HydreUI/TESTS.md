@@ -112,3 +112,71 @@
    ta vie, qui disparaît quand le soin arrive ; en combat aussi ; sur la cible : du côté où sa vie se vide.
 3. Presque toute ta vie et un gros soin en route : le vert s'arrête au bout de la barre, sans dépasser.
 4. Coupé : plus de vert.
+
+## Sous-rubrique Joueur (0.8.0, docs/maquette-ui-cadres-sous-pages.png)
+
+1. Menu : Général, Joueur, Cible, Ressources ; « Joueur » : section Joueur (5 lignes), section Familier (2 lignes),
+   aperçu de ton cadre.
+2. Largeur 400 puis 180 : ton cadre et l'aperçu s'allongent puis raccourcissent (l'aperçu rapetisse pour tenir dans
+   sa case) ; nom, chiffres, ressource, points, seuil restent à leur place.
+3. Hauteur de la vie 20 puis 6 : la barre de vie grossit puis s'affine ; ressource incrustée encore visible à 6.
+4. Icône « portrait » : ton visage du jeu ; « aucune » : plus d'icône, les barres prennent sa place ; « classe ».
+5. Repos et combat coupé : plus de « repos » à l'auberge, plus de point rouge en combat.
+6. Montrer coupé : ton cadre disparaît, celui du jeu revient ; rallumé : l'inverse. Pareil pour le familier
+   (démoniste, chasseur) ; largeur du familier 250 puis 100.
+7. En combat : changer la largeur » rien sur ton cadre (l'aperçu change) ; à la fin du combat, il prend la taille.
+8. /reload : tout est gardé.
+
+## Couleur de la vie (0.8.1)
+
+1. « Général » » Couleur de la vie : « sombre » : toutes les barres de vie (toi, cible, sa cible, familier) en gris
+   foncé ; noms toujours en couleur de classe ou d'humeur ; liste des textures en gris foncé.
+2. « Hydre » : barres de vie turquoise ; « classe » : comme avant (classe d'un joueur, humeur d'un monstre).
+3. Sous 25 % de vie : rouge adouci dans les trois cas, en combat aussi.
+
+## Tailles des textes (0.8.2)
+
+1. « Général » » Textes : Nom, Infos, Chiffres ; chacun change seulement son texte (cadres et aperçu).
+2. Nom à 20 : le haut des cadres s'agrandit, le nom ne chevauche rien ; petits cadres (sa cible, familier) : 18.
+3. Chiffres à 16 : le nom se raccourcit (« ... ») plus tôt pour ne pas passer sous les chiffres.
+4. En combat : attend la fin du combat (cadres) ; /reload : gardé.
+
+## Hauteur de vie et épées du combat (0.8.3)
+
+1. « Joueur » » Hauteur de la vie : jusqu'à 50 ; ton cadre et l'aperçu grandissent, rien ne se chevauche.
+2. En combat : épées croisées rouges sur la gauche de ta barre de vie, lisibles aussi à 6 et à 50 ; hors combat : rien.
+3. À l'auberge : « repos » après « niveau · classe », en combat aussi. Repos et combat coupé : ni l'un ni l'autre.
+
+## Sous-rubrique Textes (0.8.4)
+
+1. Menu : Général, Textes, Joueur, Cible, Ressources ; Textes : Nom (place, taille), Infos (place, taille), Chiffres
+   de la vie (place, taille) ; Général n'a plus les tailles.
+2. Nom « dans la barre » : nom en blanc ombré dans ta barre de vie, à gauche (après les épées en combat) ; sur la
+   cible, à droite ; infos et « repos » le suivent. « dessous » : sous les barres (et sous les points en rangée).
+3. Chiffres « dans la barre » : à droite de ta barre (à gauche sur la cible), lisibles aussi sur la partie vide ;
+   « dessous » : sous les barres.
+4. Nom et chiffres tous deux dans la barre ou dessous : la place au-dessus disparaît, le cadre se resserre.
+5. Infos « cachées » : plus de « niveau · classe » ; « repos » reste après le nom.
+6. Petits cadres (sa cible, familier) : le nom suit la place choisie.
+7. (0.8.5) « dessous » : textes juste sous les barres, collés (ressource en languette : sous la languette).
+8. (0.8.5) Nom long, chiffres en « pourcentage » : le nom n'est plus coupé tôt ; hors de l'auberge, pas de place
+   gardée pour « repos » (entrer ou sortir de l'auberge remet le nom à jour).
+9. (0.8.6) Chiffres « au centre » : au milieu de la barre de vie, une seule ligne (valeurs, pourcentage ou les deux),
+   en rouge adouci sous 25 % ; nom « dans la barre » en même temps : il se raccourcit avant le centre.
+10. (0.8.6) Portrait : centré sur la barre de vie, quelles que soient la hauteur de la barre et la place des textes.
+11. (0.8.7) En haut de Textes : Cadre (Joueur, Cible, Sa cible, Familier) ; chaque choix montre ses propres
+    réglages et son aperçu ; un changement ne touche que ce cadre. Sa cible et Familier : Nom seulement.
+12. (0.8.7) Après la mise à jour : tes réglages de textes d'avant sont repris sur chaque cadre.
+13. (0.8.7) Chiffres « au centre » sur ton cadre : plus d'erreur Lua.
+14. (0.8.8) Chiffres « dans la barre », en pourcentage, barre haute (40) : « 100 % » centré en hauteur ; pareil
+    « au centre », « Mort », et en valeurs.
+15. (0.8.9) Infos : « Mage lvl. 8 » sur ton cadre ; cible monstre : « Bête lvl. 33 », élite : « Élite lvl. 35 ».
+16. (0.8.9) Infos, Place : au-dessus, dans la barre, dessous, cachées. Même place que le nom : juste après lui ;
+    autre place : au bord côté nom (à droite sur la cible) ; « repos » juste après les infos. Réglages d'avant
+    « après le nom » : les infos restent après le nom.
+17. (0.8.10) Joueur, hauteur 11 à 34 : portrait à sa taille d'avant ; 35 à 50 : il grandit avec la barre, reste
+    centré dessus, la barre se décale d'autant (cadre et aperçu).
+18. (0.8.11) Textes » Police : chaque police change nom, infos, « repos » et chiffres du cadre choisi seulement ;
+    accents français lisibles (« Élite ») avec chacune ; polices du jeu bien trouvées (pas de texte vide).
+19. (0.8.12) Textes lisibles sur un sol clair (neige) comme sombre : ombre sur tous ; dans la barre (« 100 % » sur
+    barre pleine et claire) : contour sombre ; infos claires.

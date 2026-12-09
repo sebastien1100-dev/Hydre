@@ -772,6 +772,23 @@ def _bar(w, h, shade):
     return img
 
 
+def swords_icon(size):
+    """Deux épées croisées (en combat, cadre du joueur d'HydreUI, 0.8.3) : lames fines en biais, pointes en haut,
+    petites gardes, pommeaux en bas ; blanches, teintées en jeu (rouge adouci)."""
+    def draw(d, b):
+        w = b * 0.07
+        for flip in (False, True):
+            def P(x, y):
+                return ((b - x) if flip else x, y)
+            _round_line(d, P(b * 0.14, b * 0.14), P(b * 0.70, b * 0.70), w)        # lame
+            _round_line(d, P(b * 0.62, b * 0.80), P(b * 0.80, b * 0.62), w * 1.1)  # garde
+            _round_line(d, P(b * 0.72, b * 0.72), P(b * 0.84, b * 0.84), w * 1.2)  # poignée
+            x, y = P(b * 0.88, b * 0.88)
+            r = w * 0.9
+            d.ellipse((x - r, y - r, x + r, y + r), fill=255)                     # pommeau
+    return white_shape(size, draw)
+
+
 def bar_textures():
     """Les 7 textures de barre d'HydreUI après « Plate », au plus près de la maquette validée
     (docs/maquette-ui-cadres-reglages.png, liste « Textures ») : effets discrets, motifs fins (HydreUI 0.7.4 ; 0.7.3 :
@@ -827,6 +844,7 @@ def bar_textures():
         "BarGrain": _bar(w, h, grain),
         "BarScales": _bar(w, h, scales),
         "BarEdge": edge(256, 8),
+        "Swords32": swords_icon(32),
     }
 
 

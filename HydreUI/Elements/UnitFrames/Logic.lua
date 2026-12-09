@@ -54,21 +54,43 @@ local RANK = {
 	worldboss = { "UF_BOSS", "gold" },
 }
 
--- Ligne sous le nom : joueur « 34 · Paladin » ; monstre « Élite · 35 » (rang en couleur) ou « 33 · Bête ».
+-- Ligne d'infos (0.8.9, demande du joueur) : joueur « Paladin lvl. 34 » ; monstre « Élite lvl. 35 » (rang en
+-- couleur) ou « Bête lvl. 33 ».
 -- level : -1 ou nil » « ?? ».
 function Logic.Info(isPlayer, level, className, classification, creatureType)
-	local lvl = (type(level) == "number" and level > 0) and tostring(level) or L.UF_LEVEL_UNKNOWN
+	local lvl = L.UF_LVL:format((type(level) == "number" and level > 0) and tostring(level) or L.UF_LEVEL_UNKNOWN)
 	if isPlayer then
-		return className and (lvl .. " · " .. className) or lvl
+		return className and (className .. " " .. lvl) or lvl
 	end
 	local rank = RANK[classification or ""]
 	if rank then
-		return T:Wrap(L[rank[1]], rank[2]) .. " · " .. lvl
+		return T:Wrap(L[rank[1]], rank[2]) .. " " .. lvl
 	end
 	if type(creatureType) == "string" and creatureType ~= "" then
-		return lvl .. " · " .. creatureType
+		return creatureType .. " " .. lvl
 	end
 	return lvl
+end
+
+-- Textes d'un cadre (0.8.7) : s.texts[unité], créé à la première lecture depuis les réglages communs d'avant
+-- (0.8.2 à 0.8.6) ; petits cadres (sa cible, familier) : nom 2 points plus petit, 8 au moins.
+function Logic.TextSet(s, unit)
+	s.texts = s.texts or {}
+	local t = s.texts[unit]
+	if not t then
+		local small = unit == "targettarget" or unit == "pet"
+		local name = s.nameSize or 12
+		t = {
+			namePos = s.namePos or "above", nameSize = small and math.max(8, name - 2) or name,
+			infoPos = s.infoPos or "after", infoSize = s.infoSize or 10,
+			valuePos = s.valuePos or "above", valueSize = s.valueSize or 10,
+		}
+		s.texts[unit] = t
+	end
+	-- infos « après le nom » (avant 0.8.9) : à la même place que le nom, qu'elles suivent
+	if t.infoPos == "after" then t.infoPos = t.namePos end
+	t.font = t.font or "inter" -- police (0.8.11, T.fontChoices)
+	return t
 end
 
 -- Points de combo montrés sur le cadre du joueur : voleur, ou druide en forme de félin (ressource : énergie).

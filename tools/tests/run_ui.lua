@@ -292,10 +292,10 @@ test("cadres d'unité : nombres, couleurs, ligne d'infos", function()
 	eq(F.PowerColor(1), "rage", "rage")
 	eq(F.PowerColor(3), "energy", "énergie")
 
-	eq(F.Info(true, 34, "Paladin"), "34 · Paladin", "joueur")
-	eq(F.Info(false, 33, nil, "normal", "Bête"), "33 · Bête", "monstre normal")
-	has(F.Info(false, 35, nil, "elite", "Humanoïde"), "Élite|r · 35", "élite : rang, sans le type")
-	eq(F.Info(false, -1, nil, "normal", nil), "??", "niveau inconnu")
+	eq(F.Info(true, 34, "Paladin"), "Paladin lvl. 34", "joueur")
+	eq(F.Info(false, 33, nil, "normal", "Bête"), "Bête lvl. 33", "monstre normal")
+	has(F.Info(false, 35, nil, "elite", "Humanoïde"), "Élite|r lvl. 35", "élite : rang, sans le type")
+	eq(F.Info(false, -1, nil, "normal", nil), "lvl. ??", "niveau inconnu")
 	eq(F.HasCombo("ROGUE", 3), true, "voleur")
 	eq(F.HasCombo("DRUID", 3), true, "druide en félin")
 	eq(F.HasCombo("DRUID", 0), false, "druide sans énergie")
@@ -340,6 +340,31 @@ test("textures des barres : 8, chacune nommée, inconnue = plate", function()
 	eq(T:BarTexture("scales").key, "scales", "texture trouvée")
 	eq(T:BarTexture("inconnue").key, "flat", "texture inconnue : plate")
 	eq(T:BarTexture("liquid").edge, true, "bord liquide : lueur au bout")
+end)
+
+test("textes par cadre : repris des réglages communs d'avant, puis propres à chaque cadre", function()
+	local UI = load()
+	local F = UI.UnitFramesLogic
+	local s = { nameSize = 9, namePos = "inside", valuePos = "center", valueSize = 13 }
+	local p = F.TextSet(s, "player")
+	eq(p.nameSize, 9, "taille du nom reprise")
+	eq(p.namePos, "inside", "place du nom reprise")
+	eq(p.valuePos, "center", "place des chiffres reprise")
+	eq(p.infoPos, "inside", "infos « après le nom » : à la place du nom")
+	eq(F.TextSet(s, "pet").nameSize, 8, "petit cadre : 2 de moins, 8 au moins")
+	p.namePos = "below"
+	eq(F.TextSet(s, "target").namePos, "inside", "la cible garde son réglage")
+	eq(F.TextSet(s, "player").namePos, "below", "réglage du joueur gardé")
+	local new = F.TextSet({}, "targettarget")
+	eq(new.nameSize, 10, "nouveau : nom à 12, petit cadre 10")
+	eq(new.valuePos, "above", "nouveau : chiffres au-dessus")
+	eq(new.font, "inter", "nouveau : police Inter")
+	local T = UI.Theme
+	for _, ft in ipairs(T.fontChoices) do
+		eq(type(UI.L["UF_FONT_" .. ft.key:upper()]), "string", "nom de la police " .. ft.key)
+		eq(T:FontFile(ft.key), ft.file, "fichier de la police " .. ft.key)
+	end
+	eq(T:FontFile("inconnue"), nil, "police inconnue : celle du rôle")
 end)
 
 ---------------------------------------------------------------------------

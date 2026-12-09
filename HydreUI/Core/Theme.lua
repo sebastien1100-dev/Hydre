@@ -30,6 +30,7 @@ local PALETTE = {
 	gain   = "a8e0b4", -- personnage ou monstre amical
 	loss   = "f19a9a", -- monstre hostile, vie basse, en combat
 	track  = "141517", -- fond des barres des cadres d'unité
+	barDark = "4a4c53", -- barres de vie « sombre » (réglage Couleur de la vie, HydreUI 0.8.1)
 	-- ressources des cadres d'unité (adoucies)
 	mana   = "8fb8f0",
 	rage   = "f2a27e",
@@ -82,6 +83,7 @@ end
 T.tex = {
 	logo   = MEDIA .. "Textures\\LogoTint64", -- logo en blanc, teinté de l'accent
 	dot    = MEDIA .. "Textures\\Dot32",
+	swords = MEDIA .. "Textures\\Swords32",   -- épées croisées : en combat (cadre du joueur)
 	pill   = MEDIA .. "Textures\\Pill64",     -- 64 x 32 : piste d'interrupteur
 	check  = MEDIA .. "Textures\\Check32",
 	dash   = MEDIA .. "Textures\\Dash32",
@@ -126,6 +128,25 @@ T.fonts = {
 	medium  = MEDIA .. "Fonts\\Inter-Medium.ttf",
 }
 
+-- Polices au choix pour les textes des cadres d'unité (0.8.11) : Inter (fournie) et des polices du jeu, lues dans le
+-- client (jamais copiées). Clé inconnue : Inter.
+T.fontChoices = {
+	{ key = "inter", file = T.fonts.regular },
+	{ key = "interlight", file = T.fonts.light },
+	{ key = "intermedium", file = T.fonts.medium },
+	{ key = "friz", file = "Fonts\\FRIZQT__.TTF" },
+	{ key = "arial", file = "Fonts\\ARIALN.TTF" },
+	{ key = "skurri", file = "Fonts\\skurri.ttf" },
+	{ key = "morpheus", file = "Fonts\\MORPHEUS.TTF" },
+}
+
+function T:FontFile(key)
+	for _, f in ipairs(self.fontChoices) do
+		if f.key == key then return f.file end
+	end
+	return nil
+end
+
 T.BASE_SIZE = 12
 local SIZE_FLOOR = 8
 
@@ -145,6 +166,15 @@ T.roles = {
 function T:Size(role)
 	local r = self.roles[role] or self.roles.text
 	return max(SIZE_FLOOR, floor(self.BASE_SIZE * r.k + 0.5))
+end
+
+-- Police d'un rôle à une taille donnée (en points), sans toucher à la couleur : tailles réglées par le joueur.
+-- fontKey : une police de T.fontChoices à la place de celle du rôle.
+-- flags : « OUTLINE » (contour sombre) ou rien.
+function T:SetFontSize(fs, role, size, fontKey, flags)
+	local r = self.roles[role] or self.roles.text
+	local file = (fontKey and self:FontFile(fontKey)) or self.fonts[r.font]
+	if not fs:SetFont(file, size, flags or "") then fs:SetFont(STANDARD_TEXT_FONT, size, flags or "") end
 end
 
 -- Habille un FontString : T:Apply(fs, "small") ou T:Apply(fs, "name", "accent")
