@@ -328,5 +328,6 @@
 - [ ] /pvp de nouveau : le blason s'estompe, infobulle « se coupe dans 5 min » ; il disparaît au bout du minuteur.
 - [ ] Marque de raid posée sur toi, sur la cible : la bonne icône au-dessus du portrait, change et disparaît avec
       elle (infobulle « Marque de raid »).
+- [ ] Boss marqué (0.12.1) : la marque au-dessus du portrait, un espace net avec la couronne.
 - [ ] Survol de chaque icône : son infobulle ; le clic sur l'icône cible toujours le cadre.
 - [ ] Cible de la cible et familier : aucune icône de groupe.

@@ -511,7 +511,7 @@ local function resize(f)
 	local raid = f.iconBox.raid
 	raid:SetSize(rs + 2, rs + 2)
 	raid:ClearAllPoints()
-	raid:SetPoint("BOTTOM", f.iconBox, "TOP", 0, 3)
+	raid:SetPoint("BOTTOM", f.iconBox, "TOP", 0, 6) -- un vrai espace avec la pastille de rang (couronne d'un boss)
 	-- épées du combat : un peu plus hautes que la barre de vie (lisibles sur une barre fine), à sa gauche
 	local sw = math.max(12, math.min(22, d.hpH + 4))
 	f.combat:SetSize(sw, sw)

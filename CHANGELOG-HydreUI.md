@@ -2,6 +2,10 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.12.1 · 10/12/2026
+
+- Marque de raid montée de 3 px : sur un boss, elle ne frôle plus la couronne de la pastille de rang.
+
 ## 0.12.0 · 10/12/2026
 
 - Icônes de groupe sur le portrait (docs/maquette-ui-icones-groupe.png, A) : chef du groupe (drapeau d'or, coin
