@@ -251,25 +251,40 @@ local function makeIcon(f, d, mirror)
 	box.glow, box.border, box.icon, box.veil = glow, border, icon, veil
 	decorateIcon(box)
 
-	-- pastille de rang (0.9.3, maquette B) : rond sombre cerclé, au coin haut extérieur du portrait ; infobulle : le mot
-	local rank = CreateFrame("Frame", nil, box)
-	rank:SetFrameLevel(box:GetFrameLevel() + 3)
-	rank.ring = rank:CreateTexture(nil, "ARTWORK")
-	rank.ring:SetTexture(T.tex.dot)
-	rank.ring:SetAllPoints()
-	rank.ring:SetVertexColor(T:RGB("line2"))
-	rank.disc = rank:CreateTexture(nil, "ARTWORK", nil, 1)
-	rank.disc:SetTexture(T.tex.dot)
-	rank.disc:SetPoint("TOPLEFT", 1, -1)
-	rank.disc:SetPoint("BOTTOMRIGHT", -1, 1)
-	rank.disc:SetVertexColor(T:RGB("bg"))
-	rank.icon = rank:CreateTexture(nil, "ARTWORK", nil, 2)
-	rank:EnableMouse(true)
-	if rank.SetMouseClickEnabled then rank:SetMouseClickEnabled(false) end -- le clic va au cadre (cibler, menu)
-	rank:SetScript("OnEnter", function(self) if self.word then Widgets:ShowTooltip(self, self.word) end end)
-	rank:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
-	rank:Hide()
-	box.rank = rank
+	-- pastilles (rang 0.9.3, maquette B ; groupe 0.12.0, maquette A) : rond sombre cerclé, sur un coin du portrait ;
+	-- infobulle : le mot. Marque de raid : l'icône du jeu seule, au-dessus du portrait.
+	local function badge(ring)
+		local b = CreateFrame("Frame", nil, box)
+		b:SetFrameLevel(box:GetFrameLevel() + 3)
+		if ring then
+			b.ring = b:CreateTexture(nil, "ARTWORK")
+			b.ring:SetTexture(T.tex.dot)
+			b.ring:SetAllPoints()
+			b.ring:SetVertexColor(T:RGB("line2"))
+			b.disc = b:CreateTexture(nil, "ARTWORK", nil, 1)
+			b.disc:SetTexture(T.tex.dot)
+			b.disc:SetPoint("TOPLEFT", 1, -1)
+			b.disc:SetPoint("BOTTOMRIGHT", -1, 1)
+			b.disc:SetVertexColor(T:RGB("bg"))
+		end
+		b.icon = b:CreateTexture(nil, "ARTWORK", nil, 2)
+		b:EnableMouse(true)
+		if b.SetMouseClickEnabled then b:SetMouseClickEnabled(false) end -- le clic va au cadre (cibler, menu)
+		b:SetScript("OnEnter", function(self)
+			local word = self.wordFn and self.wordFn() or self.word
+			if word then Widgets:ShowTooltip(self, word) end
+		end)
+		b:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+		b:Hide()
+		return b
+	end
+	box.rank = badge(true)     -- coin haut extérieur
+	box.leader = badge(true)   -- coin haut côté barre
+	box.role = badge(true)     -- coin bas extérieur
+	box.pvp = badge(true)      -- coin bas côté barre
+	box.raid = badge(false)    -- au-dessus
+	box.raid.icon:SetAllPoints()
+	box.raid.icon:SetTexture(T.tex.raidMarks)
 	return box
 end
 
@@ -480,6 +495,23 @@ local function resize(f)
 	rank.icon:ClearAllPoints()
 	rank.icon:SetPoint("CENTER")
 	rank.icon:SetSize(rs * 0.6, rs * 0.6)
+	-- icônes de groupe : chef au coin haut côté barre, rôle au coin bas extérieur, JcJ au coin bas côté barre
+	local inSide = f.mirror and "LEFT" or "RIGHT"
+	local dx = f.mirror and -2 or 2
+	for key, at in pairs({ leader = { "TOP" .. inSide, -dx, -2 }, role = { "BOTTOM" .. side, dx, 2 },
+		pvp = { "BOTTOM" .. inSide, -dx, 2 } }) do
+		local b = f.iconBox[key]
+		b:SetSize(rs, rs)
+		b:ClearAllPoints()
+		b:SetPoint("CENTER", f.iconBox, at[1], at[2], at[3])
+		b.icon:ClearAllPoints()
+		b.icon:SetPoint("CENTER")
+		b.icon:SetSize(rs * 0.62, rs * 0.62)
+	end
+	local raid = f.iconBox.raid
+	raid:SetSize(rs + 2, rs + 2)
+	raid:ClearAllPoints()
+	raid:SetPoint("BOTTOM", f.iconBox, "TOP", 0, 3)
 	-- épées du combat : un peu plus hautes que la barre de vie (lisibles sur une barre fine), à sa gauche
 	local sw = math.max(12, math.min(22, d.hpH + 4))
 	f.combat:SetSize(sw, sw)
@@ -906,6 +938,98 @@ local function isDead(unit)
 	return dead == true and not Logic.IsSecret(dead)
 end
 
+-- Vrai seulement pour un vrai « true » (valeur secrète, erreur : faux).
+local function yes(fn, unit)
+	local ok, v = pcall(function() return fn(unit) == true end)
+	return ok and v
+end
+
+-- Icônes de groupe (0.12.0, docs/maquette-ui-icones-groupe.png, A) : chef, rôle, JcJ sur les coins du portrait,
+-- marque de raid au-dessus ; ton cadre, la cible et la focalisation. Aperçus : un exemple.
+local GROUP_UNITS = { player = true, target = true, focus = true }
+
+-- Temps restant avant la fin du JcJ (ms), nil s'il est illisible.
+local function pvpLeftMs()
+	local ok, ms = pcall(_G.GetPVPTimer)
+	if ok and type(ms) == "number" and not Logic.IsSecret(ms) and ms > 0 then return ms end
+end
+
+local function pvpLeftWord()
+	local ms = pvpLeftMs()
+	if not ms then return L.UF_PVP_ENDING end
+	return L.UF_PVP_LEFT:format(math.max(1, math.ceil(ms / 60000)))
+end
+
+local updateGroup
+function updateGroup(f)
+	local box = f.iconBox
+	local on = S().groupIcons ~= false and not f.d.noIcon and GROUP_UNITS[f.unit]
+	local leader, role, roleWord, pvp, l, r, t, b, markWord, secretMark
+	if on and f.preview then
+		if f.followsTarget then
+			role, roleWord = Logic.Role("TANK")
+			pvp = true
+			l, r, t, b, markWord = Logic.RaidMark(8)
+		else
+			leader = true
+			role, roleWord = Logic.Role("HEALER")
+			l, r, t, b, markWord = Logic.RaidMark(1)
+		end
+	elseif on then
+		local unit = f.unit
+		leader = yes(_G.UnitIsGroupLeader, unit)
+		local okR, rr = pcall(function() return _G.UnitGroupRolesAssigned(unit) end)
+		if okR and not Logic.IsSecret(rr) then role, roleWord = Logic.Role(rr) end
+		pvp = yes(_G.UnitIsPVP, unit) or yes(_G.UnitIsPVPFreeForAll, unit)
+		-- marque de raid : secrète, même hors combat (relevé /hui groupe, 0.12.0) ; le jeu la pose lui-même dans la
+		-- texture (SetSpriteSheetCell accepte une valeur secrète), mais on ne sait pas laquelle (infobulle sans nom)
+		local okM, mi = pcall(function() return _G.GetRaidTargetIndex(unit) end)
+		if okM and Logic.IsSecret(mi) then
+			secretMark = pcall(box.raid.icon.SetSpriteSheetCell, box.raid.icon, mi, 4, 4)
+		elseif okM and mi then
+			l, r, t, b, markWord = Logic.RaidMark(mi)
+		end
+	end
+	if leader then
+		box.leader.icon:SetTexture(T.tex.flag)
+		box.leader.icon:SetVertexColor(T:RGB("gold"))
+		box.leader.word = L.UF_LEADER
+	end
+	box.leader:SetShown(leader and true or false)
+	if role then
+		box.role.icon:SetTexture(T.tex[role])
+		box.role.icon:SetVertexColor(T:RGB("text"))
+		box.role.word = roleWord
+	end
+	box.role:SetShown(role ~= nil)
+	-- JcJ coupé par /pvp : le jeu te garde JcJ 5 min ; blason estompé, temps restant dans l'infobulle, relu à la fin
+	local ending = pvp and not f.preview and f.unit == "player" and yes(_G.IsPVPTimerRunning)
+	if pvp then
+		box.pvp.icon:SetTexture(T.tex.shield)
+		box.pvp.icon:SetVertexColor(T:RGB("loss"))
+		box.pvp:SetAlpha(ending and 0.4 or 1)
+		box.pvp.word = L.UF_PVP
+		box.pvp.wordFn = ending and pvpLeftWord or nil
+	end
+	if ending then
+		local ms = pvpLeftMs()
+		if ms and not f.pvpTimer then
+			f.pvpTimer = true
+			_G.C_Timer.After(ms / 1000 + 1, function()
+				f.pvpTimer = nil
+				updateGroup(f)
+			end)
+		end
+	end
+	box.pvp:SetShown(pvp and true or false)
+	if l then
+		box.raid.icon:SetTexCoord(l, r, t, b)
+		box.raid.word = markWord
+	end
+	if secretMark then box.raid.word = L.UF_MARK_ANY end
+	box.raid:SetShown(l ~= nil or secretMark == true)
+end
+
 -- Nom, ligne d'infos, couleur, icône.
 local function updateIdentity(f)
 	local unit = f.unit
@@ -968,6 +1092,7 @@ local function updateIdentity(f)
 		rank.word = rkWord
 	end
 	rank:SetShown(rk ~= nil)
+	updateGroup(f)
 
 	local box, c = f.iconBox, T:Color(dead and "label" or color)
 	box.border:SetVertexColor(c.r, c.g, c.b)
@@ -1750,6 +1875,15 @@ local function register()
 		forUnit("player", updateIdentity)
 		forUnit("player", updateHealth)
 	end
+	-- icônes de groupe : chef, rôles, marques de raid, JcJ (UNIT_FACTION : déjà relu par updateIdentity)
+	local function group()
+		for unit in pairs(GROUP_UNITS) do forUnit(unit, updateGroup) end
+	end
+	on("GROUP_ROSTER_UPDATE", group)
+	on("PARTY_LEADER_CHANGED", group)
+	on("PLAYER_ROLES_ASSIGNED", group)
+	on("RAID_TARGET_UPDATE", group)
+	on("PLAYER_FLAGS_CHANGED", group)
 	on("PLAYER_DEAD", life)
 	on("PLAYER_ALIVE", life)
 	on("PLAYER_UNGHOST", life)
@@ -1844,6 +1978,8 @@ local function buildGeneral(frame)
 	rows:Row(L.UF_HEALS, L.UF_HEALS_DESC, c.heals)
 	c.lowRed = Widgets:Switch(frame, setter(frame, "lowRed"))
 	rows:Row(L.UF_LOWRED, L.UF_LOWRED_DESC, c.lowRed)
+	c.groupIcons = Widgets:Switch(frame, setter(frame, "groupIcons"))
+	rows:Row(L.UF_GROUP, L.UF_GROUP_DESC, c.groupIcons)
 
 	rows:Gap()
 	rows:Section(L.UF_SEC_NUMBERS)
@@ -1930,6 +2066,7 @@ local function showGeneral(frame)
 	c.heals:SetChecked(s.heals)
 	c.hpColor:SetValue(s.hpColor)
 	c.lowRed:SetChecked(s.lowRed)
+	c.groupIcons:SetChecked(s.groupIcons)
 	showPreview(frame)
 end
 
@@ -2608,6 +2745,7 @@ el = UI.Elements:Register({
 		heals = true,     -- soins prévisionnels (soins en route, au bout de la vie)
 		hpColor = "class", -- couleur des barres de vie : class, dark, hydre (0.8.1)
 		lowRed = true,    -- vie basse en rouge : barre et chiffre en rouge adouci sous 25 % (0.9.13)
+		groupIcons = true, -- chef, rôle, JcJ, marque de raid sur le portrait (0.12.0)
 		-- textes, par cadre (0.8.7) : texts[unité] = { namePos, nameSize, infoPos, infoSize, valuePos, valueSize }
 		-- namePos : above, inside (dans la barre de vie), below ; infoPos : after, hidden ;
 		-- valuePos : above, inside, center, below ; tailles en points (voir textSet)

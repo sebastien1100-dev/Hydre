@@ -23,7 +23,8 @@ OUT = REPO / "Hydre" / "Media" / "Textures"
 # HydreUI (second addon du dépôt, indépendant d'Hydre) a sa propre copie des textures dont sa fenêtre a besoin.
 UI_OUT = REPO / "HydreUI" / "Media" / "Textures"
 UI_SHARED = ("Dot32", "Pill64", "Check32", "Dash32", "Close32", "Reload32", "LogoTint64", "RoundMask64", "Glow128", "Puzzle32", "Gear32",
-             "Move32", "Ring64", "Neck16", "NeckBase64", "Head64", "Grid32", "Magnet32", "Nudge32")  # mode édition (HydreUI 0.10.0)
+             "Move32", "Ring64", "Neck16", "NeckBase64", "Head64", "Grid32", "Magnet32", "Nudge32",  # mode édition (HydreUI 0.10.0)
+             "RoleTank32", "RoleHeal32", "RoleDps32")  # rôle du groupe (cadres d'unité, HydreUI 0.12.0)
 SS = 8  # suréchantillonnage : dessin à 8x puis réduction (bords lisses)
 
 
@@ -814,6 +815,20 @@ def rank_icons():
             "Crown32": white_shape(32, crown)}
 
 
+def group_icons():
+    """Icônes de groupe des cadres d'unité d'HydreUI (0.12.0, docs/maquette-ui-icones-groupe.png, A) : drapeau
+    (chef du groupe), blason (JcJ activé) ; blanches, teintées en jeu (or, rouge adouci)."""
+    def flag(d, b):
+        d.rectangle((0.18 * b, 0.08 * b, 0.3 * b, 0.95 * b), fill=255)
+        d.polygon([(0.3 * b, 0.1 * b), (0.92 * b, 0.3 * b), (0.3 * b, 0.56 * b)], fill=255)
+
+    def shield(d, b):
+        d.polygon([(0.12 * b, 0.1 * b), (0.88 * b, 0.1 * b), (0.88 * b, 0.5 * b), (0.5 * b, 0.95 * b),
+                   (0.12 * b, 0.5 * b)], fill=255)
+
+    return {"Flag32": white_shape(32, flag), "Shield32": white_shape(32, shield)}
+
+
 def soft_shadow(size=64, inset=16, blur=6):
     """Ombre portée des cadres d'HydreUI (0.9.12) : rectangle blanc aux bords très flous, teinté noir en jeu et
     découpé en 9 (bords de 16 px) pour s'étirer sous une barre sans déformer le flou."""
@@ -883,6 +898,7 @@ def bar_textures():
         "BarEdge": edge(256, 8),
         "Swords32": swords_icon(32),
         **rank_icons(),
+        **group_icons(),
         "Shadow64": soft_shadow(),
     }
 

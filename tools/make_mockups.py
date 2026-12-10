@@ -8537,6 +8537,106 @@ def mockup_ui_resource_text():
     return cv.img
 
 
+def _group_icon(cv, kind, cx, cy, r):
+    """Icônes de groupe proposées (HydreUI, 10/12/2026), centrées sur (cx, cy), rayon r : chef (petit drapeau d'or),
+    rôles (textures d'Hydre), JcJ (blason), marques de raid (celles du jeu, ici esquissées)."""
+    if kind == "leader":
+        def flag(d, w, h):
+            d.rectangle((0.18 * w, 0.08 * h, 0.28 * w, 0.95 * h), fill=255)
+            d.polygon([(0.28 * w, 0.1 * h), (0.92 * w, 0.3 * h), (0.28 * w, 0.55 * h)], fill=255)
+        cv.shape((cx - r, cy - r, cx + r, cy + r), flag, "gold")
+    elif kind in ("tank", "heal", "dps"):
+        cv.icon({"tank": "RoleTank32", "heal": "RoleHeal32", "dps": "RoleDps32"}[kind], int(cx - r), int(cy - r),
+                int(2 * r), "text")
+    elif kind == "pvp":
+        def shield(d, w, h):
+            d.polygon([(0.12 * w, 0.1 * h), (0.88 * w, 0.1 * h), (0.88 * w, 0.5 * h), (0.5 * w, 0.95 * h),
+                       (0.12 * w, 0.5 * h)], fill=255)
+        cv.shape((cx - r, cy - r, cx + r, cy + r), shield, "loss")
+    elif kind == "star":
+        _rank_icon(cv, "elite", cx, cy, r)
+    elif kind == "skull":
+        cv.dot(cx, cy - r * 0.15, int(r * 0.8), "white")
+        cv.d.rectangle((cx - r * 0.45, cy + r * 0.3, cx + r * 0.45, cy + r * 0.85), fill=rgb("white"))
+        cv.dot(int(cx - r * 0.32), int(cy - r * 0.15), int(r * 0.2), "#1a1b1d")
+        cv.dot(int(cx + r * 0.32), int(cy - r * 0.15), int(r * 0.2), "#1a1b1d")
+    elif kind == "cross":
+        cv.d.line((cx - r * 0.8, cy - r * 0.8, cx + r * 0.8, cy + r * 0.8), fill=rgb("#e05555"), width=int(r * 0.5))
+        cv.d.line((cx - r * 0.8, cy + r * 0.8, cx + r * 0.8, cy - r * 0.8), fill=rgb("#e05555"), width=int(r * 0.5))
+
+
+def mockup_ui_group_icons():
+    """HydreUI, cadres d'unité : icônes de groupe (demande du joueur, 10/12/2026) : chef de groupe, rôle (tank,
+    soigneur, dégâts), JcJ, et la marque de raid (crâne, croix...). Deux places proposées, sur ton cadre et la cible."""
+    W2, H2 = 1900, 980
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · cadres d'unité · icônes de groupe · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.label((60, 130), "Les icônes", 15)
+    x = 60
+    for kind, name in (("leader", "Chef"), ("tank", "Tank"), ("heal", "Soigneur"), ("dps", "Dégâts"),
+                       ("pvp", "JcJ"), ("skull", "Marque de raid")):
+        _group_icon(cv, kind, x + 18, 180, 15)
+        cv.text((x + 44, 188), name, 20, "text")
+        x += 220
+    cv.text((60, 236), "chef : or · rôle : gris clair · JcJ : blason rouge adouci · marques de raid : celles du jeu (crâne, "
+            "croix, étoile...)", 16, "text2")
+
+    k = 1.6
+    icon, gap, bw, hh = 34, 10, 280, 11
+    FW = (icon + gap + bw) * k
+    cols = (("A", "sur le portrait", "pastilles aux coins du portrait (comme le rang) ; marque de raid au-dessus"),
+            ("B", "dans la ligne du nom", "petites icônes après « Chaman lvl. 13 » ; marque de raid au milieu de la barre de vie"))
+    for ci, (letter, title, sub) in enumerate(cols):
+        y0 = 300 + ci * 330
+        cv.text((60, y0), letter + "  " + title, 26, "text", weight="Light")
+        cv.text((60, y0 + 28), sub, 15, "text2")
+        frames_ = ((80, False, "SHAMAN", "Nestor Grospaf", "Chaman lvl. 13", "1 840 / 2 100", 0.86,
+                    ("leader", "heal", None)),
+                   (980, True, "WARRIOR", "Brann Hautecime", "Guerrier lvl. 14", "2 020 / 2 300", 0.62,
+                    (None, "tank", "pvp")))
+        for fx, mirror, cls, name, info, values, hp, icons in frames_:
+            fy = y0 + 110
+            _ui_frame(cv, fx, fy, k, cls, name, info, values, hp, "#3d6fe0" if not mirror else "#f2a27e", 0.7,
+                      mirror=mirror, color=cls, portrait=False)
+            ix = fx + FW - icon * k if mirror else fx
+            iy = fy + (15 + 4) * k - (icon * k - (hh + 4) * k) / 2 - 4 * k
+            bx = fx if mirror else fx + (icon + gap) * k
+            by = fy + (15 + 4) * k
+            leader, role, pvp = icons
+            raid = "skull" if mirror else "star"
+            if letter == "A":
+                inner_x = ix if mirror else ix + icon * k     # coin tourné vers la barre
+                outer_x = ix + icon * k if mirror else ix
+                def badge(cx, cy, kind):
+                    cv.dot(int(cx), int(cy), int(8 * k), "bg")
+                    cv.dot(int(cx), int(cy), int(7.2 * k), "line2")
+                    cv.dot(int(cx), int(cy), int(6.4 * k), "bg")
+                    _group_icon(cv, kind, cx, cy, int(4.4 * k))
+                if leader:
+                    badge(inner_x - (2 * k if not mirror else -2 * k), iy + 2 * k, "leader")
+                if role:
+                    badge(outer_x, iy + icon * k - 2 * k, role)
+                if pvp:
+                    badge(inner_x, iy + icon * k - 2 * k, "pvp")
+                _group_icon(cv, raid, ix + icon * k / 2, iy - 11 * k, int(7 * k))
+            else:
+                ns = int(13 * k)
+                kinds = [kd for kd in (leader, role, pvp) if kd]
+                step = 13 * k
+                off = cv.width(name, ns) + 8 * k + cv.width(info, int(9.5 * k)) + 12 * k
+                for i, kd in enumerate(kinds):
+                    if mirror:
+                        cx = bx + bw * k - off - i * step
+                    else:
+                        cx = bx + off + i * step
+                    _group_icon(cv, kd, cx, by - 10.5 * k, int(5 * k))
+                _group_icon(cv, raid, bx + bw * k / 2, by + hh * k / 2, int(6 * k))
+    cv.text((60, H2 - 40), "Infobulle de chaque icône : « Chef du groupe », « Rôle : soigneur », « JcJ activé », « Marque : crâne ».",
+            16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -8625,7 +8725,8 @@ def main() -> int:
                      ("maquette-ui-cible-rang.png", mockup_ui_rank),
                      ("maquette-ui-contour.png", mockup_ui_outline),
                      ("maquette-ui-mode-edition.png", mockup_ui_edit),
-                     ("maquette-ui-ressource-texte.png", mockup_ui_resource_text)):
+                     ("maquette-ui-ressource-texte.png", mockup_ui_resource_text),
+                     ("maquette-ui-icones-groupe.png", mockup_ui_group_icons)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

@@ -126,6 +126,24 @@ function Logic.TextSet(s, unit)
 	return t
 end
 
+-- Icônes de groupe (0.12.0, docs/maquette-ui-icones-groupe.png, A) : rôle du jeu » clé de T.tex et mot de
+-- l'infobulle ; nil sans rôle (« NONE », hors groupe).
+local ROLES = { TANK = { "roleTank", "UF_ROLE_TANK" }, HEALER = { "roleHeal", "UF_ROLE_HEAL" },
+	DAMAGER = { "roleDps", "UF_ROLE_DPS" } }
+function Logic.Role(role)
+	local r = ROLES[role or ""]
+	if not r then return nil end
+	return r[1], L.UF_ROLE:format(L[r[2]])
+end
+
+-- Marque de raid n° 1 à 8 (étoile... crâne) : coordonnées dans la texture du jeu (grille 4 x 4 de quarts) et mot de
+-- l'infobulle ; nil hors de 1 à 8.
+function Logic.RaidMark(i)
+	if type(i) ~= "number" or i < 1 or i > 8 or i ~= math.floor(i) then return nil end
+	local col, row = (i - 1) % 4, math.floor((i - 1) / 4)
+	return col / 4, (col + 1) / 4, row / 4, (row + 1) / 4, L.UF_MARK:format(L["UF_MARK_" .. i])
+end
+
 -- Points de combo montrés sur le cadre du joueur : voleur, ou druide en forme de félin (ressource : énergie).
 function Logic.HasCombo(classFile, powerType)
 	return classFile == "ROGUE" or (classFile == "DRUID" and powerType == 3)

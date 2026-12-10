@@ -2,6 +2,19 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.12.0 · 10/12/2026
+
+- Icônes de groupe sur le portrait (docs/maquette-ui-icones-groupe.png, A) : chef du groupe (drapeau d'or, coin
+  haut côté barre), rôle (tank, soigneur, dégâts, coin bas extérieur), JcJ activé (blason rouge, coin bas côté
+  barre), et la marque de raid du jeu au-dessus du portrait ; ton cadre, la cible et la focalisation.
+- Infobulle sur chaque icône (« Chef du groupe », « Rôle : soigneur », « JcJ activé », « Marque : crâne »).
+- Réglage « Icônes de groupe » dans Général (activé au départ).
+- La marque de raid est secrète pour les addons, même hors combat : le jeu la dessine lui-même, mais son infobulle
+  dit seulement « Marque de raid ».
+- JcJ coupé par /pvp : le jeu te garde JcJ 5 minutes ; le blason reste, estompé, avec le temps restant dans son
+  infobulle, puis disparaît.
+- `/hui groupe` : relevé de la marque, du chef, du rôle et du JcJ pour toi et ta cible.
+
 ## 0.11.0 · 10/12/2026
 
 - Ressource (docs/maquette-ui-ressource-texte.png) : pendant que tu lances un sort, ce qu'il va dépenser passe en

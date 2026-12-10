@@ -359,6 +359,42 @@ local function probeCost()
 	UI:Print(L.PROBE_COST_WATCH)
 end
 
+-- Relevé des icônes de groupe (0.12.0) : ce que le jeu rend pour toi et ta cible, et ce qu'en font les cadres.
+local function probeGroup()
+	local lines = {}
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.groupe = lines
+	local function out(line)
+		lines[#lines + 1] = line
+		UI:Print(line)
+	end
+	UI:Print(L.PROBE_GROUP)
+	out(("version %s · en groupe %s · en raid %s · en combat %s"):format(UI.version, show(try(_G.IsInGroup)),
+		show(try(_G.IsInRaid)), show(_G.InCombatLockdown() and true or false)))
+	for _, unit in ipairs({ "player", "target" }) do
+		out(("%s : existe %s · marque %s · chef %s · rôle %s · JcJ %s · JcJ libre %s"):format(unit,
+			show(try(_G.UnitExists, unit)), show(try(_G.GetRaidTargetIndex, unit)),
+			show(try(_G.UnitIsGroupLeader, unit)), show(try(_G.UnitGroupRolesAssigned, unit)),
+			show(try(_G.UnitIsPVP, unit)), show(try(_G.UnitIsPVPFreeForAll, unit))))
+	end
+	for _, name in ipairs({ "HydreUIPlayerFrame", "HydreUITargetFrame" }) do
+		local f = _G[name]
+		local box = f and f.iconBox
+		if not (box and box.raid) then
+			out(name .. " : pas de pastilles")
+		else
+			local parts = {}
+			for _, key in ipairs({ "rank", "leader", "role", "pvp", "raid" }) do
+				local b = box[key]
+				local w, h = b:GetSize()
+				parts[#parts + 1] = ("%s %s %dx%d %s"):format(key, b:IsShown() and "montré" or "caché", w or 0, h or 0,
+					tostring(b.icon:GetTexture()))
+			end
+			out(name .. " : " .. table.concat(parts, " · "))
+		end
+	end
+end
+
 local COMMANDS = {
 	[""] = function() UI.Window:Toggle() end,
 	liste = printList,
@@ -380,6 +416,8 @@ local COMMANDS = {
 	focalisation = probeFocus,
 	cout = probeCost,
 	cost = probeCost,
+	groupe = probeGroup,
+	group = probeGroup,
 	edit = function() UI.Edit:Toggle() end,
 	edition = function() UI.Edit:Toggle() end,
 	on = function(arg) switch(arg, true) end,

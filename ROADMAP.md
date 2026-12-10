@@ -120,6 +120,9 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     familier ; maquettes docs/maquette-ui-cadres.png et docs/maquette-ui-cadres-reglages.png validées le 08/12/2026).
     Carré à gauche : icône de classe habillée pour un joueur, portrait du jeu pour un monstre (choix du joueur,
     08/12/2026). Avant le code : relevé /hui vie (HydreUI 0.2.1), vie lisible ou secrète en combat.
+    Suite des cadres d'unité (choix du joueur, 10/12/2026), dans cet ordre : icônes de groupe (chef, rôle, JcJ...),
+    menace, joueur déconnecté ou mort. Buffs et débuffs : un élément d'HydreUI à part entière, plus tard (relevé
+    d'abord : en combat, le jeu ne rend plus aucun effet). Cadre de la cible de la focalisation : pas pour l'instant.
 
 ## Plus tard
 

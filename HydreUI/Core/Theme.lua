@@ -98,6 +98,12 @@ T.tex = {
 	star    = MEDIA .. "Textures\\Star32",      -- rang de la cible : élite, rare élite (0.9.3)
 	diamond = MEDIA .. "Textures\\Diamond32",   -- rare
 	crown   = MEDIA .. "Textures\\Crown32",     -- boss
+	flag    = MEDIA .. "Textures\\Flag32",      -- chef du groupe (0.12.0)
+	shield  = MEDIA .. "Textures\\Shield32",    -- JcJ activé
+	roleTank = MEDIA .. "Textures\\RoleTank32", -- rôle : tank, soigneur, dégâts
+	roleHeal = MEDIA .. "Textures\\RoleHeal32",
+	roleDps  = MEDIA .. "Textures\\RoleDps32",
+	raidMarks = "Interface\\TargetingFrame\\UI-RaidTargetingIcons", -- marques de raid du jeu (grille 4 x 4)
 	shadow  = MEDIA .. "Textures\\Shadow64",    -- ombre portée des cadres d'unité (0.9.12, découpée en 9)
 }
 

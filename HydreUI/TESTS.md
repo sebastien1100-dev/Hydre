@@ -316,3 +316,17 @@
    texte suit, sur ton cadre et l'aperçu. Cible de la cible : caché au départ, à montrer.
 5. En combat : le texte bouge avec la ressource, sans erreur ; « 82 % » en combat : dis-moi s'il reste en % ou
    passe en valeur (le jeu donne-t-il le pourcentage ?).
+
+## Icônes de groupe (0.12.0, après redémarrage du jeu, docs/maquette-ui-icones-groupe.png)
+
+- [ ] Général : l'aperçu montre un drapeau d'or (coin haut côté barre), un rôle soigneur (coin bas extérieur) et
+      une étoile au-dessus du portrait ; « Icônes de groupe » coupé : tout disparaît.
+- [ ] En groupe, chef : le drapeau sur ton cadre ; le chef passe à un autre : il quitte ton cadre, va sur le sien
+      quand tu le cibles.
+- [ ] Rôles posés (recherche de groupe) : la bonne icône sur ton cadre et sur la cible.
+- [ ] JcJ activé (/pvp) : le blason rouge apparaît sur ton cadre ; un joueur JcJ ciblé : sur la cible.
+- [ ] /pvp de nouveau : le blason s'estompe, infobulle « se coupe dans 5 min » ; il disparaît au bout du minuteur.
+- [ ] Marque de raid posée sur toi, sur la cible : la bonne icône au-dessus du portrait, change et disparaît avec
+      elle (infobulle « Marque de raid »).
+- [ ] Survol de chaque icône : son infobulle ; le clic sur l'icône cible toujours le cadre.
+- [ ] Cible de la cible et familier : aucune icône de groupe.
