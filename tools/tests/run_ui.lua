@@ -17,6 +17,7 @@ local FILES = {
 	"HydreUI/Core/Slash.lua",
 	"HydreUI/Elements/UnitFrames/Logic.lua", -- calculs des cadres d'unité (le reste crée des cadres du jeu)
 	"HydreUI/Elements/Auras/Logic.lua", -- calculs des buffs et débuffs
+	"HydreUI/Elements/Tooltips/Logic.lua", -- calculs des infobulles
 }
 
 -- CVars du faux jeu
@@ -532,6 +533,22 @@ test("buffs et débuffs : durée (seuil, clignotement), courbe, écriture, grill
 	eq(A.CornerX("TOP", 100, 520), 360, "milieu : + demi-largeur")
 	eq(A.CornerY("BOTTOMRIGHT", -100, 55), -45, "bas » haut : + hauteur")
 	eq(A.CornerY("TOPLEFT", 711, 55), 711, "déjà en haut")
+end)
+
+test("infobulles : couleur, ligne d'infos, coin", function()
+	local UI = load()
+	local TL = UI.TooltipsLogic
+	eq(TL.Color(true, "PALADIN", 5), "PALADIN", "joueur : couleur de classe")
+	eq(TL.Color(false, nil, 2), "loss", "hostile")
+	eq(TL.Color(false, nil, 4), "gold", "neutre")
+	eq(TL.Color(false, nil, 5, true), "text3", "déjà pris")
+	eq(TL.Color(false, nil, nil), "text", "attitude inconnue")
+	eq(TL.UnitLine(true, 60, "Humain", "Paladin"), "Niveau 60 · Humain · Paladin", "joueur")
+	eq(TL.UnitLine(false, 58, nil, nil, "elite", "Élémentaire"), "Niveau 58 · Élite · Élémentaire", "monstre élite")
+	eq(TL.UnitLine(false, -1, nil, nil, "normal", "Bête"), "Niveau ?? · Bête", "niveau inconnu, sans rang")
+	eq(TL.UnitLine(true, 12, nil, "Mage"), "Niveau 12 · Mage", "race inconnue : laissée de côté")
+	eq(TL.Corner(1800, 200, 1920, 1080), "BOTTOMRIGHT", "en bas à droite")
+	eq(TL.Corner(100, 900, 1920, 1080), "TOPLEFT", "en haut à gauche")
 end)
 
 ---------------------------------------------------------------------------

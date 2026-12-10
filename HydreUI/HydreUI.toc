@@ -3,7 +3,7 @@
 ## Notes: Reworks the game's own interface (action bars, unit frames, minimap...), in Hydre's style.
 ## Notes-frFR: Retouche l'interface du jeu (barres d'action, cadres de vie, minicarte...), dans le style d'Hydre.
 ## Author: sebastien1100-dev
-## Version: 0.19.0
+## Version: 0.20.0
 ## SavedVariables: HydreUIDB
 
 # Noyau (un fichier ajouté plus tard demande un redémarrage du jeu)
@@ -28,3 +28,5 @@ Elements\Auras\Logic.lua
 Elements\Auras\Auras.lua
 Elements\Minimap\Minimap.lua
 Elements\ActionBars\ActionBars.lua
+Elements\Tooltips\Logic.lua
+Elements\Tooltips\Tooltips.lua

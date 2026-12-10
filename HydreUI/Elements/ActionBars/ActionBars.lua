@@ -50,14 +50,14 @@ for _, b in ipairs(ALL) do BAR[b.key] = b end
 local function barDefaults(i)
 	local side = i == 3 or i == 4
 	return { show = i <= 4, count = 12, per = side and 1 or 12, size = side and 32 or 36, gap = 4, panel = true,
-		vis = "always", alpha = 100, hotkey = true, macro = false, charges = true }
+		vis = "always", alpha = 100, hotkey = true, macro = false, charges = true, cd = true }
 end
 
 local BAR_DEFAULTS = {}
 for i, b in ipairs(BARS) do BAR_DEFAULTS[b.key] = barDefaults(i) end
 for _, g in ipairs(GROUPS) do
 	BAR_DEFAULTS[g.key] = { show = true, count = 10, per = 10, size = 30, gap = 4, panel = true, vis = "always",
-		alpha = 100, hotkey = true, macro = false, charges = false }
+		alpha = 100, hotkey = true, macro = false, charges = false, cd = true }
 end
 -- Boutons spéciaux : taille seulement (le jeu les montre quand il en a besoin)
 BAR_DEFAULTS.extra = { size = 52, hotkey = true, charges = true }
@@ -96,8 +96,25 @@ local function paintEdge(b)
 	d.edge:SetVertexColor(T:RGB(c))
 end
 
+-- Temps de recharge en chiffres : écrits par le jeu lui-même (cachés aux addons en combat), seulement avec son
+-- option « countdownForCooldowns » (mise en marche par l'élément, rendue quand on le coupe) ; une barre qui n'en veut
+-- pas : chiffres recachés après chaque passage du jeu (crochet seulement)
+local hookedCd = {}
+local function countdown(b, s)
+	local cd = b.cooldown
+	if not (cd and cd.SetHideCountdownNumbers) then return end
+	if not hookedCd[cd] then
+		hookedCd[cd] = true
+		_G.hooksecurefunc(cd, "SetHideCountdownNumbers", function(self, hide)
+			if not hide and el.on and ours[b] and BS(ours[b].key).cd == false then self:SetHideCountdownNumbers(true) end
+		end)
+	end
+	cd:SetHideCountdownNumbers(s.cd == false)
+end
+
 local function texts(b)
 	local s = BS(ours[b].key)
+	countdown(b, s)
 	if b.HotKey then b.HotKey:SetAlpha(s.hotkey and 1 or 0) end
 	if b.hydre and b.hydre.macro then b.hydre.macro:SetShown(s.macro and true or false) end
 	if b.Count then b.Count:SetAlpha(s.charges and 1 or 0) end
@@ -862,6 +879,8 @@ local function pickPage(list, field, groups)
 		rows2:Section(L.AB_SEC_TEXT)
 		c.hotkey = Widgets:Switch(frame, set("hotkey"))
 		rows2:Row(L.AB_HOTKEY, nil, c.hotkey)
+		c.cd = Widgets:Switch(frame, set("cd"))
+		rows2:Row(L.AB_CD, L.AB_CD_DESC, c.cd)
 		if not groups then
 			c.macro = Widgets:Switch(frame, set("macro"))
 			rows2:Row(L.AB_MACRO, nil, c.macro)
@@ -881,6 +900,7 @@ local function pickPage(list, field, groups)
 			k.vis:SetValue(s.vis)
 			k.alpha:SetValue(s.alpha)
 			k.hotkey:SetChecked(s.hotkey and true or false)
+			k.cd:SetChecked(s.cd ~= false)
 			if k.macro then k.macro:SetChecked(s.macro and true or false) end
 			if k.charges then k.charges:SetChecked(s.charges and true or false) end
 		end
@@ -962,6 +982,7 @@ el = UI.Elements:Register({
 	settings = { pick = "b1", pickGroup = "pet" }, -- et pos = { [barre] = { point, x, y } }, b1..b8 = réglages changés de chaque barre
 	pages = PAGES,
 	Enable = function()
+		el:SetCVar("countdownForCooldowns", 1) -- chiffres des recharges (le jeu les écrit lui-même)
 		UI:AfterCombat(build) -- boutons protégés : jamais rangés en combat
 		UI:On("PLAYER_ENTERING_WORLD", el, function() UI:AfterCombat(layoutAll) end)
 		-- postures apprises ou perdues : leur barre se refait (hors combat)

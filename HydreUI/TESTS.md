@@ -429,6 +429,28 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Infobulles (0.20.0, après redémarrage du jeu, docs/maquette-ui-infobulles.png)
+
+Avant : couper tout autre addon qui change les infobulles (CœurUI, EllesmereUI...).
+
+- [ ] Redémarrer le jeu ; aucune erreur. Éléments : « Infobulles » activé, puis /reload.
+- [ ] Survol d'un sort, d'un objet (sacs), d'un bouton de la minicarte : fond sombre d'HydreUI, liseré gris fin,
+      angles nets ; couleurs du jeu gardées (qualité de l'objet, lignes vertes et jaunes).
+- [ ] Survol d'un joueur : nom en couleur de classe, guilde entre < >, « Niveau 60 · Humain · Paladin », sa cible ;
+      aucune barre de vie sous l'infobulle. Marque de raid posée sur lui : icône après le nom.
+- [ ] Survol d'un monstre : nom rouge (hostile), or (neutre) ou vert (amical) ; « Niveau 58 · Élite · Élémentaire » ;
+      « cible : toi » en blanc quand il te vise.
+- [ ] Survol du monde ou d'un cadre d'unité : l'infobulle s'ouvre en bas à droite ; survol d'un bouton d'action :
+      à côté du bouton.
+- [ ] Mode édition : « Infobulle » se déplace ; ensuite, l'infobulle s'ouvre à la nouvelle place (et grandit vers
+      le milieu de l'écran).
+- [ ] Réglages : « Identifiants » activé » « n° sort 19943 » ou « n° objet 19019 » en bas ; « Taille du texte » à
+      130 % : texte plus grand ; « Unités enrichies » coupé : lignes du jeu telles quelles.
+- [ ] Clic droit sur ton cadre, menu déroulant des réglages du jeu : fond d'HydreUI, coches blanches, ligne
+      survolée plus claire ; sous-menus aussi.
+- [ ] En combat : survol de monstres et de joueurs, aucune erreur.
+- [ ] Couper « Infobulles » puis /reload : infobulles et menus du jeu revenus tels quels.
+
 ## Barres d'action, étape 3 : réputation (0.19.0, /reload)
 
 - [ ] /reload ; aucune erreur. Les barres d'XP et de réputation du jeu ont disparu (la barre d'XP d'Hydre reste).

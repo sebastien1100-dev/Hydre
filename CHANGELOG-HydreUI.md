@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.20.0 · 10/12/2026
+
+- Nouvel élément « Infobulles » (docs/maquette-ui-infobulles.png) : toutes les infobulles, du jeu et des addons, au
+  fond et au liseré d'HydreUI, angles nets, police d'HydreUI ; leur contenu et ses couleurs restent ceux du jeu.
+- Unités : nom en couleur de classe adoucie (joueur) ou d'attitude (monstre), marque de raid, guilde entre < >,
+  « Niveau 60 · Humain · Paladin », sa cible (« cible : toi » en blanc) ; plus de barre de vie dessous.
+- N° du sort, de l'effet ou de l'objet en bas (réglage, coupé au départ) ; taille du texte réglable.
+- Survol du monde ou d'un cadre : l'infobulle s'ouvre à une place fixe (en bas à droite), réglée au mode édition.
+- Menus du jeu (clic droit, menus déroulants) habillés pareil : coches blanches, cases grises, ligne survolée claire.
+- Barres d'action : temps de recharge en chiffres au milieu des boutons (le jeu ne les écrivait pas sans son
+  option) ; réglage « Temps de recharge » par barre, familier et postures compris.
+
 ## 0.19.0 · 10/12/2026
 
 - Barres d'action, étape 3 (la dernière) : barre de réputation de la faction suivie, fine, sous la barre 1, avec

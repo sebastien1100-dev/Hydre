@@ -9203,6 +9203,120 @@ def mockup_ui_actionbars():
     return cv.img
 
 
+def _ui_tip(cv, x, y, w, lines, ids=None, mark=False):
+    """Infobulle d'HydreUI (proposée) : fond de la fenêtre d'HydreUI, liseré gris fin, angles nets, police d'HydreUI.
+    lines : (texte, couleur, taille) ou (gauche, couleur, taille, droite, couleur_droite) ; ids : ligne grise du bas."""
+    pad = 20
+    h = pad * 2 - 6 + sum(36 if i == 0 else 28 for i in range(len(lines))) + (40 if ids else 0)
+    cv.d.rectangle((x, y, x + w, y + h), fill=rgb("bg"), outline=rgb("label"), width=2)
+    yy = y + pad
+    for i, ln in enumerate(lines):
+        txt, col, size = ln[0], ln[1], ln[2]
+        lx = x + pad
+        if i == 0 and mark:  # marque de raid devant le nom
+            cv.dot(lx + 10, yy + 14, 10, "gold")
+            lx += 30
+        cv.text((lx, yy + (26 if i == 0 else 20)), txt, size, col, weight="Medium" if i == 0 else "Regular")
+        if len(ln) > 3:
+            cv.text((x + w - pad, yy + 20), ln[3], size, ln[4], anchor="rs")
+        yy += 36 if i == 0 else 28
+    if ids:
+        cv.hline(x + pad, x + w - pad, yy + 10, "line2")
+        cv.text((x + pad, yy + 34), ids, 16, "text3")
+    return h
+
+
+def mockup_ui_tooltips():
+    """HydreUI : infobulles et menus (choix du joueur, 10/12/2026) : infobulles du jeu et des addons habillées comme
+    HydreUI, unités enrichies (couleur de classe, guilde, niveau · race · classe, cible, marque de raid), sans barre
+    de vie, identifiants en bas, place fixe réglable au mode édition ; menus du jeu habillés pareil. Idées reprises de
+    CœurUI (module Infobulles et menus), simplifiées."""
+    W2, H2 = 1900, 1560
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · infobulles et menus · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Toutes les infobulles (du jeu et des addons) prennent le fond et le liseré d'HydreUI, angles nets ; "
+            "le contenu reste celui du jeu, ses couleurs aussi (qualité, attitude).", 17, "text2")
+
+    # 1. unités
+    cv.text((60, 196), "1  Unités (taille réelle x 1,4)", 26, "text", weight="Light")
+    _ui_tip(cv, 60, 240, 440, [("Aube Lumière", "PALADIN", 24), ("<Les Veilleurs du Gué>", "text2", 19),
+                                ("Niveau 60 · Humain · Paladin", "text", 19),
+                                ("cible : Cendre Vive", "text2", 19)], mark=True)
+    cv.text((60, 460), "joueur : nom en couleur de classe adoucie, guilde, niveau · race · classe,", 15, "text3")
+    cv.text((60, 482), "sa cible (en couleur de classe ou d'attitude), marque de raid devant le nom", 15, "text3")
+    _ui_tip(cv, 620, 240, 400, [("Gardien de pierre", "loss", 24), ("Niveau 58 · Élite · Élémentaire", "text", 19),
+                                 ("cible : toi", "white", 19)])
+    cv.text((620, 430), "monstre : nom en couleur d'attitude (hostile, neutre,", 15, "text3")
+    cv.text((620, 452), "amical) ; « toi » en blanc quand il te vise", 15, "text3")
+    cv.text((620, 474), "aucune barre de vie sous l'infobulle", 15, "text3")
+
+    # 2. objets et sorts, identifiants
+    cv.text((60, 560), "2  Objets et sorts : n° en bas (réglage)", 26, "text", weight="Light")
+    _ui_tip(cv, 60, 600, 440, [("Lame de la Lumière", "Q4", 24), ("Lié quand ramassé", "text", 19),
+                                ("Une main", "text", 19, "Épée", "text"), ("78 - 145 Dégâts", "text", 19, "Vitesse 2,70", "text"),
+                                ("+12 Force", "text", 19), ("Niveau requis 60", "text", 19)], ids="n° objet 19019")
+    _ui_tip(cv, 620, 600, 400, [("Éclair lumineux", "text", 24), ("Rang 6", "text2", 19),
+                                 ("Coût : 140 mana", "text", 19, "40 m", "text"), ("Incantation 1,5 s", "text", 19),
+                                 ("Rend de 343 à 383 points de vie", "gold", 19)], ids="n° sort 19943")
+
+    # 3. menus
+    cv.text((1140, 196), "3  Menus du jeu (clic droit)", 26, "text", weight="Light")
+    mx, my, mw = 1140, 240, 300
+    items = (("Aube Lumière", "PALADIN", None), ("-", None, None), ("Murmurer", "text", None),
+             ("Inspecter", "text", "over"), ("Inviter", "text", None), ("Suivre", "text", None),
+             ("-", None, None), ("Marque de raid  >", "text", None), ("Annuler", "text2", None))
+    hh = 20 + sum(14 if it[0] == "-" else 34 for it in items) + 10
+    cv.d.rectangle((mx, my, mx + mw, my + hh), fill=rgb("bg"), outline=rgb("label"), width=2)
+    yy = my + 16
+    for txt, col, st in items:
+        if txt == "-":
+            cv.hline(mx + 16, mx + mw - 16, yy + 6, "line2")
+            yy += 14
+            continue
+        if st == "over":
+            cv.d.rectangle((mx + 4, yy, mx + mw - 4, yy + 32), fill=rgb("tile"))
+        cv.text((mx + 20, yy + 23), txt, 19, "white" if st == "over" else col,
+                weight="Medium" if col == "PALADIN" else "Regular")
+        yy += 34
+    cv.text((mx, my + hh + 28), "même fond, ligne survolée plus claire,", 15, "text3")
+    cv.text((mx, my + hh + 50), "cases, coches et flèches en gris et blanc", 15, "text3")
+    # coche
+    cx0 = 1500
+    cv.d.rectangle((cx0, 260, cx0 + 260, 360), fill=rgb("bg"), outline=rgb("label"), width=2)
+    cv.d.rectangle((cx0 + 18, 282, cx0 + 36, 300), outline=rgb("text2"), width=2)
+    cv.d.rectangle((cx0 + 22, 286, cx0 + 32, 296), fill=rgb("white"))
+    cv.text((cx0 + 50, 298), "Coché", 19, "text")
+    cv.d.rectangle((cx0 + 18, 318, cx0 + 36, 336), outline=rgb("text2"), width=2)
+    cv.text((cx0 + 50, 334), "Pas coché", 19, "text")
+
+    # 4. place
+    py = 940
+    cv.hline(60, W2 - 60, py - 40, "line")
+    cv.text((60, py), "4  Place", 26, "text", weight="Light")
+    sx, sy, sw, sh = 60, py + 40, 720, 400
+    cv.d.rectangle((sx, sy, sx + sw, sy + sh), fill=rgb("#2a2f2a"), outline=rgb("line2"), width=2)
+    cv.text((sx + sw / 2, sy + sh / 2), "écran de jeu", 18, "text3", anchor="ms")
+    cv.d.rectangle((sx + sw - 200, sy + sh - 150, sx + sw - 24, sy + sh - 70), fill=rgb("bg"), outline=rgb("accent"), width=2)
+    cv.text((sx + sw - 112, sy + sh - 104), "infobulle", 16, "accent", anchor="ms")
+    cv.text((sx + sw - 112, sy + sh - 82), "(bas à droite)", 14, "text2", anchor="ms")
+    cv.text((sx, sy + sh + 30), "Survol du monde ou d'un cadre : à une place fixe, en bas à droite par défaut, "
+            "déplaçable au mode édition.", 15, "text3")
+    cv.text((sx, sy + sh + 52), "Survol d'un bouton (sort, objet) : à côté du bouton, comme le jeu la met.", 15, "text3")
+
+    # réglages
+    r = _Rows(cv, 900, W2 - 80, py + 10)
+    r.section("Infobulles", first=True)
+    r.row("Unités enrichies", "guilde, niveau · race · classe, cible", _ui_switch, True)
+    r.row("Identifiants", "n° du sort, de l'effet ou de l'objet en bas", _ui_switch, False)
+    r.row("Taille du texte", None, _ui_slider, 0.5, "100 %")
+    r.section("Menus")
+    r.row("Habiller les menus du jeu", None, _ui_switch, True)
+    cv.text((60, H2 - 30), "Mode édition : « Infobulle » se place (case pâle hors survol). Couper l'élément : /reload, "
+            "les infobulles et menus du jeu reviennent tels quels.", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -9297,7 +9411,7 @@ def main() -> int:
                      ("maquette-ui-etats.png", mockup_ui_states),
                      ("maquette-ui-effets.png", mockup_ui_auras),
                      ("maquette-ui-mode-test.png", mockup_ui_edit_test),
-                     ("maquette-ui-minicarte.png", mockup_ui_minimap),
+                     ("maquette-ui-minicarte.png", mockup_ui_minimap), ("maquette-ui-infobulles.png", mockup_ui_tooltips),
                      ("maquette-ui-barres-action.png", mockup_ui_actionbars)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
