@@ -9072,6 +9072,137 @@ def mockup_ui_minimap():
     return cv.img
 
 
+def _ab_button(cv, x, y, s, state="ready", key=None, count=None, macro=None, cd=None, panel=False):
+    """Bouton d'action d'HydreUI (proposé) : comme les icônes d'effets (coins arrondis, liseré gris fin, fond sombre).
+    state : ready, cd (voile sombre + temps), range (hors de portée : teinte rouge), mana (pas assez : bleu),
+    empty (case vide), glow (sort mis en avant par le jeu : liseré clair)."""
+    edge = {"glow": "gold", "empty": "line2"}.get(state, "label")
+    cv.rrect((x, y, x + s, y + s), s * 0.16, edge)
+    cv.rrect((x + 2, y + 2, x + s - 2, y + s - 2), s * 0.14, "tile" if state != "empty" else "#111214")
+    if state == "empty":
+        return
+    # « icône du jeu » : un dégradé neutre
+    cv.rrect((x + 5, y + 5, x + s - 5, y + s - 5), s * 0.1, "#3a3c42")
+    if state == "range":
+        cv.rrect((x + 2, y + 2, x + s - 2, y + s - 2), s * 0.14, "loss", alpha=110)
+    if state == "mana":
+        cv.rrect((x + 2, y + 2, x + s - 2, y + s - 2), s * 0.14, "#3d6fe0", alpha=120)
+    if state == "cd":
+        cv.rrect((x + 2, y + 2, x + s - 2, y + s - 2), s * 0.14, "#060607", alpha=170)
+        cv.text((x + s / 2, y + s / 2 + s * 0.14), cd or "8", int(s * 0.38), "white", weight="Medium", anchor="ms")
+    if key:
+        cv.text((x + s - 4, y + s * 0.3), key, int(s * 0.24), "text", anchor="rs")
+    if count:
+        cv.text((x + s - 4, y + s - 5), count, int(s * 0.28), "white", weight="Medium", anchor="rs")
+    if macro:
+        cv.text((x + s / 2, y + s - 5), macro, int(s * 0.2), "text2", anchor="ms")
+
+
+def _ab_bar(cv, x, y, n, s, gap, per=None, panel=False, states=None, keys=True):
+    per = per or n
+    rows = (n + per - 1) // per
+    w, h = per * (s + gap) - gap, rows * (s + gap) - gap
+    if panel:
+        cv.rrect((x - 8, y - 8, x + w + 8, y + h + 8), 8, "line2")
+        cv.rrect((x - 6, y - 6, x + w + 6, y + h + 6), 7, "bg")
+    for i in range(n):
+        bx, by = x + (i % per) * (s + gap), y + (i // per) * (s + gap)
+        st = (states or {}).get(i, {})
+        _ab_button(cv, bx, by, s, st.get("state", "ready"), (st.get("key") or (str(i + 1) if i < 9 else ("0", "-", "=")[i - 9]))
+                   if keys else None, st.get("count"), st.get("macro"), st.get("cd"))
+    return w, h
+
+
+def mockup_ui_actionbars():
+    """HydreUI : barres d'action (choix du joueur, 10/12/2026) : barres 1 à 8, familier et postures, boutons spéciaux,
+    barres d'XP et de réputation. Boutons du jeu (le jeu les tient à jour), rangés et habillés comme les icônes
+    d'effets. Idées reprises de CœurUI (module Barres d'actions), simplifiées."""
+    W2, H2 = 1900, 2400
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · barres d'action · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Les boutons du jeu, rangés dans les barres d'HydreUI et habillés comme les icônes d'effets ; "
+            "le jeu les tient à jour (sorts, recharges, raccourcis). Rien ne bouge en combat.", 17, "text2")
+
+    # 1. à l'écran
+    cv.text((60, 196), "1  À l'écran (taille réelle x 1,4)", 26, "text", weight="Light")
+    s, g = 46, 6
+    bw = 12 * (s + g) - g
+    x0 = (W2 - bw) // 2
+    yb1, yb2 = 720, 660
+    # familier (gauche) et postures (droite), au-dessus des barres
+    _ab_bar(cv, x0, 596, 10, 32, 5, keys=False, states={2: {"state": "cd", "cd": "3"}})
+    cv.text((x0, 586), "familier", 14, "text3")
+    pw = 4 * (32 + 5) - 5
+    _ab_bar(cv, x0 + bw - pw, 596, 4, 32, 5, keys=False, states={1: {"state": "glow"}})
+    cv.text((x0 + bw - pw, 586), "postures", 14, "text3")
+    _ab_bar(cv, x0, yb2, 12, s, g, states={0: {"key": "S1"}, 3: {"state": "empty"}, 4: {"state": "empty"},
+                                            8: {"macro": "Soins"}, 11: {"key": "S="}})
+    _ab_bar(cv, x0, yb1, 12, s, g, states={1: {"state": "cd", "cd": "8"}, 3: {"state": "range"},
+                                            5: {"state": "mana"}, 6: {"state": "glow"}, 7: {"count": "12"},
+                                            9: {"state": "cd", "cd": "1 m"}})
+    # barres d'XP (repos plus clair) et de réputation, fines sous la barre 1
+    by = yb1 + s + 12
+    cv.rrect((x0, by, x0 + bw, by + 6), 3, "#141517")
+    cv.rrect((x0, by, x0 + int(bw * 0.62), by + 6), 3, "daily")
+    cv.rrect((x0 + int(bw * 0.62), by, x0 + int(bw * 0.8), by + 6), 0, "#5e5873")
+    cv.rrect((x0, by + 11, x0 + bw, by + 15), 2, "#141517")
+    cv.rrect((x0, by + 11, x0 + int(bw * 0.35), by + 15), 2, "gain")
+    cv.text((x0 + bw + 14, by + 8), "XP 62 % · repos", 14, "text2")
+    cv.text((x0 + bw + 14, by + 26), "Hurlevent 35 %", 14, "text3")
+    # bouton spécial (action en plus), plus grand, au-dessus
+    ex = W2 // 2 - 36
+    _ab_button(cv, ex, 440, 72, "glow", key=None)
+    cv.text((ex + 36, 430), "action en plus (quand le jeu la donne)", 14, "text3", anchor="ms")
+    # barres de côté (3 et 4) verticales, à droite
+    rx = W2 - 140
+    _ab_bar(cv, rx, 250, 12, 36, 5, per=1, keys=False)
+    _ab_bar(cv, rx - 46, 250, 12, 36, 5, per=1, keys=False, states={0: {"state": "empty"}})
+    cv.text((rx + 36, 238), "barres 3 et 4 (verticales)", 14, "text3", anchor="rs")
+
+    # légende des états
+    ly = 860
+    cv.text((60, ly), "États (dessinés par le jeu, habillés par HydreUI)", 20, "text")
+    items = (("ready", None, "prêt ; raccourci en petit en haut à droite"), ("cd", "8", "recharge : voile sombre, temps au milieu"),
+             ("range", None, "hors de portée : teinte rouge adoucie"), ("mana", None, "pas assez de ressource : teinte bleue"),
+             ("glow", None, "mis en avant par le jeu (proc) : liseré or"), ("empty", None, "case vide : visible seulement en "
+                                                                                       "glissant un sort"))
+    for i, (st, cd, word) in enumerate(items):
+        xx, yy = 60 + (i % 3) * 600, ly + 30 + (i // 3) * 70
+        _ab_button(cv, xx, yy, 46, st, key="1" if st == "ready" else None, cd=cd)
+        cv.text((xx + 62, yy + 30), word, 16, "text2")
+    cv.text((60, ly + 200), "Fond de barre : les boutons seuls (ci-dessus), ou posés sur un panneau sombre :", 16, "text2")
+    _ab_bar(cv, 760, ly + 172, 12, 36, 5, panel=True, keys=False)
+    cv.hline(60, W2 - 60, ly + 250, "line")
+
+    # 2. réglages
+    wy = ly + 300
+    cv.text((60, wy - 10), "2  Réglages : un tiroir, quatre sous-rubriques ; Barres 1 à 8 : un menu choisit la barre",
+            26, "text", weight="Light")
+    cx = _ui_window(cv, 60, wy + 20, 1780, 1140, "Barres 1 à 8", "Barres d'action · une barre à la fois",
+                    "Barres d'action", ["Barres 1 à 8", "Familier et postures", "Boutons spéciaux", "XP et réputation"],
+                    "Barres 1 à 8")
+    r = _Rows(cv, cx, cx + 1180, wy + 150)
+    r.row("Barre", None, _ui_drop, "Barre 1 (principale)")
+    r.section("Disposition")
+    r.row("Montrer", None, _ui_switch, True)
+    r.row("Boutons", None, _ui_slider, 1.0, "12")
+    r.row("Par ligne", None, _ui_slider, 1.0, "12")
+    r.row("Taille", None, _ui_slider, 0.5, "36")
+    r.row("Espacement", None, _ui_slider, 0.25, "4")
+    r.row("Fond de barre", "boutons posés sur un panneau sombre", _ui_switch, False)
+    r.section("Visibilité")
+    r.row("Montrer", None, _ui_choice, ["Toujours", "Au survol", "En combat", "Jamais"], "Toujours")
+    r.row("Opacité hors survol", None, _ui_slider, 1.0, "100 %")
+    r.section("Textes")
+    r.row("Raccourci", None, _ui_switch, True)
+    r.row("Nom des macros", None, _ui_switch, False)
+    r.row("Charges", None, _ui_switch, True)
+    cv.text((60, H2 - 30), "Familier et postures : les mêmes réglages (sans « Boutons »). Boutons spéciaux : taille. XP et "
+            "réputation : montrer chacune, épaisseur. Tout se place au mode édition. Couper l'élément : /reload.", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -9166,7 +9297,8 @@ def main() -> int:
                      ("maquette-ui-etats.png", mockup_ui_states),
                      ("maquette-ui-effets.png", mockup_ui_auras),
                      ("maquette-ui-mode-test.png", mockup_ui_edit_test),
-                     ("maquette-ui-minicarte.png", mockup_ui_minimap)):
+                     ("maquette-ui-minicarte.png", mockup_ui_minimap),
+                     ("maquette-ui-barres-action.png", mockup_ui_actionbars)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

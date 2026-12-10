@@ -127,6 +127,9 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     effets en haut de l'écran ; relevé /hui effets (HydreUI 0.14.0) avant la maquette.
     Fait (HydreUI 0.15.0 et 0.15.1). Effets de la focalisation : pas pour l'instant ; effets du groupe : avec les
     cadres de groupe, le moment venu (choix du joueur, 10/12/2026).
+    Minicarte : faite (HydreUI 0.16.0). Barres d'action (maquette docs/maquette-ui-barres-action.png validée le
+    10/12/2026), en trois étapes : 1) barres 1 à 8 (0.17.0) ; 2) familier, postures, boutons spéciaux ; 3) réputation
+    (l'XP reste à Hydre, choix du joueur).
 
 ## Plus tard
 

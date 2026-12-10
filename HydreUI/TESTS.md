@@ -428,3 +428,27 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
+
+## Barres d'action, étape 1 : barres 1 à 8 (0.17.0, après redémarrage du jeu, docs/maquette-ui-barres-action.png)
+
+Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActionBars, CœurUI...).
+
+- [ ] Redémarrer le jeu ; aucune erreur. Éléments : « Barres d'action » activé, puis /reload.
+- [ ] Barres 1 et 2 en bas au milieu, 3 et 4 verticales à droite ; les barres du jeu ont disparu.
+- [ ] Boutons carrés (angles nets), liseré gris fin (plus clair au survol, blanc à l'appui) ; raccourci en petit en haut à droite.
+- [ ] Recharge : voile sombre et temps au milieu ; en combat aussi.
+- [ ] Hors de portée : voile rouge adouci ; pas assez de mana : icône bleue (le jeu).
+- [ ] Sort mis en avant par le jeu (proc) : liseré or, sans l'alerte du jeu ; il revient gris quand c'est fini.
+- [ ] Touches 1 à = et raccourcis des barres 2 à 8 : chaque bouton se lance.
+- [ ] Forme (druide : ours, chat), posture (guerrier), furtivité : la barre 1 change de page ; véhicule : ses actions.
+- [ ] Glisser un sort sur une case vide : il y reste ; le retirer.
+- [ ] Réglages, « Barre » : choisir la barre 2 ; ses réglages s'affichent. Boutons 6, par ligne 3 : 2 lignes de 3.
+      Taille 48, espacement 8 ; fond de barre (activé par défaut, comme le micro-menu d'Hydre) coupé : boutons seuls.
+- [ ] Visibilité « En combat » : la barre n'apparaît qu'en combat ; « Au survol » : invisible, pleine au survol ;
+      « Jamais » : cachée ; opacité 40 % : pâle, pleine au survol.
+- [ ] Raccourci, nom des macros, charges : chacun se cache et revient.
+- [ ] Barres 5 à 8 : « Montrer » les fait apparaître (bas de l'écran, empilées).
+- [ ] Changer un réglage en combat : appliqué à la sortie du combat, sans erreur.
+- [ ] Mode édition : chaque barre montrée a sa case et se déplace ; /reload : rien n'a bougé ; « Réglages » ouvre
+      la barre choisie.
+- [ ] Élément coupé, puis /reload : les barres du jeu reviennent.

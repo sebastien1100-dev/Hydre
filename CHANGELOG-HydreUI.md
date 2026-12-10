@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.17.0 · 10/12/2026
+
+- Nouvel élément « Barres d'action » (docs/maquette-ui-barres-action.png), étape 1 : barres 1 à 8. Les boutons du jeu,
+  rangés dans les barres d'HydreUI et habillés : carrés nets, liseré gris fin ; recharge en voile sombre, hors de
+  portée en rouge adouci, sort mis en avant par le jeu en liseré or.
+- Réglages (« Barres 1 à 8 », un menu choisit la barre) : montrer, boutons, par ligne, taille, espacement, fond de
+  barre ; toujours, au survol, en combat ou jamais, opacité hors survol ; raccourci, nom des macros, charges.
+- Fond de barre par défaut, exactement celui de la fenêtre d'HydreUI (liseré fin) ; cases vides du même fond.
+- Mode édition : chaque barre se place. Rien ne bouge en combat. Couper l'élément : /reload.
+
 ## 0.16.1 · 10/12/2026
 
 - Cible de la cible : plus d'erreur en combat quand le jeu cache son nom (« attempt to compare... secret string ») ;
