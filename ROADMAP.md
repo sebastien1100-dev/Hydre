@@ -123,6 +123,8 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     Suite des cadres d'unité (choix du joueur, 10/12/2026), dans cet ordre : icônes de groupe (chef, rôle, JcJ...),
     menace, joueur déconnecté ou mort. Buffs et débuffs : un élément d'HydreUI à part entière, plus tard (relevé
     d'abord : en combat, le jeu ne rend plus aucun effet). Cadre de la cible de la focalisation : pas pour l'instant.
+    Buffs et débuffs (choix du joueur, 10/12/2026) : tes effets et ceux de ta cible sur leurs cadres d'unité, et tes
+    effets en haut de l'écran ; relevé /hui effets (HydreUI 0.14.0) avant la maquette.
 
 ## Plus tard
 

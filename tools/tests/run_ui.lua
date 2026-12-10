@@ -16,6 +16,7 @@ local FILES = {
 	"HydreUI/Core/EditMode.lua", -- calculs du mode édition (les cadres ne sont créés qu'à l'ouverture)
 	"HydreUI/Core/Slash.lua",
 	"HydreUI/Elements/UnitFrames/Logic.lua", -- calculs des cadres d'unité (le reste crée des cadres du jeu)
+	"HydreUI/Elements/Auras/Logic.lua", -- calculs des buffs et débuffs
 }
 
 -- CVars du faux jeu
@@ -470,6 +471,61 @@ test("mode édition : places, accroche, taille par un coin, /hui edit", function
 	eq(slash("edit"):find(UI.L.EDIT_COMBAT, 1, true) ~= nil, true, "en combat")
 	combat = false
 	eq(E:IsActive(), false, "pas ouvert")
+end)
+
+test("mode test du mode édition : branché, coupé, fermé au départ", function()
+	local UI = load()
+	local E = UI.Edit
+	local calls = {}
+	E:OnTest("essai", function(on) calls[#calls + 1] = on end)
+	eq(E:IsTesting(), false, "coupé au départ")
+	E:OffTest("essai")
+	eq(#calls, 0, "débranché sans être allumé : rien à rendre")
+	E:OffTest("inconnu")
+	eq(#calls, 0, "clé inconnue : rien")
+end)
+
+test("buffs et débuffs : durée (seuil, clignotement), courbe, écriture, grille", function()
+	local UI = load()
+	local A = UI.AurasLogic
+	eq(A.Look(1700, 0, 0, 0.25), "normal", "sans seuil : toujours montrée")
+	eq(A.Look(1700, 60, 0, 0.25), nil, "au-dessus du seuil : cachée")
+	eq(A.Look(59, 60, 0, 0.25), "normal", "sous le seuil : montrée")
+	eq(A.Look(4.1, 60, 5, 0.25), "on", "fin : allumée")
+	eq(A.Look(4.3, 60, 5, 0.25), "off", "puis éteinte")
+	eq(A.Look(6.3, 3, 10, 0.25), "off", "seuil plus court que le clignotement : clignote quand même")
+	eq(A.Look(12, 3, 10, 0.25), nil, "puis cachée")
+	local pts = A.CurvePoints(60, 1, 0.25)
+	eq(#pts, 6, "4 bascules, montrée, cachée")
+	eq(pts[1][2], "on", "commence allumée")
+	eq(pts[5][1], 1, "montrée à partir de la fin du clignotement")
+	eq(pts[6][1], 60, "cachée à partir du seuil")
+	eq(#A.CurvePoints(0, 0, 0.25), 1, "rien : montrée")
+	pts = A.CurvePoints(0.5, 1, 0.25)
+	eq(pts[#pts][1], 1, "seuil plus court : cachée après le clignotement")
+	eq(pts[#pts][2], nil, "cachée")
+	-- la courbe et le mode test disent la même chose
+	for _, r in ipairs({ 0.1, 0.3, 0.9, 2, 59, 61 }) do
+		local look
+		for _, p in ipairs(A.CurvePoints(60, 1, 0.25)) do
+			if r >= p[1] then look = p[2] end
+		end
+		eq(look, A.Look(r, 60, 1, 0.25), "courbe = mode test à " .. r)
+	end
+	eq(A.Format(7200), "2 h", "heures")
+	eq(A.Format(1500), "25 m", "minutes")
+	eq(A.Format(61), "2 m", "minute entamée")
+	eq(A.Format(4.2), "5", "secondes, arrondies au-dessus")
+	eq(A.PerLine(12 * 34 - 4, 30, 4), 12, "12 par ligne")
+	eq(A.PerLine(10, 30, 4), 1, "au moins 1")
+	local c, r = A.Cell(13, 12)
+	eq(c, 0, "13e : première colonne")
+	eq(r, 1, "13e : deuxième ligne")
+	eq(A.CornerX("TOPLEFT", 976, 520), 1496, "coin gauche » coin droit : + largeur")
+	eq(A.CornerX("TOPRIGHT", -230, 520), -230, "déjà le coin droit")
+	eq(A.CornerX("TOP", 100, 520), 360, "milieu : + demi-largeur")
+	eq(A.CornerY("BOTTOMRIGHT", -100, 55), -45, "bas » haut : + hauteur")
+	eq(A.CornerY("TOPLEFT", 711, 55), 711, "déjà en haut")
 end)
 
 ---------------------------------------------------------------------------

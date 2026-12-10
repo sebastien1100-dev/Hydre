@@ -932,6 +932,8 @@ def bar_textures():
         **rank_icons(),
         **group_icons(),
         **state_icons(),
+        "Play32": white_shape(32, lambda d, b: d.polygon([(0.28 * b, 0.16 * b), (0.28 * b, 0.84 * b), (0.84 * b, 0.5 * b)],
+                                                          fill=255)),  # mode test du mode édition (0.15.0)
         "Shadow64": soft_shadow(),
     }
 

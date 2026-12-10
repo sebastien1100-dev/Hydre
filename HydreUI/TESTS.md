@@ -351,3 +351,35 @@
 - [ ] Toi mort puis fantôme : la même chose sur ton cadre ; à la résurrection, tout revient.
 - [ ] La même chose en focalisation et en cible de la cible.
 - [ ] Survol de l'icône : « Déconnecté », « Mort », « Fantôme » ; le clic cible toujours le cadre.
+
+## Buffs et débuffs (0.15.0, après redémarrage du jeu, docs/maquette-ui-effets.png)
+
+- [ ] Éléments : « Buffs et débuffs » activé ; les buffs du jeu en haut à droite disparaissent, les tiens les
+      remplacent (coins arrondis, liseré gris, durée dessous) ; l'enchantement d'arme a un liseré violet.
+- [ ] Clic droit sur un buff (hors combat) : il s'enlève ; survol : l'infobulle du jeu.
+- [ ] Un débuff sur toi : au-dessus de ta barre, à droite du nom, liseré de la couleur de son type.
+- [ ] Ta cible : ses débuffs au-dessus de son cadre (à gauche), puis ses buffs plus petits ; en combat, tout suit
+      (nouveaux débuffs, fin, charges).
+- [ ] Changer de cible : la rangée suit tout de suite ; sans cible : rien.
+- [ ] Réglages : tiroir à quatre sous-rubriques (Buffs du joueur, Débuffs du joueur, Buffs de la cible, Débuffs
+      de la cible) ; montrer, taille des icônes, par ligne (tes buffs) ; le changement se fait après le combat.
+- [ ] Débuffs de la cible coupés : ses buffs prennent leur place.
+- [ ] Taille des icônes ou « Par ligne » de tes buffs changés : la rangée garde son bord droit, elle ne glisse plus
+      à gauche et à droite (même chose pour tes débuffs sous tes buffs).
+- [ ] Débuffs du joueur, Place « Sous tes buffs » : la rangée va sous tes buffs, près de la minicarte ; mode
+      édition : case « Tes débuffs », qui se déplace ; « Sur ton cadre » : elle revient au-dessus de ta barre.
+- [ ] Durée (chaque sous-rubrique) : « Sur l'icône » puis « Au-dessus » : le texte suit, les rangées ne se
+      chevauchent pas ; la taille du texte change.
+- [ ] « Montrer sous » à 60 s : un buff de 30 min n'a plus de durée, elle revient à 1 min de la fin.
+- [ ] « Clignoter » à 10 s : la durée clignote en rouge dans les 10 dernières secondes, en combat aussi.
+- [ ] Mode édition : quatre têtes (Grille, Aimant, Mode test, Tout remettre) ; « Mode test » : tête turquoise, de
+      faux effets dans les quatre rangées, durées qui défilent ; recliquer : les vrais reviennent.
+- [ ] Mode test : voile sombre, grille, axes et cases des éléments (cadre, nom, coins) effacés, panneau de l'élément fermé ; les
+      éléments ne se prennent plus à la souris ; recliquer : tout revient.
+- [ ] Mode test sans cible : la cible pleine (Défias pillard, élite, vie au tiers) et sa cible (toi) collée dessous
+      (ou à côté), focalisation (Gueule-de-pierre) et familier (Loup gris) pleins, sans icônes de groupe ; ta barre
+      d'incantation lance « Soins inférieurs » en boucle (aussi sous ton cadre).
+- [ ] Mode test puis « Terminer » (ou un combat) : tout revient, aperçus pâles au prochain mode édition, barre
+      d'incantation cachée.
+- [ ] Mode édition : « Tes buffs » se déplace ; remettre à sa place : en haut à droite.
+- [ ] Élément coupé : les buffs et débuffs du jeu reviennent.

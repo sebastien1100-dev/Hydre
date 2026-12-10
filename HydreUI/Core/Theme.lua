@@ -37,6 +37,7 @@ local PALETTE = {
 	energy = "f6e7a1",
 	focus  = "ffc89a",
 	combo  = "f2a46b", -- points de combo
+	enchant = "c6b8f5", -- enchantement d'arme (liseré, Buffs et débuffs, 0.15.0)
 	threat = "f2b27e", -- menace : tu l'as, de justesse (orange adouci ; or puis rouge adouci autour, 0.13.0)
 }
 

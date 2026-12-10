@@ -8327,7 +8327,20 @@ def mockup_ui_outline():
     return cv.img
 
 
-def mockup_ui_edit():
+def _ico_test(cv, cx, cy, r, color):
+    """Mode test : triangle « lecture »."""
+    cv.d.polygon(((cx - r * 0.6, cy - r), (cx - r * 0.6, cy + r), (cx + r, cy)), fill=rgb(color))
+
+
+def mockup_ui_edit_test():
+    """HydreUI, mode test dans le mode édition (demande du joueur, 10/12/2026) : une quatrième tête « Mode test » sur
+    la barre ; allumée, toute l'interface se remplit de fausses données, ensemble : cible, focalisation et familier
+    comme en jeu (plus en pâle), incantation qui défile, buffs et débuffs (durées qui défilent, seuil, clignotement).
+    Chaque élément y apporte les siens ; coupé, ou à la fin du mode édition, tout revient."""
+    return mockup_ui_edit(test=True)
+
+
+def mockup_ui_edit(test=False):
     """HydreUI, mode édition (demande du joueur, 09/12/2026) : le même que celui d'Hydre (docs/maquette-mode-edition.png,
     barre « hydre » C), pour les éléments d'HydreUI. Ouvert par l'icône à quatre flèches du coin de la fenêtre
     d'HydreUI ou /hui edit, hors combat (cadres protégés) ; un combat le ferme. Chaque cadre montre une case turquoise
@@ -8365,6 +8378,12 @@ def mockup_ui_edit():
                 cv.dot(cx, cy, 7, "white")
         cv.label((x0 + 4, y0 - 10), name, 15, "accent" if not ghost else "text2")
 
+    if test:
+        _element = element
+
+        def element(box, name, sel=False, ghost=False):
+            _element(box, name, sel, False)  # mode test : tout est rempli, plus d'aperçu pâle
+
     k = 1.6
     # joueur (choisi)
     px, py = 470, 700
@@ -8400,11 +8419,35 @@ def mockup_ui_edit():
     element((cx0 - 12, 1022, cx0 + 412, 1080), "Incantation")
     cv.d.line((W2 // 2, 1000, W2 // 2, 1018), fill=rgb("accent"), width=2)
 
+    if test:
+        # faux effets : tes débuffs au-dessus de ta barre, à droite du nom ; ceux de la cible au-dessus d'elle
+        x = px + fw - 40
+        for kind, dur, cnt in (("poison", "12", "2"), ("curse", "5", None), ("magic", "18", None)):
+            _aura(cv, x, py - 100, 40, kind, dur, cnt, "below")
+            x -= 48
+        x = tx
+        for kind, dur, cnt, sz in (("magic", "18", None, 38), ("none", "15", None, 38), ("none", "30", "5", 38),
+                                   ("buff", "30m", None, 28), ("buff", "10m", None, 28)):
+            _aura(cv, x, py - 62 - sz, sz, kind, dur, cnt, "below")
+            x += sz + 8
+        # tes buffs, en haut à droite
+        x = W2 - 300
+        for kind, dur, cnt in (("enchant", "25m", None), ("buff", "30m", None), ("buff", "30m", None),
+                               ("buff", "10m", None), ("buff", "28", None), ("buff", "4", "3"), ("buff", None, None)):
+            _aura(cv, x, 40, 40, kind, dur, cnt, "below", dcol="loss" if dur == "4" else "text2")
+            x -= 48
+        element((x + 48 - 12, 28, W2 - 300 + 52, 104), "Tes buffs")
+        cv.text((W2 - 300 + 20, 128), "« 4 » : clignote en rouge", 15, "loss", anchor="rs")
+
     # barre du mode édition (C, comme Hydre)
     import math as _m
     hx, hy = W2 // 2, 196
-    for ang, lab, ico, on in ((-150, "Grille · 16", _ico_grid, True), (-90, "Aimant", _ico_magnet, True),
-                              (-30, "Tout remettre", _ico_reset, False)):
+    heads_ = ((-150, "Grille · 16", _ico_grid, True), (-90, "Aimant", _ico_magnet, True),
+              (-30, "Tout remettre", _ico_reset, False))
+    if test:
+        heads_ = ((-162, "Grille · 16", _ico_grid, True), (-114, "Aimant", _ico_magnet, True),
+                  (-66, "Mode test", _ico_test, True), (-18, "Tout remettre", _ico_reset, False))
+    for ang, lab, ico, on in heads_:
         t_ = _m.radians(ang)
         bx, by = hx + 120 * _m.cos(t_), hy + 120 * _m.sin(t_)
         cv.d.line((hx + 40 * _m.cos(t_), hy + 40 * _m.sin(t_), bx - 30 * _m.cos(t_), by - 30 * _m.sin(t_)),
@@ -8445,6 +8488,10 @@ def mockup_ui_edit():
     cv.text((PX0 + 24, PY0 + 376), "Remettre à sa place", 20, "text2")
     cv.text((PX0 + 24, PY0 + 406), "Ses réglages (Cadres d'unité · Joueur)", 18, "accent")
 
+    if test:
+        cv.text((hx + 70, hy + 140), "Mode test : de fausses données partout, ensemble ; à la fin du mode édition, "
+                "tout revient", 16, "text3", anchor="ms")
+        return cv.img
     # coin de la fenêtre d'HydreUI : la nouvelle icône à quatre flèches, avant recharger et fermer
     WX, WY = 1720, 40
     cv.rrect((WX, WY, WX + 460, WY + 130), 10, "bg")
@@ -8792,6 +8839,96 @@ def mockup_ui_states():
     return cv.img
 
 
+AURA_TYPES = {"magic": "#9cc8f5", "poison": "#a8e0b4", "curse": "#c6b8f5", "disease": "#e6b596", "none": "#f19a9a",
+              "buff": "#696b72", "enchant": "#c6b8f5"}
+
+
+def _aura(cv, x, y, s, kind, dur=None, count=None, where="below", mine=True, dcol="text2"):
+    """Icône d'effet habillée (carré vide = icône du jeu) : coins arrondis, liseré, durée, charges."""
+    col = AURA_TYPES[kind]
+    cv.rrect((x, y, x + s, y + s), s * 0.16, col)
+    cv.rrect((x + 2, y + 2, x + s - 2, y + s - 2), s * 0.14, "tile")
+    if not mine:
+        cv.rrect((x + 2, y + 2, x + s - 2, y + s - 2), s * 0.14, "#060607", alpha=110)
+    if count:
+        cv.text((x + s - 3, y + s - 4), count, int(s * 0.36), "white", weight="Medium", anchor="rs")
+    if dur:
+        if where == "below":
+            cv.text((x + s / 2, y + s + s * 0.38), dur, int(s * 0.3), dcol, anchor="ms")
+        else:
+            cv.text((x + 4, y + s * 0.38), dur, int(s * 0.3), "white", weight="Medium")
+
+
+def mockup_ui_auras():
+    """HydreUI : buffs et débuffs (choix du joueur, 10/12/2026, après le relevé /hui effets) : tes buffs du jeu en haut
+    de l'écran, habillés ; tes débuffs du jeu sous ton cadre ; les effets de la cible hors combat seulement."""
+    W2, H2 = 1900, 1240
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · buffs et débuffs · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "En combat, le jeu ne laisse lire aucun effet aux addons : HydreUI habille et place les buffs et "
+            "débuffs du jeu (qu'il remplit lui-même, même en combat).", 17, "text2")
+
+    # 1. en haut de l'écran
+    cv.text((60, 200), "1  Tes buffs, en haut de l'écran", 26, "text", weight="Light")
+    cv.text((60, 228), "icônes du jeu à coins arrondis, fin liseré gris (violet : enchantement d'arme), une ligne de "
+            "droite à gauche ; place et taille dans le mode édition", 15, "text2")
+    s = 46
+    rows = (("A", "durée sous l'icône", "below"), ("B", "durée sur l'icône, en haut à gauche", "inside"))
+    buffs = (("enchant", "28 m", None), ("buff", "58 m", None), ("buff", "12 m", "3"), ("buff", "4 m", None),
+             ("buff", "45 s", None), ("buff", "1 h", None), ("buff", None, None))
+    for ri, (letter, title, where) in enumerate(rows):
+        y = 300 + ri * 120
+        cv.text((60, y + 30), letter + "  " + title, 20, "text")
+        x = W2 - 80 - s
+        for kind, dur, cnt in buffs:
+            _aura(cv, x, y, s, kind, dur, cnt, where)
+            x -= s + 10
+    cv.hline(60, W2 - 60, 540, "line")
+
+    # 2. sous ton cadre
+    k = 1.4
+    cv.text((60, 600), "2  Tes débuffs, sous ton cadre", 26, "text", weight="Light")
+    cv.text((60, 628), "les débuffs du jeu, posés sous ta barre ; liseré de la couleur du type (magie, poison, malédiction, "
+            "maladie ; rouge : physique)", 15, "text2")
+    fx, fy = 80, 690
+    fw = _ui_frame(cv, fx, fy, k, "SHAMAN", "Nestor Grospaf", "Chaman lvl. 13", "1 840 / 2 100", 0.86, "#3d6fe0", 0.7)
+    bx = fx + (34 + 10) * k
+    ds = 34
+    x, y = bx, fy + (15 + 4 + 11 + 4) * k + 14
+    for kind, dur, cnt in (("poison", "12 s", "2"), ("curse", "1 m", None), ("magic", "6 s", None), ("none", "3 s", None)):
+        _aura(cv, x, y, ds, kind, dur, cnt, "below")
+        x += ds + 8
+    lx = 1000
+    for i, (kind, word) in enumerate((("magic", "magie"), ("poison", "poison"), ("curse", "malédiction"),
+                                      ("disease", "maladie"), ("none", "physique"))):
+        cv.rrect((lx, 700 + i * 36, lx + 22, 722 + i * 36), 4, AURA_TYPES[kind])
+        cv.rrect((lx + 2, 702 + i * 36, lx + 20, 720 + i * 36), 3, "tile")
+        cv.text((lx + 34, 718 + i * 36), word, 17, "text")
+    cv.hline(60, W2 - 60, 900, "line")
+
+    # 3. la cible, hors combat
+    cv.text((60, 960), "3  Les effets de ta cible, hors combat seulement", 26, "text", weight="Light")
+    cv.text((60, 988), "sous le cadre de la cible : ses débuffs (les tiens en clair, ceux des autres estompés), puis ses "
+            "buffs plus petits ; dès le combat, la rangée disparaît", 15, "text2")
+    tx, ty = 80, 1050
+    _ui_frame(cv, tx, ty, k, "loss", "Gnoll pillard", "Humanoïde lvl. 12", "640 / 800", 0.8, "#f2a27e", 0.8, mirror=True)
+    W = (34 + 10 + 280) * k
+    x = tx + 280 * k
+    y = ty + (15 + 4 + 11 + 4) * k + 14
+    for kind, dur, mine, sz in (("poison", "14 s", True, 30), ("magic", "8 s", True, 30), ("curse", "1 m", False, 30),
+                                ("buff", None, True, 22), ("buff", None, True, 22)):
+        x -= sz
+        _aura(cv, x, y, sz, kind, dur, None, "below", mine)
+        x -= 7
+    ox = 1000
+    _ui_frame(cv, ox, ty, k, "loss", "Gnoll pillard", "Humanoïde lvl. 12", "640 / 800", 0.8, "#f2a27e", 0.8, mirror=True)
+    cv.text((ox + 280 * k, ty + (15 + 4 + 11 + 4) * k + 34), "en combat : rien", 16, "text3", anchor="rs")
+    cv.text((60, H2 - 30), "Infobulle d'une icône : celle du jeu (nom et texte de l'effet) ; clic droit sur un buff : "
+            "l'enlever, comme dans le jeu (hors combat).", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -8883,7 +9020,9 @@ def main() -> int:
                      ("maquette-ui-ressource-texte.png", mockup_ui_resource_text),
                      ("maquette-ui-icones-groupe.png", mockup_ui_group_icons),
                      ("maquette-ui-menace.png", mockup_ui_threat),
-                     ("maquette-ui-etats.png", mockup_ui_states)):
+                     ("maquette-ui-etats.png", mockup_ui_states),
+                     ("maquette-ui-effets.png", mockup_ui_auras),
+                     ("maquette-ui-mode-test.png", mockup_ui_edit_test)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

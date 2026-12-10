@@ -19,6 +19,9 @@
 --                get = function() return w, h end, apply = function(w, h) end },
 --     settings = function() end,        -- facultatif : ouvre ses réglages
 --   })
+-- Mode test (0.15.0, docs/maquette-ui-mode-test.png ; tête « Mode test » de la barre) : toute l'interface se remplit de
+-- fausses données, ensemble. Un élément s'y branche : HydreUI.Edit:OnTest(clé, function(on) end) ; ses aperçus (ghost)
+-- y sont montrés pleins (HydreUI.Edit:IsTesting() : fausses données). Coupé à la fin du mode édition.
 -- Réglages du mode : HydreUIDB.edit = { grid, gridSize, snap, barPos, panelPos }.
 local UI = _G.HydreUI
 local L = UI.L
@@ -42,12 +45,15 @@ local TEX = {
 	head = MEDIA .. "Head64",
 	grid = MEDIA .. "Grid32",
 	magnet = MEDIA .. "Magnet32",
+	play = MEDIA .. "Play32",
 	nudge = MEDIA .. "Nudge32",
 }
 E.tex = TEX
 
 local defs, order = {}, {}
 local active, wasOpen = false, false
+local testing = false
+local testers, testOrder = {}, {}
 local overlay, bar, panel
 local movers, gridLines = {}, {}
 local selected
@@ -174,6 +180,23 @@ function E:Unregister(key)
 	if active then self:Exit() end
 end
 
+-- Mode test : un élément s'y branche (fn(on) : montrer ou retirer ses fausses données)
+function E:OnTest(key, fn)
+	if not testers[key] then testOrder[#testOrder + 1] = key end
+	testers[key] = fn
+end
+
+function E:OffTest(key)
+	if not testers[key] then return end
+	if testing then pcall(testers[key], false) end
+	testers[key] = nil
+	for i, k in ipairs(testOrder) do
+		if k == key then table.remove(testOrder, i) break end
+	end
+end
+
+function E:IsTesting() return testing end
+
 local function offered(def)
 	if not def.get() then return false end
 	return not def.offered or def.offered()
@@ -207,9 +230,10 @@ end
 local function drawGrid()
 	for _, t in ipairs(gridLines) do t:Hide() end
 	local s = settings()
-	overlay.axisV:SetShown(s.grid)
-	overlay.axisH:SetShown(s.grid)
-	if not s.grid then return end
+	local on = s.grid and not testing -- mode test : pas de grille, l'interface comme en jeu
+	overlay.axisV:SetShown(on)
+	overlay.axisH:SetShown(on)
+	if not on then return end
 	local size = s.gridSize or 16
 	local sw, sh = screen()
 	-- de petites cases (2, 4...) se dessinent une ligne sur plusieurs, pour rester lisibles ; l'accroche suit la taille
@@ -380,14 +404,14 @@ local function syncGhost(m)
 			if m.ghostFrame then
 				m.ghostFrame:ClearAllPoints()
 				m.ghostFrame:SetPoint("CENTER", m, "CENTER")
-				m.ghostFrame:SetAlpha(0.55)
+				m.ghostFrame:SetAlpha(testing and 1 or 0.55) -- mode test : plein, comme en jeu
 				m.ghostFrame:Show()
 			end
 		elseif m.ghostFrame then
 			m.ghostFrame:Hide()
 		end
 	end
-	m.name:SetTextColor(T:RGB(m.ghost and "text2" or "accent"))
+	m.name:SetTextColor(T:RGB((m.ghost and not testing) and "text2" or "accent"))
 	m.hint:SetText(m.ghost and not m.ghostFrame and def.hidden and L.EDIT_SHOWN_WHEN:format(def.hidden) or "")
 end
 
@@ -483,9 +507,15 @@ local function placeNudgers(m)
 	end
 end
 
+-- Mode test : la case disparaît (cadre, fond, nom, coins) et ne se prend plus à la souris ; l'aperçu reste
 local function paintMover(o)
-	o:SetBorderColor(o == selected and "white" or (o.ghost and "text2" or "accent"))
-	for _, c in ipairs(o.corners) do c:SetShown(o == selected and o.def.resize ~= nil) end
+	o:SetBorderColor(o == selected and "white" or ((o.ghost and not testing) and "text2" or "accent"))
+	o:SetBorderShown(not testing)
+	o.bg:SetShown(not testing)
+	o.name:SetShown(not testing)
+	o.hint:SetShown(not testing)
+	o:EnableMouse(not testing)
+	for _, c in ipairs(o.corners) do c:SetShown(o == selected and o.def.resize ~= nil and not testing) end
 end
 
 local function choose(m)
@@ -727,7 +757,7 @@ local heads = {}
 
 local function paintHeads()
 	local s = settings()
-	for key, on in pairs({ grid = s.grid, snap = s.snap, reset = false }) do
+	for key, on in pairs({ grid = s.grid, snap = s.snap, test = testing, reset = false }) do
 		local h = heads[key]
 		local c = on and "accent" or "label"
 		h.neck:SetVertexColor(T:RGB(c))
@@ -735,6 +765,26 @@ local function paintHeads()
 		h.icon:SetVertexColor(T:RGB(h:IsMouseOver() and "white" or (on and "accent" or "text2")))
 	end
 	heads.grid.label:SetText(L.EDIT_GRID_N:format(s.gridSize or 16))
+end
+
+-- Mode test allumé ou coupé : chaque élément branché, puis les aperçus des cases (pleins ou pâles)
+local function setTest(on)
+	if testing == on then return end
+	testing = on
+	for _, key in ipairs(testOrder) do
+		local ok, err = pcall(testers[key], on) -- une erreur d'un élément : signalée, les autres continuent
+		if not ok then _G.geterrorhandler()(err) end
+	end
+	if on and selected then choose(nil) end -- plus d'élément choisi : panneau et cou partent
+	for _, m in pairs(movers) do
+		if m:IsShown() then
+			syncGhost(m)
+			paintMover(m)
+		end
+	end
+	if overlay then overlay.shade:SetShown(not on) end
+	if overlay and active then drawGrid() end
+	if heads.test then paintHeads() end
 end
 
 local function resetAll()
@@ -840,9 +890,9 @@ local function buildBar()
 	end)
 	Widgets:SetTooltip(logo, L.EDIT_TITLE, L.EDIT_LOGO_TIP)
 	bar.logo = logo
-	-- les trois têtes (angles comptés depuis la droite, vers le haut)
+	-- les quatre têtes (angles comptés depuis la droite, vers le haut)
 	local s = settings()
-	head("grid", 150, TEX.grid, "", L.EDIT_GRID_TIP, function()
+	head("grid", 162, TEX.grid, "", L.EDIT_GRID_TIP, function()
 		s.grid = not s.grid
 		drawGrid()
 	end)
@@ -852,7 +902,8 @@ local function buildBar()
 		drawGrid()
 		paintHeads()
 	end)
-	head("snap", 90, TEX.magnet, L.EDIT_SNAP, L.EDIT_SNAP_TIP, function() s.snap = not s.snap end)
+	head("snap", 114, TEX.magnet, L.EDIT_SNAP, L.EDIT_SNAP_TIP, function() s.snap = not s.snap end)
+	head("test", 66, TEX.play, L.EDIT_TEST, L.EDIT_TEST_TIP, function() setTest(not testing) end)
 	-- tout remettre : demandé d'abord, dans une petite bulle sous la tête (Oui / Non)
 	local ask = CreateFrame("Frame", nil, bar)
 	ask:SetFrameLevel(bar:GetFrameLevel() + 10)
@@ -872,7 +923,7 @@ local function buildBar()
 	no:SetPoint("LEFT", yes, "RIGHT", 8, 0)
 	ask:SetSize(math.max(askText:GetStringWidth(), yes:GetWidth() + no:GetWidth() + 8) + 20, 26 + 9 + 8 + 12 + 14)
 	ask:Hide()
-	head("reset", 30, T.tex.reload, L.EDIT_RESET_ALL, L.EDIT_RESET_ALL_TIP, function()
+	head("reset", 18, T.tex.reload, L.EDIT_RESET_ALL, L.EDIT_RESET_ALL_TIP, function()
 		ask:ClearAllPoints()
 		ask:SetPoint("TOPLEFT", heads.reset, "BOTTOMLEFT", 0, -8)
 		ask:SetShown(not ask:IsShown())
@@ -993,6 +1044,7 @@ local function build()
 	local shade = overlay:CreateTexture(nil, "BACKGROUND")
 	shade:SetAllPoints()
 	shade:SetColorTexture(0, 0, 0, 0.45)
+	overlay.shade = shade -- voile sombre (enlevé en mode test : les couleurs comme en jeu)
 	overlay.axisV = overlay:CreateTexture(nil, "BACKGROUND", nil, 2)
 	overlay.axisV:SetColorTexture(T:RGB("label"))
 	overlay.axisV:SetWidth(1)
@@ -1074,6 +1126,7 @@ end
 function E:Exit()
 	if not active then return end
 	active = false
+	setTest(false)
 	UI:Off("PLAYER_REGEN_DISABLED", "HydreUI.Edit")
 	selected = nil
 	if bar and bar.ask then bar.ask:Hide() end

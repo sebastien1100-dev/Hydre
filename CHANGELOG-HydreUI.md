@@ -2,6 +2,27 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.15.0 · 10/12/2026
+
+- Nouvel élément « Buffs et débuffs » (docs/maquette-ui-effets.png, A) : tes buffs en haut de l'écran (icônes
+  arrondies, liseré gris, violet pour l'enchantement d'arme, durée sous l'icône, clic droit pour enlever), tes
+  débuffs au-dessus de ta barre de vie à droite du nom (liseré de la couleur du type), les effets de ta cible
+  au-dessus de son cadre (ses débuffs, puis ses buffs plus petits). Tout suit en combat.
+- Réglages en tiroir, quatre sous-rubriques : Buffs du joueur, Débuffs du joueur, Buffs de la cible, Débuffs de la
+  cible (montrer, taille des icônes ; buffs par ligne pour les tiens) ; la place de tes buffs dans le mode édition.
+- Tes débuffs, réglage « Place » : sur ton cadre (au-dessus de ta barre) ou sous tes buffs, à côté de la minicarte,
+  avec leur case « Tes débuffs » dans le mode édition (même nombre par ligne que tes buffs).
+- Durée, dans chaque sous-rubrique : sa place (sous l'icône, sur l'icône, au-dessus), la taille du texte, montrée
+  seulement sous un seuil (pratique pour les longs buffs de groupe), clignotante en rouge dans les dernières
+  secondes. Le jeu s'en charge lui-même, en combat aussi.
+- Mode test dans le mode édition (docs/maquette-ui-mode-test.png) : une quatrième tête « Mode test » sur la barre ;
+  allumée, toute l'interface se remplit de fausses données, ensemble : la cible (Défias pillard, élite) et sa cible
+  collée dessous, la focalisation, le familier, ta barre d'incantation qui lance un faux sort en boucle, tes buffs et
+  débuffs et ceux de la cible, dont les durées défilent (seuil et clignotement visibles). La grille, les cases des
+  éléments et le voile sombre s'effacent : l'interface comme en jeu. Tout revient à la fin du mode édition (un combat le ferme).
+- Les buffs et débuffs du jeu sont cachés tant que les tiens sont là, rendus quand l'élément est coupé.
+- `/hui effets` (ce que le jeu laisse lire des effets) et `/hui conteneur` (essai du conteneur d'effets du jeu).
+
 ## 0.14.0 · 10/12/2026
 
 - Joueur déconnecté, mort ou fantôme (docs/maquette-ui-etats.png, B) : portrait gris presque effacé avec l'icône de

@@ -112,7 +112,7 @@ end
 local function healthRGB(unit, baseName, hp, hpMax)
 	if S().lowRed == false then return T:RGB(baseName) end
 	local curve = lowCurve(baseName)
-	if curve and _G.UnitHealthPercent then
+	if curve and unit and _G.UnitHealthPercent then
 		local ok, col = pcall(_G.UnitHealthPercent, unit, true, curve)
 		if ok and col then
 			local ok2, r, g, b = pcall(col.GetRGB, col)
@@ -126,7 +126,7 @@ end
 -- Pourcentage de vie (0 à 100, peut-être secret : seulement pour un texte « %d %% »).
 local function healthPercent(unit, hp, hpMax)
 	local CC = _G.CurveConstants
-	if CC and CC.ScaleTo100 and _G.UnitHealthPercent then
+	if unit and CC and CC.ScaleTo100 and _G.UnitHealthPercent then
 		local ok, p = pcall(_G.UnitHealthPercent, unit, true, CC.ScaleTo100)
 		if ok and p ~= nil then return p end
 	end
@@ -612,6 +612,17 @@ local function resize(f)
 end
 
 -- Cible de la cible (0.9.4) : sous la cible, à côté, ou libre (Maj + glisser) ; collée seulement à notre cadre.
+-- Écart entre la cible (tf) et sa cible collée dessous : sous la barre d'incantation de la cible
+local function totBelow(tf)
+	local cs = Logic.CastSet(S(), "target")
+	if cs.show == false then return 4 end
+	local below = cs.icon and math.max(CAST_ICON, cs.height + 10) or (cs.height + 14)
+	-- centrée entre les barres de la cible et la cible de la cible (demande du joueur) : autant de place
+	-- dessous que dessus (des barres au bas du cadre : textes « dessous », ligne d'infos)
+	local gap = tf:GetHeight() - (tf.d.topH or 0) - (tf.block:GetHeight() or 0)
+	return below + math.max(4, math.floor(gap + 0.5))
+end
+
 local function place(f)
 	local s = S()
 	local where = s.totPlace or "below"
@@ -624,18 +635,7 @@ local function place(f)
 			-- sous la cible, alignée sur le bout droit de sa barre de vie (en miroir : pas sur le portrait)
 			-- sous la barre d'incantation de la cible (place gardée même sans sort : cadre protégé, il ne bouge pas en
 			-- combat ; 0.10.1, demande du joueur)
-			local cs = Logic.CastSet(s, "target")
-			local below = 0
-			if cs.show ~= false then
-				below = cs.icon and math.max(CAST_ICON, cs.height + 10) or (cs.height + 14)
-				-- centrée entre les barres de la cible et la cible de la cible (demande du joueur) : autant de place
-				-- dessous que dessus (des barres au bas du cadre : textes « dessous », ligne d'infos)
-				local gap = tf:GetHeight() - (tf.d.topH or 0) - (tf.block:GetHeight() or 0)
-				below = below + math.max(4, math.floor(gap + 0.5))
-			else
-				below = 4
-			end
-			f:SetPoint("TOPRIGHT", tf, "BOTTOMRIGHT", tf.mirror and -inner(tf.d) or 0, -below)
+			f:SetPoint("TOPRIGHT", tf, "BOTTOMRIGHT", tf.mirror and -inner(tf.d) or 0, -totBelow(tf))
 		end
 		return
 	end
@@ -993,7 +993,7 @@ end
 local updateGroup
 function updateGroup(f)
 	local box = f.iconBox
-	local on = S().groupIcons ~= false and not f.d.noIcon and GROUP_UNITS[f.unit]
+	local on = S().groupIcons ~= false and not f.d.noIcon and GROUP_UNITS[f.unit] and not (f.fake and f.fake.plain)
 	local leader, role, roleWord, pvp, l, r, t, b, markWord, secretMark
 	if on and f.preview then
 		if f.followsTarget then
@@ -1066,16 +1066,18 @@ local updateThreat
 local function updateIdentity(f)
 	local unit = f.unit
 	if not _G.UnitExists(unit) then return end
-	local isPlayer = call(_G.UnitIsPlayer, unit) == true
-	local className, classFile = call(_G.UnitClass, unit)
-	local reaction = call(_G.UnitReaction, unit, "player")
-	local tapped = call(_G.UnitIsTapDenied, unit) == true
-	local state = unitState(unit)
+	local fk = f.fake -- mode test : fausses données (aperçu du mode édition)
+	local isPlayer = not fk and call(_G.UnitIsPlayer, unit) == true
+	local className, classFile
+	if not fk then className, classFile = call(_G.UnitClass, unit) end
+	local reaction = fk and fk.reaction or call(_G.UnitReaction, unit, "player")
+	local tapped = not fk and call(_G.UnitIsTapDenied, unit) == true
+	local state = not fk and unitState(unit) or nil
 	local dead = state ~= nil -- déconnecté, mort, fantôme : tout en gris
 	local color = Logic.UnitColor(isPlayer, classFile, reaction, tapped)
 	f.color = color
 
-	local name = call(_G.GetUnitName, unit, true) or call(_G.UnitName, unit) -- nom complet (« Prénom Nom »)
+	local name = fk and fk.name or call(_G.GetUnitName, unit, true) or call(_G.UnitName, unit) -- nom complet
 	f.lastName = name
 	f.name:SetText(name or "")
 	-- (dans la barre de vie, de sa couleur : en blanc)
@@ -1092,8 +1094,12 @@ local function updateIdentity(f)
 	f.name:SetTextColor(T:RGB(dead and "text3" or (f.d.namePos == "inside" and "white") or nameColor))
 	f.name:SetWidth(0)
 	if f.d.showInfo then
-		f.info:SetText(Logic.Info(isPlayer, call(_G.UnitLevel, unit), className, call(_G.UnitClassification, unit),
-			call(_G.UnitCreatureType, unit), true)) -- rang : pastille sur le portrait (0.9.3)
+		if fk then
+			f.info:SetText(Logic.Info(false, fk.level, nil, fk.class, fk.creature, true))
+		else
+			f.info:SetText(Logic.Info(isPlayer, call(_G.UnitLevel, unit), className, call(_G.UnitClassification, unit),
+				call(_G.UnitCreatureType, unit), true)) -- rang : pastille sur le portrait (0.9.3)
+		end
 		-- nom raccourci (« ... ») s'il pousserait la ligne d'infos sous les chiffres de la vie (0.3.1)
 		-- (les chiffres ne comptent que s'ils sont à la même place que le nom)
 		local vw = (VALUES_W[f.d.numbers or S().numbers] or VALUES_W.values) * (f.d.valueSize or 10) / 10
@@ -1132,7 +1138,10 @@ local function updateIdentity(f)
 	box.glow:SetVertexColor(c.r, c.g, c.b, dead and 0 or 0.35)
 	box.veil:SetColorTexture(c.r, c.g, c.b, 0.12)
 	updateThreat(f, true)
-	if isPlayer and classFile and f.d.iconMode ~= "portrait" then
+	if fk then
+		box.icon:SetTexture(fk.icon)
+		box.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	elseif isPlayer and classFile and f.d.iconMode ~= "portrait" then
 		box.icon:SetTexture("Interface\\Icons\\ClassIcon_" .. classFile)
 		box.icon:SetTexCoord(0, 1, 0, 1)
 	else
@@ -1168,7 +1177,7 @@ function updateThreat(f, fromIdentity)
 		local level
 		if s.threat ~= false and not f.d.noIcon then
 			if f.preview then
-				level = 1
+				level = not (f.fake and f.fake.plain) and 1 or nil
 			elseif threatShown() then
 				local ok, v = pcall(_G.UnitThreatSituation, "player")
 				if ok and not Logic.IsSecret(v) then level = v end
@@ -1228,8 +1237,15 @@ end
 local function updateHealth(f, instant)
 	local unit = f.unit
 	if not _G.UnitExists(unit) then return end
-	local hp, hpMax = call(_G.UnitHealth, unit), call(_G.UnitHealthMax, unit)
-	local state = unitState(unit)
+	local fk = f.fake
+	local hp, hpMax
+	if fk then
+		hp, hpMax = fk.hp, fk.hpMax
+		unit = nil -- (calculs sur ces chiffres, pas sur l'unité)
+	else
+		hp, hpMax = call(_G.UnitHealth, unit), call(_G.UnitHealthMax, unit)
+	end
+	local state = not fk and unitState(f.unit) or nil
 	-- trait de seuil (cible) : caché tant qu'un état est montré (0.14.0)
 	f.threshold:SetShown(f.thresholdOn and not state or false)
 	f.thresholdBack:SetShown(f.thresholdOn and not state or false)
@@ -1248,7 +1264,7 @@ local function updateHealth(f, instant)
 		f.recent:SetMinMaxValues(0, hpMax)
 		f.heal:SetMinMaxValues(0, hpMax)
 	end
-	if S().heals then f.heal:SetValue(call(_G.UnitGetIncomingHeals, unit) or 0) end
+	if S().heals then f.heal:SetValue(not fk and call(_G.UnitGetIncomingHeals, unit) or 0) end
 	if hp ~= nil then
 		f.health:SetValue(hp)
 		-- dégâts récents : la barre claire, sous la vie, la rejoint un instant plus tard en glissant
@@ -1378,8 +1394,14 @@ end
 local function updatePower(f)
 	local unit = f.unit
 	if not _G.UnitExists(unit) then return end
-	local pType = call(_G.UnitPowerType, unit)
-	local p, pMax = call(_G.UnitPower, unit), call(_G.UnitPowerMax, unit)
+	local fk = f.fake
+	local pType, p, pMax
+	if fk then
+		pType, p, pMax = fk.pType, fk.p, fk.pMax
+	else
+		pType = call(_G.UnitPowerType, unit)
+		p, pMax = call(_G.UnitPower, unit), call(_G.UnitPowerMax, unit)
+	end
 	if pMax ~= nil then f.power:SetMinMaxValues(0, pMax) end
 	if p ~= nil then f.power:SetValue(p) end
 	f.power.tex:SetVertexColor(T:RGB(Logic.PowerColor(pType)))
@@ -1726,16 +1748,34 @@ end
 local function castSet(unit) return Logic.CastSet(S(), unit) end
 
 local function hideCast(c)
-	c.live = false
+	c.live, c.fake = false, nil
 	c.gen = c.gen + 1
 	c:Hide()
 end
 
 local function castOn(unit) return castSet(unit).show ~= false end
 
+-- Mode test : ta barre lance un faux sort, en boucle (2,5 s)
+local FAKE_CAST_MS = 2500
+local function fakeCast(c)
+	local _, classFile = call(_G.UnitClass, "player")
+	paintCast(c, classFile or "text", false)
+	local now = _G.GetTime() * 1000
+	c.bar:SetMinMaxValues(now, now + FAKE_CAST_MS)
+	c.name:SetText(L.UF_CAST_EX_SPELL1)
+	c.icon:SetTexture(135915)
+	c.shield:Hide()
+	c.lat:Hide()
+	c.endMS = now + FAKE_CAST_MS
+	c.live, c.fake = true, true
+	c.gen = c.gen + 1
+	c:Show()
+end
+
 local function castTick(c)
 	if not c.live then return end
 	local now = _G.GetTime() * 1000
+	if c.fake and now >= c.endMS then return fakeCast(c) end
 	c.bar:SetValue(now)
 	if c.endMS and not isSecret(c.endMS) then
 		c.time:SetText(Logic.CastTime((c.endMS - now) / 1000, _G.GetLocale and _G.GetLocale() == "frFR"))
@@ -1774,6 +1814,7 @@ local function startCast(unit)
 	c.icon:SetTexture(texture)
 	c.shield:SetShown(shield and true or false)
 	c.endMS = endMS
+	c.fake = nil
 	c.time:SetText("")
 	-- latence (la tienne, incantation) : part de la barre que prend l'aller-retour vers le serveur
 	local lat = 0
@@ -2673,6 +2714,18 @@ end
 ---------------------------------------------------------------------------
 local RES_POS = { "CENTER", 0, -230, "CENTER" } -- ressource détachée : place par défaut
 local ghosts = {} -- [clé] = aperçu montré dans sa case
+local testing = false -- mode test du mode édition (docs/maquette-ui-mode-test.png)
+
+-- Fausses unités du mode test (la cible de la cible : toi, comme l'aperçu)
+local I = "Interface\\Icons\\"
+local FAKE = {
+	target = { name = L.UF_FAKE_TARGET, reaction = 2, level = 35, class = "elite", creature = L.UF_FAKE_HUMANOID,
+		hp = 1020, hpMax = 3000, pType = 1, p = 40, pMax = 100, icon = I .. "Ability_Rogue_Ambush" },
+	focus = { name = L.UF_FAKE_FOCUS, reaction = 4, level = 33, class = "normal", creature = L.UF_FAKE_BEAST,
+		hp = 1490, hpMax = 2400, pType = 1, p = 0, pMax = 100, icon = I .. "Ability_Hunter_Pet_Bear", plain = true },
+	pet = { name = L.UF_FAKE_PET, reaction = 5, level = 34, class = "normal", creature = L.UF_FAKE_BEAST,
+		hp = 1800, hpMax = 1800, pType = 2, p = 80, pMax = 100, icon = I .. "Ability_Hunter_Pet_Wolf", plain = true },
+}
 
 -- Aperçu d'un cadre d'unité (tes données, aux dimensions du cadre), dans la case du mode édition.
 local function unitGhost(key, mirror, d)
@@ -2686,10 +2739,28 @@ local function unitGhost(key, mirror, d)
 			ghosts[key] = g
 		end
 		g:SetParent(parent)
+		g.frame.fake = testing and FAKE[key] or nil
 		if g.frame.followsTarget then setMirror(g.frame, S().targetMirror ~= false) end
 		resize(g.frame)
 		layout(g.frame)
 		updateAll(g.frame)
+		-- mode test : sa cible (toi) collée dessous ou à côté, comme en jeu
+		local s = S()
+		local tot = key == "target" and testing and s.totShow ~= false and (s.totPlace or "below") ~= "free"
+		if tot then
+			g.tot = g.tot or build("player", true, nil, DIMS.targettarget, g)
+			resize(g.tot)
+			layout(g.tot)
+			updateAll(g.tot)
+			g.tot:ClearAllPoints()
+			if s.totPlace == "side" then
+				g.tot:SetPoint("TOPLEFT", g.frame, "TOPRIGHT", 12, 0)
+			else
+				g.tot:SetPoint("TOPRIGHT", g.frame, "BOTTOMRIGHT", g.frame.mirror and -inner(g.frame.d) or 0,
+					-totBelow(g.frame))
+			end
+		end
+		if g.tot then g.tot:SetShown(tot and true or false) end
 		return g
 	end
 end
@@ -2745,9 +2816,24 @@ local function openPage(sub)
 	return function() UI.Window:Open("el:cadres:" .. sub) end
 end
 
+-- Mode test : ta barre d'incantation lance un faux sort en boucle (les aperçus suivent E:IsTesting, relus par le mode
+-- édition juste après)
+local function onTest(on)
+	testing = on
+	local c = casts.player
+	if not c then return end
+	if on and castOn("player") and not c.live then
+		fakeCast(c)
+	elseif not on and c.fake then
+		hideCast(c)
+		startCast("player")
+	end
+end
+
 local function registerEdit()
 	local E = UI.Edit
 	if not E then return end
+	E:OnTest("cadres", onTest)
 	local owner = L.UF_NAME
 	local function unit(key, unitName, name, sub, opts)
 		E:Register({
@@ -2833,6 +2919,7 @@ local function unregisterEdit()
 	for _, key in ipairs({ "uf.player", "uf.target", "uf.tot", "uf.pet", "uf.focus", "uf.resource", "uf.cast" }) do
 		E:Unregister(key)
 	end
+	E:OffTest("cadres")
 end
 
 local PAGES = {

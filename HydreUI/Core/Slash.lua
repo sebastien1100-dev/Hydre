@@ -503,6 +503,340 @@ local function probeState()
 	UI:Print(L.PROBE_STATE_WATCH)
 end
 
+-- Relevé des effets (avant l'élément Buffs et débuffs) : ce que le jeu laisse lire et afficher des effets de toi et
+-- de ta cible, hors combat puis en combat ; quelles pièces d'interface acceptent les valeurs secrètes.
+local auraWatch, auraTest
+local AURA_FIELDS = { "auraInstanceID", "spellId", "name", "icon", "duration", "expirationTime", "applications",
+	"dispelName", "isFromPlayerOrPlayerPet", "sourceUnit", "isHelpful", "isHarmful" }
+local function probeAuras()
+	local lines = {}
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.effets = lines
+	local function out(line)
+		lines[#lines + 1] = line
+		UI:Print(line)
+	end
+	local A = _G.C_UnitAuras or {}
+	local function fields(a)
+		if isSecret(a) then return "effet SECRET" end
+		if type(a) ~= "table" then return "effet " .. show(a) end
+		local parts = {}
+		for _, k in ipairs(AURA_FIELDS) do
+			local ok, v = pcall(function() return a[k] end)
+			parts[#parts + 1] = k .. "=" .. (ok and show(v) or "erreur")
+		end
+		return table.concat(parts, " ")
+	end
+	-- pièces d'interface : acceptent-elles ce que le jeu rend ?
+	local function widgets(unit, a, id)
+		if not auraTest then
+			auraTest = _G.CreateFrame("Frame", nil, _G.UIParent)
+			auraTest:SetSize(1, 1)
+			auraTest.tex = auraTest:CreateTexture()
+			auraTest.text = auraTest:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+			auraTest.cd = _G.CreateFrame("Cooldown", nil, auraTest, "CooldownFrameTemplate")
+		end
+		local icon = type(a) == "table" and not isSecret(a) and select(2, pcall(function() return a.icon end)) or nil
+		local okT = pcall(auraTest.tex.SetTexture, auraTest.tex, icon)
+		local okD, dur = pcall(A.GetAuraDuration, unit, id)
+		local okC = okD and pcall(auraTest.cd.SetCooldownFromDurationObject, auraTest.cd, dur)
+		local okN, cnt = pcall(A.GetAuraApplicationDisplayCount, unit, id, 2)
+		local okS = okN and pcall(auraTest.text.SetText, auraTest.text, cnt)
+		local okE, has = pcall(A.DoesAuraHaveExpirationTime, unit, id)
+		out(("      icône » texture %s · durée %s (%s) » recharge %s · charges « %s » » texte %s · a une fin %s"):format(
+			okT and "oui" or "non", okD and show(type(dur)) or "erreur", okD and show(dur) or "-",
+			okC and "oui" or "non", okN and show(cnt) or "erreur", okS and "oui" or "non", okE and show(has) or "erreur"))
+	end
+	-- boutons des cadres du jeu (remplis par le jeu, même en combat) : ce qu'on en lit
+	local function button(b)
+		local function txt(fs)
+			if not (fs and fs.GetText) then return "-" end
+			local ok, v = pcall(fs.GetText, fs)
+			return ok and show(v) or "erreur"
+		end
+		local okI, icon = pcall(function() return b.Icon:GetTexture() end)
+		local okC, cd = pcall(function() return b.Cooldown and b.Cooldown:IsShown() end)
+		local info = b.buttonInfo
+		local infoText = "-"
+		if isSecret(info) then
+			infoText = "SECRET"
+		elseif type(info) == "table" then
+			infoText = ("n° %s · icône %s · charges %s · fin %s"):format(show(info.auraInstanceID), show(info.texture),
+				show(info.count), show(info.expirationTime))
+		end
+		out(("      bouton : icône %s · durée « %s » · charges « %s » · recharge %s · infos %s"):format(
+			okI and show(icon) or "erreur", txt(b.Duration), txt(b.Count), okC and show(cd) or "erreur", infoText))
+	end
+	local function gameFrames()
+		local hooks = UI.probeAuraHooks or {}
+		for _, name in ipairs({ "BuffFrame", "DebuffFrame" }) do
+			local fr = _G[name]
+			if not fr then
+				out("   " .. name .. " : absent")
+			else
+				local shown, list = 0, {}
+				for _, b in ipairs(fr.auraFrames or {}) do
+					if b.Icon and b.Icon.GetTexture and b:IsShown() then
+						shown = shown + 1
+						if #list < 3 then list[#list + 1] = b end
+					end
+				end
+				out(("   %s : visible %s · boutons montrés %d · mises à jour %d"):format(name, show(fr:IsVisible()), shown,
+					hooks[name] or 0))
+				for _, b in ipairs(list) do button(b) end
+			end
+		end
+		local tf = _G.TargetFrame
+		if tf then
+			-- où le cadre de cible du jeu range ses effets (champs « aura », « buff », « debuff »)
+			local keys = {}
+			for k, v in pairs(tf) do
+				if type(k) == "string" and (k:lower():find("aura") or k:lower():find("buff")) then
+					keys[#keys + 1] = k .. "=" .. type(v)
+				end
+			end
+			table.sort(keys)
+			out("   TargetFrame, champs : " .. (#keys > 0 and table.concat(keys, " ") or "aucun"))
+		end
+		-- conteneur des effets du cadre de cible du jeu (rangé par HydreUI) : rempli quand même ?
+		local okG, box = pcall(function() return tf and tf.GetAuraContainer and tf:GetAuraContainer() end)
+		if tf and okG and box then
+			local kids, shown, list = { box:GetChildren() }, 0, {}
+			for _, b in ipairs(kids) do
+				if b:IsShown() and b.Icon then
+					shown = shown + 1
+					if #list < 2 then list[#list + 1] = b end
+				end
+			end
+			local okP, protected = pcall(box.IsProtected, box)
+			out(("   TargetFrame, conteneur : enfants %d · montrés %d · visible %s · protégé %s · parent %s · mises à jour %d"):format(
+				#kids, shown, show(box:IsVisible()), okP and show(protected) or "erreur",
+				show(box:GetParent() and box:GetParent():GetName()), hooks.TargetFrame or 0))
+			for _, b in ipairs(list) do button(b) end
+		elseif tf then
+			out("   TargetFrame, conteneur : " .. (okG and "aucun" or "erreur"))
+		end
+		-- toutes les icônes montrées dans le cadre de cible du jeu, où qu'elles soient rangées (4 niveaux)
+		if tf then
+			local found, where = 0, {}
+			local function scan(fr, path, depth)
+				if depth > 4 then return end
+				for _, c in ipairs({ fr:GetChildren() }) do
+					local key
+					for k, v in pairs(fr) do
+						if type(k) == "string" and not isSecret(v) and v == c then key = k break end
+					end
+					local here = path .. "." .. (key or c:GetObjectType())
+					if c.Icon and c:IsShown() then
+						found = found + 1
+						if #where < 3 then where[#where + 1] = c end
+						if found == 1 then out("   TargetFrame, première icône : " .. here) end
+					end
+					scan(c, here, depth + 1)
+				end
+			end
+			pcall(scan, tf, "TargetFrame", 1)
+			out(("   TargetFrame, icônes montrées : %d · mises à jour %d"):format(found, hooks.TargetFrame or 0))
+			for _, b in ipairs(where) do button(b) end
+		end
+		if tf and tf.auraPools then
+			out(("   TargetFrame : montré %s · visible %s · mises à jour %d"):format(show(tf:IsShown()), show(tf:IsVisible()),
+				hooks.TargetFrame or 0))
+			for _, tpl in ipairs({ "TargetBuffFrameTemplate", "TargetDebuffFrameTemplate" }) do
+				local okP, pool = pcall(tf.auraPools.GetPool, tf.auraPools, tpl)
+				if okP and pool then
+					local n, first = 0, nil
+					for fr in pool:EnumerateActive() do
+						n = n + 1
+						first = first or fr
+					end
+					out(("   %s : actifs %d"):format(tpl, n))
+					if first then button(first) end
+				end
+			end
+		end
+	end
+	local function read(why)
+		out(("%s · en combat %s · cible %s"):format(why, show(_G.InCombatLockdown() and true or false),
+			show(try(_G.UnitExists, "target"))))
+		local okE, err = pcall(A.GetUnitAuras, "player", "HELPFUL")
+		if not okE then out("   message : " .. tostring(err):sub(1, 160)) end
+		gameFrames()
+		for _, unit in ipairs({ "player", "target" }) do
+			if try(_G.UnitExists, unit) == true then
+				for _, filter in ipairs({ "HELPFUL", "HARMFUL" }) do
+					local okI, ids = pcall(A.GetUnitAuraInstanceIDs, unit, filter)
+					local nIds = okI and type(ids) == "table" and not isSecret(ids) and #ids or nil
+					local okU, list = pcall(A.GetUnitAuras, unit, filter)
+					local nList = okU and type(list) == "table" and not isSecret(list) and #list or nil
+					local okX, first = pcall(A.GetAuraDataByIndex, unit, 1, filter)
+					out(("   %s %s : identifiants %s (%s) · GetUnitAuras %s (%s) · GetAuraDataByIndex(1) %s"):format(unit,
+						filter, okI and show(nIds or ids) or "erreur", okI and (isSecret(ids) and "SECRET" or type(ids)) or "-",
+						okU and show(nList or list) or "erreur", okU and (isSecret(list) and "SECRET" or type(list)) or "-",
+						okX and (isSecret(first) and "SECRET" or type(first)) or "erreur"))
+					if nList and nList > 0 then
+						for i = 1, math.min(2, nList) do out("      " .. i .. ". " .. fields(list[i])) end
+					elseif okX and (isSecret(first) or first ~= nil) then
+						out("      1. " .. fields(first))
+					end
+					if nIds and nIds > 0 then
+						local id = ids[1]
+						local okB, byId = pcall(A.GetAuraDataByAuraInstanceID, unit, id)
+						out(("      par identifiant (%s) : %s"):format(show(id), okB and fields(byId) or "erreur"))
+						widgets(unit, okB and byId or nil, id)
+					end
+				end
+			end
+		end
+	end
+	UI:Print(L.PROBE_AURAS)
+	if not UI.probeAuraHooks then
+		local hooks = {}
+		UI.probeAuraHooks = hooks
+		local function count(key) return function() hooks[key] = (hooks[key] or 0) + 1 end end
+		if _G.BuffFrame and _G.BuffFrame.Update then _G.hooksecurefunc(_G.BuffFrame, "Update", count("BuffFrame")) end
+		if _G.DebuffFrame and _G.DebuffFrame.Update then _G.hooksecurefunc(_G.DebuffFrame, "Update", count("DebuffFrame")) end
+		if _G.TargetFrame and _G.TargetFrame.UpdateAuras then
+			_G.hooksecurefunc(_G.TargetFrame, "UpdateAuras", count("TargetFrame"))
+		end
+	end
+	out(("relevé n° 4 · version %s · GetUnitAuraInstanceIDs %s · GetUnitAuras %s · GetAuraDuration %s"):format(UI.version,
+		show(A.GetUnitAuraInstanceIDs ~= nil), show(A.GetUnitAuras ~= nil), show(A.GetAuraDuration ~= nil)))
+	read(_G.InCombatLockdown() and "au départ (déjà en combat)" or "hors combat")
+	auraWatch = auraWatch or _G.CreateFrame("Frame")
+	local events, combatReads = 0, 0
+	if _G.InCombatLockdown() then -- lancé en combat : les lectures à 2 s et 8 s partent tout de suite
+		combatReads = 1
+		_G.C_Timer.After(2, function() read("en combat (2 s)") end)
+		_G.C_Timer.After(8, function() read("en combat (8 s)") end)
+	end
+	auraWatch:UnregisterAllEvents()
+	auraWatch:RegisterEvent("PLAYER_REGEN_DISABLED")
+	auraWatch:RegisterUnitEvent("UNIT_AURA", "player", "target")
+	auraWatch:SetScript("OnEvent", function(_, event, unit, info)
+		if event == "PLAYER_REGEN_DISABLED" then
+			if combatReads > 0 then return end
+			combatReads = 1
+			_G.C_Timer.After(2, function() read("en combat (2 s)") end)
+			_G.C_Timer.After(8, function() read("en combat (8 s)") end)
+			return
+		end
+		if events >= 4 or not _G.InCombatLockdown() then return end
+		events = events + 1
+		if isSecret(info) or type(info) ~= "table" then
+			out(("UNIT_AURA (%s) en combat : infos %s"):format(show(unit), isSecret(info) and "SECRET" or show(info)))
+			return
+		end
+		local added = info.addedAuras
+		-- listes du jeu : secrètes en combat (leur longueur aussi)
+		local function size(v)
+			if isSecret(v) then return "SECRET" end
+			return show(type(v) == "table" and #v or v)
+		end
+		out(("UNIT_AURA (%s) en combat : complet %s · ajoutés %s · changés %s · retirés %s"):format(show(unit),
+			show(info.isFullUpdate), size(added), size(info.updatedAuraInstanceIDs), size(info.removedAuraInstanceIDs)))
+		local a1 = type(added) == "table" and not isSecret(added) and added[1] or nil
+		if isSecret(a1) or a1 ~= nil then out("      ajouté : " .. fields(a1)) end
+	end)
+	local token = {}
+	auraWatch.token = token
+	_G.C_Timer.After(180, function()
+		if auraWatch.token ~= token then return end
+		auraWatch:UnregisterAllEvents()
+		UI:Print(L.PROBE_FOCUS_END)
+	end)
+	UI:Print(L.PROBE_AURAS_WATCH)
+end
+
+-- Essai du conteneur d'effets du jeu (AuraContainer, idée vue dans EllesmereUI ; rien de copié) : le jeu y dessine
+-- lui-même les effets d'une unité, même en combat. Trois rangées au milieu de l'écran : buffs et débuffs de ta cible,
+-- tes débuffs. /hui conteneur de nouveau : les retire. Ce qui marche ou non est noté dans le relevé.
+local auraTry
+local function probeContainer()
+	if auraTry then -- deuxième appel : retire les rangées, garde le relevé
+		for _, c in ipairs(auraTry) do c:Hide() end
+		auraTry = nil
+		UI:Print(L.PROBE_CONTAINER_OFF)
+		return
+	end
+	local lines = {}
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.conteneur = lines
+	local function out(line)
+		lines[#lines + 1] = line
+		UI:Print(line)
+	end
+	local C = _G.C_AddOns
+	local okL = C and (C.IsAddOnLoaded("Blizzard_AuraContainer") or select(1, pcall(C.LoadAddOn, "Blizzard_AuraContainer")))
+	out(("essai n° 1 · version %s · en combat %s · Blizzard_AuraContainer %s"):format(UI.version,
+		show(_G.InCombatLockdown() and true or false), show(okL and C.IsAddOnLoaded("Blizzard_AuraContainer"))))
+	auraTry = {}
+	local made = 0
+	local function init(button)
+		made = made + 1
+		button:SetSize(30, 30)
+		local icon = button:CreateTexture(nil, "ARTWORK")
+		icon:SetAllPoints()
+		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		local cd = _G.CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+		cd:SetAllPoints()
+		cd:SetHideCountdownNumbers(true)
+		local count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+		count:SetPoint("BOTTOMRIGHT", -1, 1)
+		local dur = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		dur:SetPoint("TOP", button, "BOTTOM", 0, -2)
+		local steps = {}
+		steps[#steps + 1] = "icône " .. (pcall(button.SetIcon, button, icon) and "oui" or "non")
+		steps[#steps + 1] = "recharge " .. (pcall(button.SetDurationCooldown, button, cd) and "oui" or "non")
+		steps[#steps + 1] = "charges " .. (pcall(button.SetApplicationCount, button, count, {}) and "oui" or "non")
+		steps[#steps + 1] = "durée " .. (pcall(button.SetDurationText, button, dur, {}) and "oui" or "non")
+		if button.AddDispelTypeTexture then
+			local border = button:CreateTexture(nil, "BACKGROUND")
+			border:SetPoint("TOPLEFT", -2, 2)
+			border:SetPoint("BOTTOMRIGHT", 2, -2)
+			border:SetColorTexture(1, 1, 1)
+			steps[#steps + 1] = "couleur du type " .. (pcall(button.AddDispelTypeTexture, button, border) and "oui" or "non")
+		end
+		if made == 1 then out("   premier bouton : " .. table.concat(steps, " · ")) end
+	end
+	local function make(unit, filter, y, label)
+		local ok, c = pcall(_G.CreateFrame, "AuraContainer", nil, _G.UIParent, "CustomAuraContainerTemplate")
+		if not ok then
+			out(("   %s : création refusée (%s)"):format(label, tostring(c):sub(1, 120)))
+			return
+		end
+		c:SetPoint("TOP", _G.UIParent, "TOP", 0, y)
+		c:SetSize(1, 1)
+		local f = c.SetFlowLayoutGrowthDirection or c.SetAuraLayoutGrowthDirection
+		local okA = pcall(c.AddAuraGroup, c, label, filter, { maxFrameCount = 12, initializeFrame = init,
+			layout = { elementWidth = 30, elementHeight = 30, elementSpacing = 4 } })
+		local okU = pcall(c.SetUnit, c, unit)
+		pcall(c.UpdateAllAuras, c)
+		out(("   %s : groupe %s · unité %s · sens %s"):format(label, okA and "oui" or "non", okU and "oui" or "non",
+			f and "oui" or "absent"))
+		auraTry[#auraTry + 1] = c
+	end
+	make("target", "HARMFUL", -160, "débuffs de la cible")
+	make("target", "HELPFUL", -210, "buffs de la cible")
+	make("player", "HARMFUL", -260, "tes débuffs")
+	UI:Print(L.PROBE_CONTAINER_WATCH)
+end
+
+-- Relevé des rangées de buffs et débuffs (0.15.0 : débuffs invisibles chez le joueur) ; à lancer mode test allumé
+-- ou non. Gardé dans la sauvegarde (HydreUIDB.probe.rangees).
+local function probeRows()
+	if not UI.AurasReport then return UI:Print(L.PROBE_ROWS_NONE) end
+	local lines = {}
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.rangees = lines
+	UI.AurasReport(function(line)
+		lines[#lines + 1] = line
+		UI:Print(line)
+	end)
+	table.insert(lines, 1, "relevé n° 2 · version " .. UI.version)
+	UI:Print(L.PROBE_ROWS_SAVE)
+end
+
 local COMMANDS = {
 	[""] = function() UI.Window:Toggle() end,
 	liste = printList,
@@ -527,6 +861,12 @@ local COMMANDS = {
 	groupe = probeGroup,
 	menace = probeThreat,
 	etat = probeState,
+	effets = probeAuras,
+	conteneur = probeContainer,
+	rangees = probeRows,
+	rows = probeRows,
+	container = probeContainer,
+	auras = probeAuras,
 	state = probeState,
 	threat = probeThreat,
 	group = probeGroup,
