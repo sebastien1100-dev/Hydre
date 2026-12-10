@@ -382,4 +382,18 @@
 - [ ] Mode test puis « Terminer » (ou un combat) : tout revient, aperçus pâles au prochain mode édition, barre
       d'incantation cachée.
 - [ ] Mode édition : « Tes buffs » se déplace ; remettre à sa place : en haut à droite.
+- [ ] (0.15.1) Mode édition : cases « Débuffs de la cible » et « Buffs de la cible » ; chacune se déplace seule (avec
+      et sans cible) ; déplacer ensuite le cadre de la cible : les deux le suivent ; « Remettre à sa place » :
+      au-dessus de sa barre (buffs juste après une ligne de débuffs).
+- [ ] (0.15.1) Durée « Sur l'icône » : chiffre lisible (contour épais, icône assombrie) ; « Sous l'icône » : comme
+      avant, sans voile.
+- [ ] (0.15.1) Te cibler : ses buffs et débuffs (les tiens) n'apparaissent pas ; cibler un autre : ils reviennent, en combat
+      aussi.
+- [ ] (0.15.1) Buffs de la cible, « Seulement à dissiper » : sur un monstre avec un buff de magie et un autre, seul
+      celui de magie reste ; mode test : 3 faux buffs sur 4 (liseré bleu).
+- [ ] (0.15.1) Débuffs de la cible : 4 par ligne (mode test aussi), le 5e au-dessus ; « Par ligne » à 6 : 6 par ligne,
+      les buffs de la cible se décalent d'autant ; buffs de la cible : 2 par ligne, le 3e au-dessus (mode test aussi).
+- [ ] (0.15.1) Cumuls : chiffre au milieu du bord bas de l'icône, la durée dessous ne le chevauche pas (buffs à 3, débuff
+      à 5 du mode test) ; buffs de la cible : magie en bleu, les autres en gris (pas de rouge).
+- [ ] (0.15.1) Effets de la cible : durée « 25m », « 2h » (sans espace) ; les tiens gardent « 25 m ».
 - [ ] Élément coupé : les buffs et débuffs du jeu reviennent.

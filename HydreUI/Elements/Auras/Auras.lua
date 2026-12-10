@@ -36,7 +36,7 @@ local PARTS = {
 	{ key = "targetDebuffs", prefix = "targetDebuff", unit = "target", filter = "HARMFUL", kind = "debuff", max = 16,
 		anchor = "BOTTOMLEFT", growX = "Right", growY = "Up", per = 6, def = 22, text = 10 },
 	{ key = "targetBuffs", prefix = "targetBuff", unit = "target", filter = "HELPFUL", kind = "buff", max = 16,
-		anchor = "BOTTOMLEFT", growX = "Right", growY = "Up", per = 6, def = 16, text = 10 },
+		typed = true, anchor = "BOTTOMLEFT", growX = "Right", growY = "Up", per = 6, def = 16, text = 10 },
 }
 local PART = {}
 for _, p in ipairs(PARTS) do PART[p.key] = p end
@@ -45,9 +45,41 @@ local live = {}    -- conteneurs du jeu en service, par rangée
 local fakes = {}   -- rangées du mode test, par rangée
 local holders = {}  -- cadres placés par le mode édition : tes buffs, tes débuffs « sous tes buffs »
 local HOLD = { buffs = { name = "HydreUIBuffs", pos = BUFF_POS }, debuffs = { name = "HydreUIDebuffs", pos = DEBUFF_POS } }
+-- Cases des effets de la cible (mode édition), chacune collée à son cadre avec son propre écart (débuffs et buffs
+-- indépendants, demande du joueur)
+local tHolders = {}
+local THOLD = { targetDebuffs = { name = "HydreUITargetDebuffs", edit = "au.tdebuffs", sub = "tdebuffs" },
+	targetBuffs = { name = "HydreUITargetBuffs", edit = "au.tbuffs", sub = "tbuffs" } }
 local hooked, testing, ticker
 
 local function sizeOf(p) return S()[p.prefix .. "Size"] or p.def end
+
+-- Cumuls (stacks) : au milieu du bord bas de l'icône, à cheval (demande du joueur) ; taille du chiffre, et ce qu'il
+-- dépasse sous l'icône (la durée écrite dessous se pousse d'autant)
+local function countSize(size) return math.max(10, math.floor(size * 0.42 + 0.5)) end
+local function countDrop(size) return math.ceil(countSize(size) / 2) end
+
+-- Filtre du jeu d'une rangée. Buffs de la cible, réglage « Seulement à dissiper » : mot du jeu DISPELLABLE (magie,
+-- enrager : ce qui se dissipe, quelle que soit ta classe ; idée vue dans EllesmereUI). Absent : tous ses buffs.
+local function dispelToken()
+	local F = _G.AuraUtil and _G.AuraUtil.AuraFilters
+	return F and F.Dispellable
+end
+
+local function filterOf(p)
+	if p.key == "targetBuffs" and S().targetBuffsDispel and dispelToken() then
+		return p.filter .. "|" .. dispelToken()
+	end
+	return p.filter
+end
+
+-- Ta cible, c'est toi ? (lu dans un appel protégé ; secret : non)
+local function selfTarget()
+	local ok, v = pcall(_G.UnitIsUnit, "target", "player")
+	local sec = _G.issecretvalue
+	if not ok or (sec and sec(v)) then return false end
+	return v == true
+end
 
 -- Rangée en haut de l'écran, dans son cadre à placer : tes buffs ; tes débuffs si leur place est « sous tes buffs »
 local function atTop(p)
@@ -62,9 +94,18 @@ local function flowOf(p)
 	return p.anchor, p.growX, p.growY
 end
 
+-- Combien par ligne, réglable (demande du joueur) : tes buffs, les effets de la cible ; réglage, défaut, bornes
+local PER = { buffs = { "buffRow", 12, 4, 20 }, targetDebuffs = { "targetDebuffRow", 4, 2, 12 },
+	targetBuffs = { "targetBuffRow", 2, 1, 12 } }
+
+local function perOf(p)
+	local r = PER[p.key]
+	return r and (S()[r[1]] or r[2]) or p.per
+end
+
 local function lineOf(p, size)
 	if atTop(p) then return (S().buffRow or 12) * (size + GAP) - GAP end
-	return p.per * (size + GAP)
+	return perOf(p) * (size + GAP)
 end
 
 ---------------------------------------------------------------------------
@@ -77,8 +118,12 @@ local function textOf(p)
 	local s = S()
 	local pos = s[p.prefix .. "TextPos"] or "below"
 	local size = s[p.prefix .. "TextSize"] or p.text
+	-- short : effets de la cible, minutes et heures serrées (« 25m » : petites icônes, demande du joueur)
 	return { pos = pos, size = size, under = s[p.prefix .. "TextUnder"] or 0, flash = s[p.prefix .. "Flash"] or 0,
-		h = pos == "inside" and 0 or size + 4 }
+		short = p.unit == "target",
+		-- room : place sous une icône, avant la ligne suivante (le cumul, à cheval sur le bord bas, et la durée)
+		h = pos == "inside" and 0 or size + 4, drop = countDrop(sizeOf(p)),
+		room = (pos == "inside" and 0 or size + 4) + countDrop(sizeOf(p)) }
 end
 
 -- Couleur d'un aspect de la durée (A.Look) : r, g, b, a
@@ -94,10 +139,12 @@ end
 -- Écriture de la durée, donnée au jeu (sans elle, il n'écrit rien) : « 42 », « 25 m », « 2 h », arrondie au-dessus
 -- (comme A.Format, le mode test). Règles par tranches (C_StringUtil.CreateNumericRuleFormatter) ; sinon le
 -- formateur en secondes du jeu (« 42 s », « 25 m »...).
-local formatter -- (fait une fois ; false : rien de possible)
-local function durationFormatter()
-	if formatter ~= nil then return formatter or nil end
-	formatter = false
+local formatters = {} -- normal et serré (faits une fois ; false : rien de possible)
+local function durationFormatter(short)
+	local key = short and "short" or "normal"
+	if formatters[key] ~= nil then return formatters[key] or nil end
+	formatters[key] = false
+	local formatter = false
 	local SU, Enum = _G.C_StringUtil, _G.Enum
 	if not SU then return nil end
 	if SU.CreateNumericRuleFormatter and Enum.NumericRuleFormatRounding then
@@ -105,10 +152,12 @@ local function durationFormatter()
 		local ok, f = pcall(SU.CreateNumericRuleFormatter)
 		if ok and f and pcall(f.SetBreakpoints, f, {
 			{ threshold = 0, format = "%d", step = 1, rounding = up },
-			{ threshold = 60, format = A.MIN_FORMAT, step = 60, rounding = up, components = { { div = 60 } } },
-			{ threshold = 3600, format = A.HOUR_FORMAT, step = 3600, rounding = up, components = { { div = 3600 } } },
+			{ threshold = 60, format = short and A.MIN_SHORT or A.MIN_FORMAT, step = 60, rounding = up,
+				components = { { div = 60 } } },
+			{ threshold = 3600, format = short and A.HOUR_SHORT or A.HOUR_FORMAT, step = 3600, rounding = up,
+				components = { { div = 3600 } } },
 		}) then
-			formatter = f
+			formatters[key] = f
 			return f
 		end
 	end
@@ -129,11 +178,12 @@ local function durationFormatter()
 		end)
 		if not ok then formatter = false end
 	end
+	formatters[key] = formatter
 	return formatter or nil
 end
 
 local function durationOptions(t)
-	local opts = { textFormatter = durationFormatter() }
+	local opts = { textFormatter = durationFormatter(t.short) }
 	local curve
 	local CU, Enum, CreateColor = _G.C_CurveUtil, _G.Enum, _G.CreateColor
 	if (t.under > 0 or t.flash > 0) and CU and CU.CreateColorCurve and CreateColor and Enum and Enum.LuaCurveType then
@@ -185,10 +235,17 @@ local function dress(button, kind)
 	d.icon:SetPoint("BOTTOMRIGHT", -1, 1)
 	d.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	d.icon:AddMaskTexture(inner)
+	-- voile sombre sur l'icône quand la durée est écrite dessus (plus lisible)
+	d.veil = button:CreateTexture(nil, "ARTWORK", nil, 1)
+	d.veil:SetAllPoints(d.icon)
+	d.veil:SetColorTexture(0, 0, 0, 0.4)
+	d.veil:AddMaskTexture(inner)
+	d.veil:Hide()
 
 	d.count = button:CreateFontString(nil, "OVERLAY")
 	T:Apply(d.count, "unitValue", "white")
-	d.count:SetPoint("BOTTOMRIGHT", 0, 1)
+	d.count:SetPoint("CENTER", button, "BOTTOM", 0, 0)
+	d.count:SetJustifyH("CENTER")
 	-- durée : claire, cerclée de noir, lisible sur le monde du jeu ; sous, sur ou au-dessus de l'icône
 	d.dur = button:CreateFontString(nil, "OVERLAY")
 	T:Apply(d.dur, "unitInfo", "text")
@@ -198,19 +255,26 @@ end
 -- Taille du bouton et de ses textes, place de la durée
 local function fit(button, d, size, t)
 	button:SetSize(size, size)
-	T:SetFontSize(d.count, "unitValue", math.max(10, math.floor(size * 0.42 + 0.5)), nil, "OUTLINE")
-	T:SetFontSize(d.dur, "unitInfo", t.size, nil, "OUTLINE")
+	T:SetFontSize(d.count, "unitValue", countSize(size), nil, "OUTLINE")
+	local inside = t.pos == "inside"
+	-- sur l'icône : contour épais, ombre et voile (demande du joueur : on lisait mal le chiffre sur l'image)
+	-- sur l'icône, la durée y tient toujours (« 24m » : trois signes) : sa taille plafonnée à celle de l'icône
+	local fs = inside and A.InsideSize(t.size, size) or t.size
+	T:SetFontSize(d.dur, "unitInfo", fs, nil, inside and "THICKOUTLINE" or "OUTLINE")
+	d.dur:SetShadowOffset(inside and 1 or 0, inside and -1 or 0)
+	d.dur:SetShadowColor(0, 0, 0, inside and 1 or 0)
+	d.veil:SetShown(inside)
 	d.dur:ClearAllPoints()
-	if t.pos == "inside" then
-		d.dur:SetPoint("CENTER", 0, 0)
+	if inside then
+		d.dur:SetPoint("CENTER", button, "CENTER", 1, 1) -- (les chiffres de la police tombent un peu bas)
 	elseif t.pos == "above" then
 		d.dur:SetPoint("BOTTOM", button, "TOP", 0, 1)
 	else
-		d.dur:SetPoint("TOP", button, "BOTTOM", 0, -1)
+		d.dur:SetPoint("TOP", button, "BOTTOM", 0, -1 - countDrop(size)) -- sous le cumul
 	end
 end
 
-local function initializer(size, kind, cancel, t)
+local function initializer(size, kind, cancel, t, typed)
 	local opts = durationOptions(t)
 	return function(button)
 		local d = dress(button, kind)
@@ -219,7 +283,8 @@ local function initializer(size, kind, cancel, t)
 		pcall(button.SetApplicationCount, button, d.count, {})
 		-- options refusées (jeu plus ancien) : la durée simple
 		if not pcall(button.SetDurationText, button, d.dur, opts) then pcall(button.SetDurationText, button, d.dur, {}) end
-		if kind == "debuff" and button.AddDispelTypeTexture then
+		-- liseré du type : débuffs ; buffs de la cible (magie en bleu : ceux qu'on peut dissiper)
+		if (kind == "debuff" or typed) and button.AddDispelTypeTexture then
 			local typed = button:CreateTexture(nil, "BORDER")
 			typed:SetAllPoints()
 			typed:SetColorTexture(1, 1, 1)
@@ -240,8 +305,8 @@ local function flow(token)
 end
 
 local function layoutOf(size, t)
-	return { elementWidth = size, elementHeight = size, elementSpacing = GAP, lineSpacing = math.max(GAP, t.h),
-		groupSpacing = GAP * 2, groupLineSpacing = math.max(GAP, t.h) }
+	return { elementWidth = size, elementHeight = size, elementSpacing = GAP, lineSpacing = math.max(GAP, t.room),
+		groupSpacing = GAP * 2, groupLineSpacing = math.max(GAP, t.room) }
 end
 
 -- Conteneur du jeu pour une rangée, lié à son unité
@@ -274,8 +339,8 @@ local function container(parent, p)
 		layout.placement = P and P.BeforeAuraGroups
 		if c.SetItemEnchantmentLayout then pcall(c.SetItemEnchantmentLayout, c, layout) end
 	end
-	pcall(c.AddAuraGroup, c, p.key, p.filter, { maxFrameCount = p.max,
-		initializeFrame = initializer(size, p.kind, p.cancel, t), layout = layoutOf(size, t) })
+	pcall(c.AddAuraGroup, c, p.key, filterOf(p), { maxFrameCount = p.max,
+		initializeFrame = initializer(size, p.kind, p.cancel, t, p.typed), layout = layoutOf(size, t) })
 	pcall(c.SetUnit, c, p.unit)
 	pcall(c.UpdateAllAuras, c)
 	return c
@@ -303,7 +368,10 @@ local FAKE = {
 		{ I .. "Ability_Warrior_Sunder", 30, count = 5 }, { I .. "Spell_Frost_FrostNova", 6, type = "Magic" },
 	},
 	targetBuffs = {
-		{ I .. "Spell_Holy_WordFortitude", 1800 }, { I .. "Spell_Nature_Thorns", 600 },
+		{ I .. "Spell_Holy_WordFortitude", 1800, dispel = true, type = "Magic" },
+		{ I .. "Spell_Nature_Thorns", 600, dispel = true, type = "Magic" },
+		{ I .. "Spell_Nature_Rejuvenation", 12, dispel = true, type = "Magic", count = 2 },
+		{ I .. "Ability_Warrior_BattleShout", 120 },
 	},
 }
 -- Couleurs des types (celles du jeu ; une table à nous : rien du jeu à lire, qui pourrait manquer)
@@ -324,7 +392,8 @@ local function makeFake(p)
 		local kind = a.kind or p.kind
 		b.d = dress(b, kind)
 		b.d.icon:SetTexture(a[1])
-		if kind == "debuff" then b.d.edge:SetColorTexture(dispelColor(a.type or "none")) end
+		if kind == "debuff" then b.d.edge:SetColorTexture(dispelColor(a.type or "none"))
+		elseif a.type then b.d.edge:SetColorTexture(dispelColor(a.type)) end -- buff à dissiper : bleu
 		b.d.count:SetText(a.count and tostring(a.count) or "")
 		b.fake = a
 		b.offset = i * 7.3 -- durées décalées : pas toutes au même moment
@@ -342,16 +411,23 @@ local function fitFakes()
 		f:SetParent(parentOf(p)) -- (place changée : en haut ou sur ton cadre)
 		f:SetFrameStrata("MEDIUM")
 		local per = A.PerLine(lineOf(p, size), size, GAP)
-		local ls = math.max(GAP, t.h)
+		local ls = math.max(GAP, t.room)
 		local sx = growX == "Left" and -1 or 1
 		local sy = growY == "Up" and 1 or -1
-		local n = #f.buttons
-		for i, b in ipairs(f.buttons) do
-			fit(b, b.d, size, t)
-			local col, row = A.Cell(i, per)
-			b:ClearAllPoints()
-			b:SetPoint(anchor, f, anchor, sx * col * (size + GAP), sy * row * (size + ls))
+		local only = key == "targetBuffs" and S().targetBuffsDispel
+		local n = 0
+		for _, b in ipairs(f.buttons) do
+			local on = not only or b.fake.dispel == true
+			b:SetShown(on)
+			if on then
+				n = n + 1
+				fit(b, b.d, size, t)
+				local col, row = A.Cell(n, per)
+				b:ClearAllPoints()
+				b:SetPoint(anchor, f, anchor, sx * col * (size + GAP), sy * row * (size + ls))
+			end
 		end
+		n = math.max(1, n)
 		local rows = math.floor((n - 1) / per) + 1
 		f:SetSize(math.min(n, per) * (size + GAP) - GAP, rows * (size + ls) - ls)
 		f.t = t
@@ -367,7 +443,7 @@ local function tick()
 				if dur then
 					local rem = dur - ((now + b.offset) % dur)
 					local look = A.Look(rem, f.t.under, f.t.flash, FLASH_STEP)
-					b.d.dur:SetText(A.Format(rem))
+					b.d.dur:SetText(A.Format(rem, f.t.short))
 					b.d.dur:SetTextColor(lookColor(look))
 				else
 					b.d.dur:SetText("")
@@ -402,7 +478,7 @@ local function placeHolders()
 	for key, h in pairs(holders) do
 		local p = PART[key]
 		local size = sizeOf(p)
-		local w, ht = lineOf(p, size), size + textOf(p).h
+		local w, ht = lineOf(p, size), size + textOf(p).room
 		local pos = s.pos and s.pos[key] or HOLD[key].pos
 		if pos[1] ~= "TOPRIGHT" then -- place d'avant (0.15.0) : ramenée une fois (taille d'après les réglages)
 			pos = toTopRight(pos, w, ht)
@@ -417,14 +493,13 @@ end
 -- Écart entre une barre et la rangée posée dessus : la place de la durée si elle est sous les icônes
 local function lift(p)
 	local t = textOf(p)
-	return (t.pos == "below" and t.h or 0) + 4
+	return (t.pos == "below" and t.h or 0) + t.drop + 4 -- le cumul dépasse sous l'icône
 end
 
 -- (le conteneur du jeu rend des réponses secrètes, même « montré ? » : on ne lui demande rien, les réglages suffisent ;
 -- une rangée qui ne se place pas n'empêche pas les autres)
 local function placeSet(set)
 	local tbar = barOf("target")
-	local s = S()
 	for _, p in ipairs(PARTS) do
 		local f = set[p.key]
 		if f then
@@ -435,12 +510,9 @@ local function placeSet(set)
 					f:SetPoint("TOPRIGHT", holders[p.key], "TOPRIGHT", 0, t.pos == "above" and -t.h or 0)
 				elseif p.key == "debuffs" then
 					f:SetPoint("BOTTOMRIGHT", barOf("player"), "TOPRIGHT", 0, lift(p))
-				elseif p.key == "targetDebuffs" then
-					f:SetPoint("BOTTOMLEFT", tbar, "TOPLEFT", 0, lift(p))
-				elseif set.targetDebuffs and s.targetDebuffs ~= false then -- après ses débuffs
-					f:SetPoint("BOTTOMLEFT", set.targetDebuffs, "BOTTOMRIGHT", GAP * 2,
-						lift(p) - lift(PART.targetDebuffs))
-				else -- ou à leur place s'ils sont coupés
+				elseif tHolders[p.key] then -- effets de la cible : dans leur case
+					f:SetPoint("BOTTOMLEFT", tHolders[p.key], "BOTTOMLEFT", 0, 0)
+				else
 					f:SetPoint("BOTTOMLEFT", tbar, "TOPLEFT", 0, lift(p))
 				end
 			end)
@@ -449,8 +521,33 @@ local function placeSet(set)
 	end
 end
 
+-- Débuffs de la cible : au-dessus de sa barre, décalés de l'écart choisi dans le mode édition (pos.targetDebuffs =
+-- { x, y }, en points de l'écran) ; ils suivent son cadre quand il bouge.
+-- Écart par défaut : ses débuffs au bout gauche de sa barre, ses buffs juste après une ligne pleine de débuffs
+local function targetOffset(key)
+	local off = S().pos and S().pos[key]
+	if off then return off[1], off[2] end
+	if key == "targetBuffs" then
+		local d = PART.targetDebuffs
+		return lineOf(d, sizeOf(d)) + GAP, 0
+	end
+	return 0, 0
+end
+
+local function placeTarget()
+	for key, h in pairs(tHolders) do
+		local p = PART[key]
+		local size = sizeOf(p)
+		local x, y = targetOffset(key)
+		h:SetSize(lineOf(p, size) - GAP, size)
+		h:ClearAllPoints()
+		h:SetPoint("BOTTOMLEFT", barOf("target"), "TOPLEFT", x, lift(p) + y)
+	end
+end
+
 local function placeAll()
 	placeHolders()
+	placeTarget()
 	placeSet(live)
 	placeSet(fakes)
 end
@@ -473,7 +570,10 @@ local function syncTest()
 	for _, p in ipairs(PARTS) do
 		local shown = on and s[p.key] ~= false
 		if fakes[p.key] then fakes[p.key]:SetShown(shown) end
-		if live[p.key] then live[p.key]:SetAlpha(shown and 0 or 1) end
+		if live[p.key] then
+			local hide = shown or (p.unit == "target" and selfTarget())
+			pcall(live[p.key].SetAlpha, live[p.key], hide and 0 or 1)
+		end
 	end
 	if _G.InCombatLockdown() then placeSet(fakes) else placeAll() end -- en combat, rien du jeu ne bouge
 	if on then
@@ -542,6 +642,14 @@ local function build()
 			holders[key]:Hide()
 		end
 	end
+	for key, h in pairs(THOLD) do
+		if s[key] ~= false then
+			tHolders[key] = tHolders[key] or CreateFrame("Frame", h.name, UIParent)
+			tHolders[key]:Show()
+		elseif tHolders[key] then
+			tHolders[key]:Hide()
+		end
+	end
 	for _, p in ipairs(PARTS) do
 		if s[p.key] ~= false then live[p.key] = container(parentOf(p), p) end
 	end
@@ -593,6 +701,41 @@ local function registerEdit()
 			settings = function() UI.Window:Open("el:effets:" .. h[3]) end,
 		})
 	end
+	-- effets de la cible : chaque case donne son écart avec le cadre de la cible (ils le suivent toujours)
+	for key, h in pairs(THOLD) do
+		E:Register({
+			key = h.edit, name = key == "targetDebuffs" and L.AU_EDIT_TDEBUFFS or L.AU_EDIT_TBUFFS, owner = L.AU_NAME,
+			point = "BOTTOMLEFT",
+			get = function() return tHolders[key] end,
+			offered = function() return S()[key] ~= false end,
+			getPos = function()
+				local f = tHolders[key]
+				local l, b = f and f:GetLeft(), f and f:GetBottom()
+				if not (l and b) then return "CENTER", 0, 0, "CENTER" end
+				return "BOTTOMLEFT", l, b, "BOTTOMLEFT"
+			end,
+			setPos = function(point, x, y)
+				local s = S()
+				s.pos = s.pos or {}
+				local f = tHolders[key]
+				if not point then
+					s.pos[key] = nil
+				elseif f then
+					local bar = barOf("target")
+					local l, b = E.RectFromPoint(point, "CENTER", x, y, f:GetWidth(), f:GetHeight(), UIParent:GetWidth(),
+						UIParent:GetHeight())
+					local bl, bt = bar:GetLeft(), bar:GetTop()
+					if l and b and bl and bt then
+						-- coins de la barre dans les points de l'écran (son cadre a peut-être sa propre échelle)
+						local k = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
+						s.pos[key] = { math.floor(l - bl * k + 0.5), math.floor(b - bt * k - lift(PART[key]) + 0.5) }
+					end
+				end
+				UI:AfterCombat(placeAll)
+			end,
+			settings = function() UI.Window:Open("el:effets:" .. h.sub) end,
+		})
+	end
 	E:OnTest("effets", function(on)
 		testing = on
 		syncTest()
@@ -602,11 +745,14 @@ end
 ---------------------------------------------------------------------------
 -- Rubrique de réglages : un tiroir, une sous-rubrique par rangée (on y ajoutera des réglages avec le temps)
 ---------------------------------------------------------------------------
-local LEFT_W, ROW_H, GAP_ROWS, SLIDER_W = 450, 40, 20, 150
+-- larges et hautes (demande du joueur : « aérer ») : pas d'aperçu à droite, les explications ne passent plus sous
+-- les curseurs
+local LEFT_W, ROW_H, GAP_ROWS, SLIDER_W = 600, 46, 24, 150
 
--- Une rangée : montrer, (tes débuffs : place), taille des icônes (et, pour tes buffs, combien par ligne) ; durée :
+-- Une rangée : montrer, (tes débuffs : place), taille des icônes (et, pour tes buffs et les débuffs de la cible,
+-- combien par ligne) ; durée :
 -- place, taille, seuil, clignotement.
-local function partPage(title, showDesc, p, min, max, withRow, withPlace)
+local function partPage(title, showDesc, p, min, max, withPlace, withDispel)
 	local prefix = p.prefix
 	local function build(frame)
 		local c = {}
@@ -625,13 +771,18 @@ local function partPage(title, showDesc, p, min, max, withRow, withPlace)
 				set("debuffPlace"))
 			rows:Row(L.AU_PLACE, L.AU_PLACE_DESC, c.place)
 		end
+		if withDispel then
+			c.dispel = Widgets:Switch(frame, set("targetBuffsDispel"))
+			rows:Row(L.AU_DISPEL, L.AU_DISPEL_DESC, c.dispel)
+		end
 		c.size = Widgets:Slider(frame, { min = min, max = max, step = 1, width = SLIDER_W,
 			value = sizeOf(p), onChange = set(prefix .. "Size") })
 		rows:Row(L.AU_SIZE, nil, c.size)
-		if withRow then
-			c.row = Widgets:Slider(frame, { min = 4, max = 20, step = 1, width = SLIDER_W, value = S().buffRow or 12,
-				onChange = set("buffRow") })
-			rows:Row(L.AU_ROW, L.AU_ROW_DESC, c.row)
+		local per = PER[p.key]
+		if per then
+			c.row = Widgets:Slider(frame, { min = per[3], max = per[4], step = 1, width = SLIDER_W, value = perOf(p),
+				onChange = set(per[1]) })
+			rows:Row(L.AU_ROW, p.key == "buffs" and L.AU_ROW_DESC or L.AU_ROW_UP_DESC, c.row)
 		end
 		rows:Gap()
 		rows:Section(L.AU_SEC_TEXT)
@@ -654,8 +805,9 @@ local function partPage(title, showDesc, p, min, max, withRow, withPlace)
 		local s, c, t = S(), frame.controls, textOf(p)
 		c.show:SetChecked(s[p.key] ~= false)
 		c.size:SetValue(sizeOf(p))
-		if c.row then c.row:SetValue(s.buffRow or 12) end
+		if c.row then c.row:SetValue(perOf(p)) end
 		if c.place then c.place:SetValue(s.debuffPlace or "frame") end
+		if c.dispel then c.dispel:SetChecked(s.targetBuffsDispel == true) end
 		c.pos:SetValue(t.pos)
 		c.textSize:SetValue(t.size)
 		c.under:SetValue(t.under)
@@ -666,9 +818,9 @@ end
 
 local PAGES = {}
 for _, q in ipairs({
-	{ "pbuffs", L.AU_SUB_PBUFFS, L.AU_SUB_PBUFFS_DESC, "buffs", L.AU_BUFFS_DESC, 20, 48, true },
-	{ "pdebuffs", L.AU_SUB_PDEBUFFS, L.AU_SUB_PDEBUFFS_DESC, "debuffs", L.AU_DEBUFFS_DESC, 16, 40, false, true },
-	{ "tbuffs", L.AU_SUB_TBUFFS, L.AU_SUB_TBUFFS_DESC, "targetBuffs", L.AU_TBUFFS_DESC, 12, 36 },
+	{ "pbuffs", L.AU_SUB_PBUFFS, L.AU_SUB_PBUFFS_DESC, "buffs", L.AU_BUFFS_DESC, 20, 48 },
+	{ "pdebuffs", L.AU_SUB_PDEBUFFS, L.AU_SUB_PDEBUFFS_DESC, "debuffs", L.AU_DEBUFFS_DESC, 16, 40, true },
+	{ "tbuffs", L.AU_SUB_TBUFFS, L.AU_SUB_TBUFFS_DESC, "targetBuffs", L.AU_TBUFFS_DESC, 12, 36, false, true },
 	{ "tdebuffs", L.AU_SUB_TDEBUFFS, L.AU_SUB_TDEBUFFS_DESC, "targetDebuffs", L.AU_TDEBUFFS_DESC, 14, 40 },
 }) do
 	local build, show = partPage(q[2], q[5], PART[q[4]], q[6], q[7], q[8], q[9])
@@ -720,6 +872,8 @@ function UI.AurasReport(out)
 	out("   barre de la cible (" .. (tours and "HydreUI" or "jeu") .. ") : " .. rect(tbar))
 	out("   cadre de tes buffs : " .. rect(holders.buffs))
 	out("   cadre de tes débuffs (en haut) : " .. rect(holders.debuffs))
+	out("   case des débuffs de la cible : " .. rect(tHolders.targetDebuffs))
+	out("   case des buffs de la cible : " .. rect(tHolders.targetBuffs))
 	for _, p in ipairs(PARTS) do
 		out(("   %s (réglage %s)"):format(p.key, tostring(s[p.key] ~= false)))
 		out("      vrai : " .. rect(live[p.key]))
@@ -741,8 +895,9 @@ el = UI.Elements:Register({
 		buffs = true, buffSize = 30, buffRow = 12, -- tes buffs, en haut de l'écran
 		debuffs = true, debuffSize = 24,          -- tes débuffs, au-dessus de ta barre
 		debuffPlace = "frame",                    -- frame (sur ton cadre) ou top (sous tes buffs, mode édition)
-		targetDebuffs = true, targetDebuffSize = 22, -- débuffs de ta cible, au-dessus de son cadre
-		targetBuffs = true, targetBuffSize = 16,     -- ses buffs, à côté (plus petits)
+		targetBuffsDispel = false,                -- buffs de la cible : seulement ceux qu'on peut dissiper
+		targetDebuffs = true, targetDebuffSize = 22, targetDebuffRow = 4, -- débuffs de ta cible, au-dessus de son cadre
+		targetBuffs = true, targetBuffSize = 16, targetBuffRow = 2, -- ses buffs, à côté (plus petits)
 		-- durée de chaque rangée : place (below, inside, above), taille, seuil (s, 0 : toujours), clignotement (s, 0 : non)
 		buffTextPos = "below", buffTextSize = 11, buffTextUnder = 0, buffFlash = 0,
 		debuffTextPos = "below", debuffTextSize = 10, debuffTextUnder = 0, debuffFlash = 0,
@@ -755,8 +910,15 @@ el = UI.Elements:Register({
 		build()
 		-- le jeu change d'unité ou de cadre : on relit (sur Forever, un effet remplacé peut laisser une case vide)
 		UI:On("PLAYER_TARGET_CHANGED", el, function()
-			if live.targetDebuffs then pcall(live.targetDebuffs.UpdateAllAuras, live.targetDebuffs) end
-			if live.targetBuffs then pcall(live.targetBuffs.UpdateAllAuras, live.targetBuffs) end
+			-- toi en cible : ses effets (les tiens) cachés, déjà en haut de l'écran et sur ton cadre
+			local hide = testing or selfTarget()
+			for _, key in ipairs({ "targetDebuffs", "targetBuffs" }) do
+				local c = live[key]
+				if c then
+					pcall(c.UpdateAllAuras, c)
+					pcall(c.SetAlpha, c, hide and 0 or 1)
+				end
+			end
 		end)
 		UI:On("PLAYER_REGEN_ENABLED", el, refreshAuras)
 		UI:On("PLAYER_ENTERING_WORLD", el, function()
@@ -769,6 +931,8 @@ el = UI.Elements:Register({
 		if UI.Edit then
 			UI.Edit:Unregister("au.buffs")
 			UI.Edit:Unregister("au.debuffs")
+			UI.Edit:Unregister("au.tdebuffs")
+			UI.Edit:Unregister("au.tbuffs")
 			UI.Edit:OffTest("effets")
 		end
 		UI:OffAll(el)
@@ -776,6 +940,7 @@ el = UI.Elements:Register({
 		syncTest()
 		clear()
 		for _, h in pairs(holders) do h:Hide() end
+		for _, h in pairs(tHolders) do h:Hide() end
 		gameShown()
 	end,
 })

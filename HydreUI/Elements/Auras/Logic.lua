@@ -38,15 +38,23 @@ end
 -- Durée écrite : « 2 h », « 25 m », « 42 », arrondie au-dessus. Mode test ; mêmes formats donnés au jeu pour les
 -- vrais effets (Auras.lua).
 A.MIN_FORMAT, A.HOUR_FORMAT = "%d m", "%d h"
-function A.Format(rem)
-	if rem >= 3600 then return A.HOUR_FORMAT:format(math.ceil(rem / 3600)) end
-	if rem >= 60 then return A.MIN_FORMAT:format(math.ceil(rem / 60)) end
+-- serrées, sans espace (effets de la cible, petites icônes : « 25m » tient comme « 42 »)
+A.MIN_SHORT, A.HOUR_SHORT = "%dm", "%dh"
+function A.Format(rem, short)
+	if rem >= 3600 then return (short and A.HOUR_SHORT or A.HOUR_FORMAT):format(math.ceil(rem / 3600)) end
+	if rem >= 60 then return (short and A.MIN_SHORT or A.MIN_FORMAT):format(math.ceil(rem / 60)) end
 	return ("%d"):format(math.ceil(rem))
 end
 
 -- Icônes par ligne : line (longueur d'une ligne, en points), size (icône), gap (écart)
 function A.PerLine(line, size, gap)
 	return math.max(1, math.floor((line + gap) / (size + gap)))
+end
+
+-- Taille de la durée écrite sur une icône : celle choisie, plafonnée pour que trois signes (« 24m ») tiennent dans
+-- l'icône, contour compris ; 8 au moins
+function A.InsideSize(chosen, icon)
+	return math.max(8, math.min(chosen, math.floor((icon - 4) / 1.75)))
 end
 
 -- Place de l'icône n° i (1 et suivantes) depuis le coin fixe : colonne, ligne (0 et suivantes)

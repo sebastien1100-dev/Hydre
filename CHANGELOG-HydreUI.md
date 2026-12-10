@@ -2,6 +2,24 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.15.1 · 10/12/2026
+
+- Mode édition : cases « Débuffs de la cible » et « Buffs de la cible », indépendantes ; chacune garde son écart avec
+  le cadre de la cible et le suit quand il bouge. « Remettre à sa place » : au-dessus de sa barre.
+- Effets de la cible : cachés quand tu te cibles (les tiens sont déjà en haut de l'écran et sur ton cadre) ; buffs de
+  la cible, réglage « Seulement à dissiper » (magie, enrager).
+- Durée « Sur l'icône » plus lisible : contour épais, ombre, icône un peu assombrie dessous ; centrée, et sa taille
+  plafonnée pour tenir dans l'icône (« 24m » ne déborde plus).
+- Débuffs de la cible : 4 par ligne par défaut (puis une ligne au-dessus), réglage « Par ligne » (2 à 12) ;
+  buffs de la cible : 2 par ligne, même réglage (1 à 12).
+- Cumuls (stacks) des buffs et débuffs : au milieu du bord bas de l'icône ; la durée dessous se décale d'autant ;
+  les lignes s'écartent pour que le chiffre ne touche pas la ligne suivante (durée sur l'icône aussi).
+- Buffs de la cible : liseré bleu sur ceux de magie (à dissiper) ; mode test : 3 faux buffs à dissiper sur 4.
+- Réglages des buffs et débuffs plus aérés : lignes plus hautes et plus larges, les explications ne passent plus sous
+  les interrupteurs et les curseurs.
+- Effets de la cible : durée serrée, « 25m », « 2h » (sans espace : tient sous les petites icônes comme les secondes).
+- Mode test : la cible garde sa vraie taille (elle rapetissait à 80 % quand sa cible s'affichait dessous).
+
 ## 0.15.0 · 10/12/2026
 
 - Nouvel élément « Buffs et débuffs » (docs/maquette-ui-effets.png, A) : tes buffs en haut de l'écran (icônes

@@ -2748,7 +2748,13 @@ local function unitGhost(key, mirror, d)
 		local s = S()
 		local tot = key == "target" and testing and s.totShow ~= false and (s.totPlace or "below") ~= "free"
 		if tot then
-			g.tot = g.tot or build("player", true, nil, DIMS.targettarget, g)
+			if not g.tot then
+				-- dans sa propre boîte : un aperçu règle la taille et l'échelle de son parent (sinon la cible
+				-- rapetissait à 80 %, 0.15.1)
+				g.totBox = CreateFrame("Frame", nil, g)
+				g.tot = build("player", true, nil, DIMS.targettarget, g.totBox)
+				g.tot.ghostScale = 1
+			end
 			resize(g.tot)
 			layout(g.tot)
 			updateAll(g.tot)
