@@ -1,5 +1,5 @@
 -- HydreUI · Barres d'action (docs/maquette-ui-barres-action.png, validée le 10/12/2026). En trois étapes : 1) barres
--- 1 à 8 (ce fichier) ; 2) familier, postures, boutons spéciaux ; 3) réputation (l'XP reste à Hydre, choix du joueur).
+-- 1 à 8 (0.17.0) ; 2) familier, postures, boutons spéciaux (0.18.0) ; 3) réputation (l'XP reste à Hydre).
 -- Les boutons sont ceux du jeu (ActionButton1, MultiBarBottomLeftButton1...), rangés dans des barres d'HydreUI et
 -- habillés comme les icônes d'effets : c'est le jeu qui les tient à jour (sorts, recharges, raccourcis, procs).
 -- La barre 1 change de page (formes, véhicule...) : HydreUI donne la page, les boutons du jeu suivent. Rien n'est
@@ -32,11 +32,20 @@ local BARS = {
 	{ key = "b7", prefix = "MultiBar6Button", pos = { "BOTTOM", 0, 190 } },
 	{ key = "b8", prefix = "MultiBar7Button", pos = { "BOTTOM", 0, 234 } },
 }
-local BAR = {}
+-- Étape 2 : familier et postures (boutons du jeu, 10 au plus ; leur barre du jeu est rangée), au-dessus des barres
+local GROUPS = {
+	{ key = "pet", prefix = "PetActionButton", max = 10, pet = true, name = "AB_PET",
+		game = { "PetActionBar", "PetActionBarFrame" }, pos = { "BOTTOM", -70, 102 } },
+	{ key = "stance", prefix = "StanceButton", max = 10, stance = true, name = "AB_STANCE",
+		game = { "StanceBar", "StanceBarFrame" }, pos = { "BOTTOM", 172, 102 } },
+}
+local ALL, BAR = {}, {}
 for i, b in ipairs(BARS) do
-	b.index = i
-	BAR[b.key] = b
+	b.index, b.max, b.name = i, 12, "AB_BAR" .. i
+	ALL[#ALL + 1] = b
 end
+for _, g in ipairs(GROUPS) do ALL[#ALL + 1] = g end
+for _, b in ipairs(ALL) do BAR[b.key] = b end
 
 local function barDefaults(i)
 	local side = i == 3 or i == 4
@@ -46,6 +55,18 @@ end
 
 local BAR_DEFAULTS = {}
 for i, b in ipairs(BARS) do BAR_DEFAULTS[b.key] = barDefaults(i) end
+for _, g in ipairs(GROUPS) do
+	BAR_DEFAULTS[g.key] = { show = true, count = 10, per = 10, size = 30, gap = 4, panel = true, vis = "always",
+		alpha = 100, hotkey = true, macro = false, charges = false }
+end
+-- Boutons spéciaux : taille seulement (le jeu les montre quand il en a besoin)
+BAR_DEFAULTS.extra = { size = 52, hotkey = true, charges = true }
+BAR_DEFAULTS.vehicle = { size = 32 }
+
+local function numForms()
+	local n = _G.GetNumShapeshiftForms and _G.GetNumShapeshiftForms() or 0
+	return issecret(n) and 0 or n
+end
 
 -- Réglages d'une barre : seulement ce que le joueur a changé est gardé, le reste vient des défauts
 local function BS(key)
@@ -69,21 +90,21 @@ end
 
 local function paintEdge(b)
 	local d = b.hydre
-	local c = d.proc and "gold" or (d.down and "white") or (d.over and "text") or "label"
+	local c = d.proc and "gold" or ((d.down or d.active) and "white") or (d.over and "text") or "label"
 	d.edge:SetVertexColor(T:RGB(c))
 end
 
 local function texts(b)
 	local s = BS(ours[b].key)
 	if b.HotKey then b.HotKey:SetAlpha(s.hotkey and 1 or 0) end
-	if b.Name then b.Name:SetAlpha(s.macro and 1 or 0) end
+	if b.hydre and b.hydre.macro then b.hydre.macro:SetShown(s.macro and true or false) end
 	if b.Count then b.Count:SetAlpha(s.charges and 1 or 0) end
 end
 
 local function fitTexts(b, size)
 	font(b.HotKey, math.max(8, math.floor(size * 0.26 + 0.5)))
 	font(b.Count, math.max(9, math.floor(size * 0.3 + 0.5)))
-	font(b.Name, math.max(8, math.floor(size * 0.22 + 0.5)))
+	font(b.hydre and b.hydre.macro, math.max(8, math.floor(size * 0.22 + 0.5)))
 	local cd = b.cooldown
 	local fs = cd and cd.GetCountdownFontString and cd:GetCountdownFontString()
 	if fs then T:SetFontSize(fs, "unitValue", math.max(10, math.floor(size * 0.38 + 0.5)), nil, "OUTLINE") end
@@ -222,10 +243,20 @@ local function skin(b)
 		b.Count:ClearAllPoints()
 		b.Count:SetPoint("BOTTOMRIGHT", -3, 3)
 	end
+	-- nom de la macro : le jeu cache le sien sur ses barres (réglage du jeu) ; une copie à nous, en bas du bouton,
+	-- reprend le texte qu'il y écrit (texte possiblement secret : recopié tel quel, jamais lu)
 	if b.Name then
-		b.Name:ClearAllPoints()
-		b.Name:SetPoint("BOTTOMLEFT", 2, 3)
-		b.Name:SetPoint("BOTTOMRIGHT", -2, 3)
+		local m = b:CreateFontString(nil, "OVERLAY")
+		T:SetFontSize(m, "unitValue", 8, nil, "OUTLINE")
+		m:SetPoint("BOTTOMLEFT", 2, 3)
+		m:SetPoint("BOTTOMRIGHT", -2, 3)
+		m:SetJustifyH("CENTER")
+		m:SetWordWrap(false)
+		m:SetTextColor(T:RGB("text"))
+		d.macro = m
+		m:SetText(b.Name:GetText())
+		_G.hooksecurefunc(b.Name, "SetText", function(_, text) m:SetText(text) end)
+		b.Name:SetAlpha(0)
 	end
 	b:HookScript("OnEnter", function(self) self.hydre.over = true paintEdge(self) end)
 	b:HookScript("OnLeave", function(self) self.hydre.over, self.hydre.down = false, false paintEdge(self) end)
@@ -251,7 +282,7 @@ end
 local layoutBar
 
 local function createBar(def)
-	local bar = CreateFrame("Frame", "HydreUIActionBar" .. def.index, UIParent, "SecureHandlerStateTemplate")
+	local bar = CreateFrame("Frame", "HydreUIActionBar" .. (def.index or def.key), UIParent, "SecureHandlerStateTemplate")
 	bar:SetFrameStrata("LOW")
 	bar:SetSize(36, 36)
 	bar.panel = CreateFrame("Frame", nil, bar)
@@ -265,12 +296,20 @@ local function createBar(def)
 	bg:SetColorTexture(T:RGB("bg"))
 	Widgets:Border(bar.panel, "line2")
 	bar.buttons = {}
-	for i = 1, 12 do
+	for i = 1, def.max do
 		local b = _G[def.prefix .. i]
 		if b and not (b.IsForbidden and b:IsForbidden()) then
 			ours[b] = def
 			local ok, err = pcall(skin, b)
 			if not ok then _G.geterrorhandler()(err) end
+			if def.stance and b.SetChecked then -- posture active : liseré blanc
+				_G.hooksecurefunc(b, "SetChecked", function(self, on)
+					if self.hydre then
+						self.hydre.active = on and true or false
+						paintEdge(self)
+					end
+				end)
+			end
 			if def.main then b:SetAttribute("useparent-actionpage", true) end
 			_G.hooksecurefunc(b, "SetPoint", function()
 				if not layingOut and el.on then UI:AfterCombat(function() layoutBar(def) end) end
@@ -285,10 +324,15 @@ local function createBar(def)
 	bars[def.key] = bar
 end
 
-local function visibility(s)
+local function visibility(def, s)
 	if not s.show or s.vis == "never" then return "hide" end
-	if s.vis == "combat" then return "[petbattle] hide; [combat] show; hide" end
-	return "[petbattle] hide; show"
+	if def.stance and numForms() == 0 then return "hide" end
+	local base = "[petbattle] hide; "
+	if def.pet or def.stance then base = "[petbattle][overridebar][vehicleui][possessbar] hide; " end
+	local cond = def.pet and "[pet" or "["
+	if s.vis == "combat" then return base .. cond .. (def.pet and ",combat]" or "combat]") .. " show; hide" end
+	if def.pet then return base .. "[pet] show; hide" end
+	return base .. "show"
 end
 
 local function place(def)
@@ -307,13 +351,13 @@ layoutBar = function(def)
 	if not bar or InCombatLockdown() then return end
 	local s = BS(def.key)
 	layingOut = true
-	local n = math.max(1, math.min(12, s.count))
+	local n = def.pet and 10 or def.stance and math.max(1, math.min(10, numForms())) or math.max(1, math.min(12, s.count))
 	local per = math.max(1, math.min(n, s.per))
 	local rows = math.ceil(n / per)
 	local size, gap = s.size, s.gap
 	bar:SetSize(per * (size + gap) - gap, rows * (size + gap) - gap)
 	bar.panel:SetShown(s.panel and true or false)
-	for i = 1, 12 do
+	for i = 1, def.max do
 		local b = bar.buttons[i]
 		if b then
 			if i <= n then
@@ -330,17 +374,140 @@ layoutBar = function(def)
 	end
 	layingOut = false
 	place(def)
-	_G.RegisterStateDriver(bar, "visibility", visibility(s))
+	_G.RegisterStateDriver(bar, "visibility", visibility(def, s))
+end
+
+---------------------------------------------------------------------------
+-- Boutons spéciaux (étape 2) : action en plus (cadre du jeu, à la taille voulue) et quitter le véhicule (bouton du
+-- jeu, invisible, sous notre case carrée et sa flèche). Le jeu les montre quand il en a besoin.
+---------------------------------------------------------------------------
+local SPECIALS = {
+	{ key = "extra", name = "AB_EXTRA", hidden = "AB_EXTRA_WHEN", pos = { "BOTTOM", 0, 250 } },
+	{ key = "vehicle", name = "AB_VEHICLE", hidden = "AB_VEHICLE_WHEN", pos = { "BOTTOM", 290, 16 } },
+}
+local SPECIAL = {}
+for _, sp in ipairs(SPECIALS) do SPECIAL[sp.key] = sp end
+local holders = {}
+
+local function placeHolder(sp)
+	local h = holders[sp.key]
+	local p = S().pos and S().pos[sp.key]
+	h:ClearAllPoints()
+	if p then
+		h:SetPoint(p[1], UIParent, p[4] or p[1], p[2], p[3])
+	else
+		h:SetPoint(sp.pos[1], UIParent, sp.pos[1], sp.pos[2], sp.pos[3])
+	end
+end
+
+local function layoutExtra()
+	local h = holders.extra
+	if not h or InCombatLockdown() then return end
+	local size = BS("extra").size
+	h:SetSize(size, size)
+	placeHolder(SPECIAL.extra)
+	local box = _G.ExtraAbilityContainer or _G.ExtraActionBarFrame
+	if box then
+		layingOut = true
+		box:SetScale(size / 52)
+		box:ClearAllPoints()
+		box:SetPoint("CENTER", h, "CENTER", 0, 0)
+		layingOut = false
+	end
+end
+
+local function createExtra()
+	local h = CreateFrame("Frame", "HydreUIExtraAction", UIParent)
+	h:SetSize(52, 52)
+	holders.extra = h
+	local box = _G.ExtraAbilityContainer or _G.ExtraActionBarFrame
+	if box then
+		_G.hooksecurefunc(box, "SetPoint", function()
+			if not layingOut and el.on then UI:AfterCombat(layoutExtra) end
+		end)
+	end
+	local b = _G.ExtraActionButton1
+	if b then
+		if b.style then b.style:SetAlpha(0) end -- cadre décoré du jeu autour du bouton
+		ours[b] = SPECIAL.extra
+		local ok, err = pcall(skin, b)
+		if not ok then _G.geterrorhandler()(err) end
+	end
+	local zone = _G.ZoneAbilityFrame
+	if zone and zone.Style then zone.Style:SetAlpha(0) end
+end
+
+local function layoutVehicle()
+	local h = holders.vehicle
+	if not h or InCombatLockdown() then return end
+	local size = BS("vehicle").size
+	h:SetSize(size, size)
+	h.icon:SetSize(size * 0.6, size * 0.6)
+	placeHolder(SPECIAL.vehicle)
+end
+
+local function createVehicle()
+	local h = CreateFrame("Frame", "HydreUIVehicleLeave", UIParent)
+	h:SetSize(32, 32)
+	h:SetFrameStrata("LOW")
+	h.bg = h:CreateTexture(nil, "BACKGROUND")
+	h.bg:SetAllPoints()
+	h.bg:SetColorTexture(T:RGB("bg"))
+	Widgets:Border(h, "label")
+	h.icon = h:CreateTexture(nil, "ARTWORK")
+	-- flèche « sortir » du jeu, lue dans le client (bord rogné)
+	h.icon:SetTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
+	h.icon:SetTexCoord(0.14, 0.86, 0.14, 0.86)
+	h.icon:SetPoint("CENTER")
+	h.icon:SetVertexColor(T:RGB("text"))
+	holders.vehicle = h
+	local b = _G.MainMenuBarVehicleLeaveButton
+	local function sync()
+		local on = b ~= nil and b:IsShown()
+		h.bg:SetShown(on)
+		h.icon:SetShown(on)
+		h:SetBorderShown(on)
+	end
+	if b then
+		local busy = false
+		local function pin()
+			if busy or InCombatLockdown() then return end
+			busy = true
+			if b:GetParent() ~= h then b:SetParent(h) end
+			b:ClearAllPoints()
+			b:SetAllPoints(h)
+			b:SetFrameLevel(h:GetFrameLevel() + 2)
+			busy = false
+		end
+		_G.hooksecurefunc(b, "SetPoint", function() if el.on and not busy then UI:AfterCombat(pin) end end)
+		_G.hooksecurefunc(b, "SetParent", function() if el.on and not busy then UI:AfterCombat(pin) end end)
+		pin()
+		b:SetAlpha(0)
+		_G.hooksecurefunc(b, "SetAlpha", function(self, a) if a ~= 0 and el.on then self:SetAlpha(0) end end)
+		b:HookScript("OnShow", sync)
+		b:HookScript("OnHide", sync)
+		b:HookScript("OnEnter", function()
+			h.icon:SetVertexColor(T:RGB("white"))
+			h:SetBorderColor("text")
+		end)
+		b:HookScript("OnLeave", function()
+			h.icon:SetVertexColor(T:RGB("text"))
+			h:SetBorderColor("label")
+		end)
+	end
+	sync()
 end
 
 local function layoutAll()
 	if not built then return end
-	for _, def in ipairs(BARS) do layoutBar(def) end
+	for _, def in ipairs(ALL) do layoutBar(def) end
+	layoutExtra()
+	layoutVehicle()
 end
 
 -- Opacité : au survol, pleine ; sinon celle du réglage (« au survol » : invisible). Pas protégée : aussi en combat.
 local function updateAlpha()
-	for _, def in ipairs(BARS) do
+	for _, def in ipairs(ALL) do
 		local bar = bars[def.key]
 		if bar and bar:IsShown() then
 			local s = BS(def.key)
@@ -353,6 +520,10 @@ end
 -- Barres du jeu : rangées dans un cadre caché (leurs boutons sont dans les nôtres)
 local GAME_BARS = { "MainMenuBar", "MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight",
 	"MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7" }
+
+for _, g in ipairs(GROUPS) do
+	for _, name in ipairs(g.game) do GAME_BARS[#GAME_BARS + 1] = name end
+end
 
 local function hideGameBars()
 	for _, name in ipairs(GAME_BARS) do
@@ -372,7 +543,11 @@ local function build()
 	hiddenParent = CreateFrame("Frame")
 	hiddenParent:Hide()
 	hideGameBars()
-	for _, def in ipairs(BARS) do createBar(def) end
+	for _, def in ipairs(ALL) do createBar(def) end
+	for _, fn in ipairs({ createExtra, createVehicle }) do
+		local ok, err = pcall(fn)
+		if not ok then _G.geterrorhandler()(err) end
+	end
 	-- hors de portée (seulement notre voile ; une valeur secrète : pas de voile)
 	if type(_G.ActionButton_UpdateRangeIndicator) == "function" then
 		_G.hooksecurefunc("ActionButton_UpdateRangeIndicator", function(self, checks, inRange)
@@ -406,11 +581,15 @@ end
 local function registerEdit()
 	local E = UI.Edit
 	if not E then return end
-	for _, def in ipairs(BARS) do
+	for _, def in ipairs(ALL) do
 		E:Register({
-			key = "ab." .. def.key, name = L["AB_BAR" .. def.index], owner = L.AB_NAME, point = "CENTER",
+			key = "ab." .. def.key, name = L[def.name], owner = L.AB_NAME, point = "CENTER",
 			get = function() return bars[def.key] end,
-			offered = function() return BS(def.key).show and BS(def.key).vis ~= "never" end,
+			offered = function()
+				if def.stance and numForms() == 0 then return false end
+				return BS(def.key).show and BS(def.key).vis ~= "never"
+			end,
+			hidden = def.pet and L.AB_PET_WHEN or nil,
 			getPos = function()
 				local p = S().pos and S().pos[def.key]
 				if p then return p[1], p[2], p[3], p[4] or p[1] end
@@ -423,9 +602,38 @@ local function registerEdit()
 				UI:AfterCombat(function() layoutBar(def) end)
 			end,
 			settings = function()
-				S().pick = def.key
-				UI.Window:Open("el:barres:bars")
+				if def.max == 12 then
+					S().pick = def.key
+					UI.Window:Open("el:barres:bars")
+				else
+					S().pickGroup = def.key
+					UI.Window:Open("el:barres:groups")
+				end
 			end,
+		})
+	end
+	for _, sp in ipairs(SPECIALS) do
+		E:Register({
+			key = "ab." .. sp.key, name = L[sp.name], owner = L.AB_NAME, point = "CENTER", hidden = L[sp.hidden],
+			get = function() return holders[sp.key] end,
+			getPos = function()
+				local p = S().pos and S().pos[sp.key]
+				if p then return p[1], p[2], p[3], p[4] or p[1] end
+				return sp.pos[1], sp.pos[2], sp.pos[3], sp.pos[1]
+			end,
+			setPos = function(point, x, y)
+				local s = S()
+				s.pos = s.pos or {}
+				s.pos[sp.key] = point and { point, x, y, "CENTER" } or nil
+				UI:AfterCombat(sp.key == "extra" and layoutExtra or layoutVehicle)
+			end,
+			resize = { label = L.AB_SIZE, minW = 20, maxW = 96,
+				get = function() local v = BS(sp.key).size return v, v end,
+				apply = function(w)
+					BS(sp.key).size = math.floor(w + 0.5)
+					UI:AfterCombat(sp.key == "extra" and layoutExtra or layoutVehicle)
+				end },
+			settings = function() UI.Window:Open("el:barres:specials") end,
 		})
 	end
 end
@@ -436,85 +644,118 @@ end
 -- deux colonnes (la page dépassait en bas de la fenêtre) : barre et disposition ; visibilité et textes
 local COL_W, COL_GAP, ROW_H, GAP_ROWS, SLIDER_W = 350, 40, 44, 22, 120
 
-local function pickKey()
-	local k = S().pick
-	return BAR[k] and k or "b1"
-end
-
-local function barsPage(frame)
-	local c = {}
-	local rows = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
-	local right = CreateFrame("Frame", nil, frame)
-	right:SetPoint("TOPLEFT", frame, "TOPLEFT", COL_W + COL_GAP, 0)
-	right:SetSize(COL_W, 10)
-	local rows2 = Widgets:Rows(right, COL_W, ROW_H, GAP_ROWS)
-	local items = {}
-	for _, def in ipairs(BARS) do items[#items + 1] = { def.key, L["AB_BAR" .. def.index] } end
-	local function apply()
-		UI:AfterCombat(function() layoutBar(BAR[pickKey()]) end)
+-- Une page « un menu choisit la barre » : barres 1 à 8, ou familier et postures (sans « Boutons » : le jeu
+-- décide ; textes : le raccourci seulement)
+local function pickPage(list, field, groups)
+	local function pickKey()
+		local k = S()[field]
+		return BAR[k] and k or list[1].key
 	end
-	local function set(key)
-		return function(v)
-			local s = S()
-			s[pickKey()] = s[pickKey()] or {}
-			s[pickKey()][key] = v
-			apply()
+
+	return function(frame)
+		local c = {}
+		local rows = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
+		local right = CreateFrame("Frame", nil, frame)
+		right:SetPoint("TOPLEFT", frame, "TOPLEFT", COL_W + COL_GAP, 0)
+		right:SetSize(COL_W, 10)
+		local rows2 = Widgets:Rows(right, COL_W, ROW_H, GAP_ROWS)
+		local items = {}
+		for _, def in ipairs(list) do items[#items + 1] = { def.key, L[def.name] } end
+		local function apply()
+			UI:AfterCombat(function() layoutBar(BAR[pickKey()]) end)
+		end
+		local function set(key)
+			return function(v)
+				local s = S()
+				s[pickKey()] = s[pickKey()] or {}
+				s[pickKey()][key] = v
+				apply()
+			end
+		end
+		c.pick = Widgets:Dropdown(frame, 180, items, function(v)
+			S()[field] = v
+			frame.refresh(frame)
+		end)
+		rows:Row(L.AB_PICK, nil, c.pick)
+		rows:Gap()
+		rows:Section(L.AB_SEC_LAYOUT)
+		c.show = Widgets:Switch(frame, set("show"))
+		rows:Row(L.AB_SHOW, nil, c.show)
+		if not groups then
+			c.count = Widgets:Slider(frame, { min = 1, max = 12, step = 1, width = SLIDER_W, value = 12,
+				onChange = set("count") })
+			rows:Row(L.AB_COUNT, nil, c.count)
+		end
+		c.per = Widgets:Slider(frame, { min = 1, max = groups and 10 or 12, step = 1, width = SLIDER_W, value = 12,
+			onChange = set("per") })
+		rows:Row(L.AB_PER, L.AB_PER_DESC, c.per)
+		c.size = Widgets:Slider(frame, { min = 20, max = 64, step = 1, width = SLIDER_W, value = 36, onChange = set("size") })
+		rows:Row(L.AB_SIZE, nil, c.size)
+		c.gap = Widgets:Slider(frame, { min = 0, max = 16, step = 1, width = SLIDER_W, value = 4, onChange = set("gap") })
+		rows:Row(L.AB_GAP, nil, c.gap)
+		c.panel = Widgets:Switch(frame, set("panel"))
+		rows:Row(L.AB_PANEL, L.AB_PANEL_DESC, c.panel)
+		rows2:Section(L.AB_SEC_VIS)
+		c.vis = Widgets:Dropdown(frame, 140, { { "always", L.AB_VIS_ALWAYS }, { "hover", L.AB_VIS_HOVER },
+			{ "combat", L.AB_VIS_COMBAT }, { "never", L.AB_VIS_NEVER } }, set("vis"))
+		rows2:Row(L.AB_VIS, nil, c.vis)
+		c.alpha = Widgets:Slider(frame, { min = 0, max = 100, step = 5, width = SLIDER_W, value = 100, onChange = set("alpha") })
+		rows2:Row(L.AB_ALPHA, L.AB_ALPHA_DESC, c.alpha)
+		rows2:Gap()
+		rows2:Section(L.AB_SEC_TEXT)
+		c.hotkey = Widgets:Switch(frame, set("hotkey"))
+		rows2:Row(L.AB_HOTKEY, nil, c.hotkey)
+		if not groups then
+			c.macro = Widgets:Switch(frame, set("macro"))
+			rows2:Row(L.AB_MACRO, nil, c.macro)
+			c.charges = Widgets:Switch(frame, set("charges"))
+			rows2:Row(L.AB_CHARGES, nil, c.charges)
+		end
+		frame.controls = c
+		frame.refresh = function(f)
+			local s, k = BS(pickKey()), f.controls
+			k.pick:SetValue(pickKey())
+			k.show:SetChecked(s.show and true or false)
+			if k.count then k.count:SetValue(s.count) end
+			k.per:SetValue(s.per)
+			k.size:SetValue(s.size)
+			k.gap:SetValue(s.gap)
+			k.panel:SetChecked(s.panel and true or false)
+			k.vis:SetValue(s.vis)
+			k.alpha:SetValue(s.alpha)
+			k.hotkey:SetChecked(s.hotkey and true or false)
+			if k.macro then k.macro:SetChecked(s.macro and true or false) end
+			if k.charges then k.charges:SetChecked(s.charges and true or false) end
 		end
 	end
-	c.pick = Widgets:Dropdown(frame, 180, items, function(v)
-		S().pick = v
-		frame.refresh(frame)
-	end)
-	rows:Row(L.AB_PICK, nil, c.pick)
-	rows:Gap()
+end
+
+-- Boutons spéciaux : leur taille
+local function specialsPage(frame)
+	local rows = Widgets:Rows(frame, 600, ROW_H, GAP_ROWS)
+	local c = {}
 	rows:Section(L.AB_SEC_LAYOUT)
-	c.show = Widgets:Switch(frame, set("show"))
-	rows:Row(L.AB_SHOW, nil, c.show)
-	c.count = Widgets:Slider(frame, { min = 1, max = 12, step = 1, width = SLIDER_W, value = 12, onChange = set("count") })
-	rows:Row(L.AB_COUNT, nil, c.count)
-	c.per = Widgets:Slider(frame, { min = 1, max = 12, step = 1, width = SLIDER_W, value = 12, onChange = set("per") })
-	rows:Row(L.AB_PER, L.AB_PER_DESC, c.per)
-	c.size = Widgets:Slider(frame, { min = 20, max = 64, step = 1, width = SLIDER_W, value = 36, onChange = set("size") })
-	rows:Row(L.AB_SIZE, nil, c.size)
-	c.gap = Widgets:Slider(frame, { min = 0, max = 16, step = 1, width = SLIDER_W, value = 4, onChange = set("gap") })
-	rows:Row(L.AB_GAP, nil, c.gap)
-	c.panel = Widgets:Switch(frame, set("panel"))
-	rows:Row(L.AB_PANEL, L.AB_PANEL_DESC, c.panel)
-	rows2:Section(L.AB_SEC_VIS)
-	c.vis = Widgets:Dropdown(frame, 140, { { "always", L.AB_VIS_ALWAYS }, { "hover", L.AB_VIS_HOVER },
-		{ "combat", L.AB_VIS_COMBAT }, { "never", L.AB_VIS_NEVER } }, set("vis"))
-	rows2:Row(L.AB_VIS, nil, c.vis)
-	c.alpha = Widgets:Slider(frame, { min = 0, max = 100, step = 5, width = SLIDER_W, value = 100, onChange = set("alpha") })
-	rows2:Row(L.AB_ALPHA, L.AB_ALPHA_DESC, c.alpha)
-	rows2:Gap()
-	rows2:Section(L.AB_SEC_TEXT)
-	c.hotkey = Widgets:Switch(frame, set("hotkey"))
-	rows2:Row(L.AB_HOTKEY, nil, c.hotkey)
-	c.macro = Widgets:Switch(frame, set("macro"))
-	rows2:Row(L.AB_MACRO, nil, c.macro)
-	c.charges = Widgets:Switch(frame, set("charges"))
-	rows2:Row(L.AB_CHARGES, nil, c.charges)
-	frame.controls = c
-	frame.refresh = function(f)
-		local s, k = BS(pickKey()), f.controls
-		k.pick:SetValue(pickKey())
-		k.show:SetChecked(s.show and true or false)
-		k.count:SetValue(s.count)
-		k.per:SetValue(s.per)
-		k.size:SetValue(s.size)
-		k.gap:SetValue(s.gap)
-		k.panel:SetChecked(s.panel and true or false)
-		k.vis:SetValue(s.vis)
-		k.alpha:SetValue(s.alpha)
-		k.hotkey:SetChecked(s.hotkey and true or false)
-		k.macro:SetChecked(s.macro and true or false)
-		k.charges:SetChecked(s.charges and true or false)
+	for _, sp in ipairs(SPECIALS) do
+		local fn = sp.key == "extra" and layoutExtra or layoutVehicle
+		c[sp.key] = Widgets:Slider(frame, { min = 20, max = 96, step = 1, width = 150, value = BS(sp.key).size,
+			onChange = function(v)
+				BS(sp.key).size = v
+				UI:AfterCombat(fn)
+			end })
+		rows:Row(L[sp.name], L[sp.hidden], c[sp.key])
 	end
+	frame.controls = c
 end
 
 local PAGES = {
-	{ key = "bars", label = L.AB_SUB_BARS, desc = L.AB_SUB_BARS_DESC, build = barsPage,
+	{ key = "bars", label = L.AB_SUB_BARS, desc = L.AB_SUB_BARS_DESC, build = pickPage(BARS, "pick"),
 		onShow = function(frame) frame.refresh(frame) end },
+	{ key = "groups", label = L.AB_SUB_GROUPS, desc = L.AB_SUB_GROUPS_DESC, build = pickPage(GROUPS, "pickGroup", true),
+		onShow = function(frame) frame.refresh(frame) end },
+	{ key = "specials", label = L.AB_SUB_SPECIALS, desc = L.AB_SUB_SPECIALS_DESC, build = specialsPage,
+		onShow = function(frame)
+			for _, sp in ipairs(SPECIALS) do frame.controls[sp.key]:SetValue(BS(sp.key).size) end
+		end },
 }
 
 ---------------------------------------------------------------------------
@@ -527,16 +768,21 @@ el = UI.Elements:Register({
 	order = 25,
 	default = false,
 	reload = true, -- les barres du jeu ne reviennent qu'après un /reload
-	settings = { pick = "b1" }, -- et pos = { [barre] = { point, x, y } }, b1..b8 = réglages changés de chaque barre
+	settings = { pick = "b1", pickGroup = "pet" }, -- et pos = { [barre] = { point, x, y } }, b1..b8 = réglages changés de chaque barre
 	pages = PAGES,
 	Enable = function()
 		UI:AfterCombat(build) -- boutons protégés : jamais rangés en combat
 		UI:On("PLAYER_ENTERING_WORLD", el, function() UI:AfterCombat(layoutAll) end)
+		-- postures apprises ou perdues : leur barre se refait (hors combat)
+		UI:On("UPDATE_SHAPESHIFT_FORMS", el, function()
+			UI:AfterCombat(function() if built then layoutBar(BAR.stance) end end)
+		end)
 		registerEdit()
 	end,
 	Disable = function()
 		if UI.Edit then
-			for _, def in ipairs(BARS) do UI.Edit:Unregister("ab." .. def.key) end
+			for _, def in ipairs(ALL) do UI.Edit:Unregister("ab." .. def.key) end
+			for _, sp in ipairs(SPECIALS) do UI.Edit:Unregister("ab." .. sp.key) end
 		end
 		UI:OffAll(el)
 	end,

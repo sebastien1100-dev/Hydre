@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.18.0 · 10/12/2026
+
+- Barres d'action, étape 2 : barre du familier (montrée avec un familier) et barre des postures ou des formes
+  (montrée si le perso en a), habillées comme les barres 1 à 8 ; la posture active a un liseré blanc.
+- Boutons spéciaux : l'action en plus (donnée par le jeu dans certaines quêtes ou combats) et « Quitter le véhicule »
+  (case carrée, flèche du jeu), à la taille voulue.
+- Nouvelles sous-rubriques « Familier et postures » (mêmes réglages que les barres, sans le nombre de boutons) et
+  « Boutons spéciaux » (taille) ; tout se place au mode édition.
+- Nom des macros : il s'affiche enfin quand il est activé (le jeu cachait le sien), en bas du bouton.
+
 ## 0.17.0 · 10/12/2026
 
 - Nouvel élément « Barres d'action » (docs/maquette-ui-barres-action.png), étape 1 : barres 1 à 8. Les boutons du jeu,

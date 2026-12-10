@@ -429,6 +429,24 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Barres d'action, étape 2 : familier, postures, boutons spéciaux (0.18.0, /reload)
+
+- [ ] /reload ; aucune erreur. Les barres du familier et des postures du jeu ont disparu.
+- [ ] Perso à familier (chasseur, démoniste) : barre du familier au-dessus de la barre 2 à gauche, boutons carrés ;
+      elle disparaît quand le familier est renvoyé, revient quand il est appelé (aussi en combat).
+- [ ] Perso à postures ou formes (guerrier, druide, paladin aura...) : une case par posture, la posture active au
+      liseré blanc ; changer de posture déplace le liseré. Perso sans posture : aucune barre.
+- [ ] Apprendre une posture (ou une forme) : la barre gagne une case (après le combat s'il y en a un).
+- [ ] Éléments » Barres d'action » « Familier et postures » : changer de barre au menu ; par ligne, taille,
+      espacement, fond, visibilité (« En combat » : familier seulement en combat), opacité, raccourci.
+- [ ] « Boutons spéciaux » : taille de l'action en plus et de « Quitter le véhicule ».
+- [ ] Action en plus (quête qui en donne une) : bouton à l'endroit choisi, à la taille choisie, sans le grand cadre
+      décoré du jeu ; il marche en combat.
+- [ ] Véhicule ou monture à deux : case carrée avec la flèche ; clic = on descend ; la case disparaît ensuite.
+- [ ] Mode édition : « Familier », « Postures », « Action en plus », « Quitter le véhicule » se déplacent (case pâle
+      quand on ne les voit pas) ; taille des boutons spéciaux par la poignée ; « Réglages » ouvre la bonne page.
+- [ ] Couper « Barres d'action » puis /reload : barres du familier et des postures du jeu revenues.
+
 ## Barres d'action, étape 1 : barres 1 à 8 (0.17.0, après redémarrage du jeu, docs/maquette-ui-barres-action.png)
 
 Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActionBars, CœurUI...).
