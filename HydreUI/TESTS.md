@@ -5,7 +5,7 @@
 1. Au lancement du jeu, HydreUI est dans la liste des addons ; aucune erreur à la connexion.
 2. `/hui liste` : « aucun élément retouché pour l'instant. »
 3. `/hui version` : « version 0.2.0 ».
-4. `/hui aide` : la liste des commandes ; `/hui on minicarte` : « élément inconnu ».
+4. `/hui aide` : la liste des commandes ; `/hui on xyz` : « élément inconnu ».
 5. Hydre coupé dans la liste des addons : HydreUI se charge seul, sans erreur (et inversement).
 
 ## Fenêtre (0.2.0, docs/maquette-ui-cadres-reglages.png)
@@ -397,3 +397,29 @@
       à 5 du mode test) ; buffs de la cible : magie en bleu, les autres en gris (pas de rouge).
 - [ ] (0.15.1) Effets de la cible : durée « 25m », « 2h » (sans espace) ; les tiens gardent « 25 m ».
 - [ ] Élément coupé : les buffs et débuffs du jeu reviennent.
+
+## Minicarte (0.16.0, après redémarrage du jeu, docs/maquette-ui-minicarte.png)
+
+Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, CœurUI...).
+
+- [ ] Redémarrer le jeu (nouveaux fichiers, nouvelles textures) ; aucune erreur. Éléments : « Minicarte » activé.
+- [ ] La carte devient un carré de 200 en haut à droite, liseré fin ; plus de bordure ronde, de boussole, de boutons
+      + / -, d'heure ni de calendrier.
+- [ ] Nom de la zone dans la carte, en haut, centré, sur un voile sombre, lisible ; coloré (vert amicale, rouge
+      hostile, orange contestée, bleu sanctuaire) ; la sous-zone en petit dessous ; il change en marchant.
+- [ ] Coordonnées en bas, au milieu (« 42.6 · 65.3 »), sur un voile ; elles bougent en marchant ; en donjon : rien.
+- [ ] Molette sur la carte : zoom ; « Zoom à la molette » coupé : plus de zoom.
+- [ ] Suivi (loupe) en haut à droite ; clic : le menu de suivi du jeu ; survol : icône blanche.
+- [ ] Courrier en haut à gauche, seulement avec du courrier en attente, pastille turquoise ; survol : expéditeurs.
+- [ ] File d'attente (œil turquoise) en bas à gauche, seulement en file ; clic : l'état de la file.
+- [ ] Tiroir (4 carrés) sous la carte à droite ; clic : grille sous la carte, de sa largeur, avec les boutons des
+      addons (Hydre compris) ; chaque bouton marche comme avant (clic, infobulle) ; clic ailleurs : il se ferme ;
+      plus aucun bouton d'addon autour de la carte.
+- [ ] Réglage « Taille » à 300 : carte de 300, le tiroir s'élargit (plus de boutons par ligne).
+- [ ] Mode édition : la carte se déplace et se règle par ses coins (reste carrée) ; nom, coins et tiroir suivent ;
+      /reload : rien n'a bougé ; remettre à sa place : en haut à droite.
+- [ ] Mode édition : cases « Nom de la zone », « Coordonnées », « Suivi », « Courrier », « File d'attente », « Addons » ;
+      chacune se déplace seule ; déplacer ensuite la carte : elles la suivent ; courrier et file sans courrier ni
+      file : case pâle « montré seulement... » ; remettre à sa place : sa place d'origine.
+- [ ] « Nom de la zone », « Coordonnées », « Boutons des addons » coupés : chacun disparaît.
+- [ ] Élément coupé, puis /reload : la minicarte du jeu revient telle quelle.

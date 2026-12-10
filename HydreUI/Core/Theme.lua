@@ -108,6 +108,10 @@ T.tex = {
 	plug    = MEDIA .. "Textures\\Plug32",      -- joueur déconnecté (0.14.0)
 	skull   = MEDIA .. "Textures\\Skull32",     -- mort
 	ghost   = MEDIA .. "Textures\\Ghost32",     -- fantôme
+	mail    = MEDIA .. "Textures\\MicroMail32", -- minicarte : courrier, suivi, file d'attente, tiroir des addons
+	track   = MEDIA .. "Textures\\Search32",
+	eye     = MEDIA .. "Textures\\Eye32",
+	drawer  = MEDIA .. "Textures\\Drawer32",
 	raidMarks = "Interface\\TargetingFrame\\UI-RaidTargetingIcons", -- marques de raid du jeu (grille 4 x 4)
 	shadow  = MEDIA .. "Textures\\Shadow64",    -- ombre portée des cadres d'unité (0.9.12, découpée en 9)
 }

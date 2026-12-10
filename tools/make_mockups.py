@@ -8929,6 +8929,149 @@ def mockup_ui_auras():
     return cv.img
 
 
+def _terrain(w, h, seed=3):
+    """Terrain de minicarte inventé : taches d'herbe, de terre et un chemin, adoucies."""
+    import random
+    from PIL import ImageFilter
+    rnd = random.Random(seed)
+    img = Image.new("RGB", (w, h), (58, 74, 44))
+    d = ImageDraw.Draw(img)
+    for _ in range(70):
+        x, y, r = rnd.randint(0, w), rnd.randint(0, h), rnd.randint(w // 14, w // 5)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=rnd.choice(((70, 88, 50), (48, 62, 38), (92, 84, 58), (64, 80, 46))))
+    d.line([(0, h * 0.7), (w * 0.3, h * 0.55), (w * 0.55, h * 0.6), (w * 0.8, h * 0.35), (w, h * 0.3)],
+           fill=(132, 116, 84), width=max(6, w // 40))
+    d.ellipse((w * 0.62, h * 0.62, w * 0.9, h * 0.86), fill=(52, 84, 104))
+    return img.filter(ImageFilter.GaussianBlur(w / 70))
+
+
+def _mm_icon(cv, kind, cx, cy, r, color="text"):
+    """Petites icônes fines à nous (proposées) : courrier, suivi (loupe), file d'attente (œil), tiroir (4 carrés)."""
+    d, c = cv.d, rgb(color)
+    if kind == "mail":
+        d.rectangle((cx - r, cy - r * 0.7, cx + r, cy + r * 0.7), outline=c, width=3)
+        d.line((cx - r, cy - r * 0.7, cx, cy + r * 0.1, cx + r, cy - r * 0.7), fill=c, width=3)
+    elif kind == "track":
+        d.ellipse((cx - r * 0.85, cy - r * 0.85, cx + r * 0.35, cy + r * 0.35), outline=c, width=3)
+        d.line((cx + r * 0.2, cy + r * 0.2, cx + r, cy + r), fill=c, width=4)
+    elif kind == "queue":
+        d.arc((cx - r, cy - r * 0.9, cx + r, cy + r * 0.9), 200, 340, fill=c, width=3)
+        d.arc((cx - r, cy - r * 0.9, cx + r, cy + r * 0.9), 20, 160, fill=c, width=3)
+        cv.dot(cx, cy, int(r * 0.35), color)
+    elif kind == "drawer":
+        s, g = r * 0.8, r * 0.25
+        for dx in (-1, 1):
+            for dy in (-1, 1):
+                x0 = cx + (g / 2 if dx > 0 else -g / 2 - s)
+                y0 = cy + (g / 2 if dy > 0 else -g / 2 - s)
+                cv.rrect((x0, y0, x0 + s, y0 + s), 2, color)
+
+
+def _mm_button(cv, kind, cx, cy, r=17, color="text", dot=None):
+    """Bouton d'un coin : petite case sombre à liseré fin ; dot : pastille (ex. courrier en attente)."""
+    cv.rrect((cx - r, cy - r, cx + r, cy + r), 6, "line2")
+    cv.rrect((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), 5, "#111214")
+    _mm_icon(cv, kind, cx, cy, r * 0.5, color)
+    if dot:
+        cv.dot(int(cx + r - 4), int(cy - r + 4), 5, dot)
+
+
+def _minimap(cv, x, y, s, zone="inside", mail=True, queue=True, open_drawer=False):
+    """Minicarte carrée d'HydreUI (proposée) à (x, y), côté s."""
+    pad = 3
+    cv.d.rectangle((x - pad, y - pad, x + s + pad - 1, y + s + pad - 1), fill=rgb("line2"))
+    ter = _terrain(s, s)
+    mask = Image.new("L", (s * SS, s * SS), 0)
+    ImageDraw.Draw(mask).rectangle((0, 0, s * SS - 1, s * SS - 1), fill=255)
+    cv.img.paste(ter, (x, y), mask.resize((s, s), Image.LANCZOS))
+    # points (groupe, quêtes) et la flèche du joueur
+    for px, py, col in ((0.3, 0.35, "gold"), (0.72, 0.22, "gold"), (0.2, 0.78, "SHAMAN"), (0.6, 0.7, "white")):
+        cv.dot(int(x + s * px), int(y + s * py), 4, col)
+    cx, cy = x + s / 2, y + s / 2
+    cv.shape((cx - 10, cy - 12, cx + 11, cy + 13),
+             lambda d, w, h: d.polygon([(w / 2, 0), (w, h), (w / 2, h * 0.72), (0, h)], fill=255), "white")
+    zc = "gain"
+    if zone == "above":
+        cv.text((x + s / 2, y - 16), "Forêt d'Elwynn", 20, zc, anchor="ms")
+        cv.text((x + s / 2, y - 40), "Comté-du-Lac", 14, "text2", anchor="ms")
+    else:
+        cv.rrect((x, y, x + s, y + 40), 8, "#060607", alpha=150)
+        cv.text((x + s / 2, y + 27), "Forêt d'Elwynn", 18, zc, anchor="ms")
+    # coordonnées, centrées en bas, sur un voile
+    cv.rrect((x + s / 2 - 52, y + s - 32, x + s / 2 + 52, y + s - 6), 6, "#060607", alpha=170)
+    cv.text((x + s / 2, y + s - 13), "42.6 · 65.3", 16, "text", anchor="ms")
+    # coins : suivi (toujours), courrier (en attente), file (en file) ; tiroir sous la carte
+    top = y + (58 if zone == "inside" else 22)
+    _mm_button(cv, "track", x + s - 24, top)
+    if mail:
+        _mm_button(cv, "mail", x + 24, top, dot="accent")
+    if queue:
+        _mm_button(cv, "queue", x + 24, y + s - 24, color="accent")
+    _mm_button(cv, "drawer", x + s - 24, y + s + 30, color="accent" if open_drawer else "text")
+    if open_drawer:
+        # sous la carte, de sa largeur (demande du joueur) : autant de boutons par ligne qu'il en tient
+        cs, g = 34, 8
+        n = (s - 2 * g + g) // (cs + g)
+        k = 11
+        rows = (k + n - 1) // n
+        gx0 = x + (s - (n * (cs + g) - g)) / 2
+        gy0 = y + s + 58
+        cv.rrect((x - pad, gy0 - g - 2, x + s + pad, gy0 + rows * (cs + g) + 2), 8, "line2")
+        cv.rrect((x - pad + 2, gy0 - g, x + s + pad - 2, gy0 + rows * (cs + g)), 7, "bg")
+        for i in range(k):
+            bx, by = gx0 + (i % n) * (cs + g), gy0 + (i // n) * (cs + g)
+            cv.rrect((bx, by, bx + cs, by + cs), 6, "line2")
+            cv.rrect((bx + 2, by + 2, bx + cs - 2, by + cs - 2), 5, "tile")
+
+
+def mockup_ui_minimap():
+    """HydreUI : minicarte (choix du joueur, 10/12/2026) : carrée à la taille voulue, nom de la zone, coordonnées,
+    boutons du jeu redessinés aux coins (montrés quand ils servent), boutons des addons rangés dans un tiroir. Idées
+    reprises de CœurUI (module Minicarte), simplifiées."""
+    W2, H2 = 1900, 1240
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · minicarte · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Carrée, taille réglable ; sans la bordure ronde, la boussole, les boutons + / -, l'heure ni le "
+            "calendrier du jeu. Zoom à la molette.", 17, "text2")
+    s = 340
+    for i, (letter, title, zone) in enumerate((("A", "nom de la zone au-dessus de la carte", "above"),
+                                              ("B", "nom de la zone dans la carte, en haut", "inside"))):
+        x0 = 80 + i * 560
+        cv.text((x0, 200), letter + "  " + title, 22, "text")
+        _minimap(cv, x0 + 60, 300, s, zone)
+    x0 = 1200
+    cv.text((x0, 200), "Tiroir ouvert : sous la carte, de sa largeur", 22, "text")
+    _minimap(cv, x0 + 60, 300, s, "above", mail=False, queue=False, open_drawer=True)
+
+    # légende des coins
+    y = 860
+    cv.hline(60, W2 - 60, y - 40, "line")
+    cv.text((60, y), "Aux coins (icônes fines à nous, l'action reste celle du jeu)", 22, "text")
+    items = (("track", "suivi", "toujours ; clic : le menu de suivi du jeu", "text", None),
+             ("mail", "courrier", "seulement avec du courrier en attente ; survol : les expéditeurs", "text", "accent"),
+             ("queue", "file d'attente", "seulement en file (donjon, champ de bataille) ; clic : l'état de la file",
+              "accent", None),
+             ("drawer", "tiroir", "sous la carte : une grille de la largeur de la carte, les boutons des addons", "text", None))
+    for i, (kind, name, desc, col, dot) in enumerate(items):
+        yy = y + 50 + i * 52
+        _mm_button(cv, kind, 84, yy - 6, color=col, dot=dot)
+        cv.text((120, yy), name, 19, "text")
+        cv.text((280, yy), desc, 16, "text2")
+
+    # réglages
+    r = _Rows(cv, 1150, W2 - 80, y - 20)
+    r.section("Minicarte", first=True)
+    r.row("Taille", None, _ui_slider, 0.45, "220")
+    r.row("Zoom à la molette", None, _ui_switch, True)
+    r.row("Nom de la zone", None, _ui_switch, True)
+    r.row("Coordonnées", None, _ui_switch, True)
+    r.row("Boutons des addons", "rangés dans le tiroir", _ui_switch, True)
+    cv.text((60, H2 - 30), "Mode édition : la carte se place et se règle (taille) ; nom, boutons et tiroir la suivent. "
+            "Couper l'élément : /reload, la minicarte du jeu revient telle quelle.", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -9022,7 +9165,8 @@ def main() -> int:
                      ("maquette-ui-menace.png", mockup_ui_threat),
                      ("maquette-ui-etats.png", mockup_ui_states),
                      ("maquette-ui-effets.png", mockup_ui_auras),
-                     ("maquette-ui-mode-test.png", mockup_ui_edit_test)):
+                     ("maquette-ui-mode-test.png", mockup_ui_edit_test),
+                     ("maquette-ui-minicarte.png", mockup_ui_minimap)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

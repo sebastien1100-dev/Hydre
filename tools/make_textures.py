@@ -24,7 +24,8 @@ OUT = REPO / "Hydre" / "Media" / "Textures"
 UI_OUT = REPO / "HydreUI" / "Media" / "Textures"
 UI_SHARED = ("Dot32", "Pill64", "Check32", "Dash32", "Close32", "Reload32", "LogoTint64", "RoundMask64", "Glow128", "Puzzle32", "Gear32",
              "Move32", "Ring64", "Neck16", "NeckBase64", "Head64", "Grid32", "Magnet32", "Nudge32",  # mode édition (HydreUI 0.10.0)
-             "RoleTank32", "RoleHeal32", "RoleDps32")  # rôle du groupe (cadres d'unité, HydreUI 0.12.0)
+             "RoleTank32", "RoleHeal32", "RoleDps32",  # rôle du groupe (cadres d'unité, HydreUI 0.12.0)
+             "MicroMail32", "Search32")  # minicarte : courrier, suivi (HydreUI 0.16.0)
 SS = 8  # suréchantillonnage : dessin à 8x puis réduction (bords lisses)
 
 
@@ -935,6 +936,32 @@ def bar_textures():
         "Play32": white_shape(32, lambda d, b: d.polygon([(0.28 * b, 0.16 * b), (0.28 * b, 0.84 * b), (0.84 * b, 0.5 * b)],
                                                           fill=255)),  # mode test du mode édition (0.15.0)
         "Shadow64": soft_shadow(),
+        **minimap_textures(),
+    }
+
+
+def minimap_textures():
+    """Minicarte d'HydreUI (0.16.0, docs/maquette-ui-minicarte.png) : œil de la file d'attente, tiroir des addons
+    (quatre carrés). La carte est carrée, sans arrondi : masque blanc plein du jeu."""
+    def eye(d, b):
+        w = b * STROKE
+        cy = b * 0.5
+        d.chord((b * 0.1, b * 0.22, b * 0.9, b * 0.98), 200, 340, fill=255)
+        d.chord((b * 0.1 + w, b * 0.22 + w, b * 0.9 - w, b * 0.98 - w), 200, 340, fill=0)
+        d.chord((b * 0.1, b * 0.02, b * 0.9, b * 0.78), 20, 160, fill=255)
+        d.chord((b * 0.1 + w, b * 0.02 + w, b * 0.9 - w, b * 0.78 - w), 20, 160, fill=0)
+        r = b * 0.13
+        d.ellipse((b * 0.5 - r, cy - r, b * 0.5 + r, cy + r), fill=255)
+
+    def drawer(d, b):
+        s, g = b * 0.3, b * 0.1
+        for x0 in (b * 0.5 - g / 2 - s, b * 0.5 + g / 2):
+            for y0 in (b * 0.5 - g / 2 - s, b * 0.5 + g / 2):
+                d.rounded_rectangle((x0, y0, x0 + s, y0 + s), s * 0.22, fill=255)
+
+    return {
+        "Eye32": white_shape(32, eye),
+        "Drawer32": white_shape(32, drawer),
     }
 
 

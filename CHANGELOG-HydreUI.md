@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.16.0 · 10/12/2026
+
+- Nouvel élément « Minicarte » (docs/maquette-ui-minicarte.png, A) : carte carrée, angles nets, taille réglable (120 à 400) ; plus
+  de bordure ronde, de boussole, de boutons + / -, d'heure ni de calendrier ; zoom à la molette.
+- Nom de la zone en haut de la carte, centré, sur un voile sombre, contour noir (lisible sur le terrain), à la couleur
+  de la zone (sous-zone en petit dessous) ; coordonnées en bas, au milieu.
+- Boutons du jeu redessinés aux coins : suivi (toujours), courrier (en attente, avec une pastille), file d'attente
+  (en file) ; leurs clics et infobulles restent ceux du jeu.
+- Boutons des addons rangés dans un tiroir : il s'ouvre sous la carte, de sa largeur.
+- Mode édition : la carte se place et se règle par ses coins ; nom de la zone, coordonnées, suivi, courrier, file
+  d'attente et bouton du tiroir se déplacent chacun, et suivent la carte quand elle bouge. Couper l'élément : /reload.
+
 ## 0.15.1 · 10/12/2026
 
 - Mode édition : cases « Débuffs de la cible » et « Buffs de la cible », indépendantes ; chacune garde son écart avec
