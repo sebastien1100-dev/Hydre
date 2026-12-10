@@ -125,6 +125,8 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     d'abord : en combat, le jeu ne rend plus aucun effet). Cadre de la cible de la focalisation : pas pour l'instant.
     Buffs et débuffs (choix du joueur, 10/12/2026) : tes effets et ceux de ta cible sur leurs cadres d'unité, et tes
     effets en haut de l'écran ; relevé /hui effets (HydreUI 0.14.0) avant la maquette.
+    Fait (HydreUI 0.15.0 et 0.15.1). Effets de la focalisation : pas pour l'instant ; effets du groupe : avec les
+    cadres de groupe, le moment venu (choix du joueur, 10/12/2026).
 
 ## Plus tard
 
