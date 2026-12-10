@@ -380,6 +380,15 @@ function Plan:Vendor(db, id)
 	if d then return { price = d[1], who = d[2], zone = d[3], shipped = true } end
 end
 
+-- Achat chez le marchand de n objets : vendus par lot de stack (5 fioles pour un prix...), on achète des lots
+-- entiers (0.7.100). unit : prix d'un objet (prix du lot / stack). Rend le nombre d'objets achetés et leur coût.
+function Plan:LotBuy(unit, stack, n)
+	stack = math.max(1, stack or 1)
+	if stack == 1 then return n, math.ceil(unit * n - 1e-6) end
+	local lots = math.ceil(n / stack)
+	return lots * stack, lots * math.floor(unit * stack + 0.5)
+end
+
 -- But : le palier suivant à acheter chez le maître (50, 125, 200), sinon le maximum du palier actuel.
 -- Rend target, "tier" (palier à acheter à ce niveau) ou "max" ; nil si plus rien à monter.
 function Plan:Target(rank, max)

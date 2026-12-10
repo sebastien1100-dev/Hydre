@@ -1213,6 +1213,14 @@ test("savoir-faire : couleurs apprises et plan pour monter", function()
 	local y2, exact2 = Pl:Yellow(e2)
 	eq(y2, 60, "sans relevé : jaune estimé 40 sous le gris")
 	eq(exact2, false, "estimé")
+	-- achat par lots (0.7.100) : 7 fioles vendues par 5 à 20 pc le lot : deux lots, 10 fioles, 40 pc
+	local got, cost = Pl:LotBuy(20 / 5, 5, 7)
+	eq(got, 10, "lots entiers achetés")
+	eq(cost, 40, "coût de deux lots")
+	got, cost = Pl:LotBuy(10 / 3, 3, 3)
+	eq(cost, 10, "un lot au prix rond (pas d'arrondi qui dérive)")
+	got, cost = Pl:LotBuy(15, 1, 4)
+	eq(got .. "/" .. cost, "4/60", "vendu à l'unité : inchangé")
 	-- plan : 96 » 110. Pierre : orange jusqu'à 105 (pierre lourde) ; masse (maître, dès 100) : orange, utilise une pierre
 	local db = { catalog = { Forge = {
 		[1] = { name = "Pierre de lest", trivial = 150, out = 900, reag = { { id = 800, n = 1 } }, ob = { o = 105, y = 106 } },

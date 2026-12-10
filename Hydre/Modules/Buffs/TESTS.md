@@ -109,3 +109,10 @@ PNJ alliés (0.7.55)
 
 1. Une touche attachée au bouton des buffs. En combat (mannequin d'entraînement), taper /reload. Aucune erreur Lua,
    aucun « action bloquée ». À la fin du combat, le bouton apparaît et la touche marche.
+
+## Cadre du bouton (0.7.101)
+
+1. Buffs et auras, réglages d'affichage : « Cadre du bouton » activé par défaut, le bouton comme avant.
+2. Le couper : à l'écran, plus de fond sombre ni de liseré autour du bouton (mode réduit ou non) ; l'aperçu pareil.
+   Le clic lance toujours le buff ; le survol éclaire toujours la place du bouton.
+3. Le rallumer : le cadre revient. /reload : le réglage est gardé. Aucune erreur Lua.

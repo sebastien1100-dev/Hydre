@@ -224,7 +224,7 @@ local function build()
 	panel.buy:HookScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
 end
 
--- Ce que montre le panneau : { here = { { id, n, index, price, stack } }, other = { { id, n } }, cost, slots }
+-- Ce que montre le panneau : { here = { { id, n, index, price, stack, cost } }, other = { { id, n } }, cost, slots }
 local function content()
 	local shop = module.db.shop
 	if not (shop and shop.items) then return nil end
@@ -235,9 +235,11 @@ local function content()
 	for id, n in pairs(shop.items) do
 		local s = sold[id]
 		if s then
-			out.here[#out.here + 1] = { id = id, n = n, index = s.index, price = s.price, stack = s.stack }
-			out.cost = out.cost + s.price * n
-			out.slots = out.slots + math.ceil(n / maxStack(id))
+			-- vendu par lot : des lots entiers, qui coûtent et prennent de la place (0.7.100)
+			local got, cost = P.Plan:LotBuy(s.price, s.stack, n)
+			out.here[#out.here + 1] = { id = id, n = n, index = s.index, price = s.price, stack = s.stack, cost = cost }
+			out.cost = out.cost + cost
+			out.slots = out.slots + math.ceil(got / maxStack(id))
 		else
 			out.other[#out.other + 1] = { id = id, n = n }
 		end
@@ -245,7 +247,6 @@ local function content()
 	local byName = function(a, b) return itemName(a.id) < itemName(b.id) end
 	table.sort(out.here, byName)
 	table.sort(out.other, byName)
-	out.cost = math.ceil(out.cost - 1e-6)
 	return out
 end
 
@@ -279,7 +280,7 @@ function UI:Refresh()
 			r.name:SetTextColor(T:RGB(here and "text" or "text3"))
 			r.n:SetText("×" .. it.n)
 			r.n:SetTextColor(T:RGB(here and "text2" or "text3"))
-			r.price:SetText(here and Hydre:FormatMoney(math.ceil(it.price * it.n - 1e-6)) or "")
+			r.price:SetText(here and Hydre:FormatMoney(it.cost) or "")
 			local sub = not here and v and v.who and L.SF_SHOP_SOLD_BY:format(v.who, v.zone or "?") or ""
 			r.sub:SetText(sub)
 			r:SetHeight(sub ~= "" and 38 or 22)

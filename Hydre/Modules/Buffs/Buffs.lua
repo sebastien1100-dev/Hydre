@@ -18,7 +18,8 @@ local A = Hydre.Buffs.Allies
 
 local module, page
 local LW, RX = 380, 430          -- colonne de gauche (largeur) ; début de celle de droite
-local ROW, ROW2, SPELL_H, MEMBER_H, PLAN_H = 40, 32, 42, 28, 28
+-- colonne de gauche resserrée en 0.7.101 (une ligne de plus : « Cadre du bouton »), même hauteur qu'avant
+local ROW, ROW2, SPELL_H, MEMBER_H, PLAN_H = 36, 31, 42, 28, 28
 local CHECK_X = { -155, -100, -45 } -- centres des cases cible / toi / groupe (depuis le bord droit)
 local BLESS_SHORT = { might = "BUF_B_MIGHT", wisdom = "BUF_B_WISDOM", kings = "BUF_B_KINGS", light = "BUF_B_LIGHT",
 	salvation = "BUF_B_SALVATION" }
@@ -43,16 +44,16 @@ local function buildPreview(root)
 	line:SetSize(LW, 1)
 	local box = CreateFrame("Frame", nil, root)
 	box:SetPoint("TOPLEFT", 0, -84)
-	box:SetSize(LW, 116)
+	box:SetSize(LW, 106)
 	local bg = box:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
 	bg:SetColorTexture(T:RGB("tile"))
 	local card = CreateFrame("Frame", nil, box)
 	card:SetPoint("LEFT", 18, 0)
 	card:SetSize(220, 84)
-	local cbg = card:CreateTexture(nil, "BACKGROUND")
-	cbg:SetAllPoints()
-	cbg:SetColorTexture(T:RGB("bg"))
+	card.bg = card:CreateTexture(nil, "BACKGROUND")
+	card.bg:SetAllPoints()
+	card.bg:SetColorTexture(T:RGB("bg"))
 	Widgets:Border(card, "line2")
 	card.icon = Widgets:ClassIcon(card, 46)
 	card.icon:SetPoint("LEFT", 10, 0)
@@ -75,13 +76,13 @@ local function buildPreview(root)
 	root.none = Widgets:Text(box, "small", "text3", L.BUF_NONE)
 	root.none:SetPoint("LEFT", 18, 0)
 	local nx = Widgets:Label(box, L.BUF_NEXT)
-	nx:SetPoint("TOPLEFT", 252, -16)
+	nx:SetPoint("TOPLEFT", 252, -12)
 	root.nextLabel = nx
 	root.nextRows = {}
 	for i = 1, 3 do
 		local r = CreateFrame("Frame", nil, box)
 		r:SetSize(120, 26)
-		r:SetPoint("TOPLEFT", 252, -30 - (i - 1) * 26)
+		r:SetPoint("TOPLEFT", 252, -26 - (i - 1) * 26)
 		r.icon = Widgets:ClassIcon(r, 16)
 		r.icon:SetPoint("LEFT", 0, 0)
 		r.who = Widgets:Text(r, "small", "text")
@@ -129,6 +130,8 @@ local function refreshPreview()
 		local card = page.card
 		local compact = module.db.compact
 		card:SetWidth(compact and 66 or 220)
+		card.bg:SetShown(module.db.framed ~= false)
+		card:SetBorderShown(module.db.framed ~= false)
 		for _, t in ipairs({ card.name, card.sub, card.who, card.kind }) do t:SetShown(not compact) end
 		card.icon:SetItem(B.SpellIcon(e.id), B.EdgeColor(e, c.class, compact))
 		card.key:SetText(M:KeyText(key, true, L))
@@ -219,18 +222,19 @@ end
 
 local function buildSettings(root)
 	local l = Widgets:Label(root, L.BUF_DISPLAY)
-	l:SetPoint("TOPLEFT", 0, -222)
-	local y = 238
+	l:SetPoint("TOPLEFT", 0, -212)
+	local y = 228
 	local line = Widgets:Line(root, "line")
 	line:SetPoint("TOPLEFT", 0, -y)
 	line:SetSize(LW, 1)
 	root.switches = {}
 	for _, o in ipairs({ { "show", L.BUF_S_SHOW, L.BUF_S_SHOW_SUB }, { "combatHide", L.BUF_S_COMBAT, L.BUF_S_COMBAT_SUB },
-		{ "compact", L.BUF_S_COMPACT, L.BUF_S_COMPACT_SUB }, { "targetFirst", L.BUF_S_ORDER, L.BUF_S_ORDER_SUB },
+		{ "compact", L.BUF_S_COMPACT, L.BUF_S_COMPACT_SUB }, { "framed", L.BUF_S_FRAMED, L.BUF_S_FRAMED_SUB },
+		{ "targetFirst", L.BUF_S_ORDER, L.BUF_S_ORDER_SUB },
 		{ "around", L.BUF_S_AROUND, L.BUF_S_AROUND_SUB, L.BUF_S_AROUND_TIP },
 		{ "thanks", L.BUF_S_THANKS, L.BUF_S_THANKS_SUB, L.BUF_S_THANKS_TIP } }) do
 		local t = Widgets:Text(root, "text", "text", o[2])
-		t:SetPoint("TOPLEFT", 0, -(y + 8))
+		t:SetPoint("TOPLEFT", 0, -(y + 6))
 		local d = Widgets:Text(root, "small", "text2", o[3])
 		d:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -3)
 		local sw = Widgets:Switch(root, function(checked)
@@ -1092,6 +1096,7 @@ module = Hydre:RegisterModule({
 		show = true,        -- bouton flottant affiché (quand un buff manque)
 		combatHide = true,  -- caché en combat (il ne change de toute façon plus en combat)
 		compact = false,    -- mode réduit : l'icône seule avec sa touche
+		framed = true,      -- cadre du bouton : fond sombre et liseré (coupé : l'icône seule, sans fond, 0.7.101)
 		targetFirst = true, -- ordre : cible, toi, groupe (sinon toi d'abord)
 		warn = 2,           -- prévenir quand il reste moins de N minutes
 		size = 48,          -- taille de l'icône du bouton

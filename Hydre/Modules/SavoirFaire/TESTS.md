@@ -210,3 +210,9 @@
    désenchante comme avant.
 2. Pareil avec « Fabriquer la suite » (panneau d'un métier ouvert, puis combat). Aucune erreur Lua, aucun
    « action bloquée ».
+
+## Achat d'un objet vendu par lots (0.7.100)
+
+1. Liste d'achats avec un objet vendu par lots (fioles, par 5), en quantité qui ne tombe pas juste (7) : chez le
+   marchand, la ligne et le total donnent le prix de deux lots ; la place dans les sacs compte 10 objets.
+2. « Tout acheter » : deux lots achetés, le reste de la liste comme avant. Aucune erreur Lua.

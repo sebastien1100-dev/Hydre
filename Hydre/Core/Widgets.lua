@@ -582,6 +582,9 @@ function Widgets:Border(frame, color)
 	function frame:SetBorderColor(name)
 		for _, t in ipairs(edges) do t:SetColorTexture(T:RGB(name)) end
 	end
+	function frame:SetBorderShown(shown)
+		for _, t in ipairs(edges) do t:SetShown(shown) end
+	end
 	frame:SetBorderColor(color or "line2")
 end
 

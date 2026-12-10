@@ -2,6 +2,17 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.101 · 10/12/2026
+
+- Buffs et auras : nouveau réglage « Cadre du bouton ». Coupé, le bouton des buffs n'a plus de fond sombre ni de
+  liseré autour : l'icône seule (avec sa touche), à l'écran comme dans l'aperçu.
+
+## 0.7.100 · 09/12/2026
+
+- Métiers : liste d'achats chez le marchand, un objet vendu par lots (5 fioles pour un prix...) compte maintenant
+  le prix des lots entiers achetés, et leur place dans les sacs ; avant, le total était trop bas et l'achat
+  pouvait manquer d'or ou de place.
+
 ## 0.7.99 · 09/12/2026
 
 - Rangement : fenêtre du trajet de rangement, un bouton « Annuler » en double, jamais affiché, n'est plus créé
