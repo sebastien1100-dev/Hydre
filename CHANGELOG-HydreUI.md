@@ -2,6 +2,14 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.16.1 · 10/12/2026
+
+- Cible de la cible : plus d'erreur en combat quand le jeu cache son nom (« attempt to compare... secret string ») ;
+  le cadre est alors relu en entier à chaque passage.
+- Cadres d'unité : plus d'erreur en combat quand le jeu cache la classe, l'humeur, le niveau ou le rang d'une unité
+  (« secret keys »), ou son nom (largeur du nom) ; ce qui est caché est laissé de côté (couleur et infos par
+  défaut).
+
 ## 0.16.0 · 10/12/2026
 
 - Nouvel élément « Minicarte » (docs/maquette-ui-minicarte.png, A) : carte carrée, angles nets, taille réglable (120 à 400) ; plus

@@ -423,3 +423,8 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
       file : case pâle « montré seulement... » ; remettre à sa place : sa place d'origine.
 - [ ] « Nom de la zone », « Coordonnées », « Boutons des addons » coupés : chacun disparaît.
 - [ ] Élément coupé, puis /reload : la minicarte du jeu revient telle quelle.
+
+## Cible de la cible en combat (0.16.1)
+
+- [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
+      cible de la cible suit (nom, vie) ; elle change : le cadre aussi.

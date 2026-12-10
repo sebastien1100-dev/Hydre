@@ -81,6 +81,19 @@ local function call(fn, ...)
 	if ok then return a, b, c end
 end
 
+-- Comme call, mais une valeur secrète devient nil (classe, humeur, niveau... d'une unité, en combat, selon l'unité :
+-- rien ne peut être comparé ni servir de clé ; HydreUI 0.16.1)
+local function secretFree(v)
+	local sec = _G.issecretvalue
+	if sec and sec(v) then return nil end
+	return v
+end
+
+local function plain(fn, ...)
+	local a, b, c = call(fn, ...)
+	return secretFree(a), secretFree(b), secretFree(c)
+end
+
 ---------------------------------------------------------------------------
 -- Calculs faits par le jeu (valeurs secrètes en combat)
 ---------------------------------------------------------------------------
@@ -953,17 +966,17 @@ end
 ---------------------------------------------------------------------------
 local function isDead(unit)
 	local dead = call(_G.UnitIsDeadOrGhost, unit)
-	return dead == true and not Logic.IsSecret(dead)
+	return not Logic.IsSecret(dead) and dead == true -- (secret : rien de comparé)
 end
 
 -- État d'un joueur (0.14.0, docs/maquette-ui-etats.png, B) : « off » (déconnecté, relevé /hui etat : lisible),
 -- « ghost », « dead » ; nil sinon.
 local function unitState(unit)
-	if call(_G.UnitIsPlayer, unit) == true then
+	if plain(_G.UnitIsPlayer, unit) == true then
 		local on = call(_G.UnitIsConnected, unit)
 		if not Logic.IsSecret(on) and on == false then return "off" end
 	end
-	if isDead(unit) then return call(_G.UnitIsGhost, unit) == true and "ghost" or "dead" end
+	if isDead(unit) then return plain(_G.UnitIsGhost, unit) == true and "ghost" or "dead" end
 end
 local STATE = { off = { "plug", "UF_OFFLINE", "UF_OFFLINE_TIP" }, dead = { "skull", "UF_DEAD", "UF_DEAD_TIP" },
 	ghost = { "ghost", "UF_GHOST", "UF_GHOST_TIP" } }
@@ -1067,11 +1080,12 @@ local function updateIdentity(f)
 	local unit = f.unit
 	if not _G.UnitExists(unit) then return end
 	local fk = f.fake -- mode test : fausses données (aperçu du mode édition)
-	local isPlayer = not fk and call(_G.UnitIsPlayer, unit) == true
+	-- (secrets en combat pour certaines unités : plain les écarte)
+	local isPlayer = not fk and plain(_G.UnitIsPlayer, unit) == true
 	local className, classFile
-	if not fk then className, classFile = call(_G.UnitClass, unit) end
-	local reaction = fk and fk.reaction or call(_G.UnitReaction, unit, "player")
-	local tapped = not fk and call(_G.UnitIsTapDenied, unit) == true
+	if not fk then className, classFile = plain(_G.UnitClass, unit) end
+	local reaction = fk and fk.reaction or plain(_G.UnitReaction, unit, "player")
+	local tapped = not fk and plain(_G.UnitIsTapDenied, unit) == true
 	local state = not fk and unitState(unit) or nil
 	local dead = state ~= nil -- déconnecté, mort, fantôme : tout en gris
 	local color = Logic.UnitColor(isPlayer, classFile, reaction, tapped)
@@ -1097,8 +1111,8 @@ local function updateIdentity(f)
 		if fk then
 			f.info:SetText(Logic.Info(false, fk.level, nil, fk.class, fk.creature, true))
 		else
-			f.info:SetText(Logic.Info(isPlayer, call(_G.UnitLevel, unit), className, call(_G.UnitClassification, unit),
-				call(_G.UnitCreatureType, unit), true)) -- rang : pastille sur le portrait (0.9.3)
+			f.info:SetText(Logic.Info(isPlayer, plain(_G.UnitLevel, unit), className, plain(_G.UnitClassification, unit),
+				plain(_G.UnitCreatureType, unit), true)) -- rang : pastille sur le portrait (0.9.3)
 		end
 		-- nom raccourci (« ... ») s'il pousserait la ligne d'infos sous les chiffres de la vie (0.3.1)
 		-- (les chiffres ne comptent que s'ils sont à la même place que le nom)
@@ -1110,9 +1124,12 @@ local function updateIdentity(f)
 		local resting = unit == "player" and S().playerStatus and call(_G.IsResting) == true
 			and (f.d.infoPos == f.d.namePos or f.d.infoPos == "hidden")
 		local room = f.d.barW - values - info - (resting and (REST_W * (f.d.infoSize or 10) / 10 + 7) or 0)
-		if f.name:GetStringWidth() > room then f.name:SetWidth(math.max(40, room)) end
-	elseif f.name:GetStringWidth() > f.d.barW then
-		f.name:SetWidth(f.d.barW)
+		-- nom secret (en combat, selon l'unité) : sa largeur l'est aussi ; la place est donnée telle quelle
+		local nw = secretFree(f.name:GetStringWidth())
+		if not nw or nw > room then f.name:SetWidth(math.max(40, room)) end
+	else
+		local nw = secretFree(f.name:GetStringWidth())
+		if not nw or nw > f.d.barW then f.name:SetWidth(f.d.barW) end
 	end
 
 	-- pastille de rang (réglage « Élite, rare, boss », Cible) ; aperçu de la cible : un exemple (élite)
@@ -1121,7 +1138,7 @@ local function updateIdentity(f)
 		if f.preview then
 			if f.followsTarget then rk, rkColor, rkWord = "star", "gold", L.UF_ELITE end
 		elseif unit ~= "player" and not isPlayer then
-			rk, rkColor, rkWord = Logic.Rank(call(_G.UnitClassification, unit))
+			rk, rkColor, rkWord = Logic.Rank(plain(_G.UnitClassification, unit))
 		end
 	end
 	local rank = f.iconBox.rank
@@ -1974,7 +1991,10 @@ local function startPoll()
 		if not (f and _G.UnitExists("targettarget")) then return end
 		local name = call(_G.GetUnitName, "targettarget", true) or call(_G.UnitName, "targettarget")
 		local state = unitState("targettarget") or "" -- déconnecté, mort, fantôme (0.14.0)
-		if name ~= f.lastName or state ~= f.lastState then
+		-- nom secret (en combat, selon la cible) : aucune comparaison possible, tout est relu
+		local sec = _G.issecretvalue
+		local hidden = sec and (sec(name) or sec(f.lastName))
+		if hidden or name ~= f.lastName or state ~= f.lastState then
 			f.lastState = state
 			updateAll(f)
 		else
