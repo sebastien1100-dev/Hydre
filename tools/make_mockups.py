@@ -8458,6 +8458,85 @@ def mockup_ui_edit():
     return cv.img
 
 
+def mockup_ui_resource_text():
+    """HydreUI, ressource (demande du joueur, 10/12/2026) : en gris, ce que le sort en cours va dépenser (au bout de la
+    partie remplie) ; texte de la ressource avec ses réglages, comme celui de la vie (montrer, chiffres, place,
+    taille), cadre par cadre dans Textes. Trois exemples à gauche, les réglages à droite."""
+    W2, H2 = 1900, 1060
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · ressource · coût du sort et texte · à valider")
+    cv.hline(60, W2 - 60, 74)
+
+    def resbar(x, y, w, h, frac, cost, color, text=None, where="inside", size=17, mirror=False):
+        cv.d.rectangle((x - 2, y - 2, x + w + 2, y + h + 2), outline=(0, 0, 0), width=2)
+        cv.d.rectangle((x, y, x + w, y + h), fill=rgb("#141517"))
+        if mirror:
+            x0 = x + w * (1 - frac)
+            cv.d.rectangle((x0, y, x + w, y + h), fill=rgb(color))
+            if cost:
+                cv.d.rectangle((x0, y, x0 + w * cost, y + h), fill=rgb("#8a8d94"))
+        else:
+            x1 = x + w * frac
+            cv.d.rectangle((x, y, x1, y + h), fill=rgb(color))
+            if cost:
+                cv.d.rectangle((x1 - w * cost, y, x1, y + h), fill=rgb("#8a8d94"))
+        if text:
+            if where == "inside":
+                cv.text((x + w / 2, y + h / 2 + size * 0.36), text, size, "white", anchor="ms")
+            elif where == "end":
+                cv.text((x + w + 10, y + h / 2 + size * 0.36), text, size, "text", anchor="ls")
+            elif where == "below":
+                cv.text((x + (0 if mirror else w), y + h + size + 4), text, size, "text", anchor="ls" if mirror else "rs")
+
+    def frame(x, y, name, info, values, hp, color, portrait_col):
+        k = 1.6
+        icon = 34 * k
+        cv.rrect((x, y, x + icon, y + icon), 6, portrait_col)
+        cv.rrect((x + 2, y + 2, x + icon - 2, y + icon - 2), 6, "#2b3038")
+        bx = x + icon + 10 * k
+        cv.text((bx, y + 8), name, 21, color)
+        cv.text((bx + cv.width(name, 21) + 12, y + 8), info, 15, "text2")
+        cv.text((bx + 280 * k, y + 8), values, 16, "text", anchor="rs")
+        cv.d.rectangle((bx - 2, y + 18, bx + 280 * k + 2, y + 18 + 11 * k + 2), outline=(0, 0, 0), width=2)
+        cv.d.rectangle((bx, y + 20, bx + 280 * k, y + 20 + 11 * k), fill=rgb("#141517"))
+        cv.d.rectangle((bx, y + 20, bx + 280 * k * hp, y + 20 + 11 * k), fill=rgb(color))
+        return bx, y + 20 + 11 * k + 2
+
+    X = 80
+    cv.text((X, 140), "A  ton cadre · ressource collée", 24, "text", weight="Light")
+    cv.text((X, 168), "texte au bout de la barre ; en gris : ce que Vague de soins va dépenser", 15, "text2")
+    bx, by = frame(X, 200, "Nestor Grospaf", "Chaman lvl. 13", "1 840 / 2 100", 0.86, "SHAMAN", "SHAMAN")
+    resbar(bx, by + 2, 280 * 1.6, 7, 0.82, 0.11, "#3d6fe0", "820", "end", 17)
+
+    cv.text((X, 360), "B  barre détachée", 24, "text", weight="Light")
+    cv.text((X, 388), "texte dans la barre, valeur / maximum", 15, "text2")
+    cv.text((X + 60, 424), "pendant le sort", 15, "text3")
+    resbar(X + 60, 436, 400, 16, 0.82, 0.11, "#3d6fe0", "820 / 1 000", "inside", 15)
+    cv.text((X + 60, 500), "le sort fini : le gris est parti, la barre est descendue", 15, "text3")
+    resbar(X + 60, 512, 400, 16, 0.71, 0, "#3d6fe0", "710 / 1 000", "inside", 15)
+
+    cv.text((X, 640), "C  cible · rage", 24, "text", weight="Light")
+    cv.text((X, 668), "texte dessous, en % ; pas de gris (seulement tes sorts)", 15, "text2")
+    resbar(X + 60, 700, 448, 7, 0.45, 0, "#f2a27e", "45 %", "below", 17, mirror=True)
+
+    cv.text((X, 820), "Gris : le coût du sort en cours, posé au bout de la partie remplie (il suit la barre).", 16,
+            "text3")
+    cv.text((X, 846), "Ton sort seulement (le jeu ne donne pas le coût des sorts des monstres).", 16, "text3")
+
+    # réglages
+    x0, x1 = 1000, W2 - 80
+    r = _Rows(cv, x0, x1, 120)
+    r.section("Textes · Ressource  (pour chaque cadre, comme la vie)", first=True)
+    r.row("Montrer", None, _ui_switch, True)
+    r.row("Chiffres", None, _ui_choice, ["820", "820 / 1 000", "82 %"], "820")
+    r.row("Place", None, _ui_choice, ["dans la barre", "au bout", "dessous"], "au bout")
+    r.row("Taille", None, _ui_slider, 0.3, "10")
+    r.section("Ressources · Coût du sort")
+    r.row("Coût en gris", "ce que ton sort en cours va dépenser", _ui_switch, True)
+    cv.text((x0, r.y + 50), "La police est celle choisie pour le cadre (Textes).", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -8545,7 +8624,8 @@ def main() -> int:
                      ("maquette-ui-cadres-sous-pages.png", mockup_ui_subs_pages),
                      ("maquette-ui-cible-rang.png", mockup_ui_rank),
                      ("maquette-ui-contour.png", mockup_ui_outline),
-                     ("maquette-ui-mode-edition.png", mockup_ui_edit)):
+                     ("maquette-ui-mode-edition.png", mockup_ui_edit),
+                     ("maquette-ui-ressource-texte.png", mockup_ui_resource_text)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

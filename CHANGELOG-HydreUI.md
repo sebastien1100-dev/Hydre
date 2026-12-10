@@ -2,6 +2,22 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.11.0 · 10/12/2026
+
+- Ressource (docs/maquette-ui-ressource-texte.png) : pendant que tu lances un sort, ce qu'il va dépenser passe en
+  gris au bout de ta ressource (ton cadre et la barre détachée ; réglage « Coût en gris » dans Ressources).
+- Texte de la ressource, cadre par cadre dans Textes (à droite, sous l'aperçu) : montrer, chiffres (820,
+  820 / 1 000, 82 %), place (dans la barre, au bout, dessous), taille ; montré sur toi et ta cible au départ.
+- Barre d'incantation de la cible : centrée entre les barres de la cible et la cible de la cible (autant de place
+  dessus que dessous).
+
+## 0.10.1 · 10/12/2026
+
+- Barre d'incantation de la cible : juste sous la cible ; la cible de la cible collée dessous passe sous la barre
+  (sa place est gardée même sans sort : elle ne bouge pas en combat). Barre coupée : la cible de la cible remonte.
+- Barres d'incantation de la cible et de la focalisation : un peu plus haut, à la largeur de la barre de vie, icône
+  comprise (elle ne dépasse plus à gauche).
+
 ## 0.10.0 · 09/12/2026
 
 - Mode édition (docs/maquette-ui-mode-edition.png) : icône à quatre flèches dans le coin de la fenêtre, ou `/hui edit`.

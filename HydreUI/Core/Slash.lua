@@ -297,6 +297,68 @@ local function probeFocus()
 	UI:Print(L.PROBE_FOCUS_WATCH)
 end
 
+---------------------------------------------------------------------------
+-- /hui cout (0.11.0) : pourquoi le coût du sort en gris ne se voit pas. Pendant 2 minutes, à chaque sort que tu
+-- commences : le sort (UnitCastingInfo), ce que le jeu donne de son coût, ta ressource, et ce que ton cadre en a fait
+-- (HydreUIPlayerFrame.costWhy). Gardé dans la sauvegarde (HydreUIDB.probe.cout). Rien n'est changé.
+---------------------------------------------------------------------------
+local costWatch
+local function probeCost()
+	local lines = {}
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.cout = lines
+	local function out(line)
+		lines[#lines + 1] = line
+		UI:Print(line)
+	end
+	UI:Print(L.PROBE_COST)
+	local C = _G.C_Spell
+	out(("version %s · C_Spell.GetSpellPowerCost %s · GetSpellPowerCost %s · UnitPowerPercent %s"):format(UI.version,
+		show(C and C.GetSpellPowerCost ~= nil), show(_G.GetSpellPowerCost ~= nil), show(_G.UnitPowerPercent ~= nil)))
+	costWatch = costWatch or _G.CreateFrame("Frame")
+	local seen = 0
+	costWatch:UnregisterAllEvents()
+	costWatch:RegisterEvent("UNIT_SPELLCAST_START")
+	costWatch:SetScript("OnEvent", function(_, _, unit)
+		if unit ~= "player" then return end
+		seen = seen + 1
+		if seen > 4 then return end
+		local res = { pcall(_G.UnitCastingInfo, "player") }
+		out(("sort : %s · n° %s · en combat %s"):format(show(res[2]), show(res[10]),
+			show(_G.InCombatLockdown() and true or false)))
+		local fn = (C and C.GetSpellPowerCost) or _G.GetSpellPowerCost
+		local ok, costs = pcall(fn or error, res[10])
+		if not ok then
+			out("   coût : refusé")
+		elseif type(costs) ~= "table" then
+			out("   coût : " .. show(costs))
+		else
+			out(("   coût : %d entrée(s)"):format(#costs))
+			for i, c in ipairs(costs) do
+				local keys = {}
+				for k, v in pairs(c) do keys[#keys + 1] = tostring(k) .. "=" .. show(v) end
+				table.sort(keys)
+				out(("   %d. %s"):format(i, table.concat(keys, " ")))
+			end
+		end
+		out(("   ressource : type %s · %s / %s"):format(show(try(_G.UnitPowerType, "player")),
+			show(try(_G.UnitPower, "player")), show(try(_G.UnitPowerMax, "player"))))
+		-- ce que ton cadre en a fait (un instant plus tard : après son propre traitement de l'évènement)
+		_G.C_Timer.After(0.05, function()
+			local f = _G.HydreUIPlayerFrame
+			out("   cadre : " .. tostring(f and f.costWhy or "pas de cadre HydreUI"))
+		end)
+	end)
+	local token = {}
+	costWatch.token = token
+	_G.C_Timer.After(120, function()
+		if costWatch.token ~= token then return end
+		costWatch:UnregisterAllEvents()
+		UI:Print(L.PROBE_FOCUS_END)
+	end)
+	UI:Print(L.PROBE_COST_WATCH)
+end
+
 local COMMANDS = {
 	[""] = function() UI.Window:Toggle() end,
 	liste = printList,
@@ -316,6 +378,8 @@ local COMMANDS = {
 	life = probeLife,
 	focus = probeFocus,
 	focalisation = probeFocus,
+	cout = probeCost,
+	cost = probeCost,
 	edit = function() UI.Edit:Toggle() end,
 	edition = function() UI.Edit:Toggle() end,
 	on = function(arg) switch(arg, true) end,

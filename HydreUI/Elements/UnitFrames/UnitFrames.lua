@@ -31,6 +31,7 @@ local ROW_GAP = 3       -- points « D rangée » : écart sous le bloc
 -- place gardée pour les chiffres de la vie, selon leur forme (le nom est raccourci s'il la prendrait), à 10 points
 local VALUES_W = { values = 90, percent = 34, both = 130 }
 local REST_W = 40       -- place gardée pour « repos » (seulement quand tu te reposes), à 10 points
+local CAST_H, CAST_ICON, CAST_GAP = 8, 18, 6 -- barres d'incantation : hauteur, icône (au moins), écart
 local LOW = 0.25        -- vie basse : moins de 25 %
 local RECENT_DELAY = 0.35 -- dégâts récents : la barre claire attend un instant puis glisse
 
@@ -404,6 +405,20 @@ local function build(unit, mirror, globalName, d, parent)
 	f.cur:SetShown(d.full)
 	f.max:SetShown(d.full)
 
+	-- texte de la ressource (0.11.0, docs/maquette-ui-ressource-texte.png) : réglé dans Textes, cadre par cadre
+	f.ptext = Widgets:Text(f.texts, "unitValue", "text")
+	f.ptext:Hide()
+	-- coût du sort que tu lances : gris posé au bout de la partie remplie (ressource, mana du druide), coupé à la barre
+	for _, bar in ipairs({ f.power, f.mana }) do
+		if bar.SetClipsChildren then bar:SetClipsChildren(true) end
+		local over = CreateFrame("Frame", nil, bar)
+		over:SetAllPoints()
+		over:SetFrameLevel(bar:GetFrameLevel() + 1)
+		bar.cost = over:CreateTexture(nil, "ARTWORK")
+		bar.cost:SetColorTexture(T:RGB("text2"))
+		bar.cost:Hide()
+	end
+
 	f.gen = 0 -- monté à chaque changement d'unité (dégâts récents d'avant oubliés)
 	all[#all + 1] = f
 	return f
@@ -558,7 +573,20 @@ local function place(f)
 			f:SetPoint("TOPLEFT", tf, "TOPRIGHT", 12, 0)
 		else
 			-- sous la cible, alignée sur le bout droit de sa barre de vie (en miroir : pas sur le portrait)
-			f:SetPoint("TOPRIGHT", tf, "BOTTOMRIGHT", tf.mirror and -inner(tf.d) or 0, -4)
+			-- sous la barre d'incantation de la cible (place gardée même sans sort : cadre protégé, il ne bouge pas en
+			-- combat ; 0.10.1, demande du joueur)
+			local cs = Logic.CastSet(s, "target")
+			local below = 0
+			if cs.show ~= false then
+				below = cs.icon and math.max(CAST_ICON, cs.height + 10) or (cs.height + 14)
+				-- centrée entre les barres de la cible et la cible de la cible (demande du joueur) : autant de place
+				-- dessous que dessus (des barres au bas du cadre : textes « dessous », ligne d'infos)
+				local gap = tf:GetHeight() - (tf.d.topH or 0) - (tf.block:GetHeight() or 0)
+				below = below + math.max(4, math.floor(gap + 0.5))
+			else
+				below = 4
+			end
+			f:SetPoint("TOPRIGHT", tf, "BOTTOMRIGHT", tf.mirror and -inner(tf.d) or 0, -below)
 		end
 		return
 	end
@@ -717,6 +745,32 @@ local function layoutDetached(f, alpha)
 	det:SetShown(f.preview or s.playerShow ~= false)
 end
 
+-- Texte de la ressource (0.11.0) : dans la barre, au bout (côté vide) ou dessous ; suit la barre, même détachée.
+local function placePowerText(f)
+	local d, fs, bar = f.d, f.ptext, f.power
+	local on = d.powerShow and bar:IsShown()
+	fs:SetShown(on and true or false)
+	if not on then return end
+	local pos = d.powerPos or "end"
+	T:SetFontSize(fs, "unitValue", d.powerSize or 10, d.font, pos == "inside" and "OUTLINE" or "")
+	fs:SetShadowOffset(1, -1)
+	fs:SetShadowColor(0, 0, 0, 0.9)
+	fs:ClearAllPoints()
+	if pos == "inside" then
+		fs:SetPoint("CENTER", bar, "CENTER", 0, 0)
+	elseif pos == "below" then
+		if f.mirror then
+			fs:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -2)
+		else
+			fs:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -2)
+		end
+	elseif f.mirror then
+		fs:SetPoint("RIGHT", bar, "LEFT", -5, 0)
+	else
+		fs:SetPoint("LEFT", bar, "RIGHT", 5, 0)
+	end
+end
+
 -- Place les barres du bloc (la vie en haut, puis ce qui est montré), le fond et les textures.
 local function layout(f)
 	local d, s = f.d, S()
@@ -841,6 +895,7 @@ local function layout(f)
 		f.heal:SetPoint("BOTTOMLEFT", f.health.tex, "BOTTOMRIGHT")
 	end
 	f.heal:SetShown(s.heals and true or false)
+	placePowerText(f)
 end
 
 ---------------------------------------------------------------------------
@@ -1004,6 +1059,91 @@ local function updateHealth(f, instant)
 	pcall(f.cur.SetTextColor, f.cur, healthRGB(unit, "text", hp, hpMax)) -- chiffre en rouge adouci sous 25 %
 end
 
+-- Pourcentage de la ressource : calculé hors combat ; en combat (valeur secrète), demandé au jeu s'il sait le faire.
+local function powerPercent(unit, pType, p, pMax)
+	if readable(p, pMax) then return math.floor(p / pMax * 100 + 0.5) end
+	local CC = _G.CurveConstants
+	if CC and CC.ScaleTo100 and _G.UnitPowerPercent then
+		local ok, v = pcall(_G.UnitPowerPercent, unit, pType, false, CC.ScaleTo100)
+		if ok and v ~= nil then return v end
+	end
+end
+
+-- Coût du sort que tu lances (0.11.0) : n° du sort (nil : rien, ou un sort canalisé, déjà payé).
+local costSpell
+
+-- mx : ton maximum, lu auprès du jeu (relevé /hui cout, 0.11.0 : la barre qui a reçu une valeur secrète rend des
+-- bornes secrètes, alors que UnitPowerMax reste lisible pour toi)
+local function showCost(bar, cost, mx)
+	if Logic.IsSecret(mx) or type(mx) ~= "number" or mx <= 0 then return "maximum illisible" end
+	local c = bar.cost
+	c:ClearAllPoints()
+	if bar.mirror then
+		c:SetPoint("TOPLEFT", bar.tex, "TOPLEFT")
+		c:SetPoint("BOTTOMLEFT", bar.tex, "BOTTOMLEFT")
+	else
+		c:SetPoint("TOPRIGHT", bar.tex, "TOPRIGHT")
+		c:SetPoint("BOTTOMRIGHT", bar.tex, "BOTTOMRIGHT")
+	end
+	local w = math.max(1, bar:GetWidth() * math.min(1, cost / mx))
+	c:SetWidth(w)
+	c:Show()
+	return ("montré : %d sur %d, %d px"):format(cost, mx, w)
+end
+
+-- Coûts du sort (C_Spell, ou l'ancienne fonction) : liste de { type, cost, ... }.
+local function spellCosts(id)
+	local C = _G.C_Spell
+	local fn = (C and C.GetSpellPowerCost) or _G.GetSpellPowerCost
+	if not fn then return nil, "pas de GetSpellPowerCost" end
+	local ok, costs = pcall(fn, id)
+	if not ok then return nil, "GetSpellPowerCost refusé" end
+	if type(costs) ~= "table" then return nil, "GetSpellPowerCost : " .. tostring(costs) end
+	return costs
+end
+
+-- f.costWhy : ce qui s'est passé au dernier essai (relevé /hui cout).
+local function updateCost(f)
+	f.power.cost:Hide()
+	f.mana.cost:Hide()
+	if f.unit ~= "player" or f.preview then return end
+	if S().powerCost == false then f.costWhy = "réglage coupé" return end
+	if not costSpell then f.costWhy = "pas de sort en cours" return end
+	local costs, why = spellCosts(costSpell)
+	if not costs then f.costWhy = why return end
+	local pType = call(_G.UnitPowerType, "player")
+	if Logic.IsSecret(pType) then pType = nil end
+	f.costWhy = ("sort %s : %d coût(s), ressource %s"):format(tostring(costSpell), #costs, tostring(pType))
+	for _, c in ipairs(costs) do
+		local cost, kind = c.cost, c.type
+		if Logic.IsSecret(cost) or Logic.IsSecret(kind) then
+			f.costWhy = f.costWhy .. " · coût secret"
+		elseif type(cost) == "number" and cost > 0 then
+			local res
+			if kind == pType and f.power:IsShown() then
+				res = showCost(f.power, cost, call(_G.UnitPowerMax, "player", pType))
+			elseif kind == 0 and f.mana:IsShown() then
+				res = showCost(f.mana, cost, call(_G.UnitPowerMax, "player", 0))
+			else
+				res = "pas de barre pour ce type"
+			end
+			f.costWhy = ("%s · type %s coût %s : %s"):format(f.costWhy, tostring(kind), tostring(cost), res or "?")
+		else
+			f.costWhy = ("%s · type %s coût %s (%s %%)"):format(f.costWhy, tostring(kind), tostring(cost),
+				tostring(c.costPercent))
+		end
+	end
+end
+
+-- Ton sort en cours : relu à chaque évènement d'incantation (début, fin, interrompu...).
+local function readCost()
+	local ok, name, _, _, _, _, _, _, _, spellID = pcall(_G.UnitCastingInfo, "player")
+	costSpell = (ok and name and not Logic.IsSecret(spellID)) and spellID or nil
+	for _, f in ipairs(all) do
+		if f.unit == "player" and not f.preview then updateCost(f) end
+	end
+end
+
 local function updatePower(f)
 	local unit = f.unit
 	if not _G.UnitExists(unit) then return end
@@ -1017,6 +1157,19 @@ local function updatePower(f)
 		if mMax ~= nil then f.mana:SetMinMaxValues(0, mMax) end
 		if m ~= nil then f.mana:SetValue(m) end
 	end
+	local fs = f.ptext
+	if fs:IsShown() then
+		local fmt = f.d.powerFormat or "value"
+		local pc = fmt == "percent" and powerPercent(unit, pType, p, pMax) or nil
+		if pc ~= nil then
+			fs:SetFormattedText("%d %%", pc)
+		elseif fmt == "both" then
+			fs:SetFormattedText("%s / %s", Logic.Number(p), Logic.Number(pMax))
+		else
+			fs:SetText(Logic.Number(p)) -- (pourcentage que le jeu ne donne pas : la valeur)
+		end
+	end
+	if costSpell then updateCost(f) end
 end
 
 local function updateCombo(f)
@@ -1095,6 +1248,7 @@ local function applyDims()
 		-- places des textes : la place au-dessus ou dessous n'est gardée que si un texte y est
 		d.namePos, d.infoPos, d.valuePos = t.namePos, t.infoPos, t.valuePos
 		d.font = t.font
+		d.powerShow, d.powerFormat, d.powerPos, d.powerSize = t.powerShow, t.powerFormat, t.powerPos, t.powerSize
 		local valuePos = (d.full or d.numbers) and d.valuePos or nil -- petits cadres : chiffres seulement choisis
 		local infoPos = d.showInfo and d.infoPos or nil
 		local above = d.namePos == "above" or valuePos == "above" or infoPos == "above"
@@ -1223,7 +1377,6 @@ applyShownRef = applyShown
 -- (interruptible) ou gris (« non interruptible ») ; interrompue : rouge adouci un instant. Valeurs secrètes (sort
 -- d'un monstre en combat) : bornes et position données au jeu, ni calcul ni comparaison ; temps caché.
 ---------------------------------------------------------------------------
-local CAST_H, CAST_ICON, CAST_GAP = 8, 18, 6
 local CAST_KEEP = 0.6 -- interrompue : la barre reste un instant
 local casts = {}      -- [unité] = barre (player, target, focus)
 local isSecret = Logic.IsSecret
@@ -1454,21 +1607,19 @@ local function placeCasts()
 			if castOn("player") then hideGame({ "PlayerCastingBarFrame" }) else showGame({ "PlayerCastingBarFrame" }) end
 		end)
 	end
+	-- cible de la cible collée dessous : elle laisse la place à la barre de la cible (hauteur, icône, montrée)
+	local tt = frames.targettarget
+	if tt then UI:AfterCombat(function() place(tt) end) end
 	for _, unit in ipairs({ "target", "focus" }) do
 		local c, f = casts[unit], frames[unit]
 		if c and f then
 			c:ClearAllPoints()
 			local cs = castSet(unit)
-			local extra = sizeCast(c, cs.height, cs.icon) -- l'icône dépasse à gauche, la barre suit la vie
-			c:SetWidth(f.d.barW + extra)
+			sizeCast(c, cs.height, cs.icon)
+			-- à la largeur de la barre de vie, icône comprise (0.10.1, demande du joueur), collée sous le cadre
+			c:SetWidth(f.d.barW)
 			local x = f.mirror and 0 or inner(f.d)
-			-- cible : sous la cible de la cible quand elle est collée dessous (0.10.0, elle passait dessus)
-			local y = -4
-			local tt = frames.targettarget
-			if unit == "target" and tt and s.totShow ~= false and (s.totPlace or "below") == "below" then
-				y = y - (tt:GetHeight() + 4)
-			end
-			c:SetPoint("TOPLEFT", f, "BOTTOMLEFT", x - extra, y)
+			c:SetPoint("TOPLEFT", f, "BOTTOMLEFT", x, 0) -- (la cible de la cible collée dessous passe sous elle)
 			if not castOn(unit) then hideCast(c) end
 		end
 	end
@@ -1571,6 +1722,7 @@ local function register()
 	for event, fn in pairs(CAST_EVENTS) do
 		on(event, function(unit)
 			if unit == "player" or unit == "target" or unit == "focus" then fn(unit) end
+			if unit == "player" then readCost() end
 		end)
 	end
 	on("UNIT_PET", function(unit)
@@ -1851,6 +2003,8 @@ local function buildResources(frame)
 	rows:Row(L.UF_RES, nil, c.resource)
 	c.powerTexture = Widgets:Dropdown(frame, DROP_W, powerItems, setter(frame, "powerTexture"))
 	rows:Row(L.UF_TEX_POWER, nil, c.powerTexture)
+	c.powerCost = Widgets:Switch(frame, setter(frame, "powerCost"))
+	rows:Row(L.UF_POWER_COST, L.UF_POWER_COST_DESC, c.powerCost)
 
 	rows:Gap()
 	rows:Section(L.UF_SEC_COMBO)
@@ -1892,6 +2046,7 @@ local function showResources(frame)
 	c.resWidth:SetValue(s.resWidth)
 	c.resHeight:SetValue(s.resHeight)
 	c.druidMana:SetChecked(s.druidMana)
+	c.powerCost:SetChecked(s.powerCost ~= false)
 	showPreview(frame)
 end
 
@@ -1971,6 +2126,28 @@ local function buildTexts(frame)
 	c.valueSize = textSlider(frame, vals, "valueSize", 6, 16)
 	rows3:Row(L.UF_SIZE, nil, c.valueSize)
 
+	-- ressource (0.11.0, docs/maquette-ui-ressource-texte.png) : à droite, sous l'aperçu (la colonne de gauche est pleine)
+	local pw = CreateFrame("Frame", nil, frame)
+	pw:SetPoint("TOPLEFT", PREVIEW_X, -(18 + 84 + GAP))
+	pw:SetSize(LEFT_W - 160, 200)
+	local rows4 = Widgets:Rows(pw, LEFT_W - 160, ROW_H, GAP)
+	rows4:Section(L.UF_SEC_POWER_TEXT)
+	c.powerShow = Widgets:Switch(pw, textSetter(frame, "powerShow"))
+	rows4:Row(L.UF_SHOW, nil, c.powerShow)
+	c.powerFormat = Widgets:Dropdown(pw, 130, {
+		{ "value", L.UF_PFMT_VALUE }, { "both", L.UF_PFMT_BOTH }, { "percent", L.UF_PFMT_PERCENT },
+	}, textSetter(frame, "powerFormat"))
+	rows4:Row(L.UF_PFMT, nil, c.powerFormat)
+	c.powerPos = Widgets:Dropdown(pw, 130, {
+		{ "inside", L.UF_PPOS_INSIDE }, { "end", L.UF_PPOS_END }, { "below", L.UF_PPOS_BELOW },
+	}, textSetter(frame, "powerPos"))
+	rows4:Row(L.UF_PLACE, nil, c.powerPos)
+	c.powerSize = Widgets:Slider(pw, {
+		min = 6, max = 16, step = 1, width = 100, value = textSet("player").powerSize,
+		onChange = textSetter(frame, "powerSize"),
+	})
+	rows4:Row(L.UF_SIZE, nil, c.powerSize)
+
 	-- un aperçu par cadre, celui choisi seul montré
 	frame.previews = {}
 	for _, unit in ipairs(TEXT_UNITS) do
@@ -1991,6 +2168,10 @@ function showTexts(frame)
 	c.infoSize:SetValue(t.infoSize)
 	c.valuePos:SetValue(t.valuePos)
 	c.valueSize:SetValue(t.valueSize)
+	c.powerShow:SetChecked(t.powerShow and true or false)
+	c.powerFormat:SetValue(t.powerFormat)
+	c.powerPos:SetValue(t.powerPos)
+	c.powerSize:SetValue(t.powerSize)
 	frame.more:SetShown(DIMS[sel].showInfo and true or false)
 	frame.vals:SetShown(DIMS[sel].full or DIMS[sel].numbers ~= nil)
 	for unit, p in pairs(frame.previews) do
@@ -2418,6 +2599,7 @@ el = UI.Elements:Register({
 		pips = "glued",   -- place des points : glued (A soudés), left (C à gauche, avec la languette), row (D rangée)
 		combo = "player", -- points de combo : player, target, both
 		druidMana = true, -- mana du druide en forme, fine ligne sous l'énergie ou la rage
+		powerCost = true, -- en gris, ce que ton sort en cours va dépenser (0.11.0)
 		resDetach = false, -- ressource, mana et points de ton cadre dans une barre à part (0.9.10)
 		resWidth = 200,   -- sa largeur
 		resHeight = 6,    -- hauteur de sa ressource (points : un peu plus fins)

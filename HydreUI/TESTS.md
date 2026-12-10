@@ -297,3 +297,22 @@
 8. Tout remettre » Oui : chaque cadre à sa place d'origine. Échap ou Terminer : sortie, la fenêtre revient.
 9. Entrer en combat dans le mode édition : il se ferme, sans erreur. `/hui edit` en combat : « attend la fin du
    combat ».
+
+## Barre d'incantation de la cible sous la cible (0.10.1)
+
+1. Cible de la cible « sous la cible » : un monstre ciblé lance un sort : sa barre juste sous la cible, la cible de
+   la cible dessous, rien ne se chevauche ; sans sort : la place reste vide.
+2. Barre d'incantation » Cible : hauteur 16, icône coupée : la cible de la cible suit ; barre coupée : elle remonte
+   sous la cible.
+
+## Ressource : coût du sort et texte (0.11.0, docs/maquette-ui-ressource-texte.png)
+
+1. Ton cadre : « 820 » au bout de ta ressource ; la cible aussi (à gauche de sa barre, en miroir).
+2. Lancer un sort qui coûte du mana (Vague de soins) : la fin de la partie remplie passe en gris pendant le sort ; le
+   sort fini : le gris part, la barre a baissé d'autant. Sort interrompu : le gris part, rien n'est dépensé. Sort
+   instantané ou canalisé : pas de gris. Barre détachée : pareil.
+3. Ressources » « Coût en gris » coupé : plus de gris.
+4. Textes » Toi : Chiffres « 820 / 1 000 », puis « 82 % » ; Place « dans la barre », « dessous » ; Taille 14 : le
+   texte suit, sur ton cadre et l'aperçu. Cible de la cible : caché au départ, à montrer.
+5. En combat : le texte bouge avec la ressource, sans erreur ; « 82 % » en combat : dis-moi s'il reste en % ou
+   passe en valeur (le jeu donne-t-il le pourcentage ?).

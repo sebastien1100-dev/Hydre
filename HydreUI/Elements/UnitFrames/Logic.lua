@@ -118,6 +118,11 @@ function Logic.TextSet(s, unit)
 	-- infos « après le nom » (avant 0.8.9) : à la même place que le nom, qu'elles suivent
 	if t.infoPos == "after" then t.infoPos = t.namePos end
 	t.font = t.font or "inter" -- police (0.8.11, T.fontChoices)
+	-- texte de la ressource (0.11.0, docs/maquette-ui-ressource-texte.png) : montré sur toi et ta cible au départ
+	if t.powerShow == nil then t.powerShow = unit == "player" or unit == "target" end
+	t.powerFormat = t.powerFormat or "value" -- value (820), both (820 / 1 000), percent (82 %)
+	t.powerPos = t.powerPos or "end"         -- inside (dans la barre), end (au bout), below (dessous)
+	t.powerSize = t.powerSize or 10
 	return t
 end
 

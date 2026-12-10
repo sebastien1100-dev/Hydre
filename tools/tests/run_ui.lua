@@ -385,6 +385,16 @@ test("textes par cadre : repris des réglages communs d'avant, puis propres à c
 		eq(T:FontFile(ft.key), ft.file, "fichier de la police " .. ft.key)
 	end
 	eq(T:FontFile("inconnue"), nil, "police inconnue : celle du rôle")
+	-- texte de la ressource (0.11.0) : montré sur toi et ta cible, au bout de la barre, valeur seule
+	local pt = F.TextSet({}, "player")
+	eq(pt.powerShow == true and pt.powerFormat == "value" and pt.powerPos == "end" and pt.powerSize == 10, true,
+		"ressource : réglages par défaut")
+	eq(F.TextSet({}, "targettarget").powerShow, false, "ressource : cachée sur les petits cadres")
+	local old = { texts = { player = { namePos = "above", nameSize = 12, infoPos = "after", infoSize = 10,
+		valuePos = "above", valueSize = 10 } } }
+	eq(F.TextSet(old, "player").powerShow, true, "ressource : ajoutée aux réglages d'avant")
+	pt.powerShow = false
+	eq(F.TextSet({ texts = { player = pt } }, "player").powerShow, false, "ressource cachée : gardé")
 end)
 
 test("mode édition : places, accroche, taille par un coin, /hui edit", function()
