@@ -273,3 +273,27 @@
 
 1. Général : « Vie basse en rouge » allumé ; une cible sous 25 % : barre et chiffre en rouge adouci (en combat aussi).
 2. Coupé : sous 25 %, la barre garde sa couleur (classe, sombre ou Hydre) et le chiffre reste clair.
+
+## Mode édition (0.10.0, docs/maquette-ui-mode-edition.png)
+
+1. Fenêtre ouverte : quatre flèches turquoise avant recharger et fermer ; survol : infobulle ; en combat : grisées.
+2. Clic (ou `/hui edit`) : la fenêtre se cache, l'écran s'assombrit, grille et axes, barre « hydre » en haut
+   (Grille · 16, Aimant, Tout remettre, Terminer).
+3. Cases turquoise à leur nom au-dessus : Joueur, Cible, Familier, Focalisation ; sans cible (familier,
+   focalisation) : aperçu pâle à la taille du cadre. Cible de la cible : pas de case en place « sous la cible » ;
+   en place « libre » : sa case.
+4. Ressource détachée (Ressources » détacher) : sa case ; attachée : pas de case. Ta barre d'incantation au centre :
+   sa case avec un sort figé ; sous ton cadre : pas de case.
+5. Glisser Joueur : il suit, s'accroche à la grille, au centre et aux autres cases (trait turquoise). Terminer : il
+   reste à sa place ; /reload : toujours là. Maj + glisser hors du mode édition : marche encore.
+6. Clic sur une case : coins blancs, petites flèches, cou de l'hydre jusqu'à elle, panneau (X, Y, « Barre de vie »
+   L et H). Taper 300 dans L, Entrée : la barre s'élargit. Glisser un coin : largeur et hauteur changent, le coin
+   opposé ne bouge pas. Familier : L seulement.
+   Repère : Joueur à gauche, taper X = -500, Y = 0 : son bord droit à 500 du milieu, son haut sur l'axe ; Cible à
+   droite, X = 500, Y = 0 : en face, alignée. Ta barre d'incantation, X = 0 : centrée. Élargir le Joueur : il
+   grandit vers la gauche, son bord droit ne bouge pas.
+7. Flèches du clavier : 1 pixel ; Maj : 10. « Remettre à sa place » : place d'origine. « Ses réglages » : la
+   fenêtre s'ouvre sur sa sous-rubrique.
+8. Tout remettre » Oui : chaque cadre à sa place d'origine. Échap ou Terminer : sortie, la fenêtre revient.
+9. Entrer en combat dans le mode édition : il se ferme, sans erreur. `/hui edit` en combat : « attend la fin du
+   combat ».

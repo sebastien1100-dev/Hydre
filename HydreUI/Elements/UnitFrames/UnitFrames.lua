@@ -443,7 +443,7 @@ local function resize(f)
 	if f.preview then
 		local holder = f:GetParent()
 		holder:SetSize(width(d), height(d))
-		holder:SetScale(math.min(0.8, (PREVIEW_W - 24) / width(d)))
+		holder:SetScale(f.ghostScale or math.min(0.8, (PREVIEW_W - 24) / width(d))) -- aperçu du mode édition : 1
 	end
 	f.block:ClearAllPoints()
 	f.block:SetWidth(d.barW)
@@ -624,7 +624,8 @@ end
 -- Ressource détachée (0.9.10, demande du joueur) : la ressource de ton cadre, le mana du druide et les points de
 -- combo dans une barre à part, de la taille choisie ; Maj + glisser pour la placer (aperçu : sous le cadre).
 local function detached(f)
-	return f.unit == "player" and f.d.full and S().resDetach == true
+	-- (aperçus : seulement celui de ton cadre, pas ceux de la cible faits avec tes données)
+	return f.unit == "player" and f.d == DIMS.player and S().resDetach == true
 end
 
 local function detFrame(f)
@@ -704,7 +705,11 @@ local function layoutDetached(f, alpha)
 	det:SetSize(W, y)
 	det:ClearAllPoints()
 	if f.preview then
-		det:SetPoint("TOPLEFT", f, "BOTTOMLEFT", inner(f.d), -6)
+		-- aperçu : à la largeur de la barre de vie au plus, et dans sa case (la case grandit d'autant)
+		local sc = math.min(1, f.d.barW / W)
+		det:SetScale(sc)
+		det:SetPoint("TOPLEFT", f, "BOTTOMLEFT", inner(f.d) / sc, -6 / sc)
+		f:GetParent():SetHeight(height(f.d) + 6 + y * sc)
 	else
 		local pos = s.pos.resource or { "CENTER", 0, -230, "CENTER" }
 		det:SetPoint(pos[1], UIParent, pos[4] or pos[1], pos[2], pos[3])
@@ -1420,6 +1425,8 @@ local function stopCast(unit, interrupted)
 	end)
 end
 
+local CAST_POS = { "CENTER", 0, -180, "CENTER" } -- la tienne, au centre de l'écran : place par défaut
+
 -- Places : la tienne sous ton cadre (s'il est montré) ou au centre de l'écran ; cible et focalisation sous leur
 -- cadre, alignées sur la barre de vie. La barre du jeu (la tienne) : rendue invisible tant que la nôtre la remplace.
 local function placeCasts()
@@ -1436,7 +1443,8 @@ local function placeCasts()
 			p:SetPoint("TOPLEFT", f, "BOTTOMLEFT", inner(f.d), -6)
 		else
 			p:SetParent(UIParent)
-			p:SetPoint("CENTER", UIParent, "CENTER", 0, -180)
+			local pos = s.pos.cast or CAST_POS -- place choisie dans le mode édition (0.10.0)
+			p:SetPoint(pos[1], UIParent, pos[4] or pos[1], pos[2], pos[3])
 		end
 		p:SetFrameStrata("MEDIUM")
 		if not castOn("player") then hideCast(p) end
@@ -1454,7 +1462,13 @@ local function placeCasts()
 			local extra = sizeCast(c, cs.height, cs.icon) -- l'icône dépasse à gauche, la barre suit la vie
 			c:SetWidth(f.d.barW + extra)
 			local x = f.mirror and 0 or inner(f.d)
-			c:SetPoint("TOPLEFT", f, "BOTTOMLEFT", x - extra, -4)
+			-- cible : sous la cible de la cible quand elle est collée dessous (0.10.0, elle passait dessus)
+			local y = -4
+			local tt = frames.targettarget
+			if unit == "target" and tt and s.totShow ~= false and (s.totPlace or "below") == "below" then
+				y = y - (tt:GetHeight() + 4)
+			end
+			c:SetPoint("TOPLEFT", f, "BOTTOMLEFT", x - extra, y)
 			if not castOn(unit) then hideCast(c) end
 		end
 	end
@@ -1644,7 +1658,7 @@ local function makePreview(frame, mirror, d)
 	holder:SetPoint("CENTER")
 	-- ton cadre (ou, en miroir, avec les dimensions de celui de la cible) ; resize() règle la case et l'échelle
 	local preview = build("player", mirror, nil, d or (mirror and DIMS.target or DIMS.player), holder)
-	preview:SetPoint("CENTER")
+	preview:SetPoint("TOP") -- (la case grandit vers le bas : barre détachée)
 	frame.preview = preview
 	return box, label, preview
 end
@@ -2205,6 +2219,175 @@ end
 
 -- Sous-rubriques (docs/maquette-ui-cadres-sous-rubriques.png, B ; contenu : docs/maquette-ui-cadres-sous-pages.png).
 -- Cible de la cible, Focalisation, Barre d'incantation : ajoutées avec leurs réglages.
+---------------------------------------------------------------------------
+-- Mode édition (0.10.0, docs/maquette-ui-mode-edition.png) : chaque cadre placé librement s'y déclare (Core/EditMode.lua) ;
+-- un cadre collé à un autre (cible de la cible sous la cible, ressource attachée, barres de la cible) n'y est pas.
+-- Un cadre caché (pas de cible, de familier...) y est montré en aperçu, à sa taille.
+---------------------------------------------------------------------------
+local RES_POS = { "CENTER", 0, -230, "CENTER" } -- ressource détachée : place par défaut
+local ghosts = {} -- [clé] = aperçu montré dans sa case
+
+-- Aperçu d'un cadre d'unité (tes données, aux dimensions du cadre), dans la case du mode édition.
+local function unitGhost(key, mirror, d)
+	return function(parent)
+		local g = ghosts[key]
+		if not g then
+			g = CreateFrame("Frame", nil, parent)
+			g.frame = build("player", mirror, nil, d, g)
+			g.frame:SetPoint("CENTER")
+			g.frame.ghostScale = 1
+			ghosts[key] = g
+		end
+		g:SetParent(parent)
+		if g.frame.followsTarget then setMirror(g.frame, S().targetMirror ~= false) end
+		resize(g.frame)
+		layout(g.frame)
+		updateAll(g.frame)
+		return g
+	end
+end
+
+-- Ta barre d'incantation, figée sur un sort, à sa taille.
+local function castGhost(parent)
+	local g = ghosts.cast
+	if not g then
+		g = makeCast(parent)
+		ghosts.cast = g
+	end
+	g:SetParent(parent)
+	local cs, s = castSet("player"), S()
+	sizeCast(g, cs.height, cs.icon)
+	g:SetWidth(s.castWidth or 240)
+	local _, classFile = call(_G.UnitClass, "player")
+	staticCast(g, L.UF_CAST_EX_SPELL1, "1,4 s", 0.62, classFile or "text", 0, false, 135915)
+	return g
+end
+
+local function posOf(key, default)
+	return function()
+		local p = S().pos[key] or default
+		return p[1], p[2], p[3], p[4] or p[1]
+	end
+end
+
+local function setPosOf(key, after)
+	return function(point, x, y)
+		S().pos[key] = point and { point, math.floor(x + 0.5), math.floor(y + 0.5), "CENTER" } or nil
+		UI:AfterCombat(after)
+	end
+end
+
+-- Taille réglée par les coins de la case : largeur et hauteur de la barre (réglages wKey, hKey).
+local function sizeOf(label, wKey, minW, maxW, hKey, minH, maxH)
+	return {
+		label = label, minW = minW, maxW = maxW, minH = hKey and minH, maxH = hKey and maxH,
+		get = function()
+			local s = S()
+			return s[wKey], hKey and s[hKey] or nil
+		end,
+		apply = function(w, h)
+			local s = S()
+			s[wKey] = w
+			if hKey and h then s[hKey] = h end
+			refreshAll()
+		end,
+	}
+end
+
+local function openPage(sub)
+	return function() UI.Window:Open("el:cadres:" .. sub) end
+end
+
+local function registerEdit()
+	local E = UI.Edit
+	if not E then return end
+	local owner = L.UF_NAME
+	local function unit(key, unitName, name, sub, opts)
+		E:Register({
+			key = key, name = name, owner = owner, point = "TOPLEFT",
+			get = function() return frames[unitName] end,
+			offered = opts.offered,
+			getPos = posOf(unitName, DEFAULT_POS[unitName]),
+			setPos = setPosOf(unitName, function() if frames[unitName] then place(frames[unitName]) end end),
+			hidden = opts.hidden,
+			ghost = opts.ghost,
+			resize = opts.resize,
+			settings = openPage(sub),
+		})
+	end
+	unit("uf.player", "player", L.UF_SUB_PLAYER, "player", {
+		offered = function() return S().playerShow ~= false end,
+		resize = sizeOf(L.UF_EDIT_HP, "playerWidth", 180, 400, "playerHeight", 6, 50),
+	})
+	unit("uf.target", "target", L.UF_SUB_TARGET, "target", {
+		offered = function() return S().targetShow ~= false end,
+		hidden = L.UF_EDIT_WHEN_TARGET, ghost = unitGhost("target", true, DIMS.target),
+		resize = sizeOf(L.UF_EDIT_HP, "targetWidth", 180, 400, "targetHeight", 6, 50),
+	})
+	unit("uf.tot", "targettarget", L.UF_SUB_TOT, "tot", {
+		-- seulement en place « libre » (ou sans notre cadre de cible) : sinon elle suit la cible
+		offered = function()
+			local s = S()
+			return s.totShow ~= false and ((s.totPlace or "below") == "free" or s.targetShow == false)
+		end,
+		hidden = L.UF_EDIT_WHEN_TOT, ghost = unitGhost("tot", true, DIMS.targettarget),
+		resize = sizeOf(L.UF_EDIT_HP, "totWidth", 100, 250, "totHeight", 4, 30),
+	})
+	unit("uf.pet", "pet", L.UF_EDIT_PET, "player", {
+		offered = function() return S().petShow ~= false end,
+		hidden = L.UF_EDIT_WHEN_PET, ghost = unitGhost("pet", false, DIMS.pet),
+		resize = sizeOf(L.UF_EDIT_HP, "petWidth", 100, 250),
+	})
+	unit("uf.focus", "focus", L.UF_SUB_FOCUS, "focus", {
+		offered = function() return S().focusShow ~= false end,
+		hidden = L.UF_EDIT_WHEN_FOCUS, ghost = unitGhost("focus", false, DIMS.focus),
+		resize = sizeOf(L.UF_EDIT_HP, "focusWidth", 100, 250, "focusHeight", 4, 30),
+	})
+	-- ressource détachée (0.9.10)
+	E:Register({
+		key = "uf.resource", name = L.UF_EDIT_RES, owner = owner, point = "CENTER",
+		get = function() return frames.player and frames.player.det end,
+		offered = function()
+			local s = S()
+			return s.resDetach == true and s.playerShow ~= false
+		end,
+		getPos = posOf("resource", RES_POS),
+		setPos = setPosOf("resource", refreshAll),
+		resize = sizeOf(L.UF_EDIT_RES, "resWidth", 80, 400, "resHeight", 2, 20),
+		settings = openPage("resources"),
+	})
+	-- ta barre d'incantation, quand elle est au centre de l'écran (sous ton cadre : elle le suit)
+	local castSize = sizeOf(L.UF_EDIT_CAST_BAR, "castWidth", 150, 400)
+	castSize.minH, castSize.maxH = 4, 20
+	castSize.get = function() return S().castWidth or 240, castSet("player").height end
+	castSize.apply = function(w, h)
+		S().castWidth = w
+		if h then castSet("player").height = h end
+		refreshAll()
+	end
+	E:Register({
+		key = "uf.cast", name = L.UF_EDIT_CAST, owner = owner, point = "CENTER",
+		get = function() return casts.player end,
+		offered = function()
+			local s = S()
+			return castOn("player") and not (s.castPlace == "frame" and s.playerShow ~= false)
+		end,
+		getPos = posOf("cast", CAST_POS),
+		setPos = setPosOf("cast", function() if placeCastsRef then placeCastsRef() end end),
+		hidden = L.UF_EDIT_WHEN_CAST, ghost = castGhost,
+		resize = castSize,
+		settings = openPage("cast"),
+	})
+end
+
+local function unregisterEdit()
+	local E = UI.Edit
+	if not E then return end
+	for _, key in ipairs({ "uf.player", "uf.target", "uf.tot", "uf.pet", "uf.focus", "uf.resource", "uf.cast" }) do
+		E:Unregister(key)
+	end
+end
+
 local PAGES = {
 	{ key = "general", label = L.UF_SUB_GENERAL, desc = L.UF_SUB_GENERAL_DESC, build = buildGeneral, onShow = showGeneral },
 	{ key = "texts", label = L.UF_SUB_TEXTS, desc = L.UF_SUB_TEXTS_DESC, build = buildTexts, onShow = showTexts },
@@ -2303,8 +2486,10 @@ el = UI.Elements:Register({
 		_G.RegisterUnitWatch(frames.pet)
 		register()
 		refreshAll() -- dimensions réglées, puis « Montrer » (ton cadre, celui du familier)
+		registerEdit()
 	end,
 	Disable = function()
+		unregisterEdit()
 		for _, unit in ipairs({ "target", "targettarget", "pet", "focus" }) do
 			local f = frames[unit]
 			if f then

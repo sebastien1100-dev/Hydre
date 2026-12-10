@@ -13,6 +13,7 @@ local FILES = {
 	"HydreUI/Core/Theme.lua",
 	"HydreUI/Core/ScaleLogic.lua",
 	"HydreUI/Core/Elements.lua",
+	"HydreUI/Core/EditMode.lua", -- calculs du mode édition (les cadres ne sont créés qu'à l'ouverture)
 	"HydreUI/Core/Slash.lua",
 	"HydreUI/Elements/UnitFrames/Logic.lua", -- calculs des cadres d'unité (le reste crée des cadres du jeu)
 }
@@ -384,6 +385,58 @@ test("textes par cadre : repris des réglages communs d'avant, puis propres à c
 		eq(T:FontFile(ft.key), ft.file, "fichier de la police " .. ft.key)
 	end
 	eq(T:FontFile("inconnue"), nil, "police inconnue : celle du rôle")
+end)
+
+test("mode édition : places, accroche, taille par un coin, /hui edit", function()
+	local UI = load()
+	local E = UI.Edit
+	local sw, sh = 1920, 1080
+	-- cadre de 300 x 60 posé par TOPLEFT à (30, -30) du coin haut gauche de l'écran
+	local l, b = E.RectFromPoint("TOPLEFT", "TOPLEFT", 30, -30, 300, 60, sw, sh)
+	eq(l, 30, "gauche")
+	eq(b, 1080 - 30 - 60, "bas")
+	-- même cadre, décalage de son coin haut gauche depuis le centre de l'écran, puis retour
+	local x, y = E.AnchorOf("TOPLEFT", l, b, 300, 60, sw, sh)
+	eq(x, 30 - 960, "x depuis le centre")
+	eq(y, 540 - 30, "y depuis le centre")
+	local l2, b2 = E.RectOf("TOPLEFT", x, y, 300, 60, sw, sh)
+	eq(l2 == l and b2 == b, true, "RectOf : l'inverse d'AnchorOf")
+	-- place rangée par Maj + glisser (relPoint différent) : même rectangle
+	local l3, b3 = E.RectFromPoint("BOTTOMRIGHT", "CENTER", 10, -100, 200, 40, sw, sh)
+	eq(l3, 960 + 10 - 200, "BOTTOMRIGHT depuis le centre : gauche")
+	eq(b3, 540 - 100, "BOTTOMRIGHT depuis le centre : bas")
+	-- accroche : bord à moins de 8 d'une cible, sinon la grille
+	local d, hit = E.Snap({ 103, 150, 197 }, { 0, 100, 960 }, 8, 16, 0)
+	eq(d, -3, "accroché à 100")
+	eq(hit, 100, "cible atteinte")
+	d, hit = E.Snap({ 130, 180, 230 }, { 0, 960 }, 8, 16, 0)
+	eq(d, -2, "sur la grille de 16 : 130 » 128")
+	eq(hit, nil, "grille : pas de trait")
+	-- taille par un coin : bornée ; coin gauche : vers la gauche agrandit ; hauteur fixe sans minH
+	local rz = { minW = 180, maxW = 400, minH = 6, maxH = 50 }
+	local w, h = E.Resized("BOTTOMRIGHT", 280, 11, 40, -5, rz)
+	eq(w == 320 and h == 16, true, "coin bas droit : plus large, plus haute")
+	w = E.Resized("TOPLEFT", 280, 11, 40, 0, rz)
+	eq(w, 240, "coin gauche vers la droite : plus étroite")
+	w = E.Resized("BOTTOMRIGHT", 280, 11, 500, 0, rz)
+	eq(w, 400, "bornée à 400")
+	w, h = E.Resized("BOTTOMRIGHT", 150, 7, 20, -30, { minW = 100, maxW = 250 })
+	eq(w == 170 and h == 7, true, "largeur seule (familier)")
+	eq(E.Where(-700, -400, sw, sh), "à gauche, en bas de l'écran", "en mots")
+	-- repère : à gauche, coin haut droit ; à droite, coin haut gauche ; centré de nature : milieu du haut
+	local p, rx, ry = E.Ref("TOPLEFT", 960 - 500 - 300, 540 - 60, 300, 60, sw, sh)
+	eq(p == "TOPRIGHT" and rx == -500 and ry == 0, true, "cadre à gauche : x = -500, y = 0")
+	p, rx, ry = E.Ref("TOPLEFT", 960 + 500, 540 - 60, 300, 60, sw, sh)
+	eq(p == "TOPLEFT" and rx == 500 and ry == 0, true, "cadre à droite : x = 500, y = 0")
+	p, rx = E.Ref("CENTER", 960 - 120, 300, 240, 20, sw, sh)
+	eq(p == "TOP" and rx == 0, true, "barre centrée : x = 0")
+	eq(UI.db.edit.grid == true and UI.db.edit.gridSize == 16 and UI.db.edit.snap == true, true, "réglages par défaut")
+	-- /hui edit : rien à placer (aucun cadre déclaré), en combat : attendre
+	eq(slash("edit"):find(UI.L.EDIT_NOTHING, 1, true) ~= nil, true, "rien à placer")
+	combat = true
+	eq(slash("edit"):find(UI.L.EDIT_COMBAT, 1, true) ~= nil, true, "en combat")
+	combat = false
+	eq(E:IsActive(), false, "pas ouvert")
 end)
 
 ---------------------------------------------------------------------------

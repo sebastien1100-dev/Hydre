@@ -21,6 +21,7 @@ local function printHelp()
 	UI:Print(L.SLASH_HELP_WINDOW)
 	UI:Print(L.SLASH_HELP_LIST)
 	UI:Print(L.SLASH_HELP_CENTER)
+	UI:Print(L.SLASH_HELP_EDIT)
 	UI:Print(L.SLASH_HELP_ON)
 	UI:Print(L.SLASH_HELP_OFF)
 	UI:Print(L.SLASH_HELP_VERSION)
@@ -315,6 +316,8 @@ local COMMANDS = {
 	life = probeLife,
 	focus = probeFocus,
 	focalisation = probeFocus,
+	edit = function() UI.Edit:Toggle() end,
+	edition = function() UI.Edit:Toggle() end,
 	on = function(arg) switch(arg, true) end,
 	off = function(arg) switch(arg, false) end,
 }

@@ -8327,6 +8327,137 @@ def mockup_ui_outline():
     return cv.img
 
 
+def mockup_ui_edit():
+    """HydreUI, mode édition (demande du joueur, 09/12/2026) : le même que celui d'Hydre (docs/maquette-mode-edition.png,
+    barre « hydre » C), pour les éléments d'HydreUI. Ouvert par l'icône à quatre flèches du coin de la fenêtre
+    d'HydreUI ou /hui edit, hors combat (cadres protégés) ; un combat le ferme. Chaque cadre montre une case turquoise
+    à son nom, même sans unité (cible, focalisation, familier : montrés en aperçu à leur taille, en pâle). Glisser :
+    déplacer ; coin : largeur et hauteur de la barre de vie. Un élément collé à un autre (cible de la cible « sous la
+    cible » ou « à côté », ressource attachée, barres d'incantation de la cible et de la focalisation) n'y est pas
+    proposé : il suit son cadre. Maj + glisser reste possible hors du mode édition."""
+    W2, H2 = 2240, 1260
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), (52, 60, 48))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.d.rectangle((0, 0, W2, 560), fill=(74, 86, 98))
+    cv.d.ellipse((-260, 420, 1100, 1200), fill=(60, 70, 52))
+    cv.d.ellipse((900, 480, 2600, 1300), fill=(66, 74, 54))
+    cv.img = Image.blend(cv.img, Image.new("RGB", (W2, H2), (0, 0, 0)), 0.45)
+    cv.d = ImageDraw.Draw(cv.img)
+    for x in range(0, W2, 64):
+        cv.d.line((x, 0, x, H2), fill=(44, 48, 46), width=1)
+    for y in range(0, H2, 64):
+        cv.d.line((0, y, W2, y), fill=(44, 48, 46), width=1)
+    cv.d.line((W2 // 2, 0, W2 // 2, H2), fill=rgb("label"), width=1)
+    cv.d.line((0, H2 // 2, W2, H2 // 2), fill=rgb("label"), width=1)
+    bx0, bx1 = 640, 1600
+    cv.d.rectangle((bx0 - 10, 1150, bx1 + 10, 1240), fill=(30, 26, 22), outline=(80, 66, 46), width=3)
+    for i in range(12):
+        x = bx0 + 6 + i * 80
+        cv.d.rectangle((x, 1162, x + 68, 1230), fill=(22, 20, 18), outline=(70, 60, 42), width=2)
+
+    def element(box, name, sel=False, ghost=False):
+        x0, y0, x1, y1 = box
+        cv.rrect(box, 8, "accent" if not ghost else "text2", width=3 if sel else 2, alpha=255 if sel else 170)
+        if sel:
+            for cx, cy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                cv.dot(cx, cy, 7, "white")
+        cv.label((x0 + 4, y0 - 10), name, 15, "accent" if not ghost else "text2")
+
+    k = 1.6
+    # joueur (choisi)
+    px, py = 470, 700
+    fw = _ui_frame(cv, px, py, k, "MAGE", "Freezy Mercury", "Mage lvl. 8", "1 840 / 2 100", 0.86, "#3d6fe0", 0.7,
+                   portrait=True)
+    element((px - 12, py - 12, px + fw + 12, py + 62), "Joueur", sel=True)
+    # ressource détachée, sous le joueur
+    rx, ry = 560, 808
+    cv.d.rectangle((rx, ry, rx + 300, ry + 6), fill=rgb("#1d1e21"))
+    cv.d.rectangle((rx, ry, rx + 210, ry + 6), fill=rgb("#3d6fe0"))
+    element((rx - 12, ry - 14, rx + 312, ry + 20), "Ressource")
+    # familier, sous le joueur
+    fx, fy = 470, 880
+    fw2 = _ui_frame(cv, fx, fy, k, "MAGE", "Élémentaire", None, None, 1.0, "#3d6fe0", 1.0, small=True,
+                    color="gain")
+    element((fx - 12, fy - 12, fx + fw2 + 12, fy + 40), "Familier", ghost=True)
+    # cible (aperçu, en miroir) et sa cible collée dessous : pas de case, elle suit
+    tx, ty = 1210, 700
+    fw3 = _ui_frame(cv, tx, ty, k, "loss", "Défias pillard", "Humanoïde lvl. 35", "1 020 / 3 000", 0.34, "#f2a27e",
+                    0.5, mirror=True, color="loss", portrait=True)
+    element((tx - 12, ty - 12, tx + fw3 + 12, ty + 62), "Cible", ghost=True)
+    _ui_frame(cv, tx + 40, ty + 82, k, "loss", "Freezy Mercury", "Mage lvl. 8", None, 0.86, None, 0, small=True,
+              color="MAGE")
+    cv.text((tx + 40, ty + 150), "cible de la cible : suit la cible (libre : sa propre case)", 15, "text3")
+    # focalisation (aperçu), libre
+    ox, oy = 1560, 460
+    fw4 = _ui_frame(cv, ox, oy, k, "gold", "Gueule-de-pierre", "Bête lvl. 33", None, 0.62, None, 0, small=True,
+                    color="gold")
+    element((ox - 12, oy - 12, ox + fw4 + 12, oy + 40), "Focalisation", ghost=True)
+    # ta barre d'incantation, au centre (place « centre de l'écran »)
+    cx0 = W2 // 2 - 200
+    _ui_cast(cv, cx0, 1050, 400, k, "Boule de feu", "1.4", 0.55, "accent", lat=0.12)
+    element((cx0 - 12, 1022, cx0 + 412, 1080), "Incantation")
+    cv.d.line((W2 // 2, 1000, W2 // 2, 1018), fill=rgb("accent"), width=2)
+
+    # barre du mode édition (C, comme Hydre)
+    import math as _m
+    hx, hy = W2 // 2, 196
+    for ang, lab, ico, on in ((-150, "Grille · 16", _ico_grid, True), (-90, "Aimant", _ico_magnet, True),
+                              (-30, "Tout remettre", _ico_reset, False)):
+        t_ = _m.radians(ang)
+        bx, by = hx + 120 * _m.cos(t_), hy + 120 * _m.sin(t_)
+        cv.d.line((hx + 40 * _m.cos(t_), hy + 40 * _m.sin(t_), bx - 30 * _m.cos(t_), by - 30 * _m.sin(t_)),
+                  fill=rgb("accent" if on else "label"), width=4)
+        cv.dot(int(bx), int(by), 30, "bg")
+        cv.d.ellipse((bx - 30, by - 30, bx + 30, by + 30), outline=rgb("accent" if on else "label"), width=2)
+        ico(cv, bx, by, 12, "accent" if on else "text2")
+        cv.text((bx + (-44 if ang < -100 else 44), by + 6), lab, 16, "text2", anchor="rs" if ang < -100 else "ls")
+    cv.rrect((hx - 70, hy + 60, hx + 70, hy + 98), 19, "bg")
+    cv.rrect((hx - 70, hy + 60, hx + 70, hy + 98), 19, "accent", width=2)
+    cv.text((hx, hy + 86), "Terminer", 18, "accent", anchor="ms")
+
+    # panneau du cadre choisi
+    PX0, PY0, PX1, PY1 = 140, 230, 540, 666
+    _hydra_neck(cv, (hx - 41, hy - 2), (PX1 - 80, PY0 - 4))
+    cv.rrect((hx - 42, hy - 42, hx + 42, hy + 42), 18, "accent")
+    cv.logo(hx - 39, hy - 39, 78)
+    cv.rrect((PX0, PY0, PX1, PY1), 10, "bg")
+    cv.rrect((PX0, PY0, PX1, PY1), 10, "edge", width=2)
+    cv.text((PX0 + 24, PY0 + 44), "Joueur", 22, "text")
+    cv.text((PX0 + 24, PY0 + 72), "Cadres d'unité", 17, "text2")
+    cv.hline(PX0 + 24, PX1 - 24, PY0 + 92)
+
+    def boxes(y, pairs):
+        for i, (lab, val) in enumerate(pairs):
+            bx = PX0 + 24 + i * 180
+            cv.text((bx, y + 30), lab, 19, "text2")
+            cv.rrect((bx + 30, y, bx + 150, y + 44), 8, "tile")
+            cv.rrect((bx + 30, y, bx + 150, y + 44), 8, "line2", width=2)
+            cv.text((bx + 132, y + 30), val, 20, "text", anchor="rs")
+
+    cv.label((PX0 + 24, PY0 + 128), "Position", 15)
+    boxes(PY0 + 142, (("X", "-330"), ("Y", "-120")))
+    cv.label((PX0 + 24, PY0 + 234), "Barre de vie", 15)
+    boxes(PY0 + 248, (("L", "280"), ("H", "11")))
+    cv.text((PX0 + 24, PY0 + 320), "ou glisser un coin du cadre", 17, "text3")
+    cv.hline(PX0 + 24, PX1 - 24, PY0 + 340)
+    cv.text((PX0 + 24, PY0 + 376), "Remettre à sa place", 20, "text2")
+    cv.text((PX0 + 24, PY0 + 406), "Ses réglages (Cadres d'unité · Joueur)", 18, "accent")
+
+    # coin de la fenêtre d'HydreUI : la nouvelle icône à quatre flèches, avant recharger et fermer
+    WX, WY = 1720, 40
+    cv.rrect((WX, WY, WX + 460, WY + 130), 10, "bg")
+    cv.rrect((WX, WY, WX + 460, WY + 130), 10, "edge", width=2)
+    cv.label((WX + 20, WY + 34), "Fenêtre d'HydreUI · coin", 13)
+    for i, name in enumerate(("Move32", "Reload32", "Close32")):
+        cv.icon(name, WX + 300 + i * 50, WY + 60, 30, "accent")
+    cv.text((WX + 20, WY + 100), "nouveau :", 16, "text3")
+    cv.d.line((WX + 315, WY + 98, WX + 315, WY + 108), fill=rgb("accent"), width=2)
+    cv.text((WX + 20, WY + 122), "/hui edit aussi", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -8413,7 +8544,8 @@ def main() -> int:
                      ("maquette-ui-cadres-sous-rubriques.png", mockup_ui_subs_nav),
                      ("maquette-ui-cadres-sous-pages.png", mockup_ui_subs_pages),
                      ("maquette-ui-cible-rang.png", mockup_ui_rank),
-                     ("maquette-ui-contour.png", mockup_ui_outline)):
+                     ("maquette-ui-contour.png", mockup_ui_outline),
+                     ("maquette-ui-mode-edition.png", mockup_ui_edit)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

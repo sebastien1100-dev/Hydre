@@ -384,8 +384,10 @@ function W:RefreshReloadIcon(inCombat)
 	local combat = inCombat or InCombatLockdown()
 	if combat then
 		self.reloadBtn:SetColor("label", "label")
+		if self.editBtn then self.editBtn:SetColor("label", "label") end
 	else
 		self.reloadBtn:SetColor("accent", "white")
+		if self.editBtn then self.editBtn:SetColor("accent", "white") end
 	end
 	self.reloadBadge:SetShown(UI.Elements:AnyPending() and not combat)
 end
@@ -526,8 +528,28 @@ function W:Create()
 	reload:HookScript("OnLeave", function(btn) Widgets:HideTooltip(btn) end)
 	self.reloadBtn = reload
 
+	-- mode édition (0.10.0, docs/maquette-ui-mode-edition.png) : quatre flèches, avant recharger ; grisée en combat
+	local edit = Widgets:IconButton(f, UI.Edit.tex.move, 13, "accent")
+	edit.hoverColor = "white"
+	edit:SetPoint("RIGHT", reload, "LEFT", -4, 0)
+	edit:SetScript("OnClick", function() UI.Edit:Enter() end)
+	edit:HookScript("OnEnter", function(btn)
+		Widgets:ShowTooltip(btn, L.EDIT_TITLE, InCombatLockdown() and L.EDIT_COMBAT or L.EDIT_OPEN_TIP,
+			"ANCHOR_BOTTOMLEFT")
+	end)
+	edit:HookScript("OnLeave", function(btn) Widgets:HideTooltip(btn) end)
+	self.editBtn = edit
+
 	self:RestorePosition()
 	self:BuildMenu()
+end
+
+-- Ouvre la fenêtre sur une rubrique (clé du menu : « el:cadres:player »...), depuis le mode édition.
+function W:Open(key)
+	self:Create()
+	self.frame:Show()
+	self:BuildMenu()
+	self:Select(key)
 end
 
 -- Ouvre la fenêtre sur la première rubrique du menu (« Éléments » s'il n'y en a pas), ou la ferme.

@@ -2,6 +2,25 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.10.0 · 09/12/2026
+
+- Mode édition (docs/maquette-ui-mode-edition.png) : icône à quatre flèches dans le coin de la fenêtre, ou `/hui edit`.
+  Le même que celui d'Hydre : grille, aimant, tout remettre, flèches au pixel, panneau du cadre choisi (position,
+  taille de la barre, remettre à sa place, ses réglages).
+- On y place ton cadre, la cible, le familier, la focalisation, la cible de la cible (en place « libre »), la
+  ressource détachée et ta barre d'incantation (au centre de l'écran : sa place se choisit maintenant). Un cadre
+  caché (pas de cible...) y est montré en pâle, à sa taille. Glisser un coin : largeur et hauteur de la barre.
+- X et Y du panneau : le milieu de l'écran est le 0 ; un cadre à gauche se mesure par son coin haut droit, un cadre
+  à droite par son coin haut gauche, Y par son haut (deux cadres alignés : X = -500 et X = 500, Y = 0). Ressource
+  détachée et barre d'incantation : par le milieu de leur haut (X = 0 : centrées). Un cadre à gauche grandit
+  vers la gauche.
+- Barre d'incantation de la cible : sous la cible de la cible quand elle est collée dessous (elle passait
+  dessus).
+- Aperçu des réglages : la barre détachée tient dans sa case, à la largeur de la barre de vie au plus ; plus
+  de barre détachée sur l'aperçu de la cible.
+- Hors combat seulement ; un combat le ferme. Maj + glisser marche toujours. Nouveau fichier et nouvelles textures :
+  redémarrer le jeu.
+
 ## 0.9.13 · 09/12/2026
 
 - Général : réglage « Vie basse en rouge » (sous 25 %, barre et chiffre en rouge adouci) ; coupé, la vie garde sa
