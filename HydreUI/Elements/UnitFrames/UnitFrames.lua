@@ -405,6 +405,18 @@ local function build(unit, mirror, globalName, d, parent)
 	f.combat:Hide()
 	f.rest = Widgets:Text(f.texts, "unitInfo", "accent", L.UF_REST)
 	f.rest:Hide()
+	-- menace (0.13.0) : ton pourcentage sur la cible, sous son portrait ; infobulle : le niveau
+	local threat = CreateFrame("Frame", nil, f)
+	threat:SetPoint("TOP", f.iconBox, "BOTTOM", 0, -8) -- sous les pastilles du bas (rôle, JcJ)
+	threat:SetSize(1, 1)
+	threat.text = Widgets:Text(threat, "unitInfo", "gold")
+	threat.text:SetPoint("TOP")
+	threat:EnableMouse(true)
+	if threat.SetMouseClickEnabled then threat:SetMouseClickEnabled(false) end
+	threat:SetScript("OnEnter", function(self) if self.word then Widgets:ShowTooltip(self, self.word) end end)
+	threat:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+	threat:Hide()
+	f.threat = threat
 
 	-- « 2 480 / 2 900 » : vie actuelle (rouge sous 25 %) puis « / maximum » (et le pourcentage)
 	f.cur = Widgets:Text(f.texts, "unitValue", "text")
@@ -525,6 +537,7 @@ local function resize(f)
 		T:SetFontSize(f.name, d.nameRole, d.nameSize, d.font, flags(d.namePos))
 		T:SetFontSize(f.info, "unitInfo", d.infoSize, d.font, flags(d.infoPos))
 		T:SetFontSize(f.rest, "unitInfo", d.infoSize, d.font, flags(restPos))
+		T:SetFontSize(f.threat.text, "unitInfo", d.infoSize, d.font, "")
 		T:SetFontSize(f.cur, "unitValue", d.valueSize, d.font, flags(d.valuePos))
 		T:SetFontSize(f.max, "unitValue", d.valueSize, d.font, flags(d.valuePos))
 		-- même hauteur pour les deux morceaux des chiffres : vide (« 85 % » seul, « Mort »), le second n'a plus
@@ -1030,6 +1043,8 @@ function updateGroup(f)
 	box.raid:SetShown(l ~= nil or secretMark == true)
 end
 
+local updateThreat
+
 -- Nom, ligne d'infos, couleur, icône.
 local function updateIdentity(f)
 	local unit = f.unit
@@ -1098,6 +1113,7 @@ local function updateIdentity(f)
 	box.border:SetVertexColor(c.r, c.g, c.b)
 	box.glow:SetVertexColor(c.r, c.g, c.b, dead and 0 or 0.35)
 	box.veil:SetColorTexture(c.r, c.g, c.b, 0.12)
+	updateThreat(f, true)
 	if isPlayer and classFile and f.d.iconMode ~= "portrait" then
 		box.icon:SetTexture("Interface\\Icons\\ClassIcon_" .. classFile)
 		box.icon:SetTexCoord(0, 1, 0, 1)
@@ -1106,6 +1122,65 @@ local function updateIdentity(f)
 		box.icon:SetTexCoord(0.15, 0.85, 0.15, 0.85)
 	end
 	if box.icon.SetDesaturation then box.icon:SetDesaturation(dead and 1 or 0.3) end
+end
+
+-- Menace (0.13.0, docs/maquette-ui-menace.png, A) : ton portrait prend la couleur de ta menace (or : tu vas la
+-- prendre, orange : de justesse, rouge : le monstre te tape) ; ton pourcentage sur la cible, sous son portrait.
+-- Lisible même en combat (relevé /hui menace). Aperçus : un exemple (or, 87 %).
+-- fromIdentity : appelé par updateIdentity, qui vient de repeindre le portrait.
+local function threatShown()
+	local s = S()
+	if s.threat == false then return false end
+	if s.threatGroup ~= false then return yes(_G.IsInGroup) end
+	return true
+end
+
+function updateThreat(f, fromIdentity)
+	local s, box = S(), f.iconBox
+	if not f.followsTarget and f.unit == "player" then
+		local level
+		if s.threat ~= false and not f.d.noIcon then
+			if f.preview then
+				level = 1
+			elseif threatShown() then
+				local ok, v = pcall(_G.UnitThreatSituation, "player")
+				if ok and not Logic.IsSecret(v) then level = v end
+			end
+		end
+		local col = Logic.Threat(level)
+		if col then
+			local c = T:Color(col)
+			box.border:SetVertexColor(c.r, c.g, c.b)
+			box.glow:SetVertexColor(c.r, c.g, c.b, 0.6)
+			box.veil:SetColorTexture(c.r, c.g, c.b, 0.12)
+			f.threatCol = col
+		elseif f.threatCol then
+			f.threatCol = nil
+			if not fromIdentity then updateIdentity(f) end -- couleurs d'avant
+		end
+	end
+	if not f.followsTarget then return end
+	local text, col, word
+	if s.threat ~= false and not f.d.noIcon then
+		if f.preview then
+			col, word = Logic.Threat(1)
+			text = Logic.ThreatPercent(87)
+		elseif f.unit == "target" and threatShown() and yes(function() return _G.UnitCanAttack("player", "target") end) then
+			local ok, _, level, pct = pcall(_G.UnitDetailedThreatSituation, "player", "target")
+			if ok and not Logic.IsSecret(level) and not Logic.IsSecret(pct) then
+				col, word = Logic.Threat(level)
+				text = col and Logic.ThreatPercent(pct)
+			end
+		end
+	end
+	local th = f.threat
+	if text then
+		th.text:SetText(text)
+		th.text:SetTextColor(T:RGB(col))
+		th:SetSize(math.max(1, th.text:GetStringWidth()), math.max(1, th.text:GetStringHeight()))
+		th.word = L.UF_THREAT_TIP:format(text, word)
+	end
+	th:SetShown(text ~= nil)
 end
 
 local function interp()
@@ -1878,11 +1953,19 @@ local function register()
 	-- icônes de groupe : chef, rôles, marques de raid, JcJ (UNIT_FACTION : déjà relu par updateIdentity)
 	local function group()
 		for unit in pairs(GROUP_UNITS) do forUnit(unit, updateGroup) end
+		forUnit("player", updateThreat) -- « Seulement en groupe »
+		forUnit("target", updateThreat)
 	end
 	on("GROUP_ROSTER_UPDATE", group)
 	on("PARTY_LEADER_CHANGED", group)
 	on("PLAYER_ROLES_ASSIGNED", group)
 	on("RAID_TARGET_UPDATE", group)
+	local function threat()
+		forUnit("player", updateThreat)
+		forUnit("target", updateThreat)
+	end
+	on("UNIT_THREAT_SITUATION_UPDATE", threat)
+	on("UNIT_THREAT_LIST_UPDATE", threat)
 	on("PLAYER_FLAGS_CHANGED", group)
 	on("PLAYER_DEAD", life)
 	on("PLAYER_ALIVE", life)
@@ -1980,6 +2063,10 @@ local function buildGeneral(frame)
 	rows:Row(L.UF_LOWRED, L.UF_LOWRED_DESC, c.lowRed)
 	c.groupIcons = Widgets:Switch(frame, setter(frame, "groupIcons"))
 	rows:Row(L.UF_GROUP, L.UF_GROUP_DESC, c.groupIcons)
+	c.threat = Widgets:Switch(frame, setter(frame, "threat"))
+	rows:Row(L.UF_THREAT, L.UF_THREAT_DESC, c.threat)
+	c.threatGroup = Widgets:Switch(frame, setter(frame, "threatGroup"))
+	rows:Row(L.UF_THREAT_GROUP, L.UF_THREAT_GROUP_DESC, c.threatGroup)
 
 	rows:Gap()
 	rows:Section(L.UF_SEC_NUMBERS)
@@ -2067,6 +2154,8 @@ local function showGeneral(frame)
 	c.hpColor:SetValue(s.hpColor)
 	c.lowRed:SetChecked(s.lowRed)
 	c.groupIcons:SetChecked(s.groupIcons)
+	c.threat:SetChecked(s.threat)
+	c.threatGroup:SetChecked(s.threatGroup)
 	showPreview(frame)
 end
 
@@ -2746,6 +2835,8 @@ el = UI.Elements:Register({
 		hpColor = "class", -- couleur des barres de vie : class, dark, hydre (0.8.1)
 		lowRed = true,    -- vie basse en rouge : barre et chiffre en rouge adouci sous 25 % (0.9.13)
 		groupIcons = true, -- chef, rôle, JcJ, marque de raid sur le portrait (0.12.0)
+		threat = true,    -- menace : couleur de ton portrait, ton pourcentage sous le portrait de la cible (0.13.0)
+		threatGroup = true, -- seulement en groupe (seul, tu as toujours toute la menace)
 		-- textes, par cadre (0.8.7) : texts[unité] = { namePos, nameSize, infoPos, infoSize, valuePos, valueSize }
 		-- namePos : above, inside (dans la barre de vie), below ; infoPos : after, hidden ;
 		-- valuePos : above, inside, center, below ; tailles en points (voir textSet)

@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.13.0 · 10/12/2026
+
+- Menace (docs/maquette-ui-menace.png, A) : le liseré et la lueur de ton portrait prennent la couleur de ta menace
+  (or : tu vas la prendre, orange : tu l'as de justesse, rouge : le monstre te tape).
+- Ton pourcentage de menace sur la cible, sous son portrait, de la même couleur ; infobulle « Menace : 87 % · tu vas
+  la prendre ».
+- Réglages dans Général : « Menace » et « Seulement en groupe » (activés au départ : seul, tu as toujours toute la
+  menace).
+- `/hui menace` : relevé de ce que le jeu laisse lire de la menace (tout, même en combat).
+
 ## 0.12.1 · 10/12/2026
 
 - Marque de raid montée de 3 px : sur un boss, elle ne frôle plus la couronne de la pastille de rang.

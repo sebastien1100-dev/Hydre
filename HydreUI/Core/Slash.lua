@@ -395,6 +395,62 @@ local function probeGroup()
 	end
 end
 
+-- Relevé de la menace (avant la maquette) : ce que le jeu laisse lire, hors combat puis à chaque changement de
+-- menace en combat (six relevés au plus, pendant 3 minutes).
+local threatWatch
+local function probeThreat()
+	local lines = {}
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.menace = lines
+	local function out(line)
+		lines[#lines + 1] = line
+		UI:Print(line)
+	end
+	local function all(fn, ...)
+		if type(fn) ~= "function" then return "absent" end
+		local res = { pcall(fn, ...) }
+		if not res[1] then return "erreur" end
+		local parts = {}
+		for i = 2, math.max(2, #res) do parts[#parts + 1] = show(res[i]) end
+		return table.concat(parts, ", ")
+	end
+	local function read(why)
+		out(("%s · en combat %s · cible %s · ennemie %s · la cible te vise %s"):format(why,
+			show(_G.InCombatLockdown() and true or false), show(try(_G.UnitExists, "target")),
+			show(try(_G.UnitCanAttack, "player", "target")), show(try(_G.UnitIsUnit, "targettarget", "player"))))
+		out("   UnitThreatSituation(player) : " .. all(_G.UnitThreatSituation, "player"))
+		out("   UnitThreatSituation(player, target) : " .. all(_G.UnitThreatSituation, "player", "target"))
+		out("   UnitDetailedThreatSituation(player, target) : " .. all(_G.UnitDetailedThreatSituation, "player", "target"))
+		out("   UnitThreatPercentageOfLead(player, target) : " .. all(_G.UnitThreatPercentageOfLead, "player", "target"))
+		out("   UnitThreatSituation(pet, target) : " .. all(_G.UnitThreatSituation, "pet", "target"))
+		out("   GetThreatStatusColor(3) : " .. all(_G.GetThreatStatusColor, 3))
+	end
+	UI:Print(L.PROBE_THREAT)
+	out(("version %s · UnitThreatSituation %s · UnitDetailedThreatSituation %s · GetThreatStatusColor %s"):format(
+		UI.version, show(_G.UnitThreatSituation ~= nil), show(_G.UnitDetailedThreatSituation ~= nil),
+		show(_G.GetThreatStatusColor ~= nil)))
+	read("maintenant")
+	threatWatch = threatWatch or _G.CreateFrame("Frame")
+	local seen = 0
+	threatWatch:UnregisterAllEvents()
+	for _, ev in ipairs({ "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE" }) do
+		pcall(threatWatch.RegisterEvent, threatWatch, ev)
+	end
+	threatWatch:SetScript("OnEvent", function(_, event, unit)
+		if seen >= 6 then return end
+		seen = seen + 1
+		read(("%s (%s)"):format(event, show(unit)))
+	end)
+	local token = {}
+	threatWatch.token = token
+	_G.C_Timer.After(180, function()
+		if threatWatch.token ~= token then return end
+		threatWatch:UnregisterAllEvents()
+		UI:Print(L.PROBE_FOCUS_END)
+	end)
+	UI:Print(L.PROBE_THREAT_WATCH)
+end
+
 local COMMANDS = {
 	[""] = function() UI.Window:Toggle() end,
 	liste = printList,
@@ -417,6 +473,8 @@ local COMMANDS = {
 	cout = probeCost,
 	cost = probeCost,
 	groupe = probeGroup,
+	menace = probeThreat,
+	threat = probeThreat,
 	group = probeGroup,
 	edit = function() UI.Edit:Toggle() end,
 	edition = function() UI.Edit:Toggle() end,

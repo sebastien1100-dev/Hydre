@@ -37,6 +37,7 @@ local PALETTE = {
 	energy = "f6e7a1",
 	focus  = "ffc89a",
 	combo  = "f2a46b", -- points de combo
+	threat = "f2b27e", -- menace : tu l'as, de justesse (orange adouci ; or puis rouge adouci autour, 0.13.0)
 }
 
 -- Couleurs de classe adoucies (les mêmes que dans Hydre), par nom de classe du jeu.

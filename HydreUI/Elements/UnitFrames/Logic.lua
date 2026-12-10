@@ -144,6 +144,20 @@ function Logic.RaidMark(i)
 	return col / 4, (col + 1) / 4, row / 4, (row + 1) / 4, L.UF_MARK:format(L["UF_MARK_" .. i])
 end
 
+-- Menace (0.13.0, docs/maquette-ui-menace.png, A) : niveau du jeu (0 à 3) » couleur et mot ; nil sous 1.
+local THREAT = { { "gold", "UF_THREAT_1" }, { "threat", "UF_THREAT_2" }, { "loss", "UF_THREAT_3" } }
+function Logic.Threat(level)
+	local t = type(level) == "number" and THREAT[level]
+	if not t then return nil end
+	return t[1], L[t[2]]
+end
+
+-- Pourcentage de menace : « 87 % » (arrondi en dessous, entre 0 et 100).
+function Logic.ThreatPercent(p)
+	if type(p) ~= "number" then return nil end
+	return L.UF_PERCENT:format(math.max(0, math.min(100, math.floor(p))))
+end
+
 -- Points de combo montrés sur le cadre du joueur : voleur, ou druide en forme de félin (ressource : énergie).
 function Logic.HasCombo(classFile, powerType)
 	return classFile == "ROGUE" or (classFile == "DRUID" and powerType == 3)

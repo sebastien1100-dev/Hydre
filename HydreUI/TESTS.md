@@ -331,3 +331,14 @@
 - [ ] Boss marqué (0.12.1) : la marque au-dessus du portrait, un espace net avec la couronne.
 - [ ] Survol de chaque icône : son infobulle ; le clic sur l'icône cible toujours le cadre.
 - [ ] Cible de la cible et familier : aucune icône de groupe.
+
+## Menace (0.13.0, docs/maquette-ui-menace.png)
+
+- [ ] Général : l'aperçu montre ton portrait cerclé d'or ; l'aperçu de la cible, « 87 % » en or sous son portrait.
+- [ ] Seul (« Seulement en groupe » activé) : rien, même en combat.
+- [ ] « Seulement en groupe » coupé, seul en combat : portrait rouge, « 100 % » rouge sous la cible.
+- [ ] En groupe : un autre tient le monstre : rien ou or quand tu t'approches de sa menace, orange, puis rouge quand
+      le monstre te tape ; le pourcentage suit sous la cible.
+- [ ] Fin du combat : le portrait reprend sa couleur, le pourcentage disparaît.
+- [ ] Survol du pourcentage : « Menace : 87 % · tu vas la prendre » ; le clic cible toujours la cible.
+- [ ] Le pourcentage ne touche ni les pastilles du bas du portrait ni la cible de la cible.

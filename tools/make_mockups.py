@@ -8264,7 +8264,7 @@ def mockup_ui_outline():
     """HydreUI, cadres d'unité : léger contour pour qu'ils ne fassent plus « plats » (demande du joueur, 09/12/2026).
     Quatre propositions, sur un fond qui imite le monde du jeu (clair en haut, sombre en bas)."""
     from PIL import ImageFilter
-    W2, H2 = 1900, 1180
+    W2, H2 = 1900, 1220
     cv = _ui_canvas(W2, H2)
     cv.label((60, 56), "HydreUI · cadres d'unité · contour · à valider")
     cv.hline(60, W2 - 60, 74)
@@ -8637,6 +8637,84 @@ def mockup_ui_group_icons():
     return cv.img
 
 
+THREAT_COLORS = {1: "#f3d98b", 2: "#f2b27e", 3: "#f19a9a"}
+
+
+def mockup_ui_threat():
+    """HydreUI, cadres d'unité : menace (demande du joueur, 10/12/2026 ; relevé /hui menace : tout est lisible, même
+    en combat). Trois façons de la montrer, sur ton cadre et la cible ; seul, rien (tu as toujours toute la menace)."""
+    W2, H2 = 1900, 1180
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · cadres d'unité · menace · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.label((60, 130), "Les niveaux du jeu", 15)
+    x = 60
+    for lvl, word in ((1, "tu vas la prendre"), (2, "tu l'as, de justesse"), (3, "le monstre te tape")):
+        cv.dot(x + 10, 182, 9, THREAT_COLORS[lvl])
+        cv.text((x + 30, 189), word, 20, "text")
+        x += 330
+    cv.text((x, 189), "rien en dessous (personne ne te regarde)", 20, "text3")
+    cv.text((60, 236), "or · orange adouci · rouge adouci ; ton pourcentage de menace sur la cible (87 %) ; "
+            "seul ou sans menace : rien n'est montré", 16, "text2")
+
+    k = 1.6
+    icon, gap, bw, hh = 34, 10, 280, 11
+    W = (icon + gap + bw)
+
+    def portrait(fx, fy, mirror, col, glow):
+        ix = fx + W * k - icon * k if mirror else fx
+        iy = fy + 19 * k - (icon * k - 15 * k) / 2 - 4 * k
+        if glow:
+            cv.glow(int(ix + icon * k / 2), int(iy + icon * k / 2), int(icon * k * 1.2), col, 0.5)
+        cv.rrect((ix, iy, ix + icon * k, iy + icon * k), 6 * k / 1.6, col)
+        cv.rrect((ix + 2, iy + 2, ix + icon * k - 2, iy + icon * k - 2), 6 * k / 1.6, "tile")
+
+    rows = (("A", "le portrait", "le liseré et la lueur de ton portrait prennent la couleur de la menace ; "
+             "sur la cible, « menace 87 % » sous ses barres"),
+            ("B", "une barre de menace", "fine barre sous la cible, remplie de ton pourcentage, à sa couleur ; "
+             "ton cadre ne change pas"),
+            ("C", "un halo", "lueur douce autour de ton cadre, de la couleur de la menace ; "
+             "sur la cible, « menace 87 % » sous ses barres"))
+    fk = 1.25
+    for ri, (letter, title, sub) in enumerate(rows):
+        y0 = 300 + ri * 270
+        cv.text((60, y0), letter + "  " + title, 26, "text", weight="Light")
+        cv.text((60, y0 + 28), sub, 15, "text2")
+        fy = y0 + 100
+        for px, lvl, pct in ((70, 3, "100 %"), (970, 1, "87 %")):
+            col = THREAT_COLORS[lvl]
+            tx = px + W * fk + 50
+            if letter == "C":
+                # halo : lueur très douce, serrée autour de ton cadre
+                x0, y1 = px - 6, fy + 2 * fk
+                x1, y2 = px + W * fk + 6, fy + 38 * fk
+                for grow, al in ((14, 10), (9, 16), (5, 24), (2, 34)):
+                    cv.rrect((x0 - grow, y1 - grow, x1 + grow, y2 + grow), 8 + grow, col, alpha=al)
+                cv.rrect((x0, y1, x1, y2), 8, "outer")
+            _ui_frame(cv, px, fy, fk, "SHAMAN", "Nestor Grospaf", "Chaman lvl. 13", None, 0.86, "#3d6fe0", 0.7)
+            if letter == "A":
+                ix, iy = px, fy + 19 * fk - (icon * fk - 15 * fk) / 2 - 4 * fk
+                cv.glow(int(ix + icon * fk / 2), int(iy + icon * fk / 2), int(icon * fk * 1.25), col, 0.55)
+                cv.rrect((ix, iy, ix + icon * fk, iy + icon * fk), 6 * fk / 1.6, col)
+                cv.rrect((ix + 2, iy + 2, ix + icon * fk - 2, iy + icon * fk - 2), 6 * fk / 1.6, "tile")
+            _ui_frame(cv, tx, fy, fk, "loss", "Gnoll pillard", "Humanoïde lvl. 12", None, 0.55, "#f2a27e", 0.8,
+                      mirror=True)
+            by = fy + 19 * fk + hh * fk + 4 * fk
+            if letter == "B":
+                yy = by + 4 * fk
+                cv.d.rectangle((tx, yy, tx + bw * fk, yy + 3 * fk), fill=rgb("#1d1e21"))
+                frac = 1.0 if lvl == 3 else 0.87
+                cv.d.rectangle((tx + bw * fk * (1 - frac), yy, tx + bw * fk, yy + 3 * fk), fill=rgb(col))
+                cv.text((tx, yy + 3 * fk + 13 * fk), pct, int(10 * fk), col)
+            else:
+                cv.text((tx + bw * fk, by + 15 * fk), "menace " + pct, int(10 * fk), col, anchor="rs")
+            cv.text((px, fy + 80 * fk), ("le monstre te tape" if lvl == 3 else "tu vas la prendre"), 15, "text3")
+    cv.text((60, H2 - 70), "Réglages (Général) : « Menace » activé ; « Seulement en groupe » activé (seul, tu as "
+            "toujours toute la menace).", 16, "text2")
+    cv.text((60, H2 - 40), "Infobulle : « Menace : 87 % · tu vas la prendre ».", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -8726,7 +8804,8 @@ def main() -> int:
                      ("maquette-ui-contour.png", mockup_ui_outline),
                      ("maquette-ui-mode-edition.png", mockup_ui_edit),
                      ("maquette-ui-ressource-texte.png", mockup_ui_resource_text),
-                     ("maquette-ui-icones-groupe.png", mockup_ui_group_icons)):
+                     ("maquette-ui-icones-groupe.png", mockup_ui_group_icons),
+                     ("maquette-ui-menace.png", mockup_ui_threat)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue
