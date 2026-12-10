@@ -451,6 +451,58 @@ local function probeThreat()
 	UI:Print(L.PROBE_THREAT_WATCH)
 end
 
+-- Relevé de l'état des joueurs (avant la maquette « déconnecté ou mort ») : connecté, mort, fantôme... pour ta
+-- cible et ton groupe, maintenant puis à chaque changement (huit relevés au plus, pendant 5 minutes).
+local stateWatch
+local function probeState()
+	local lines = {}
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.etat = lines
+	local function out(line)
+		lines[#lines + 1] = line
+		UI:Print(line)
+	end
+	local function read(why)
+		out(("%s · en combat %s · en groupe %s"):format(why, show(_G.InCombatLockdown() and true or false),
+			show(try(_G.IsInGroup))))
+		for _, unit in ipairs({ "target", "party1", "party2", "party3", "party4" }) do
+			if try(_G.UnitExists, unit) == true then
+				out(("   %s : joueur %s · connecté %s · mort %s · fantôme %s · mort ou fantôme %s · feinte %s · absent %s · vie %s")
+					:format(unit, show(try(_G.UnitIsPlayer, unit)), show(try(_G.UnitIsConnected, unit)),
+						show(try(_G.UnitIsDead, unit)), show(try(_G.UnitIsGhost, unit)),
+						show(try(_G.UnitIsDeadOrGhost, unit)), show(try(_G.UnitIsFeignDeath, unit)),
+						show(try(_G.UnitIsAFK, unit)), show(try(_G.UnitHealth, unit))))
+			end
+		end
+	end
+	UI:Print(L.PROBE_STATE)
+	out(("version %s · UnitIsConnected %s · UnitIsGhost %s · UnitIsFeignDeath %s"):format(UI.version,
+		show(_G.UnitIsConnected ~= nil), show(_G.UnitIsGhost ~= nil), show(_G.UnitIsFeignDeath ~= nil)))
+	read("maintenant")
+	stateWatch = stateWatch or _G.CreateFrame("Frame")
+	local seen = 0
+	stateWatch:UnregisterAllEvents()
+	for _, ev in ipairs({ "UNIT_CONNECTION", "PLAYER_TARGET_CHANGED", "UNIT_FLAGS", "GROUP_ROSTER_UPDATE" }) do
+		pcall(stateWatch.RegisterEvent, stateWatch, ev)
+	end
+	stateWatch:SetScript("OnEvent", function(_, event, unit)
+		if event == "UNIT_FLAGS" and not (unit == "target" or (type(unit) == "string" and unit:find("^party"))) then
+			return
+		end
+		if seen >= 8 then return end
+		seen = seen + 1
+		read(("%s (%s)"):format(event, show(unit)))
+	end)
+	local token = {}
+	stateWatch.token = token
+	_G.C_Timer.After(300, function()
+		if stateWatch.token ~= token then return end
+		stateWatch:UnregisterAllEvents()
+		UI:Print(L.PROBE_FOCUS_END)
+	end)
+	UI:Print(L.PROBE_STATE_WATCH)
+end
+
 local COMMANDS = {
 	[""] = function() UI.Window:Toggle() end,
 	liste = printList,
@@ -474,6 +526,8 @@ local COMMANDS = {
 	cost = probeCost,
 	groupe = probeGroup,
 	menace = probeThreat,
+	etat = probeState,
+	state = probeState,
 	threat = probeThreat,
 	group = probeGroup,
 	edit = function() UI.Edit:Toggle() end,

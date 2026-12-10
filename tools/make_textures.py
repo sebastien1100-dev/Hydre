@@ -829,6 +829,38 @@ def group_icons():
     return {"Flag32": white_shape(32, flag), "Shield32": white_shape(32, shield)}
 
 
+def state_icons():
+    """État d'un joueur sur les cadres d'unité d'HydreUI (0.14.0, docs/maquette-ui-etats.png, B) : prise barrée
+    (déconnecté), crâne (mort), fantôme ; blanches, teintées en jeu."""
+    def plug(d, b):
+        d.rounded_rectangle((0.26 * b, 0.32 * b, 0.74 * b, 0.62 * b), int(0.08 * b), fill=255)
+        d.rectangle((0.34 * b, 0.12 * b, 0.42 * b, 0.32 * b), fill=255)
+        d.rectangle((0.58 * b, 0.12 * b, 0.66 * b, 0.32 * b), fill=255)
+        d.polygon([(0.36 * b, 0.62 * b), (0.64 * b, 0.62 * b), (0.55 * b, 0.74 * b), (0.45 * b, 0.74 * b)], fill=255)
+        d.rectangle((0.46 * b, 0.74 * b, 0.54 * b, 0.92 * b), fill=255)
+        d.line((0.12 * b, 0.9 * b, 0.88 * b, 0.1 * b), fill=0, width=int(0.17 * b))
+        d.line((0.14 * b, 0.88 * b, 0.86 * b, 0.12 * b), fill=255, width=int(0.07 * b))
+
+    def skull(d, b):
+        d.ellipse((0.14 * b, 0.06 * b, 0.86 * b, 0.72 * b), fill=255)
+        d.rectangle((0.3 * b, 0.6 * b, 0.7 * b, 0.92 * b), fill=255)
+        d.ellipse((0.27 * b, 0.32 * b, 0.45 * b, 0.5 * b), fill=0)
+        d.ellipse((0.55 * b, 0.32 * b, 0.73 * b, 0.5 * b), fill=0)
+        d.rectangle((0.42 * b, 0.76 * b, 0.46 * b, 0.92 * b), fill=0)
+        d.rectangle((0.54 * b, 0.76 * b, 0.58 * b, 0.92 * b), fill=0)
+
+    def ghost(d, b):
+        d.ellipse((0.18 * b, 0.06 * b, 0.82 * b, 0.66 * b), fill=255)
+        d.rectangle((0.18 * b, 0.36 * b, 0.82 * b, 0.8 * b), fill=255)
+        for i in range(3):
+            x0 = 0.18 * b + i * 0.2133 * b
+            d.polygon([(x0, 0.8 * b), (x0 + 0.2133 * b, 0.8 * b), (x0 + 0.1066 * b, 0.95 * b)], fill=255)
+        d.ellipse((0.34 * b, 0.3 * b, 0.44 * b, 0.42 * b), fill=0)
+        d.ellipse((0.56 * b, 0.3 * b, 0.66 * b, 0.42 * b), fill=0)
+
+    return {"Plug32": white_shape(32, plug), "Skull32": white_shape(32, skull), "Ghost32": white_shape(32, ghost)}
+
+
 def soft_shadow(size=64, inset=16, blur=6):
     """Ombre portée des cadres d'HydreUI (0.9.12) : rectangle blanc aux bords très flous, teinté noir en jeu et
     découpé en 9 (bords de 16 px) pour s'étirer sous une barre sans déformer le flou."""
@@ -899,6 +931,7 @@ def bar_textures():
         "Swords32": swords_icon(32),
         **rank_icons(),
         **group_icons(),
+        **state_icons(),
         "Shadow64": soft_shadow(),
     }
 

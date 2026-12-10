@@ -342,3 +342,12 @@
 - [ ] Fin du combat : le portrait reprend sa couleur, le pourcentage disparaît.
 - [ ] Survol du pourcentage : « Menace : 87 % · tu vas la prendre » ; le clic cible toujours la cible.
 - [ ] Le pourcentage ne touche ni les pastilles du bas du portrait ni la cible de la cible.
+
+## Déconnecté, mort, fantôme (0.14.0, après redémarrage du jeu, docs/maquette-ui-etats.png)
+
+- [ ] Un joueur du groupe ciblé se déconnecte : portrait gris presque effacé, prise barrée au milieu, barre vide,
+      « hors ligne » à la place des chiffres, nom gris ; il se reconnecte : tout revient.
+- [ ] Un joueur mort ciblé : crâne au milieu du portrait, « mort » ; en fantôme : le fantôme, « fantôme ».
+- [ ] Toi mort puis fantôme : la même chose sur ton cadre ; à la résurrection, tout revient.
+- [ ] La même chose en focalisation et en cible de la cible.
+- [ ] Survol de l'icône : « Déconnecté », « Mort », « Fantôme » ; le clic cible toujours le cadre.

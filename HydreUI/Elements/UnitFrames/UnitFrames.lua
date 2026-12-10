@@ -285,6 +285,9 @@ local function makeIcon(f, d, mirror)
 	box.raid = badge(false)    -- au-dessus
 	box.raid.icon:SetAllPoints()
 	box.raid.icon:SetTexture(T.tex.raidMarks)
+	box.state = badge(false)   -- au milieu : déconnecté, mort, fantôme (0.14.0)
+	box.state:SetPoint("CENTER")
+	box.state.icon:SetAllPoints()
 	return box
 end
 
@@ -520,6 +523,7 @@ local function resize(f)
 		b.icon:SetPoint("CENTER")
 		b.icon:SetSize(rs * 0.62, rs * 0.62)
 	end
+	f.iconBox.state:SetSize(math.floor(d.icon * 0.6 + 0.5), math.floor(d.icon * 0.6 + 0.5))
 	local raid = f.iconBox.raid
 	raid:SetSize(rs + 2, rs + 2)
 	raid:ClearAllPoints()
@@ -927,6 +931,7 @@ local function layout(f)
 			f.threshold:SetPoint("BOTTOMLEFT", off, 0)
 		end
 	end
+	f.thresholdOn = th > 0 -- caché par updateHealth tant qu'un état est montré (déconnecté, mort...)
 	f.threshold:SetShown(th > 0)
 	f.thresholdBack:SetShown(th > 0)
 
@@ -950,6 +955,18 @@ local function isDead(unit)
 	local dead = call(_G.UnitIsDeadOrGhost, unit)
 	return dead == true and not Logic.IsSecret(dead)
 end
+
+-- État d'un joueur (0.14.0, docs/maquette-ui-etats.png, B) : « off » (déconnecté, relevé /hui etat : lisible),
+-- « ghost », « dead » ; nil sinon.
+local function unitState(unit)
+	if call(_G.UnitIsPlayer, unit) == true then
+		local on = call(_G.UnitIsConnected, unit)
+		if not Logic.IsSecret(on) and on == false then return "off" end
+	end
+	if isDead(unit) then return call(_G.UnitIsGhost, unit) == true and "ghost" or "dead" end
+end
+local STATE = { off = { "plug", "UF_OFFLINE", "UF_OFFLINE_TIP" }, dead = { "skull", "UF_DEAD", "UF_DEAD_TIP" },
+	ghost = { "ghost", "UF_GHOST", "UF_GHOST_TIP" } }
 
 -- Vrai seulement pour un vrai « true » (valeur secrète, erreur : faux).
 local function yes(fn, unit)
@@ -1053,7 +1070,8 @@ local function updateIdentity(f)
 	local className, classFile = call(_G.UnitClass, unit)
 	local reaction = call(_G.UnitReaction, unit, "player")
 	local tapped = call(_G.UnitIsTapDenied, unit) == true
-	local dead = isDead(unit)
+	local state = unitState(unit)
+	local dead = state ~= nil -- déconnecté, mort, fantôme : tout en gris
 	local color = Logic.UnitColor(isPlayer, classFile, reaction, tapped)
 	f.color = color
 
@@ -1122,6 +1140,15 @@ local function updateIdentity(f)
 		box.icon:SetTexCoord(0.15, 0.85, 0.15, 0.85)
 	end
 	if box.icon.SetDesaturation then box.icon:SetDesaturation(dead and 1 or 0.3) end
+	-- pastille d'état au milieu du portrait, le portrait presque effacé dessous ; infobulle : l'état
+	local st = state and STATE[state]
+	box.icon:SetAlpha(st and 0.25 or 1)
+	if st then
+		box.state.icon:SetTexture(T.tex[st[1]])
+		box.state.icon:SetVertexColor(T:RGB("text"))
+		box.state.word = L[st[3]]
+	end
+	box.state:SetShown(st ~= nil)
 end
 
 -- Menace (0.13.0, docs/maquette-ui-menace.png, A) : ton portrait prend la couleur de ta menace (or : tu vas la
@@ -1202,12 +1229,16 @@ local function updateHealth(f, instant)
 	local unit = f.unit
 	if not _G.UnitExists(unit) then return end
 	local hp, hpMax = call(_G.UnitHealth, unit), call(_G.UnitHealthMax, unit)
-	if f.health.edge then f.health.edge:SetShown(f.health.texKey == "liquid" and not isDead(unit)) end
-	if isDead(unit) then
+	local state = unitState(unit)
+	-- trait de seuil (cible) : caché tant qu'un état est montré (0.14.0)
+	f.threshold:SetShown(f.thresholdOn and not state or false)
+	f.thresholdBack:SetShown(f.thresholdOn and not state or false)
+	if f.health.edge then f.health.edge:SetShown(f.health.texKey == "liquid" and not state) end
+	if state then
 		f.health:SetValue(0)
 		f.recent:SetValue(0)
 		f.heal:SetValue(0)
-		f.cur:SetText(call(_G.UnitIsGhost, unit) == true and L.UF_GHOST or L.UF_DEAD)
+		f.cur:SetText(L[STATE[state][2]])
 		f.cur:SetTextColor(T:RGB("text3"))
 		f.max:SetText("")
 		return
@@ -1901,7 +1932,9 @@ local function startPoll()
 		local f = frames.targettarget
 		if not (f and _G.UnitExists("targettarget")) then return end
 		local name = call(_G.GetUnitName, "targettarget", true) or call(_G.UnitName, "targettarget")
-		if name ~= f.lastName then
+		local state = unitState("targettarget") or "" -- déconnecté, mort, fantôme (0.14.0)
+		if name ~= f.lastName or state ~= f.lastState then
+			f.lastState = state
 			updateAll(f)
 		else
 			updatePower(f)
@@ -1967,6 +2000,13 @@ local function register()
 	on("UNIT_THREAT_SITUATION_UPDATE", threat)
 	on("UNIT_THREAT_LIST_UPDATE", threat)
 	on("PLAYER_FLAGS_CHANGED", group)
+	-- déconnexion, reconnexion (0.14.0) : le jeu prévient pour « party1 »..., pas pour « target » : tous les cadres
+	on("UNIT_CONNECTION", function()
+		for _, unit in ipairs({ "target", "focus", "targettarget" }) do
+			forUnit(unit, updateIdentity)
+			forUnit(unit, updateHealth)
+		end
+	end)
 	on("PLAYER_DEAD", life)
 	on("PLAYER_ALIVE", life)
 	on("PLAYER_UNGHOST", life)

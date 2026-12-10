@@ -8715,6 +8715,83 @@ def mockup_ui_threat():
     return cv.img
 
 
+def _state_icon(cv, kind, cx, cy, r, color):
+    """Icônes d'état proposées : prise débranchée (déconnecté), crâne (mort), fantôme."""
+    if kind == "off":
+        def plug(d, w, h):
+            # prise : corps arrondi, deux broches en haut, câble en bas ; barrée en biais
+            d.rounded_rectangle((0.26 * w, 0.32 * h, 0.74 * w, 0.62 * h), int(0.08 * w), fill=255)
+            d.rectangle((0.34 * w, 0.12 * h, 0.42 * w, 0.32 * h), fill=255)
+            d.rectangle((0.58 * w, 0.12 * h, 0.66 * w, 0.32 * h), fill=255)
+            d.polygon([(0.36 * w, 0.62 * h), (0.64 * w, 0.62 * h), (0.55 * w, 0.74 * h), (0.45 * w, 0.74 * h)], fill=255)
+            d.rectangle((0.46 * w, 0.74 * h, 0.54 * w, 0.92 * h), fill=255)
+            d.line((0.12 * w, 0.9 * h, 0.88 * w, 0.1 * h), fill=0, width=int(0.17 * w))
+            d.line((0.14 * w, 0.88 * h, 0.86 * w, 0.12 * h), fill=255, width=int(0.07 * w))
+        cv.shape((cx - r, cy - r, cx + r, cy + r), plug, color)
+    elif kind == "dead":
+        def skull(d, w, h):
+            d.ellipse((0.14 * w, 0.06 * h, 0.86 * w, 0.72 * h), fill=255)
+            d.rectangle((0.3 * w, 0.6 * h, 0.7 * w, 0.92 * h), fill=255)
+            d.ellipse((0.27 * w, 0.32 * h, 0.45 * w, 0.5 * h), fill=0)
+            d.ellipse((0.55 * w, 0.32 * h, 0.73 * w, 0.5 * h), fill=0)
+            d.rectangle((0.42 * w, 0.76 * h, 0.46 * w, 0.92 * h), fill=0)
+            d.rectangle((0.54 * w, 0.76 * h, 0.58 * w, 0.92 * h), fill=0)
+        cv.shape((cx - r, cy - r, cx + r, cy + r), skull, color)
+    else:
+        def ghost(d, w, h):
+            d.ellipse((0.18 * w, 0.06 * h, 0.82 * w, 0.66 * h), fill=255)
+            d.rectangle((0.18 * w, 0.36 * h, 0.82 * w, 0.8 * h), fill=255)
+            for i in range(3):
+                x0 = 0.18 * w + i * 0.2133 * w
+                d.polygon([(x0, 0.8 * h), (x0 + 0.2133 * w, 0.8 * h), (x0 + 0.1066 * w, 0.95 * h)], fill=255)
+            d.ellipse((0.34 * w, 0.3 * h, 0.44 * w, 0.42 * h), fill=0)
+            d.ellipse((0.56 * w, 0.3 * h, 0.66 * w, 0.42 * h), fill=0)
+        cv.shape((cx - r, cy - r, cx + r, cy + r), ghost, color)
+
+
+def mockup_ui_states():
+    """HydreUI, cadres d'unité : joueur déconnecté, mort ou fantôme (demande du joueur, 10/12/2026 ; relevé /hui etat :
+    « connecté » lisible, le jeu prévient). Aujourd'hui : mort et fantôme ont un portrait gris et le mot à la place des
+    chiffres ; déconnecté : rien. Deux façons, sur la cible (même chose sur la focalisation et la cible de la cible)."""
+    W2, H2 = 1900, 1000
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · cadres d'unité · déconnecté, mort, fantôme · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 130), "Aujourd'hui : mort et fantôme ont un portrait gris, un nom estompé et « mort » / « fantôme » à la "
+            "place des chiffres ; déconnecté : rien (on croit le joueur là).", 17, "text2")
+    k = 1.25
+    icon, gap, bw, hh = 34, 10, 280, 11
+    W = icon + gap + bw
+    states = (("off", "Déconnecté", "hors ligne"), ("dead", "Mort", "mort"), ("ghost", "Fantôme", "fantôme"))
+    rows = (("A", "estompé", "tout le cadre à moitié transparent, barre vide grise, le mot à la place des chiffres "
+             "(comme aujourd'hui pour un mort)"),
+            ("B", "pastille sur le portrait", "portrait gris avec l'icône de l'état au milieu, barre vide grise, "
+             "le mot à la place des chiffres"))
+    for ri, (letter, title, sub) in enumerate(rows):
+        y0 = 210 + ri * 330
+        cv.text((60, y0), letter + "  " + title, 26, "text", weight="Light")
+        cv.text((60, y0 + 28), sub, 15, "text2")
+        fy = y0 + 110
+        for si, (kind, word, small) in enumerate(states):
+            fx = 70 + si * 600
+            name = "Brann Hautecime"
+            if letter == "A":
+                _ui_frame(cv, fx, fy, k, "label", name, "Guerrier lvl. 14", small, 0.0, None, 0, mirror=True,
+                          color="#4a4c53")
+            else:
+                _ui_frame(cv, fx, fy, k, "label", name, "Guerrier lvl. 14", small, 0.0, None, 0, mirror=True,
+                          color="label")
+                ix = fx + W * k - icon * k
+                iy = fy + 19 * k - (icon * k - 15 * k) / 2 - 4 * k
+                _state_icon(cv, kind, ix + icon * k / 2, iy + icon * k / 2, int(icon * k * 0.42), "text")
+            cv.text((fx + W * k - icon * k, fy + 72 * k), word, 15, "text3")
+    cv.text((60, H2 - 100), "Pour les deux : le nom reste lisible (gris) ; la ligne d'infos garde classe et niveau ; "
+            "à la reconnexion ou à la résurrection, tout revient d'un coup.", 16, "text2")
+    cv.text((60, H2 - 70), "Infobulle de la pastille (B) : « Déconnecté », « Mort », « Fantôme ». Ton propre cadre : "
+            "mort et fantôme seulement.", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -8805,7 +8882,8 @@ def main() -> int:
                      ("maquette-ui-mode-edition.png", mockup_ui_edit),
                      ("maquette-ui-ressource-texte.png", mockup_ui_resource_text),
                      ("maquette-ui-icones-groupe.png", mockup_ui_group_icons),
-                     ("maquette-ui-menace.png", mockup_ui_threat)):
+                     ("maquette-ui-menace.png", mockup_ui_threat),
+                     ("maquette-ui-etats.png", mockup_ui_states)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

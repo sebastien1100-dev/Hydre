@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.14.0 · 10/12/2026
+
+- Joueur déconnecté, mort ou fantôme (docs/maquette-ui-etats.png, B) : portrait gris presque effacé avec l'icône de
+  l'état au milieu (prise barrée, crâne, fantôme ; infobulle « Déconnecté », « Mort », « Fantôme »), barre vide,
+  le mot à la place des chiffres (« hors ligne », « mort », « fantôme »).
+- Un joueur déconnecté n'a plus l'air d'être là : cible, focalisation, cible de la cible ; tout revient à la
+  reconnexion.
+- Le trait de seuil de la cible (20 %...) est caché tant que le joueur est déconnecté, mort ou fantôme.
+- `/hui etat` : relevé de l'état des joueurs de ta cible et de ton groupe.
+
 ## 0.13.0 · 10/12/2026
 
 - Menace (docs/maquette-ui-menace.png, A) : le liseré et la lueur de ton portrait prennent la couleur de ta menace
