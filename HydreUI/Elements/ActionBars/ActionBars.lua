@@ -1,5 +1,5 @@
 -- HydreUI · Barres d'action (docs/maquette-ui-barres-action.png, validée le 10/12/2026). En trois étapes : 1) barres
--- 1 à 8 (0.17.0) ; 2) familier, postures, boutons spéciaux (0.18.0) ; 3) réputation (l'XP reste à Hydre).
+-- 1 à 8 (0.17.0) ; 2) familier, postures, boutons spéciaux (0.18.0) ; 3) réputation (0.19.0 ; l'XP reste à Hydre).
 -- Les boutons sont ceux du jeu (ActionButton1, MultiBarBottomLeftButton1...), rangés dans des barres d'HydreUI et
 -- habillés comme les icônes d'effets : c'est le jeu qui les tient à jour (sorts, recharges, raccourcis, procs).
 -- La barre 1 change de page (formes, véhicule...) : HydreUI donne la page, les boutons du jeu suivent. Rien n'est
@@ -62,6 +62,8 @@ end
 -- Boutons spéciaux : taille seulement (le jeu les montre quand il en a besoin)
 BAR_DEFAULTS.extra = { size = 52, hotkey = true, charges = true }
 BAR_DEFAULTS.vehicle = { size = 32 }
+-- Réputation (étape 3) : barre fine sous la barre 1 ; les barres d'XP et de réputation du jeu cachées (l'XP : Hydre)
+BAR_DEFAULTS.rep = { show = true, width = 476, height = 4, text = true, hideGame = true }
 
 local function numForms()
 	local n = _G.GetNumShapeshiftForms and _G.GetNumShapeshiftForms() or 0
@@ -385,8 +387,11 @@ local SPECIALS = {
 	{ key = "extra", name = "AB_EXTRA", hidden = "AB_EXTRA_WHEN", pos = { "BOTTOM", 0, 250 } },
 	{ key = "vehicle", name = "AB_VEHICLE", hidden = "AB_VEHICLE_WHEN", pos = { "BOTTOM", 290, 16 } },
 }
+-- la réputation se range et se place comme eux (pas dans leur page : elle a la sienne)
+local REP = { key = "rep", name = "AB_REP", hidden = "AB_REP_WHEN", pos = { "BOTTOM", 0, 4 } }
 local SPECIAL = {}
 for _, sp in ipairs(SPECIALS) do SPECIAL[sp.key] = sp end
+SPECIAL.rep = REP
 local holders = {}
 
 local function placeHolder(sp)
@@ -498,11 +503,134 @@ local function createVehicle()
 	sync()
 end
 
+---------------------------------------------------------------------------
+-- Réputation (étape 3) : la faction suivie (choisie dans la fenêtre de réputation du jeu), barre fine, texte à droite
+-- (« Hurlevent 35 % »), le détail au survol. Cadre à nous, non protégé : il se montre et se cache même en combat.
+---------------------------------------------------------------------------
+local GAME_REP = { "StatusTrackingBarManager", "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" }
+local repTesting = false
+local REP_INSIDE = 12 -- épaisseur à partir de laquelle le texte tient dans la barre
+
+local function num(v)
+	if type(v) ~= "number" or issecret(v) then return nil end
+	return v
+end
+
+local function standingLabel(reaction)
+	local ok, text = pcall(_G.GetText, "FACTION_STANDING_LABEL" .. reaction, _G.UnitSex("player"))
+	if ok and type(text) == "string" and not issecret(text) then return text end
+	local g = _G["FACTION_STANDING_LABEL" .. reaction]
+	return type(g) == "string" and g or ""
+end
+
+-- Faction suivie : { name, rank, nextRank, value, max } (dans le rang) ou nil
+local function watchedFaction()
+	if repTesting then
+		return { name = L.AB_REP_FAKE, rank = standingLabel(6), nextRank = standingLabel(7), value = 4200, max = 12000 }
+	end
+	local name, reaction, low, high, value
+	local R = _G.C_Reputation
+	if R and R.GetWatchedFactionData then
+		local ok, d = pcall(R.GetWatchedFactionData)
+		if not ok or type(d) ~= "table" or not num(d.factionID) or d.factionID == 0 then return nil end
+		name, reaction, low, high, value = d.name, d.reaction, d.currentReactionThreshold, d.nextReactionThreshold,
+			d.currentStanding
+	elseif _G.GetWatchedFactionInfo then
+		name, reaction, low, high, value = _G.GetWatchedFactionInfo()
+	end
+	if type(name) ~= "string" or issecret(name) or name == "" then return nil end
+	reaction, low, high, value = num(reaction), num(low), num(high), num(value)
+	if not (reaction and low and high and value) then return nil end
+	return { name = name, rank = standingLabel(reaction), nextRank = reaction < 8 and standingLabel(reaction + 1) or nil,
+		value = value - low, max = high - low }
+end
+
+local function repTip(h)
+	local f = watchedFaction()
+	if not f then return end
+	local pct = f.max > 0 and math.floor(f.value / f.max * 100) or 100
+	local body = L.AB_REP_TIP:format(f.rank, _G.BreakUpLargeNumbers(f.value), _G.BreakUpLargeNumbers(f.max), pct)
+	if f.nextRank and f.nextRank ~= "" then body = body .. "\n" .. L.AB_REP_NEXT:format(f.nextRank) end
+	Widgets:ShowTooltip(h, f.name, body, "ANCHOR_BOTTOM")
+end
+
+local function updateRep()
+	local h = holders.rep
+	if not h then return end
+	local s = BS("rep")
+	local f = s.show and watchedFaction()
+	if not f then
+		h:Hide()
+		return
+	end
+	local frac = f.max > 0 and math.min(1, math.max(0, f.value / f.max)) or 1
+	h.fill:SetWidth(math.max(0.01, h:GetWidth() * frac))
+	h.text:SetText(L.AB_REP_LINE:format(f.name, math.floor(frac * 100)))
+	h.text:SetShown(s.text and true or false)
+	h:Show()
+end
+
+local function layoutRep()
+	local h = holders.rep
+	if not h then return end
+	local s = BS("rep")
+	h:SetSize(s.width, s.height)
+	h:SetHitRectInsets(0, 0, -math.max(0, 8 - s.height), -math.max(0, 8 - s.height)) -- barre fine : survol plus large
+	placeHolder(SPECIAL.rep)
+	-- texte dans la barre quand elle est assez épaisse pour lui (demande du joueur), à sa droite sinon
+	h.text:ClearAllPoints()
+	if s.height >= REP_INSIDE then
+		h.text:SetPoint("CENTER", h, "CENTER", 0, 0)
+		h.text:SetTextColor(T:RGB("text")) -- plus clair, lisible sur le remplissage
+	else
+		h.text:SetPoint("LEFT", h, "RIGHT", 8, 0)
+		h.text:SetTextColor(T:RGB("text2"))
+	end
+	updateRep()
+end
+
+local function hideGameRep()
+	if not BS("rep").hideGame then return end
+	for _, name in ipairs(GAME_REP) do
+		local f = _G[name]
+		if f and not (f.IsForbidden and f:IsForbidden()) and f:GetParent() ~= hiddenParent then
+			f:SetParent(hiddenParent)
+			_G.hooksecurefunc(f, "SetParent", function(self, parent)
+				if parent ~= hiddenParent and el.on and BS("rep").hideGame then
+					UI:AfterCombat(function() self:SetParent(hiddenParent) end)
+				end
+			end)
+		end
+	end
+end
+
+local function createRep()
+	local h = CreateFrame("Frame", "HydreUIRepBar", UIParent)
+	h:SetFrameStrata("LOW")
+	h:SetSize(476, 4)
+	h:EnableMouse(true)
+	h.track = h:CreateTexture(nil, "BACKGROUND")
+	h.track:SetAllPoints()
+	h.track:SetColorTexture(T:RGB("track"))
+	h.fill = h:CreateTexture(nil, "ARTWORK")
+	h.fill:SetPoint("TOPLEFT")
+	h.fill:SetPoint("BOTTOMLEFT")
+	h.fill:SetColorTexture(T:RGB("gain"))
+	h.text = Widgets:Text(h, "unitInfo", "text2")
+	h.text:SetShadowOffset(1, -1)
+	h.text:SetShadowColor(0, 0, 0, 1)
+	h:SetScript("OnEnter", repTip)
+	h:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+	holders.rep = h
+	hideGameRep()
+end
+
 local function layoutAll()
 	if not built then return end
 	for _, def in ipairs(ALL) do layoutBar(def) end
 	layoutExtra()
 	layoutVehicle()
+	layoutRep()
 end
 
 -- Opacité : au survol, pleine ; sinon celle du réglage (« au survol » : invisible). Pas protégée : aussi en combat.
@@ -544,7 +672,7 @@ local function build()
 	hiddenParent:Hide()
 	hideGameBars()
 	for _, def in ipairs(ALL) do createBar(def) end
-	for _, fn in ipairs({ createExtra, createVehicle }) do
+	for _, fn in ipairs({ createExtra, createVehicle, createRep }) do
 		local ok, err = pcall(fn)
 		if not ok then _G.geterrorhandler()(err) end
 	end
@@ -636,6 +764,35 @@ local function registerEdit()
 			settings = function() UI.Window:Open("el:barres:specials") end,
 		})
 	end
+	E:Register({
+		key = "ab.rep", name = L.AB_REP, owner = L.AB_NAME, point = "CENTER", hidden = L.AB_REP_WHEN,
+		get = function() return holders.rep end,
+		offered = function() return BS("rep").show and true or false end,
+		getPos = function()
+			local p = S().pos and S().pos.rep
+			if p then return p[1], p[2], p[3], p[4] or p[1] end
+			return REP.pos[1], REP.pos[2], REP.pos[3], REP.pos[1]
+		end,
+		setPos = function(point, x, y)
+			local s = S()
+			s.pos = s.pos or {}
+			s.pos.rep = point and { point, x, y, "CENTER" } or nil
+			layoutRep()
+		end,
+		resize = { label = L.AB_REP, minW = 60, maxW = 1600, minH = 2, maxH = 24,
+			get = function() local s = BS("rep") return s.width, s.height end,
+			apply = function(w, h)
+				local s = BS("rep")
+				s.width, s.height = math.floor(w + 0.5), math.floor(h + 0.5)
+				layoutRep()
+			end },
+		settings = function() UI.Window:Open("el:barres:rep") end,
+	})
+	-- mode test : une fausse faction suivie
+	E:OnTest("ab.rep", function(on)
+		repTesting = on and true or false
+		updateRep()
+	end)
 end
 
 ---------------------------------------------------------------------------
@@ -747,6 +904,31 @@ local function specialsPage(frame)
 	frame.controls = c
 end
 
+-- Réputation : montrer, largeur, épaisseur, texte, barres du jeu
+local function repPage(frame)
+	local rows = Widgets:Rows(frame, 600, ROW_H, GAP_ROWS)
+	local c = {}
+	local function set(key)
+		return function(v)
+			BS("rep")[key] = v
+			layoutRep()
+			if key == "hideGame" and v then UI:AfterCombat(hideGameRep) end
+		end
+	end
+	rows:Section(L.AB_SEC_LAYOUT)
+	c.show = Widgets:Switch(frame, set("show"))
+	rows:Row(L.AB_SHOW, L.AB_REP_SHOW_DESC, c.show)
+	c.width = Widgets:Slider(frame, { min = 60, max = 1600, step = 2, width = 150, value = 476, onChange = set("width") })
+	rows:Row(L.AB_REP_WIDTH, nil, c.width)
+	c.height = Widgets:Slider(frame, { min = 2, max = 24, step = 1, width = 150, value = 4, onChange = set("height") })
+	rows:Row(L.AB_REP_HEIGHT, nil, c.height)
+	c.text = Widgets:Switch(frame, set("text"))
+	rows:Row(L.AB_REP_TEXT, L.AB_REP_TEXT_DESC, c.text)
+	c.hideGame = Widgets:Switch(frame, set("hideGame"))
+	rows:Row(L.AB_REP_HIDE_GAME, L.AB_REP_HIDE_GAME_DESC, c.hideGame)
+	frame.controls = c
+end
+
 local PAGES = {
 	{ key = "bars", label = L.AB_SUB_BARS, desc = L.AB_SUB_BARS_DESC, build = pickPage(BARS, "pick"),
 		onShow = function(frame) frame.refresh(frame) end },
@@ -755,6 +937,15 @@ local PAGES = {
 	{ key = "specials", label = L.AB_SUB_SPECIALS, desc = L.AB_SUB_SPECIALS_DESC, build = specialsPage,
 		onShow = function(frame)
 			for _, sp in ipairs(SPECIALS) do frame.controls[sp.key]:SetValue(BS(sp.key).size) end
+		end },
+	{ key = "rep", label = L.AB_SUB_REP, desc = L.AB_SUB_REP_DESC, build = repPage,
+		onShow = function(frame)
+			local s, k = BS("rep"), frame.controls
+			k.show:SetChecked(s.show and true or false)
+			k.width:SetValue(s.width)
+			k.height:SetValue(s.height)
+			k.text:SetChecked(s.text and true or false)
+			k.hideGame:SetChecked(s.hideGame and true or false)
 		end },
 }
 
@@ -774,6 +965,7 @@ el = UI.Elements:Register({
 		UI:AfterCombat(build) -- boutons protégés : jamais rangés en combat
 		UI:On("PLAYER_ENTERING_WORLD", el, function() UI:AfterCombat(layoutAll) end)
 		-- postures apprises ou perdues : leur barre se refait (hors combat)
+		UI:On("UPDATE_FACTION", el, updateRep)
 		UI:On("UPDATE_SHAPESHIFT_FORMS", el, function()
 			UI:AfterCombat(function() if built then layoutBar(BAR.stance) end end)
 		end)
@@ -783,6 +975,8 @@ el = UI.Elements:Register({
 		if UI.Edit then
 			for _, def in ipairs(ALL) do UI.Edit:Unregister("ab." .. def.key) end
 			for _, sp in ipairs(SPECIALS) do UI.Edit:Unregister("ab." .. sp.key) end
+			UI.Edit:Unregister("ab.rep")
+			UI.Edit:OffTest("ab.rep")
 		end
 		UI:OffAll(el)
 	end,

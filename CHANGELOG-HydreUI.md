@@ -2,6 +2,14 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.19.0 · 10/12/2026
+
+- Barres d'action, étape 3 (la dernière) : barre de réputation de la faction suivie, fine, sous la barre 1, avec
+  « Hurlevent 35 % » à sa droite, ou dedans quand elle est assez épaisse (12 et plus) ; au survol : rang, points dans le rang, rang suivant.
+- Les barres d'XP et de réputation du jeu sont cachées (l'XP reste à la barre d'Hydre) ; un réglage les rend.
+- Nouvelle sous-rubrique « Réputation » : montrer, largeur, épaisseur, texte, barres du jeu ; la barre se place et
+  se redimensionne au mode édition (une fausse faction en mode test).
+
 ## 0.18.0 · 10/12/2026
 
 - Barres d'action, étape 2 : barre du familier (montrée avec un familier) et barre des postures ou des formes

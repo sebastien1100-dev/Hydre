@@ -429,6 +429,17 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Barres d'action, étape 3 : réputation (0.19.0, /reload)
+
+- [ ] /reload ; aucune erreur. Les barres d'XP et de réputation du jeu ont disparu (la barre d'XP d'Hydre reste).
+- [ ] Suivre une faction (fenêtre de réputation du jeu, « Afficher comme barre d'expérience ») : barre fine verte
+      sous la barre 1, « Faction 35 % » à droite ; ne plus la suivre : la barre disparaît.
+- [ ] Gagner de la réputation (quête, monstre) : la barre avance, aussi en combat.
+- [ ] Survol : nom de la faction, rang, points dans le rang, rang suivant.
+- [ ] Éléments » Barres d'action » « Réputation » : montrer, largeur, épaisseur, texte : la barre suit tout de suite.
+- [ ] Couper « Cacher les barres du jeu » puis /reload : les barres du jeu reviennent ; la rallumer : cachées aussitôt.
+- [ ] Mode édition : « Réputation » se déplace et se redimensionne (largeur et épaisseur) ; mode test : « Hurlevent ».
+
 ## Barres d'action, étape 2 : familier, postures, boutons spéciaux (0.18.0, /reload)
 
 - [ ] /reload ; aucune erreur. Les barres du familier et des postures du jeu ont disparu.
