@@ -449,6 +449,7 @@ Avant : couper tout autre addon qui change les infobulles (CœurUI, EllesmereUI.
 - [ ] Clic droit sur ton cadre, menu déroulant des réglages du jeu : fond d'HydreUI, coches blanches, ligne
       survolée plus claire ; sous-menus aussi.
 - [ ] En combat : survol de monstres et de joueurs, aucune erreur.
+- [ ] (0.20.1) Survol du cadre du joueur, de la cible, de sa cible, de la focalisation : infobulle de l'unité.
 - [ ] Couper « Infobulles » puis /reload : infobulles et menus du jeu revenus tels quels.
 
 ## Barres d'action, étape 3 : réputation (0.19.0, /reload)

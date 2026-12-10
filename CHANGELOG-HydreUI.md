@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.20.1 · 10/12/2026
+
+- Cadres d'unité : l'infobulle du joueur, de la cible, de la cible de la cible et de la focalisation s'ouvre de
+  nouveau au survol de leur cadre.
+
 ## 0.20.0 · 10/12/2026
 
 - Nouvel élément « Infobulles » (docs/maquette-ui-infobulles.png) : toutes les infobulles, du jeu et des addons, au

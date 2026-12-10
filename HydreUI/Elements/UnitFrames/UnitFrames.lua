@@ -330,6 +330,18 @@ local function build(unit, mirror, globalName, d, parent)
 			local point, _, relPoint, x, y = self:GetPoint(1)
 			S().pos[unit] = { point, x, y, relPoint }
 		end)
+		-- survol : infobulle de l'unité, comme sur les cadres du jeu (0.20.1)
+		f:SetScript("OnEnter", function(self)
+			local tip = _G.GameTooltip
+			if not tip or not _G.UnitExists(self.unit) then return end
+			if _G.GameTooltip_SetDefaultAnchor then _G.GameTooltip_SetDefaultAnchor(tip, self) else tip:SetOwner(self, "ANCHOR_BOTTOMRIGHT") end
+			tip:SetUnit(self.unit)
+			tip:Show()
+		end)
+		f:SetScript("OnLeave", function(self)
+			local tip = _G.GameTooltip
+			if tip and tip:IsOwned(self) then tip:Hide() end
+		end)
 	end
 	f.unit, f.mirror, f.d, f.preview = unit, mirror, d, preview
 	f.followsTarget = d == DIMS.target -- cadre de la cible (ou aperçu à ses dimensions) : réglage « En miroir »
