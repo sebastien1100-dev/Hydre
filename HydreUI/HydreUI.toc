@@ -3,7 +3,7 @@
 ## Notes: Reworks the game's own interface (action bars, unit frames, minimap...), in Hydre's style.
 ## Notes-frFR: Retouche l'interface du jeu (barres d'action, cadres de vie, minicarte...), dans le style d'Hydre.
 ## Author: sebastien1100-dev
-## Version: 0.20.1
+## Version: 0.20.2
 ## SavedVariables: HydreUIDB
 
 # Noyau (un fichier ajouté plus tard demande un redémarrage du jeu)

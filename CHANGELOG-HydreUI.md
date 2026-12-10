@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.20.2 · 10/12/2026
+
+- Infobulles : la classe d'un joueur n'est plus écrite deux fois ; quand le jeu la met seule sur sa ligne, elle
+  y reste, en couleur de classe, et la ligne du niveau devient « Niveau 21 · Gnome ».
+
 ## 0.20.1 · 10/12/2026
 
 - Cadres d'unité : l'infobulle du joueur, de la cible, de la cible de la cible et de la focalisation s'ouvre de

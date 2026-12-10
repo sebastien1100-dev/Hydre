@@ -148,6 +148,15 @@ local function enrichUnit(tip)
 				guild = nil
 			elseif lvl and type(levelWord) == "string" and text:find(levelWord, 1, true) == 1 then
 				local className = plain(_G.UnitClass, unit) -- nom de la classe, dans la langue du jeu
+				-- le jeu écrit parfois la classe seule à la ligne suivante (0.20.2) : elle y reste, en couleur de
+				-- classe, et n'est pas répétée ici
+				local nextFs = line(tip, i + 1)
+				local nextText = nextFs and nextFs:GetText()
+				if isPlayer and type(className) == "string" and type(nextText) == "string" and not issecret(nextText)
+					and nextText == className then
+					className = nil
+					nextFs:SetTextColor(T:RGB(unitColor(unit)))
+				end
 				fs:SetText(TL.UnitLine(isPlayer, lvl, plain(_G.UnitRace, unit), className,
 					plain(_G.UnitClassification, unit), plain(_G.UnitCreatureType, unit)))
 				fs:SetTextColor(T:RGB("text"))
