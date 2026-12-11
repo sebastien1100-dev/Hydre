@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.109 · 11/12/2026
+
+- Quêtes : la liste des quêtes faites du perso connecté est relue à chaque ouverture de la page, dix secondes après
+  la connexion et juste après chaque quête rendue (avant : une seule fois, au chargement, parfois avant que le jeu
+  l'ait envoyée ; les quêtes cachées terminées en jouant n'apparaissaient qu'à la connexion suivante).
+
 ## 0.7.108 · 11/12/2026
 
 - Leveling, page XP : pour un perso qui n'est pas connecté, la case s'appelle « Dernière séance » et donne la durée

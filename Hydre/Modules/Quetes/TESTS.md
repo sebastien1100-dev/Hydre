@@ -21,3 +21,10 @@
 
 1. Juste après la connexion, ouvrir tout de suite la page Quêtes. Si elle dit qu'il faut QuestieDB, la fermer
    puis la rouvrir quelques secondes plus tard : les quêtes s'affichent, sans /reload. Aucune erreur Lua.
+
+## Quêtes faites relues pendant la séance (0.7.109)
+
+1. Rendre une quête, puis ouvrir la page Quêtes : elle est faite (coche), sans /reload.
+2. Juste après la connexion, ouvrir la page Quêtes : les quêtes faites sont toutes là (pas celles de la séance
+   précédente seulement).
+3. Ouvrir et fermer la page plusieurs fois : pas de ralentissement visible. Aucune erreur Lua.

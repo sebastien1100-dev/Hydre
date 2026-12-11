@@ -773,7 +773,11 @@ module = Hydre:RegisterModule({
 			group = 3,
 			order = 1,
 			build = build,
-			onShow = function() Hydre.Quetes.Refresh() end,
+			-- liste des quêtes faites relue à chaque ouverture de la page (0.7.109 : avant, une seule fois par séance)
+			onShow = function()
+				readDone()
+				Hydre.Quetes.Refresh()
+			end,
 		},
 	},
 	OnEnable = function(self)
@@ -782,6 +786,8 @@ module = Hydre:RegisterModule({
 		self.db.explored = self.db.explored or {}
 		readDone()
 		readLog()
+		-- à la connexion, le serveur peut ne pas avoir encore envoyé la liste : relue un peu plus tard (0.7.109)
+		Hydre:After(10, readDone)
 		Hydre:After(5, recordAllExplored)
 		-- zone découverte en jouant : notée à chaque changement de zone
 		local function here()
@@ -810,6 +816,8 @@ module = Hydre:RegisterModule({
 				self.db.done[key] = self.db.done[key] or {}
 				self.db.done[key][id] = true
 			end
+			-- quêtes liées terminées en même temps (cachées, de suivi) : liste entière relue un peu après (0.7.109)
+			Hydre:After(2, readDone)
 			logChanged()
 		end)
 		self:On("HYDRE_WINDOW_SHOWN", function() Hydre.Quetes.Refresh() end)
