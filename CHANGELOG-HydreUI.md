@@ -2,6 +2,15 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.30.0 · 11/12/2026
+
+- Suivi des quêtes, étape 3 : distance de chaque quête en cours à droite de son titre (« 120 m »), mise à jour en
+  marchant ; rien quand le jeu ne la connaît pas.
+- Clic sur la pastille d'une quête : elle est suivie sur la carte (anneau blanc) ; second clic : plus aucune.
+- Deux réglages : « Distance » et « Quête suivie sur la carte ».
+- Objets de quête hors de la liste, à gauche (par défaut) ou à droite, en face de leur quête ; ou dans la liste comme
+  avant (réglage « Place des objets ») : titres et objectifs gardent toute la largeur.
+
 ## 0.29.0 · 11/12/2026
 
 - Suivi des quêtes, étape 2 : l'objet d'une quête (à utiliser sur une cible, un lieu...) est à droite de sa quête,

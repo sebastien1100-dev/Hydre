@@ -24,6 +24,13 @@ function QL.CountFirst(s, kills)
 	return count .. " " .. name .. (rest ~= "" and (" " .. rest) or "")
 end
 
+-- Distance arrondie, d'après le carré que donne le jeu (C_QuestLog.GetDistanceSqToQuest) ; nil : rien à montrer
+-- (inconnue, nulle, ou sur un autre continent).
+function QL.Distance(sq, onContinent)
+	if type(sq) ~= "number" or sq <= 0 or onContinent == false then return nil end
+	return math.floor(math.sqrt(sq) + 0.5)
+end
+
 -- Couleur (nom de la palette) d'un objectif : fait » vert ; sinon rouge (rien), orange (moins de la moitié),
 -- jaune (la moitié ou plus), vert (tout).
 function QL.Progress(have, need, done)

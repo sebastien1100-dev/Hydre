@@ -472,6 +472,19 @@ Avant : couper tout autre addon qui change le suivi des quêtes (CœurUI, Ellesm
 - [ ] Mode édition : la liste déplacée ou élargie, l'objet suit ; réglage « Taille des objets » : l'icône change.
 - [ ] Quête rendue ou plus suivie : son objet disparaît.
 
+## Suivi des quêtes, étape 3 (0.30.0)
+
+- [ ] Quête en cours : distance en gris à droite du titre (« 120 m »), à gauche de l'objet s'il y en a ; elle change en
+      marchant ; quête à rendre : « à rendre » à la place ; quête sur un autre continent : rien.
+- [ ] Clic sur la pastille : anneau blanc, la quête suivie sur la carte (flèche, repère) ; clic sur une autre : l'anneau
+      passe dessus ; second clic : plus d'anneau. Survol de la pastille : infobulle.
+- [ ] Quête suivie choisie depuis la carte ou le journal du jeu : l'anneau suit.
+- [ ] Réglages : « Distance » coupé : plus de distance, le titre reprend la place ; « Quête suivie sur la carte »
+      coupé : plus d'anneau, le clic sur la pastille ne fait rien.
+- [ ] « Place des objets » : à gauche, l'objet est collé à gauche de la liste, en face de sa quête ; à droite, collé
+      à droite ; dans la liste, comme avant. Hors de la liste : le texte prend toute la largeur. Liste déplacée ou
+      défilée : l'objet suit.
+
 ## Barres du jeu d'XP et de réputation (0.27.1, /reload)
 
 - [ ] Barres d'action allumées, « Cacher les barres du jeu » activé : plus de barre d'XP du jeu en bas, ni au

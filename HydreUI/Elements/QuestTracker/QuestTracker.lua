@@ -11,7 +11,8 @@
 --   en donjon et en raid (et en combat, réglage) ;
 -- * le suivi du jeu éteint : invisible et sans souris.
 -- Étape 2 : objet de quête à droite de sa quête (bouton protégé, utilisable en combat).
--- Étape suivante : distance et quête suivie sur la carte (3).
+-- Étape 3 : distance à droite du titre (relue chaque seconde) ; clic sur la pastille : quête suivie sur la carte
+-- (anneau blanc).
 -- Idées reprises de CœurUI (module Suivi des quêtes, projet du joueur), simplifiées ; ses pièges évités :
 -- * les quêtes du suivi du jeu : son module retiré s'il le permet, sinon invisible (jamais rangé dans un cadre à
 --   nous : le suivi du jeu est une pièce de son mode édition, qui appelle des fonctions de son parent) ;
@@ -173,6 +174,31 @@ local function openQuest(id)
 	end
 end
 
+-- Quête suivie sur la carte (flèche et repère du jeu) ; clic sur la pastille : celle-ci, ou plus aucune.
+local function superTracked()
+	local ST = _G.C_SuperTrack
+	if not (ST and ST.GetSuperTrackedQuestID) then return nil end
+	local ok, id = pcall(ST.GetSuperTrackedQuestID)
+	return ok and known(id) and id ~= 0 and id or nil
+end
+
+local function toggleSuperTrack(id)
+	local ST = _G.C_SuperTrack
+	if not (ST and ST.SetSuperTrackedQuestID) then return end
+	pcall(ST.SetSuperTrackedQuestID, superTracked() == id and 0 or id)
+	requestRefresh()
+end
+
+-- « 120 m » ; vide quand le jeu ne la donne pas.
+local function distanceText(id)
+	local Q = _G.C_QuestLog
+	if not (Q and Q.GetDistanceSqToQuest) then return "" end
+	local ok, sq, onContinent = pcall(Q.GetDistanceSqToQuest, id)
+	if not ok or not known(sq) then return "" end
+	local d = QL.Distance(sq, known(onContinent) and onContinent or nil)
+	return d and L.QT_DISTANCE:format(d) or ""
+end
+
 local function selectQuest(id, logIndex)
 	local Q = _G.C_QuestLog
 	if Q.SetSelectedQuest then pcall(Q.SetSelectedQuest, id) end
@@ -284,6 +310,30 @@ local function questRow(i)
 	row.badge:SetTexture(T.tex.dot)
 	row.badge:SetSize(15, 15)
 	row.badge:SetPoint("TOPLEFT", 0, 1)
+	-- anneau blanc : quête suivie sur la carte
+	row.ring = row:CreateTexture(nil, "ARTWORK", nil, 1)
+	row.ring:SetTexture(T.tex.ring)
+	row.ring:SetSize(21, 21)
+	row.ring:SetPoint("CENTER", row.badge, "CENTER", 0, 0)
+	row.ring:SetVertexColor(T:RGB("white"))
+	row.ring:Hide()
+	-- clic sur la pastille : suivre sur la carte (réglage)
+	row.badgeButton = CreateFrame("Button", nil, row)
+	row.badgeButton:SetSize(19, 19)
+	row.badgeButton:SetPoint("CENTER", row.badge, "CENTER", 0, 0)
+	row.badgeButton:SetScript("OnClick", function()
+		if row.questID and S().superTrack then toggleSuperTrack(row.questID) end
+	end)
+	row.badgeButton:SetScript("OnEnter", function(self)
+		row.hover:Show()
+		if S().superTrack then
+			Widgets:ShowTooltip(self, superTracked() == row.questID and L.QT_SUPER_TIP_OFF or L.QT_SUPER_TIP)
+		end
+	end)
+	row.badgeButton:SetScript("OnLeave", function(self)
+		row.hover:Hide()
+		Widgets:HideTooltip(self)
+	end)
 	row.badgeText = row:CreateFontString(nil, "OVERLAY")
 	T:SetFontSize(row.badgeText, "strong", 10)
 	row.badgeText:SetTextColor(T:RGB("bg"))
@@ -463,7 +513,14 @@ local function placeItems()
 		if b and el.on and holder:IsShown() and row:IsShown() and inView(row, size) then
 			b:SetSize(size, size)
 			b:ClearAllPoints()
-			b:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", row:GetRight() * ratio, row:GetTop() * ratio)
+			local side, top = S().itemSide, row:GetTop() * ratio
+			if side == "left" then -- hors de la liste, à gauche
+				b:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", holder:GetLeft() * ratio - 4, top)
+			elseif side == "right" then -- hors de la liste, à droite
+				b:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", holder:GetRight() * ratio + 4, top)
+			else -- dans la ligne de la quête
+				b:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", row:GetRight() * ratio, top)
+			end
 			b:SetAttribute("item", slot.link)
 			b.link, b.logIndex = slot.link, slot.logIndex
 			b.icon:SetTexture(slot.texture or 134400) -- point d'interrogation si le jeu ne la donne pas
@@ -528,6 +585,7 @@ local function layout()
 	local green = greenRange()
 	local y, zi, qi, li, ni = 0, 0, 0, 0, 0
 	local itemSize = s.itemSize
+	local tracked = s.superTrack and superTracked() or nil
 	_G.wipe(itemSlots)
 
 	local function drawQuest(q)
@@ -540,7 +598,7 @@ local function layout()
 			ni = ni + 1
 			itemSlots[ni] = { row = row, link = q.item.link, texture = q.item.texture, charges = q.item.charges,
 				logIndex = q.logIndex }
-			itemRoom = itemSize + 6
+			if s.itemSide == "inside" then itemRoom = itemSize + 6 end
 		end
 		row.right:ClearAllPoints()
 		row.right:SetPoint("TOPRIGHT", -itemRoom, -1)
@@ -548,8 +606,19 @@ local function layout()
 		row.badgeText:SetText(q.complete and "?" or "!")
 		T:SetFontSize(row.title, "text", titleSize)
 		T:SetFontSize(row.right, "small", math.max(8, lineSize - 1))
-		row.right:SetText(q.complete and L.QT_TURN_IN_SHORT or "")
-		local rightRoom = q.complete and (row.right:GetStringWidth() + 8) or 0
+		-- à droite du titre : « à rendre », sinon la distance (place fixe : elle change en marchant)
+		local rightRoom = 0
+		row.showDist = not q.complete and s.distance
+		if q.complete then
+			row.right:SetText(L.QT_TURN_IN_SHORT)
+			row.right:SetTextColor(T:RGB("gain"))
+			rightRoom = row.right:GetStringWidth() + 8
+		else
+			row.right:SetText(row.showDist and distanceText(q.id) or "")
+			row.right:SetTextColor(T:RGB("text3"))
+			if row.showDist then rightRoom = math.max(9, lineSize - 1) * 4 + 8 end
+		end
+		row.ring:SetShown(tracked ~= nil and tracked == q.id)
 		row.title:SetWidth(width - INDENT - rightRoom - itemRoom)
 		local title = (q.level > 0 and ("[" .. q.level .. "] ") or "") .. q.title
 		if q.elite then title = title .. " " .. starIcon(titleSize) end
@@ -588,7 +657,7 @@ local function layout()
 			line:Show()
 			y = y + h + 2
 		end
-		if q.item then y = math.max(y, top + itemSize) end
+		if q.item and s.itemSide == "inside" then y = math.max(y, top + itemSize) end
 		row:ClearAllPoints()
 		row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -top)
 		row:SetSize(width, math.max(16, y - top))
@@ -667,6 +736,14 @@ end
 ---------------------------------------------------------------------------
 -- Construction
 ---------------------------------------------------------------------------
+-- Distance relue chaque seconde, sans redessiner la liste.
+local function refreshDistances()
+	if not (built and S().distance and holder:IsShown()) then return end
+	for _, row in ipairs(questRows) do
+		if row:IsShown() and row.questID and row.showDist then row.right:SetText(distanceText(row.questID)) end
+	end
+end
+
 local function placeHolder()
 	if not holder then return end
 	local p = S().pos or DEFAULT_POS
@@ -801,9 +878,17 @@ local function buildPage(frame)
 	rows:Row(L.QT_TITLE_SIZE, nil, slider("titleSize", 10, 18, 1))
 	rows:Row(L.QT_LINE_SIZE, nil, slider("lineSize", 9, 16, 1))
 	rows:Row(L.QT_ITEM_SIZE, nil, slider("itemSize", 20, 40, 2))
+	c.itemSide = Widgets:Choice(frame, { { "left", L.QT_SIDE_LEFT }, { "inside", L.QT_SIDE_INSIDE },
+		{ "right", L.QT_SIDE_RIGHT } }, function(v)
+		S().itemSide = v
+		apply()
+	end)
+	rows:Row(L.QT_ITEM_SIDE, nil, c.itemSide)
 	rows2:Section(L.QT_SEC_ORDER)
 	rows2:Row(L.QT_ONLY_MY_ZONE, L.QT_ONLY_MY_ZONE_DESC, switch("onlyMyZone", function() _G.wipe(zoneOverride) end))
 	rows2:Row(L.QT_COMPLETE_FIRST, nil, switch("completeFirst"))
+	rows2:Row(L.QT_SHOW_DISTANCE, L.QT_SHOW_DISTANCE_DESC, switch("distance"))
+	rows2:Row(L.QT_SUPER, L.QT_SUPER_DESC, switch("superTrack"))
 	rows2:Gap()
 	rows2:Section(L.QT_SEC_COLLAPSE)
 	rows2:Row(L.QT_COLLAPSE_COMBAT, nil, switch("collapseCombat",
@@ -816,7 +901,8 @@ end
 local function showPage(frame)
 	local c = frame.controls
 	for _, key in ipairs({ "width", "height", "alpha", "titleSize", "lineSize", "itemSize" }) do c[key]:SetValue(S()[key]) end
-	for _, key in ipairs({ "onlyMyZone", "completeFirst", "collapseCombat", "collapseInstance" }) do
+	c.itemSide:SetValue(S().itemSide)
+	for _, key in ipairs({ "onlyMyZone", "completeFirst", "distance", "superTrack", "collapseCombat", "collapseInstance" }) do
 		c[key]:SetChecked(S()[key] and true or false)
 	end
 end
@@ -824,6 +910,8 @@ end
 ---------------------------------------------------------------------------
 -- Déclaration
 ---------------------------------------------------------------------------
+local distTicker
+
 el = UI.Elements:Register({
 	key = "suivi",
 	name = L.QT_NAME,
@@ -831,8 +919,9 @@ el = UI.Elements:Register({
 	order = 50,
 	default = false,
 	reload = true, -- le suivi du jeu ne revient tel quel qu'après un /reload
-	settings = { width = 280, height = 500, alpha = 75, titleSize = 13, lineSize = 12, itemSize = 28,
-		onlyMyZone = true, completeFirst = true, collapseCombat = false, collapseInstance = true },
+	settings = { width = 280, height = 500, alpha = 75, titleSize = 13, lineSize = 12, itemSize = 28, itemSide = "left",
+		onlyMyZone = true, completeFirst = true, distance = true, superTrack = true, collapseCombat = false,
+		collapseInstance = true },
 		-- et pos = { point, x, y, relPoint }
 	page = { build = buildPage, onShow = showPage },
 	Enable = function()
@@ -850,6 +939,8 @@ el = UI.Elements:Register({
 			updateAutoCollapse(true)
 		end)
 		pcall(UI.On, UI, "BAG_UPDATE_COOLDOWN", el, refreshCooldowns)
+		pcall(UI.On, UI, "SUPER_TRACKING_CHANGED", el, requestRefresh)
+		if not distTicker then distTicker = _G.C_Timer.NewTicker(1, refreshDistances) end
 		UI:On("PLAYER_REGEN_ENABLED", el, function()
 			updateAutoCollapse(false)
 			if built then sweepGame() end
@@ -859,6 +950,10 @@ el = UI.Elements:Register({
 	Disable = function()
 		UI:OffAll(el)
 		if UI.Edit then UI.Edit:Unregister("qt.window") end
+		if distTicker then
+			distTicker:Cancel()
+			distTicker = nil
+		end
 		if holder then holder:Hide() end
 		UI:AfterCombat(function() for _, b in pairs(itemButtons) do b:Hide() end end)
 	end,
