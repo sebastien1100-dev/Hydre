@@ -809,6 +809,20 @@ local CAST_EVENTS = {
 	UNIT_SPELLCAST_INTERRUPTED = function(p) stopCast(p, true) end,
 }
 
+-- Au démarrage, le jeu remet ses réglages de plaques après nous (PNJ amis coupés de nouveau, vu en jeu le
+-- 11/12/2026) : réappliqués une fois le perso en jeu, et chaque fois que le jeu recoupe les PNJ amis
+local function watchGameCVars()
+	UI:On("PLAYER_ENTERING_WORLD", el, function()
+		_G.C_Timer.After(1, applyGameCVars)
+		_G.C_Timer.After(5, applyGameCVars)
+	end)
+	UI:On("CVAR_UPDATE", el, function(name, value)
+		if name ~= "nameplateShowFriendlyNPCs" or issecret(value) then return end
+		local s = S()
+		if s.friends and s.fNPC and tostring(value) ~= "1" then _G.C_Timer.After(0, applyGameCVars) end
+	end)
+end
+
 local function register()
 	UI:On("NAME_PLATE_UNIT_ADDED", el, function(unit) attach(unit) end)
 	UI:On("NAME_PLATE_UNIT_REMOVED", el, function(unit) release(unit) end)
@@ -1031,6 +1045,7 @@ el = UI.Elements:Register({
 		register()
 		applyPetCVars()
 		applyGameCVars()
+		watchGameCVars()
 		rescan() -- plaques déjà là (élément allumé en jeu, /reload)
 	end,
 	Disable = function()

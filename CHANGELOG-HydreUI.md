@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.24.2 · 11/12/2026
+
+- Plaques de nom : « PNJ amis » marche dès le démarrage du jeu (le jeu recoupait leurs plaques après HydreUI ; plus
+  besoin de couper et rallumer le réglage).
+
 ## 0.24.1 · 11/12/2026
 
 - Sacs : bouton « Trier » dans la barre de titre (le tri du jeu, pas en combat).

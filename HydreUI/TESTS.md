@@ -429,6 +429,11 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Plaques : PNJ amis au démarrage (0.24.2, redémarrer le jeu)
+
+- [ ] « PNJ amis » allumé, redémarrer le jeu : les PNJ amis (maître des écuries...) ont leur plaque tout de suite,
+      sans toucher au réglage ; /reload : pareil. Réglage coupé : le nom du jeu revient.
+
 ## Sacs : trier, or du compte (0.24.1, après redémarrage du jeu : nouvelle texture)
 
 - [ ] Barre de titre : icône « Trier » (infobulle) ; clic : les sacs se rangent (tri du jeu) ; en combat : message,
