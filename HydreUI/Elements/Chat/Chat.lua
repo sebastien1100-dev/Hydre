@@ -19,6 +19,7 @@
 --   au survol : sans image, il reste invisible) ;
 -- * fenêtres ouvertes plus tard (onglet de murmures, fenêtre détachée) : habillées au passage.
 -- Étape 3 : bulles de discussion au style de nos infobulles (taille du texte, opacité, couleur du canal).
+-- Étape 4 : historique gardé par perso, repris en gris sous un trait daté après un /reload ou une reconnexion.
 -- Couper l'élément demande un /reload.
 local UI = _G.HydreUI
 local L = UI.L
@@ -808,6 +809,132 @@ local function onBubbleMessage()
 	_G.C_Timer.After(0.2, function() pcall(scanBubbles) end)
 end
 
+---------------------------------------------------------------------------
+-- Historique gardé (étape 4) : chaque ligne des fenêtres de discussion (1 à 10, sauf le journal de combat) notée
+-- par perso, reprise en gris au-dessus des nouvelles après un /reload ou une reconnexion, sous un trait daté
+-- (BackFillMessage : en haut, sans toucher à l'ordre des nouvelles). Texte secret : jamais noté.
+---------------------------------------------------------------------------
+local CL = UI.ChatLogic
+local histOld = {}       -- n° de fenêtre » lignes d'avant ce chargement (reprises une fois)
+local histHooked = {}
+local restored = false
+local WHISPER_TYPES = { "WHISPER", "WHISPER_INFORM", "BN_WHISPER", "BN_WHISPER_INFORM" }
+
+local function charKey()
+	local ok, name = pcall(_G.GetUnitName, "player", true)
+	if not ok or type(name) ~= "string" or issecret(name) or name == "" then return nil end
+	return name
+end
+
+-- Historique de ce perso (nil : nom pas encore connu)
+local function histStore()
+	local key = charKey()
+	if not key then return nil end
+	UI.db.chatHistory = UI.db.chatHistory or {}
+	local all = UI.db.chatHistory
+	all[key] = all[key] or { frames = {} }
+	return all[key]
+end
+
+local function isWhisper(id, r, g, b)
+	local infos = _G.ChatTypeInfo
+	if type(infos) ~= "table" then return false end
+	for _, kind in ipairs(WHISPER_TYPES) do
+		local info = infos[kind]
+		if info then
+			if known(id) and id == info.id then return true end
+			if known(r) and known(g) and known(b) and type(r) == "number" and info.r
+				and math.abs(r - info.r) < 0.01 and math.abs(g - info.g) < 0.01 and math.abs(b - info.b) < 0.01 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function histFrames(fn)
+	for i = 1, _G.NUM_CHAT_WINDOWS or 10 do
+		local cf = _G["ChatFrame" .. i]
+		if cf and cf ~= _G.COMBATLOG and cf.AddMessage then fn(i, cf) end
+	end
+end
+
+local function record(i, text, r, g, b, id)
+	if not (el.on and S().history) or type(text) ~= "string" or issecret(text) or text == "" then return end
+	local store = histStore()
+	if not store then return end
+	store.frames[i] = store.frames[i] or {}
+	local w = isWhisper(id, r, g, b)
+	if w and not S().historyWhispers then return end
+	CL.Push(store.frames[i], { t = text, w = w or nil }, S().historyMax or 200)
+end
+
+-- Au chargement : les lignes d'avant mises de côté, la nouvelle liste repart vide (remplie au fil des messages)
+local histHook
+local function histPrepare()
+	local store = histStore()
+	if not (store and S().history) then return end
+	for i, buf in pairs(store.frames) do histOld[i] = buf end
+	store.frames = {}
+	histHook()
+end
+
+-- Chaque ligne ajoutée par le jeu notée au passage (crochet, jamais de remplacement)
+histHook = function()
+	histFrames(function(i, cf)
+		if histHooked[cf] then return end
+		histHooked[cf] = true
+		hooksecurefunc(cf, "AddMessage", function(_, text, r, g, b, id) record(i, text, r, g, b, id) end)
+	end)
+end
+
+-- Une fois, quand le jeu dit si c'est un /reload : lignes d'avant en gris, trait daté, puis les nouvelles
+local function histRestore(reload)
+	if restored then return end
+	restored = true
+	local store = histStore()
+	if not (store and S().history) then return end
+	local label = CL.Label(store.saved, _G.time(), reload)
+	local gr, gg, gb = T:RGB("text3")
+	local lr, lg, lb = T:RGB("label")
+	histFrames(function(i, cf)
+		local old = histOld[i]
+		if not old or #old == 0 then return end
+		local lines = CL.ToRestore(old, S().historyWhispers)
+		if #lines > 0 then
+			local fill = cf.BackFillMessage and function(...) cf:BackFillMessage(...) end
+			if fill then
+				fill("—— " .. label .. " ——", lr, lg, lb)
+				for n = #lines, 1, -1 do
+					local e = lines[n]
+					if e.sep then fill("—— " .. e.sep .. " ——", lr, lg, lb) else fill(CL.Plain(e.t), gr, gg, gb) end
+				end
+			end
+		end
+		store.frames[i] = CL.Merge(lines, label, store.frames[i], S().historyMax or 200)
+	end)
+	histOld = {}
+end
+
+local function histSaveTime()
+	local store = histStore()
+	if store then store.saved = _G.time() end
+end
+
+local function histApply()
+	local max = S().historyMax or 200
+	if not S().history then
+		local key = charKey()
+		if key and UI.db.chatHistory then UI.db.chatHistory[key] = nil end
+		return
+	end
+	if built then histHook() end -- rallumé en cours de jeu : noté dès maintenant
+	local store = histStore()
+	if store then
+		for _, buf in pairs(store.frames) do CL.Trim(buf, max) end
+	end
+end
+
 local function build()
 	if built or not _G.ChatFrame1 then return end
 	built = true
@@ -860,6 +987,7 @@ local function build()
 	end
 	addFilters()
 	hookLinks()
+	histPrepare()
 	placeHolder()
 	skinAll()
 end
@@ -954,6 +1082,11 @@ local function buildPage(frame)
 	rows2:Row(L.CH_FADE, L.CH_FADE_DESC, switch("fade", function() for cf in pairs(frames) do applyFade(cf) end end))
 	rows2:Row(L.CH_FADE_AFTER, nil, slider("fadeAfter", 10, 600, 10, function(v) return ("%d s"):format(v) end,
 		function() for cf in pairs(frames) do applyFade(cf) end end))
+	rows2:Gap()
+	rows2:Section(L.CH_SEC_HISTORY)
+	rows2:Row(L.CH_HISTORY, L.CH_HISTORY_DESC, switch("history", histApply))
+	rows2:Row(L.CH_HISTORY_MAX, L.CH_HISTORY_MAX_DESC, slider("historyMax", 50, 500, 50, nil, histApply))
+	rows2:Row(L.CH_HISTORY_WHISPERS, nil, switch("historyWhispers", histApply))
 	frame.controls = c
 end
 
@@ -963,7 +1096,9 @@ local function showPage(frame)
 		c[key]:SetValue(S()[key])
 	end
 	c.fadeAfter:SetValue(S().fadeAfter)
-	for _, key in ipairs({ "dot", "short", "classColors", "links", "fade", "bubbles", "bubbleColors" }) do
+	c.historyMax:SetValue(S().historyMax)
+	for _, key in ipairs({ "dot", "short", "classColors", "links", "fade", "bubbles", "bubbleColors", "history",
+		"historyWhispers" }) do
 		c[key]:SetChecked(S()[key] and true or false)
 	end
 	c.time:SetValue(S().time)
@@ -983,7 +1118,8 @@ el = UI.Elements:Register({
 	reload = true, -- la discussion du jeu ne revient telle quelle qu'après un /reload
 	settings = { alpha = 75, fontSize = 13, width = 430, height = 190, dot = true,
 		short = true, time = "hm", classColors = true, links = true, fade = true, fadeAfter = 120,
-		bubbles = true, bubbleSize = 14, bubbleAlpha = 90, bubbleColors = true },
+		bubbles = true, bubbleSize = 14, bubbleAlpha = 90, bubbleColors = true,
+		history = true, historyMax = 200, historyWhispers = true },
 		-- et pos = { point, x, y, relPoint }
 	page = { build = buildPage, onShow = showPage },
 	Enable = function()
@@ -1000,9 +1136,11 @@ el = UI.Elements:Register({
 		UI:On("CVAR_UPDATE", el, function()
 			_G.C_Timer.After(0, function() if el.on then setTimestampFormat() end end)
 		end)
-		UI:On("PLAYER_ENTERING_WORLD", el, function()
+		UI:On("PLAYER_ENTERING_WORLD", el, function(_, isReload)
 			_G.C_Timer.After(1, function() if el.on then checkTimestamps() end end)
+			if not restored then histRestore(isReload and true or false) end
 		end)
+		UI:On("PLAYER_LOGOUT", el, histSaveTime) -- heure du trait daté (rien d'autre n'est lu à la déconnexion)
 		if not ticker then
 			ticker = _G.C_Timer.NewTicker(2, function()
 				skinAll()

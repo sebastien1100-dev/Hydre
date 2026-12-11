@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.34.0 · 11/12/2026
+
+- Discussion, étape 4 : historique gardé. Après un /reload ou une reconnexion, les derniers messages de chaque
+  fenêtre reviennent en gris au-dessus des nouveaux, sous un trait daté (« repris · /reload à 21:04 ») ; gardés par
+  perso. Réglages : garder l'historique, messages gardés par fenêtre (200), murmures compris.
+
 ## 0.33.0 · 11/12/2026
 
 - Barres d'action : la barre des sacs du jeu (sacs, sac à dos, trousseau) et son micro-menu, au choix : cachés

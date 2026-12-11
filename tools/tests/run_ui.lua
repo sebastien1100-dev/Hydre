@@ -21,6 +21,7 @@ local FILES = {
 	"HydreUI/Elements/Nameplates/Logic.lua", -- calculs des plaques de nom
 	"HydreUI/Elements/Bags/Logic.lua", -- calculs des sacs
 	"HydreUI/Elements/QuestTracker/Logic.lua", -- calculs du suivi des quêtes
+	"HydreUI/Elements/Chat/Logic.lua", -- calculs de la discussion (historique gardé)
 }
 
 -- CVars du faux jeu
@@ -621,6 +622,32 @@ test("sacs : catégorie, niveau, ordre, argent, recherche", function()
 	eq(BL.Match("Potion de soins", "potion"), true, "recherche sans majuscules")
 	eq(BL.Match("Pain", "potion"), false, "pas trouvé")
 	eq(BL.Match(nil, ""), true, "recherche vide : tout")
+end)
+
+test("discussion : historique gardé", function()
+	local CL = load().ChatLogic
+	local buf = {}
+	for n = 1, 5 do CL.Push(buf, { t = "l" .. n }, 3) end
+	eq(#buf, 3, "trois lignes au plus")
+	eq(buf[1].t, "l3", "les plus vieilles parties")
+	local b2 = { { sep = "x" }, { t = "a" } }
+	CL.Trim(b2, 5)
+	eq(b2[1].t, "a", "trait seul en tête retiré")
+	eq(CL.Plain("|cff40c0ff[G]|r |cffffffff|Hplayer:Bob|h[Bob]|h|r : salut"), "[G] |Hplayer:Bob|h[Bob]|h : salut",
+		"couleurs retirées, lien gardé")
+	local function date(fmt, t) return os.date("!" .. fmt, t) end
+	local saved = 1765400000 -- 10/12/2025 21:33 UTC
+	eq(CL.Label(saved, saved + 60, true, date), "repris · /reload à " .. date("%H:%M", saved), "/reload, même jour")
+	eq(CL.Label(saved, saved + 86400, false, date), "repris · reconnexion à " .. date("%d/%m", saved) .. " "
+		.. date("%H:%M", saved), "autre jour : la date")
+	eq(CL.Label(nil, saved, true, date), "repris · /reload", "heure inconnue")
+	local r = CL.ToRestore({ { t = "a" }, { t = "m", w = true }, { sep = "s" } }, false)
+	eq(#r, 1, "sans murmures, sans trait final")
+	eq(#CL.ToRestore({ { t = "a" }, { t = "m", w = true } }, true), 2, "avec murmures")
+	local m = CL.Merge({ { t = "a" } }, "lab", { { t = "b" } }, 10)
+	eq(#m, 3, "avant, trait, après")
+	eq(m[2].sep, "lab", "trait au milieu")
+	eq(#CL.Merge({}, "lab", { { t = "b" } }, 10), 1, "rien avant : pas de trait")
 end)
 
 test("suivi des quêtes : avancée, couleurs, rangement", function()

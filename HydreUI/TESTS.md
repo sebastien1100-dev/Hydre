@@ -776,3 +776,15 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
 - [ ] « Caché » : de nouveau invisible et on clique au travers ; pareil pour « Micro-menu » (fond sombre derrière
       les boutons du jeu, qui gardent leur image et restent bien visibles devant).
 - [ ] Mode édition du jeu ouvert puis fermé : aucune erreur, les deux restent cachés.
+
+## Discussion : historique gardé (0.34.0)
+
+- [ ] Quelques messages (dire, guilde, un murmure), puis /reload : ils reviennent en gris en haut de leur fenêtre,
+      liens d'objets et noms toujours cliquables, sous le trait « repris · /reload à HH:MM » ; les nouveaux dessous.
+- [ ] Déconnexion puis reconnexion du même perso : « repris · reconnexion à HH:MM ».
+- [ ] Un autre perso : pas l'historique du premier (le sien seulement).
+- [ ] Deux /reload de suite : les deux traits datés, dans l'ordre.
+- [ ] « Murmures compris » coupé, /reload : les murmures ne reviennent pas.
+- [ ] « Messages gardés » à 50 : pas plus de 50 lignes reprises par fenêtre.
+- [ ] « Garder l'historique » coupé, /reload : rien n'est repris ; rallumé : de nouveau noté.
+- [ ] Journal de combat : rien n'y est repris ; aucune erreur en combat.
