@@ -2,6 +2,17 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.107 · 11/12/2026
+
+- Rangement : les panneaux de la banque (ranger dans la banque, récupérer) se collent à la banque d'HydreUI quand
+  elle est utilisée (avant, ils se collaient à la banque du jeu, cachée hors de l'écran par HydreUI).
+
+## 0.7.106 · 11/12/2026
+
+- Toutes les fenêtres et panneaux d'Hydre prennent le nouvel en-tête (petit logo, titre, boutons-icônes à droite,
+  trait sur toute la largeur) : maître de classe, talents, monter un métier, achats, marchand, courrier, banque,
+  hôtel des ventes, récupérer, trajet de récupération, trajet de rangement, messages du LFG.
+
 ## 0.7.105 · 11/12/2026
 
 - Métiers : panneau Désenchanter avec le nouvel en-tête des fenêtres d'Hydre (petit logo, titre, trait sur toute la

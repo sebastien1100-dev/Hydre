@@ -56,6 +56,9 @@ end
 local function bankFrame()
 	local eui = _G.EUI_BankFrame
 	if eui and eui.IsShown and eui:IsShown() then return eui end
+	-- banque d'HydreUI (0.7.107) : celle du jeu reste alors ouverte, mais invisible et hors de l'écran
+	local hui = _G.HydreUIBank
+	if hui and hui.IsShown and hui:IsShown() then return hui end
 	local f = _G.BankFrame
 	if f and f.IsShown and f:IsShown() then return f end
 end
@@ -214,12 +217,8 @@ local function build()
 	bg:SetAllPoints()
 	bg:SetColorTexture(T:RGB("bg"))
 	Widgets:Border(panel, "line2")
-	local logo = panel:CreateTexture(nil, "ARTWORK")
-	T:SetLogo(logo, "logo32")
-	logo:SetSize(20, 20)
-	logo:SetPoint("TOPLEFT", 14, -13)
-	local title = Widgets:Label(panel, L.REP_FETCH_TITLE)
-	title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
+	-- en-tête commun (docs/maquette-fenetres-style.png, B, 0.7.106)
+	local head = Widgets:Header(panel, L.REP_FETCH_TITLE)
 	panel.what = Widgets:Text(panel, "text", "text")
 	panel.what:SetPoint("TOPLEFT", 14, -46)
 	panel.what:SetWidth(W - 28)

@@ -266,3 +266,10 @@ Redémarrer le jeu (nouveau fichier).
    aussitôt (moins d'une seconde). Relancer « Relever » : un seul relevé tourne (une pièce jointe toutes les
    0,7 s environ, pas deux à la fois), un seul message « N composant(s) relevé(s)... » à la fin.
 2. Avec « Relever tout seul » activé : fermer et rouvrir vite pendant le relevé tout seul : même chose. Aucune erreur Lua.
+
+## Panneaux collés à la banque d'HydreUI (0.7.107)
+
+1. HydreUI avec sa banque activée : ouvrir la banque. Le panneau « ranger dans la banque » est collé à gauche de la
+   banque d'HydreUI, visible à l'écran ; récupération en cours : son panneau aussi.
+2. Fermer la banque (croix d'HydreUI ou en s'éloignant) : les panneaux se ferment.
+3. Banque d'HydreUI coupée : les panneaux se collent à la banque du jeu, comme avant. Aucune erreur Lua.
