@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.105 · 11/12/2026
+
+- Métiers : panneau Désenchanter avec le nouvel en-tête des fenêtres d'Hydre (petit logo, titre, trait sur toute la
+  largeur) ; « replier » devient une icône à droite. Les autres fenêtres suivront.
+
 ## 0.7.104 · 11/12/2026
 
 - Toutes les fenêtres et panneaux d'Hydre (Désenchanter, maître de classe, talents, métiers, marchand, courrier,

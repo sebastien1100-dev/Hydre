@@ -248,6 +248,58 @@ function Widgets:IconButton(parent, texture, size, color)
 end
 
 ---------------------------------------------------------------------------
+-- En-tête des fenêtres et panneaux d'Hydre (docs/maquette-fenetres-style.png, B, comme les sacs d'HydreUI) :
+-- petit logo, titre en petites capitales, boutons-icônes turquoise à droite, trait sur toute la largeur.
+-- local h = Widgets:Header(frame, "Désenchanter") ; h:SetTitle(texte) ; h:AddButton(T.tex.close, 12, fn, titre, aide)
+-- h.right : point d'accroche à gauche des boutons (pour un petit texte) ; Widgets.HEADER_H : hauteur.
+---------------------------------------------------------------------------
+Widgets.HEADER_H = 38
+
+function Widgets:Header(frame, title)
+	local h = { buttons = {} }
+	h.logo = frame:CreateTexture(nil, "ARTWORK")
+	h.logo:SetTexture(T.tex.microHydre)
+	h.logo:SetVertexColor(T:RGB("accent"))
+	h.logo:SetSize(16, 16)
+	h.logo:SetPoint("LEFT", frame, "TOPLEFT", 12, -self.HEADER_H / 2)
+	h.title = self:Label(frame, title or "")
+	h.title:SetPoint("LEFT", h.logo, "RIGHT", 8, 0)
+	h.line = self:Line(frame, "line2")
+	h.line:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -self.HEADER_H)
+	h.line:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -self.HEADER_H)
+	-- accroche des boutons, de droite à gauche
+	h.right = CreateFrame("Frame", nil, frame)
+	h.right:SetSize(1, 1)
+	h.right:SetPoint("RIGHT", frame, "TOPRIGHT", -6, -self.HEADER_H / 2)
+	function h:SetTitle(text) self.title:SetText(T:SmallCaps(text or "")) end
+	function h:AddButton(texture, size, onClick, tipTitle, tip)
+		local b = Widgets:IconButton(frame, texture, size or 12, "accent")
+		b.hoverColor = "white"
+		b:SetPoint("RIGHT", self.right, "LEFT", 0, 0)
+		b:SetScript("OnClick", onClick)
+		if tipTitle then Widgets:SetTooltip(b, tipTitle, tip) end
+		self.buttons[#self.buttons + 1] = b
+		self:Layout()
+		return b
+	end
+	-- boutons cachés : les autres se resserrent vers la droite
+	function h:Layout()
+		local prev
+		for _, b in ipairs(self.buttons) do
+			if b:IsShown() then
+				b:ClearAllPoints()
+				if prev then b:SetPoint("RIGHT", prev, "LEFT", -2, 0) else b:SetPoint("RIGHT", frame, "TOPRIGHT", -6, -Widgets.HEADER_H / 2) end
+				prev = b
+			end
+		end
+		self.right:ClearAllPoints()
+		if prev then self.right:SetPoint("RIGHT", prev, "LEFT", -4, 0)
+		else self.right:SetPoint("RIGHT", frame, "TOPRIGHT", -12, -Widgets.HEADER_H / 2) end
+	end
+	return h
+end
+
+---------------------------------------------------------------------------
 -- Interrupteur (docs/maquette-modules.png) : piste pleine ; activé = turquoise, bouton blanc à droite, coche ;
 -- coupé = piste grise, bouton clair à gauche, petit trait. L'état est écrit à gauche (« Activé » / « Désactivé »).
 -- local sw = Widgets:Switch(parent, function(checked) … end) ; sw:SetChecked(true)
