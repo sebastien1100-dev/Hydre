@@ -397,6 +397,35 @@ end
 
 -- Relevé de la menace (avant la maquette) : ce que le jeu laisse lire, hors combat puis à chaque changement de
 -- menace en combat (six relevés au plus, pendant 3 minutes).
+-- Relevé des familiers (plaques de nom) : ce que le jeu laisse lire sur ta cible et sur ton familier.
+local function probePet()
+	local lines = {}
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.familier = lines
+	local function out(line)
+		lines[#lines + 1] = line
+		UI:Print(line)
+	end
+	local C = _G.C_CVar
+	local getCVar = C and C.GetCVar or _G.GetCVar
+	UI:Print(L.PROBE_PET)
+	for _, cvar in ipairs({ "nameplateShowFriendlyPets", "nameplateShowEnemyPets", "nameplateShowFriendlyGuardians",
+		"nameplateShowFriendlyTotems", "nameplateShowFriendlyMinions", "nameplateShowEnemyMinions",
+		"UnitNameFriendlyPetName", "UnitNameEnemyPetName", "UnitNameFriendlyGuardianName", "UnitNameFriendlyTotemName" }) do
+		out(("   CVar %s : %s"):format(cvar, show(try(getCVar, cvar))))
+	end
+	for _, unit in ipairs({ "target", "pet" }) do
+		out(("%s · existe %s · joueur %s · UnitIsUnit(pet) %s · UnitIsOtherPlayersPet %s · UnitPlayerControlled %s"):format(
+			unit, show(try(_G.UnitExists, unit)), show(try(_G.UnitIsPlayer, unit)), show(try(_G.UnitIsUnit, unit, "pet")),
+			show(try(_G.UnitIsOtherPlayersPet, unit)), show(try(_G.UnitPlayerControlled, unit))))
+		out(("   UnitIsBattlePetCompanion %s · UnitIsBattlePet %s · famille %s · classification %s"):format(
+			show(try(_G.UnitIsBattlePetCompanion, unit)), show(try(_G.UnitIsBattlePet, unit)),
+			show(try(_G.UnitCreatureFamily, unit)), show(try(_G.UnitClassification, unit))))
+		out(("   type %s · GUID %s · plaque %s"):format(show(try(_G.UnitCreatureType, unit)), show(try(_G.UnitGUID, unit)),
+			show(_G.C_NamePlate and try(_G.C_NamePlate.GetNamePlateForUnit, unit) and true or false)))
+	end
+end
+
 local threatWatch
 local function probeThreat()
 	local lines = {}
@@ -860,6 +889,8 @@ local COMMANDS = {
 	cost = probeCost,
 	groupe = probeGroup,
 	menace = probeThreat,
+	familier = probePet,
+	pet = probePet,
 	etat = probeState,
 	effets = probeAuras,
 	conteneur = probeContainer,

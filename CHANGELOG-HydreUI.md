@@ -2,6 +2,17 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.22.0 · 11/12/2026
+
+- Plaques de nom, deuxième étape : les amis. Le nom seul, vert adouci pour un PNJ, couleur de sa classe pour un
+  joueur ; une barre très fine dessous quand l'allié est blessé (aussi en combat) ; marque de raid après le nom.
+- Nouvelle sous-rubrique « Amis » : habiller ou non (coupé : plaques amies du jeu), barre si blessé, taille du nom,
+  largeur et hauteur de la barre.
+- En donjon et en raid, le jeu garde les plaques amies pour lui : elles restent les siennes. Ta propre plaque aussi.
+- Réglage « Familiers », côté amis et côté ennemis : coupé, les plaques des familiers (totems compris) ne sont plus
+  montrées, ton familier comme ceux des autres ; le nom écrit au-dessus d'eux non plus.
+- Plaques des ennemis : la barre de vie ne reste plus vide par moment (plaque d'un ami reprise pour un ennemi).
+
 ## 0.21.0 · 10/12/2026
 
 - Nouvel élément « Plaques de nom » (docs/maquette-ui-plaques.png), première étape : les ennemis. Barre de vie fine

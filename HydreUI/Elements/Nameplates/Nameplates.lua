@@ -10,7 +10,8 @@
 -- * valeurs secrètes (vie, pourcentage, temps d'incantation en combat) : passées telles quelles aux barres et aux
 --   textes, jamais calculées ; ce qui est caché est laissé de côté ;
 -- * monstre de quête : lu dans l'infobulle du monstre, cachée en combat : on garde ce qu'on savait ;
--- * plaques amies, ta propre plaque, plaques interdites aux addons : celles du jeu (amies : étape 2).
+-- * ta propre plaque et les plaques interdites aux addons (amies en donjon et en raid) : celles du jeu.
+-- Étape 2 : les amis, le nom seul (couleur de classe ou vert adouci), barre très fine quand l'allié est blessé.
 -- Couper l'élément demande un /reload.
 local UI = _G.HydreUI
 local L = UI.L
@@ -139,6 +140,21 @@ end
 -- Taille et polices (réglages) ; la cible est plus grande
 local function layoutPlate(p)
 	local s = S()
+	for _, t in ipairs(p.health.edges) do t:SetShown(not p.friend) end
+	if p.friend then
+		-- plaque amie (étape 2) : le nom seul ; barre très fine dessous quand l'allié est blessé
+		p:SetSize(s.fWidth, s.fHeight)
+		T:SetFontSize(p.name, "text", s.fNameSize, nil, "OUTLINE")
+		local mark = s.fNameSize + 4
+		p.raid:SetSize(mark, mark)
+		p.raid:ClearAllPoints()
+		p.raid:SetPoint("LEFT", p.name, "RIGHT", 4, 0)
+		for _, r in ipairs({ p.level, p.rank, p.pct, p.quest }) do r:Hide() end
+		return
+	end
+	p.health.bg:SetColorTexture(T:RGB("track"))
+	p.health.bg:SetVertexColor(1, 1, 1, 1)
+	p.health:Show()
 	p:SetSize(s.width, s.height)
 	local ns = s.nameSize
 	local small = math.max(7, ns - 2)
@@ -192,12 +208,64 @@ local function colorOf(p)
 		plain(_G.UnitIsTapDenied, unit), S().quest and p.isQuest, S().questColor)
 end
 
+-- Allié blessé : couleur pleine sous 100 % de vie, transparente à 100 % ; c'est le jeu qui calcule (vie secrète en
+-- combat : aucune comparaison possible), par une courbe en escalier sur le pourcentage de vie
+local woundCurves = {}
+local function woundCurve(name)
+	if woundCurves[name] ~= nil then return woundCurves[name] or nil end
+	local CU, CreateColor, E = _G.C_CurveUtil, _G.CreateColor, _G.Enum
+	local ok, c = pcall(function()
+		local curve = CU.CreateColorCurve()
+		if curve.SetType and E and E.LuaCurveType and E.LuaCurveType.Step then curve:SetType(E.LuaCurveType.Step) end
+		local r, g, b = T:RGB(name)
+		curve:AddPoint(0, CreateColor(r, g, b, 1))
+		curve:AddPoint(1, CreateColor(r, g, b, 0))
+		return curve
+	end)
+	woundCurves[name] = ok and c or false
+	return ok and c or nil
+end
+
+-- Texture teintée de la couleur name, montrée seulement si l'allié est blessé ; false : rien de possible
+local function paintWound(tex, name, unit, hp, mx)
+	local curve = woundCurve(name)
+	if curve then
+		local ok, col = pcall(_G.UnitHealthPercent, unit, true, curve)
+		if ok and col then
+			local ok2, r, g, b, a = pcall(col.GetRGBA, col)
+			if ok2 and pcall(tex.SetVertexColor, tex, r, g, b, a) then return true end
+		end
+	end
+	if hp ~= nil and mx ~= nil and not issecret(hp) and not issecret(mx) then
+		local r, g, b = T:RGB(name)
+		tex:SetVertexColor(r, g, b, hp < mx and 1 or 0)
+		return true
+	end
+	return false
+end
+
+local function friendColor(unit)
+	local _, classFile = plain(_G.UnitClass, unit)
+	if plain(_G.UnitIsPlayer, unit) and classFile and T.classColors[classFile] then return classFile end
+	return "gain"
+end
+
 local function updateHealth(p)
 	local unit = p.unit
 	local mx = call(_G.UnitHealthMax, unit)
 	if mx ~= nil then p.health:SetMinMaxValues(0, mx) end
 	local hp = call(_G.UnitHealth, unit)
 	if hp ~= nil then p.health:SetValue(hp) end
+	if p.friend then
+		local shown = S().fWounded and true or false
+		if shown then
+			p.health.bg:SetColorTexture(1, 1, 1)
+			shown = paintWound(p.health.tex, friendColor(unit), unit, hp, mx)
+				and paintWound(p.health.bg, "track", unit, hp, mx)
+		end
+		p.health:SetShown(shown)
+		return
+	end
 	if S().levelPct then
 		local CC = _G.CurveConstants
 		local pct = CC and CC.ScaleTo100 and call(_G.UnitHealthPercent, unit, true, CC.ScaleTo100)
@@ -211,7 +279,10 @@ local function updateHealth(p)
 end
 
 local function updateColor(p)
-	p.health.tex:SetVertexColor(T:RGB(colorOf(p)))
+	if p.friend then return end
+	-- opacité remise à 1 : une plaque amie réutilisée pour un ennemi garde sinon sa barre transparente (pleine vie)
+	local r, g, b = T:RGB(colorOf(p))
+	p.health.tex:SetVertexColor(r, g, b, 1)
 	local q = S().quest and p.isQuest
 	p.quest:SetShown(q and true or false)
 	if q then
@@ -221,6 +292,7 @@ local function updateColor(p)
 end
 
 local function updateThreat(p)
+	if p.friend then return end
 	local col
 	if S().threat then
 		local status = plain(_G.UnitThreatSituation, "player", p.unit)
@@ -237,7 +309,7 @@ local function updateRaid(p)
 end
 
 local function updateTarget(p)
-	local isTarget = plain(_G.UnitIsUnit, p.unit, "target")
+	local isTarget = not p.friend and plain(_G.UnitIsUnit, p.unit, "target")
 	p:SetScale(isTarget and S().target / 100 or 1)
 	p:SetFrameLevel(isTarget and 20 or 10)
 end
@@ -245,7 +317,7 @@ end
 -- Monstre de quête : l'infobulle du monstre (objectifs pas finis de tes quêtes) ; cachée (en combat) : on garde
 local LINE_TYPES = _G.Enum and _G.Enum.TooltipDataLineType
 local function updateQuest(p)
-	if not S().quest then
+	if p.friend or not S().quest then
 		p.isQuest = false
 		return
 	end
@@ -268,6 +340,11 @@ local function updateName(p)
 		name = name .. " " .. extra -- nom en deux parties (« Prénom Nom »)
 	end
 	p.name:SetText(name or "")
+	if p.friend then -- nom seul, couleur de classe (joueur) ou vert adouci (PNJ)
+		p.name:SetTextColor(T:RGB(friendColor(unit)))
+		return
+	end
+	p.name:SetTextColor(T:RGB("text"))
 	local s = S()
 	local lvl = s.levelPct and NL.Level(plain(_G.UnitLevel, unit)) or nil
 	p.level:SetText(lvl or "")
@@ -335,7 +412,7 @@ end
 
 local function startCast(p)
 	local c = p.cast
-	if not S().cast then return hideCast(c) end
+	if p.friend or not S().cast then return hideCast(c) end
 	local name, startMS, endMS, shield, channel = readCast(p.unit)
 	if not (issecret(name) or name ~= nil) then return hideCast(c) end
 	if issecret(shield) then shield = false end -- inconnu en combat : comme un sort interruptible
@@ -452,7 +529,7 @@ end
 local function setAuras(p)
 	local s = S()
 	local c = p.auras
-	if not s.auras then
+	if p.friend or not s.auras then
 		if c then c:Hide() end
 		return
 	end
@@ -522,17 +599,53 @@ local function release(unit)
 	p.unit = nil
 end
 
+-- Familier (ou gardien, totem) : plusieurs indices, l'un ou l'autre pouvant être caché par le jeu
+local function isPet(unit)
+	if plain(_G.UnitIsPlayer, unit) then return false end
+	if plain(_G.UnitIsUnit, unit, "pet") or plain(_G.UnitIsOtherPlayersPet, unit)
+		or plain(_G.UnitPlayerControlled, unit) or plain(_G.UnitCreatureType, unit) == "Totem"
+		or plain(_G.UnitIsBattlePetCompanion, unit) then return true end -- mascotte qui suit un joueur
+	local guid = plain(_G.UnitGUID, unit)
+	return type(guid) == "string" and guid:find("^Pet%-") ~= nil
+end
+
+-- Plaques des familiers : la CVar du jeu est coupée quand le réglage l'est (rendue ensuite) ;
+-- si elle n'existe pas sur Forever, la plaque est simplement cachée (voir attach)
+-- Le nom écrit au-dessus d'un familier (« Karkol <Serviteur de ...> ») n'est pas une plaque : c'est le nom des
+-- unités du jeu, réglé par ses propres CVars, coupées avec le réglage elles aussi
+local PET_CVARS = {
+	pets = { "nameplateShowFriendlyPets", "UnitNameFriendlyPetName", "UnitNameFriendlyGuardianName",
+		"UnitNameFriendlyTotemName" },
+	ePets = { "nameplateShowEnemyPets", "UnitNameEnemyPetName", "UnitNameEnemyGuardianName", "UnitNameEnemyTotemName" },
+}
+local function applyPetCVars()
+	local s, saved = S(), UI.db.cvars[el.key]
+	for key, list in pairs(PET_CVARS) do
+		for _, cvar in ipairs(list) do
+			if not s[key] then el:SetCVar(cvar, "0")
+			elseif saved and saved[cvar] ~= nil then el:SetCVar(cvar, "1") end
+		end
+	end
+end
+
 local function attach(unit)
 	release(unit)
 	local NP = _G.C_NamePlate
 	local base = NP and NP.GetNamePlateForUnit and call(NP.GetNamePlateForUnit, unit)
 	if not base or (base.IsForbidden and base:IsForbidden()) then return end
-	-- ennemis seulement (amis : étape 2) ; ta propre plaque reste celle du jeu
-	local enemy = plain(_G.UnitCanAttack, "player", unit)
-	if not enemy or plain(_G.UnitIsUnit, unit, "player") then return giveBack(base) end
+	-- ta propre plaque reste celle du jeu ; les amies aussi si le réglage « Habiller » est coupé
+	local enemy = plain(_G.UnitCanAttack, "player", unit) and true or false
+	if plain(_G.UnitIsUnit, unit, "player") then return giveBack(base) end
+	-- familier masqué : ni la plaque du jeu ni la nôtre
+	if isPet(unit) and not S()[enemy and "ePets" or "pets"] then
+		hideGame(base, true)
+		if base.hydrePlate then base.hydrePlate:Hide() end
+		return
+	end
+	if not enemy and not S().friends then return giveBack(base) end
 	base.hydrePlate = base.hydrePlate or createPlate(base)
 	local p = base.hydrePlate
-	p.base, p.unit = base, unit
+	p.base, p.unit, p.friend = base, unit, not enemy
 	p.isQuest, p.questRest = false, nil
 	plates[unit] = p
 	hideGame(base, true)
@@ -638,7 +751,12 @@ local function buildEnemies(frame)
 	local function set(key)
 		return function(v)
 			S()[key] = v
-			refreshAll()
+			if key == "ePets" then
+				applyPetCVars()
+				rescan()
+			else
+				refreshAll()
+			end
 		end
 	end
 	local function slider(key, min, max, step, fmt)
@@ -665,6 +783,7 @@ local function buildEnemies(frame)
 	rows2:Row(L.NP_LEVELPCT, L.NP_LEVELPCT_DESC, switch("levelPct"))
 	rows2:Row(L.NP_CAST, L.NP_CAST_DESC, switch("cast"))
 	rows2:Row(L.NP_THREAT, L.NP_THREAT_DESC, switch("threat"))
+	rows2:Row(L.NP_PETS, L.NP_PETS_DESC, switch("ePets"))
 	rows2:Gap()
 	rows2:Section(L.NP_SEC_QUEST)
 	rows2:Row(L.NP_QUEST, L.NP_QUEST_DESC, switch("quest"))
@@ -678,8 +797,46 @@ end
 local function showEnemies(frame)
 	local s, c = S(), frame.controls
 	for _, key in ipairs({ "width", "height", "target", "nameSize", "auraSize", "auraMax" }) do c[key]:SetValue(s[key]) end
-	for _, key in ipairs({ "auras", "levelPct", "cast", "threat", "quest" }) do c[key]:SetChecked(s[key] and true or false) end
+	for _, key in ipairs({ "auras", "levelPct", "cast", "threat", "ePets", "quest" }) do c[key]:SetChecked(s[key] and true or false) end
 	c.questColor:SetValue(s.questColor)
+end
+
+-- Rubrique Amis (étape 2)
+local function buildFriends(frame)
+	local c = {}
+	local rows = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
+	local function set(key)
+		return function(v)
+			S()[key] = v
+			if key == "pets" then applyPetCVars() end
+			if key == "friends" or key == "pets" then rescan() else refreshAll() end
+		end
+	end
+	local function slider(key, min, max, step)
+		c[key] = Widgets:Slider(frame, { min = min, max = max, step = step, width = SLIDER_W, value = S()[key],
+			onChange = set(key) })
+		return c[key]
+	end
+	local function switch(key)
+		c[key] = Widgets:Switch(frame, set(key))
+		return c[key]
+	end
+	rows:Section(L.NP_SEC_SHOW)
+	rows:Row(L.NP_FRIENDS, L.NP_FRIENDS_DESC, switch("friends"))
+	rows:Row(L.NP_WOUNDED, L.NP_WOUNDED_DESC, switch("fWounded"))
+	rows:Row(L.NP_PETS, L.NP_PETS_DESC, switch("pets"))
+	rows:Gap()
+	rows:Section(L.NP_SEC_LAYOUT)
+	rows:Row(L.NP_NAME_SIZE, nil, slider("fNameSize", 8, 18, 1))
+	rows:Row(L.NP_WIDTH, nil, slider("fWidth", 40, 200, 2))
+	rows:Row(L.NP_HEIGHT, nil, slider("fHeight", 2, 10, 1))
+	frame.controls = c
+end
+
+local function showFriends(frame)
+	local s, c = S(), frame.controls
+	for _, key in ipairs({ "fNameSize", "fWidth", "fHeight" }) do c[key]:SetValue(s[key]) end
+	for _, key in ipairs({ "friends", "fWounded", "pets" }) do c[key]:SetChecked(s[key] and true or false) end
 end
 
 ---------------------------------------------------------------------------
@@ -693,9 +850,12 @@ el = UI.Elements:Register({
 	default = false,
 	reload = true, -- les plaques du jeu ne reviennent entières qu'après un /reload
 	settings = { width = 150, height = 10, target = 125, nameSize = 11, levelPct = true, cast = true, threat = true,
-		auras = true, auraSize = 16, auraMax = 6, quest = true, questColor = "daily" },
+		auras = true, auraSize = 16, auraMax = 6, quest = true, questColor = "daily",
+		friends = true, fWounded = true, fNameSize = 11, fWidth = 110, fHeight = 3,
+		pets = true, ePets = true },
 	pages = {
 		{ key = "enemies", label = L.NP_SUB_ENEMIES, desc = L.NP_SUB_ENEMIES_DESC, build = buildEnemies, onShow = showEnemies },
+		{ key = "friends", label = L.NP_SUB_FRIENDS, desc = L.NP_SUB_FRIENDS_DESC, build = buildFriends, onShow = showFriends },
 	},
 	Enable = function()
 		if not ticker then
@@ -704,6 +864,7 @@ el = UI.Elements:Register({
 			ticker:SetScript("OnUpdate", castTick)
 		end
 		register()
+		applyPetCVars()
 		rescan() -- plaques déjà là (élément allumé en jeu, /reload)
 	end,
 	Disable = function()

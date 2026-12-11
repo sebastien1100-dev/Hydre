@@ -429,6 +429,22 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Plaques de nom, étape 2 : amis (0.22.0, /reload)
+
+Avant : montrer les plaques amies (touche du jeu, Maj + V par défaut, ou réglages du jeu).
+
+- [ ] /reload ; aucune erreur. En ville : PNJ avec le nom seul en vert adouci ; joueurs avec le nom seul en couleur
+      de leur classe (en entier, deux parties) ; plus rien du dessin du jeu.
+- [ ] Allié blessé : barre très fine sous son nom ; soigné à fond : elle disparaît. En combat aussi (groupe).
+- [ ] Marque de raid sur un allié : à droite de son nom. Clic sur une plaque amie : cible l'allié.
+- [ ] Ta propre plaque (si elle est montrée) : celle du jeu. En donjon : plaques amies du jeu, aucune erreur.
+- [ ] Un PNJ qui devient hostile (ou l'inverse) : sa plaque change de style.
+- [ ] Réglages » Plaques de nom » Amis : « Habiller » coupé » plaques amies du jeu tout de suite ; barre si blessé,
+      taille du nom, largeur, hauteur : appliqués tout de suite.
+- [ ] « Familiers » coupé (Amis) : plus de plaque sur ton familier ni sur ceux des alliés, plaques des joueurs
+      intactes ; rallumé : elles reviennent. Pareil côté Ennemis (familier d'un joueur adverse, totem).
+      Couper l'élément : réglage des familiers du jeu rendu.
+
 ## Plaques de nom, étape 1 : ennemis (0.21.0, après redémarrage du jeu, docs/maquette-ui-plaques.png)
 
 Avant : couper tout autre addon qui change les plaques de nom (CœurUI, EllesmereUI...).
