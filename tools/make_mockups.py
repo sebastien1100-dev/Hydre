@@ -9721,6 +9721,164 @@ def mockup_ui_bags():
     return cv.img
 
 
+CHAT_COL = {"say": "#e6e6e6", "guild": "#7fe08a", "party": "#aab4ff", "whisper": "#f09cf0", "sys": "#f3e27a",
+            "trade": "#f2c4b8", "raid": "#ffa56b", "link": "#9cc8f5", "time": "#7a7c83",
+            "MAGE": "#3fc7eb", "PALADIN": "#f48cba", "ROGUE": "#fff468", "PRIEST": "#ffffff", "HUNTER": "#aad372",
+            "WARRIOR": "#c69b6d", "DRUID": "#ff7c0a"}
+
+
+def _chat_line(cv, x, y, parts, size=17, alpha=1.0, time=True):
+    """Une ligne de discussion : morceaux (texte, couleur), l'heure grise devant."""
+    if time:
+        parts = [("[21:05] ", "time")] + parts
+    for s, col in parts:
+        c = rgb(CHAT_COL.get(col, col))
+        if alpha < 1:
+            b = rgb("bg")
+            c = tuple(int(b[i] + (c[i] - b[i]) * alpha) for i in range(3))
+        cv.d.text((x, y), s, font=font("Regular", size), fill=c, anchor="ls")
+        x += cv.width(s, size)
+    return x
+
+
+def _chat_icon(cv, kind, cx, cy, color="accent"):
+    """Icônes de la discussion : copier (deux feuilles), aller en bas (flèche sur un trait)."""
+    c = rgb(color)
+    if kind == "copy":
+        cv.d.rectangle((cx - 8, cy - 10, cx + 4, cy + 4), outline=c, width=2)
+        cv.d.rectangle((cx - 3, cy - 4, cx + 9, cy + 10), fill=rgb("bg"), outline=c, width=2)
+    else:
+        cv.d.line((cx, cy - 10, cx, cy + 5), fill=c, width=2)
+        cv.d.line((cx - 6, cy - 1, cx, cy + 5, cx + 6, cy - 1), fill=c, width=2)
+        cv.d.line((cx - 8, cy + 10, cx + 8, cy + 10), fill=c, width=2)
+
+
+MSGS = [
+    [("[1. Général] ", "trade"), ("[Brindille]", "MAGE"), (" : quelqu'un pour les Mortemines ? il manque un soigneur", "trade")],
+    [("[G] ", "guild"), ("[Arsène Lupink]", "ROGUE"), (" : j'arrive dans 5 min", "guild")],
+    [("[Gr] ", "party"), ("[Prêt Asoigner]", "PRIEST"), (" : je pose les bénédictions avant le pull", "party")],
+    [("[Céleste Lame] chuchote : ", "whisper"), ("tu as encore du ", "whisper"), ("[Tissu de soie]", "Q1"),
+     (" ?", "whisper")],
+    [("[2. Commerce] ", "trade"), ("[Morne Plume]", "WARRIOR"), (" : guide des métiers : ", "trade"),
+     ("https://exemple.org/guide", "link")],
+    [("Tu reçois le butin : ", "say"), ("[Lame de Vancleef]", "Q3"), (".", "say")],
+    [("[Brindille]", "MAGE"), (" dit : on y va ?", "say")],
+]
+
+
+def _chat_window(cv, x, y, w, h, bg_alpha=0.78, tab_new=True, typing=False, faded=False, game=False):
+    """Discussion d'HydreUI : onglets en petites capitales au-dessus, fond sombre (opacité réglable) sous les
+    messages, icônes copier / en bas à droite des onglets, saisie collée dessous."""
+    # fond semi-transparent sur le décor
+    box = (x, y, x + w, y + h)
+    reg = cv.img.crop(box)
+    cv.img.paste(Image.blend(reg, Image.new("RGB", reg.size, rgb("bg")), bg_alpha), box[:2])
+    cv.d.rectangle(box, outline=rgb("line2"), width=2)
+    # onglets
+    tx = x + 4
+    for name, active, dot in (("Général", True, False), ("Journal de combat", False, False),
+                              ("Murmures", False, tab_new)):
+        tw = cv.label((tx + 12, y - 16), name, 13, color="white" if active else "text2")
+        if active:
+            cv.d.line((tx + 12, y - 8, tx + 12 + tw, y - 8), fill=rgb("accent"), width=2)
+        if dot:
+            cv.dot(int(tx + 12 + tw + 9), y - 26, 4, "accent")
+        tx += tw + 40
+    _chat_icon(cv, "copy", x + w - 52, y - 22)
+    _chat_icon(cv, "bottom", x + w - 18, y - 22)
+    # messages
+    ly = y + h - 16 - (len(MSGS) - 1) * 26
+    for i, parts in enumerate(MSGS):
+        a = 0.28 if faded and i < 4 else 1.0
+        _chat_line(cv, x + 14, ly + i * 26, parts, alpha=a)
+    # saisie
+    ey = y + h + 8
+    if typing:
+        cv.d.rectangle((x, ey, x + w, ey + 34), fill=rgb("tile"), outline=rgb("label"), width=2)
+        tx = _chat_line(cv, x + 12, ey + 23, [("Guilde : ", "guild"), ("merci pour les potions !", "text")],
+                        time=False)
+        cv.d.line((tx + 2, ey + 8, tx + 2, ey + 26), fill=rgb("text"), width=2)
+    else:
+        reg = cv.img.crop((x, ey, x + w, ey + 34))
+        cv.img.paste(Image.blend(reg, Image.new("RGB", reg.size, rgb("bg")), bg_alpha), (x, ey))
+        cv.d.rectangle((x, ey, x + w, ey + 34), outline=rgb("line2"), width=2)
+    return ey + 34
+
+
+def mockup_ui_chat():
+    """HydreUI : discussion (proposée, 11/12/2026). Idées reprises de CœurUI (module Discussion), simplifiées :
+    fenêtres du jeu habillées (fond, onglets, saisie), boutons du jeu retirés, messages plus lisibles."""
+    W2, H2 = 1900, 1440
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · discussion · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Les fenêtres de discussion du jeu, habillées : rien n'est remplacé, les messages, les onglets, "
+            "les clics sur les noms et les objets restent ceux du jeu.", 17, "text2")
+
+    # 1 : la fenêtre sur un décor
+    cv.text((60, 196), "1  La fenêtre (étape 1 : fond, onglets, saisie, boutons du jeu retirés)", 26, "text",
+            weight="Light")
+    scene = (60, 226, W2 - 60, 226 + 330)
+    cv.img.paste(_terrain(scene[2] - scene[0], scene[3] - scene[1], seed=7), scene[:2])
+    _chat_window(cv, 100, 290, 860, 200)
+    notes = [("Onglets", "petites capitales ; l'actif en blanc, souligné ;"),
+             ("", "point turquoise : nouveau message"),
+             ("Icônes", "copier la discussion, revenir en bas"),
+             ("Retirés", "boutons amis, canaux, menu, défilement,"),
+             ("", "décor et bords du jeu"),
+             ("Saisie", "collée sous la fenêtre, de sa largeur")]
+    ny = 300
+    for k, v in notes:
+        if k:
+            cv.label((1020, ny), k, 13)
+        cv.text((1140, ny), v, 16, "text")
+        ny += 34
+
+    # 2 : messages
+    y2 = 620
+    cv.text((60, y2), "2  Les messages (étape 2)", 26, "text", weight="Light")
+    rows = [
+        ("Canaux raccourcis", [("[G] ", "guild"), ("[Gr] ", "party"), ("[R] ", "raid"),
+                               ("[1. Général] ", "trade"), ("sans le nom de la zone", "text3")], False),
+        ("Heure", [("[21:05] ", "time"), ("en gris devant chaque message (ou [21:05:30], ou rien)", "text3")], False),
+        ("Noms", [("[Brindille] ", "MAGE"), ("[Arsène Lupink] ", "ROGUE"), ("en couleur de classe", "text3")], False),
+        ("Liens web", [("https://exemple.org/guide", "link"),
+                       ("   clic : petite fenêtre, l'adresse prête à copier", "text3")], False),
+    ]
+    ry = y2 + 50
+    for k, parts, _ in rows:
+        cv.label((60, ry), k, 13)
+        _chat_line(cv, 300, ry, parts, time=False)
+        ry += 40
+
+    # effacement et saisie
+    cv.text((60, ry + 40), "Vieux messages : s'effacent (réglable), reviennent au survol", 20, "text")
+    sy = ry + 70
+    scene2 = (60, sy, 60 + 840, sy + 290)
+    cv.img.paste(_terrain(scene2[2] - scene2[0], scene2[3] - scene2[1], seed=11), scene2[:2])
+    _chat_window(cv, 80, sy + 40, 800, 200, faded=True, tab_new=False, typing=True)
+    cv.text((60, sy + 320), "Effacés au bout de 2 min ici ; saisie active : case pleine, liseré plus clair.", 15,
+            "text3")
+
+    # réglages
+    r = _Rows(cv, 1000, W2 - 60, y2 + 30)
+    r.section("Fenêtre", first=True)
+    r.row("Opacité du fond", None, _ui_slider, 0.75, "75 %")
+    r.row("Taille du texte", None, _ui_slider, 0.35, "13")
+    r.row("Largeur, hauteur", "aussi en mode édition, avec la place", _ui_slider, 0.5, "430")
+    r.section("Messages")
+    r.row("Canaux raccourcis", None, _ui_switch, True)
+    r.row("Heure", None, _ui_choice, ["Non", "[21:05]", "[21:05:30]"], "[21:05]")
+    r.row("Noms en couleur de classe", None, _ui_switch, True)
+    r.row("Liens web cliquables", None, _ui_switch, True)
+    r.row("Effacer les vieux messages", "au bout de 2 min (curseur)", _ui_switch, True)
+    r.section("Onglets")
+    r.row("Point des nouveaux messages", None, _ui_switch, True)
+    cv.text((60, H2 - 30), "Place : mode édition (« Discussion »), en bas à gauche par défaut. Couleurs des canaux : "
+            "celles du jeu. Couper l'élément : /reload.", 16, "text3")
+    return cv.img
+
+
 def _ws_frame(cv, x, y, w, h, title, style, right_icons=(), fold_text=None):
     """Cadre d'une fenêtre d'Hydre : style « avant » (liseré clair, logo, trait en retrait, mot d'action turquoise)
     ou « a » / « b » (comme les sacs d'HydreUI : liseré sombre, en-tête de 68 px, trait sur toute la largeur,
@@ -9910,7 +10068,8 @@ def main() -> int:
                      ("maquette-ui-barres-action.png", mockup_ui_actionbars),
                      ("maquette-ui-plaques.png", mockup_ui_nameplates),
                      ("maquette-ui-plaques-3.png", mockup_ui_nameplates3),
-                     ("maquette-ui-sacs.png", mockup_ui_bags)):
+                     ("maquette-ui-sacs.png", mockup_ui_bags),
+                     ("maquette-ui-discussion.png", mockup_ui_chat)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

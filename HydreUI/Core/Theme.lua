@@ -120,6 +120,8 @@ T.tex = {
 	coin    = MEDIA .. "Textures\\Coin64",      -- pièce (comme Hydre), teintée or, argent, cuivre (sacs, 0.24.0)
 	grid    = MEDIA .. "Textures\\Grid32",      -- grille : sacs en vrac ou par catégories
 	tidy    = MEDIA .. "Textures\\MicroTidy32", -- trier les sacs (comme le Rangement d'Hydre, 0.24.1)
+	copy    = MEDIA .. "Textures\\Copy32",      -- discussion : copier, revenir en bas (0.26.0)
+	bottom  = MEDIA .. "Textures\\Bottom32",
 	shadow  = MEDIA .. "Textures\\Shadow64",    -- ombre portée des cadres d'unité (0.9.12, découpée en 9)
 }
 

@@ -938,6 +938,7 @@ def bar_textures():
                                                           fill=255)),  # mode test du mode édition (0.15.0)
         "Shadow64": soft_shadow(),
         **minimap_textures(),
+        **chat_textures(),
     }
 
 
@@ -963,6 +964,31 @@ def minimap_textures():
     return {
         "Eye32": white_shape(32, eye),
         "Drawer32": white_shape(32, drawer),
+    }
+
+
+def chat_textures():
+    """Discussion d'HydreUI (0.26.0, docs/maquette-ui-discussion.png) : copier (deux feuilles), revenir en bas (flèche
+    sur un trait)."""
+    def copy(d, b):
+        w = b * STROKE
+        r = b * 0.08
+        d.rounded_rectangle((b * 0.12, b * 0.1, b * 0.62, b * 0.64), r, fill=255)
+        d.rounded_rectangle((b * 0.12 + w, b * 0.1 + w, b * 0.62 - w, b * 0.64 - w), r, fill=0)
+        d.rounded_rectangle((b * 0.34 - w, b * 0.32 - w, b * 0.88 + w, b * 0.9 + w), r, fill=0)
+        d.rounded_rectangle((b * 0.34, b * 0.32, b * 0.88, b * 0.9), r, fill=255)
+        d.rounded_rectangle((b * 0.34 + w, b * 0.32 + w, b * 0.88 - w, b * 0.9 - w), r, fill=0)
+
+    def bottom(d, b):
+        w = b * STROKE
+        d.rounded_rectangle((b * 0.5 - w / 2, b * 0.1, b * 0.5 + w / 2, b * 0.66), w / 2, fill=255)
+        d.line([(b * 0.24, b * 0.42), (b * 0.5, b * 0.68), (b * 0.76, b * 0.42)], fill=255, width=int(w),
+               joint="curve")
+        d.rounded_rectangle((b * 0.16, b * 0.84 - w / 2, b * 0.84, b * 0.84 + w / 2), w / 2, fill=255)
+
+    return {
+        "Copy32": white_shape(32, copy),
+        "Bottom32": white_shape(32, bottom),
     }
 
 

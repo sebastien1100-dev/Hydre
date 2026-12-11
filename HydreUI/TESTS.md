@@ -429,6 +429,36 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Discussion, étape 1 (0.26.0, après redémarrage du jeu : nouveau fichier, nouvelles icônes, docs/maquette-ui-discussion.png)
+
+Avant : couper tout autre addon qui change la discussion (CœurUI...).
+
+- [ ] Redémarrer le jeu ; aucune erreur. Éléments : « Discussion » activé (il demande un /reload pour être coupé).
+- [ ] La discussion en bas à gauche, sur un fond sombre léger au liseré fin ; plus de décor ni de bords du jeu.
+- [ ] Plus de boutons du jeu (amis, canaux, menu, flèches, barre de défilement, coin de taille) ; la molette fait
+      toujours défiler.
+- [ ] Onglets en petites capitales grises (GÉNÉRAL, JOURNAL DE COMBAT...) ; l'ouvert en blanc, souligné de
+      turquoise ; changer d'onglet : le trait suit. Souris loin de la discussion : les onglets restent nets.
+- [ ] Murmure reçu (ou message de guilde dans un onglet à part) pendant qu'on est sur un autre onglet : point
+      turquoise sur l'onglet ; l'ouvrir : il disparaît.
+- [ ] Entrée : la saisie, juste sous la fenêtre, de sa largeur, devient une case pleine au liseré plus clair ; Échap :
+      elle reprend le fond de la discussion. Le canal (« Dire : », « Guilde : ») est écrit dans la même police.
+- [ ] Icône « revenir en bas » (au-dessus à droite) : après avoir remonté à la molette, revient aux derniers messages.
+- [ ] Icône « copier » : fenêtre avec les derniers messages de l'onglet ouvert, tout sélectionné, la fin visible ;
+      Ctrl+C puis coller ailleurs : le texte, sans codes de couleur ; molette pour remonter ; Échap ou la croix la
+      ferment ; on ne peut pas modifier le texte.
+- [ ] Journal de combat : même fond ; la barre « Mes actions... » sans fond noir.
+- [ ] Onglet glissé hors de la discussion (fenêtre détachée) : elle a aussi son fond, sa saisie sous elle.
+- [ ] Réglages : opacité 0 : plus de fond ni de liseré ; 100 : plein. Taille du texte : messages et saisie changent.
+      Largeur, hauteur : la fenêtre change ; point des nouveaux messages coupé : plus de point.
+- [ ] Mode édition : « Discussion » se déplace et se redimensionne par le coin ; /reload : rien n'a bougé ;
+      « Réglages » ouvre la bonne page.
+- [ ] Clic sur un nom, un objet, un lien de quête dans la discussion : comme avant (menu, infobulle).
+- [ ] En combat, en donjon : messages normaux, aucune erreur.
+- [ ] Élément coupé, puis /reload : la discussion du jeu revient telle quelle.
+- [ ] Éléments, menu de gauche et mode édition : « Nameplates » et « Minimap » à la place de « Plaques de nom » et
+      « Minicarte ».
+
 ## Sacs, étape 2 : la banque (0.25.0, /reload)
 
 - [ ] Parler au banquier : « Banque » s'ouvre en haut à gauche, à sa place (les sacs s'ouvrent aussi) ; glisser sa

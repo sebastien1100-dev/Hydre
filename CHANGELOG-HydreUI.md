@@ -2,6 +2,20 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.26.0 · 11/12/2026
+
+- Nouvel élément « Discussion » (docs/maquette-ui-discussion.png), première étape : les fenêtres de discussion du jeu
+  habillées. Fond sombre léger au liseré fin (opacité réglable), plus de décor du jeu ; onglets en petites
+  capitales, l'ouvert en blanc souligné de turquoise, un point turquoise sur un onglet qui reçoit un message.
+- La saisie est collée sous la fenêtre, de sa largeur : le fond de la discussion au repos, une case pleine quand on
+  tape.
+- Boutons du jeu retirés (amis, canaux, menu, défilement) ; deux icônes au-dessus à droite : copier la discussion
+  (les derniers messages en texte, prêts à copier) et revenir aux derniers messages.
+- Place et taille au mode édition (« Discussion ») ; réglages : opacité du fond, taille du texte, largeur, hauteur,
+  point des nouveaux messages. Couper l'élément demande un /reload.
+- Les éléments « Plaques de nom » et « Minicarte » s'appellent maintenant « Nameplates » et « Minimap ».
+- Redémarrer le jeu (nouveau fichier, nouvelles icônes).
+
 ## 0.25.0 · 11/12/2026
 
 - Sacs, deuxième étape : la banque, au même style, chez le banquier (les sacs s'ouvrent avec elle). Sa propre place
