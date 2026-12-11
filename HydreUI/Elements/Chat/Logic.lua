@@ -135,3 +135,32 @@ function CL.Highlight(msg, words, hex)
 	out[#out + 1] = msg:sub(pos)
 	return table.concat(out)
 end
+
+-- Spam masqué (étape 6) : même joueur, même message (sans majuscules ni espaces en trop) revu avant la fin du délai
+-- » masqué. Le jeu passe chaque message une fois par fenêtre : son n° de ligne (lineID) garde la même décision.
+function CL.SpamKey(author, msg)
+	if type(author) ~= "string" or type(msg) ~= "string" then return nil end
+	local text = msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):lower():gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+	return author .. "\1" .. text
+end
+
+function CL.IsSpam(state, key, lineID, now, window)
+	if not key then return false end
+	state.lines = state.lines or {}
+	state.seen = state.seen or {}
+	if lineID ~= nil and state.lines[lineID] ~= nil then return state.lines[lineID] end
+	local last = state.seen[key]
+	local hide = last ~= nil and now - last < window
+	if not hide then state.seen[key] = now end
+	if lineID ~= nil then
+		state.lines[lineID] = hide
+		state.count = (state.count or 0) + 1
+		if state.count > 1000 then -- ménage : vieux n° de ligne et messages plus vus depuis le délai
+			state.lines, state.count = {}, 0
+			for k, t in pairs(state.seen) do
+				if now - t >= window then state.seen[k] = nil end
+			end
+		end
+	end
+	return hide
+end

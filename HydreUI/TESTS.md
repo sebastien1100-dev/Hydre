@@ -801,3 +801,14 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
 - [ ] « lupinkette » ne déclenche pas « Lupink » (mot entier) ; un lien d'objet [Mortemines] reste un lien intact.
 - [ ] Son : chaque choix se fait entendre en le choisissant ; « Aucun » : silence.
 - [ ] /reload : la ligne revient en gris (historique), sans surlignage ni or.
+
+## Discussion : spam masqué (0.36.0)
+
+- [ ] « Mots surveillés », colonne de droite : section « Spam masqué » (Masquer les répétitions, Pendant 60 s,
+      Canaux publics seulement), tout tient dans la fenêtre.
+- [ ] Commerce : une annonce répétée par le même joueur avant 60 s n'apparaît pas ; après 60 s, elle revient.
+- [ ] Le même message affiché dans deux fenêtres (Général sur deux onglets) : montré dans les deux la première fois.
+- [ ] Un autre joueur qui dit la même chose : montré.
+- [ ] « Canaux publics seulement » activé : en /dire, deux fois la même phrase d'un autre joueur : montrée ;
+      coupé : masquée la 2e fois. Tes propres messages et les murmures : jamais masqués.
+- [ ] « Masquer les répétitions » coupé : tout s'affiche.

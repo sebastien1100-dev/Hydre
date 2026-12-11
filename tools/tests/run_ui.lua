@@ -664,6 +664,21 @@ test("discussion : mots surveillés", function()
 	eq(CL.Highlight("x", {}, "f3d98b"), nil, "aucun mot")
 end)
 
+test("discussion : spam masqué", function()
+	local CL = load().ChatLogic
+	eq(CL.SpamKey("Gros", "WTS  |cff1eff00[Tissu]|r pas cher "), CL.SpamKey("Gros", "wts [tissu] pas cher"),
+		"majuscules, couleurs et espaces ignorés")
+	local st = {}
+	local k = CL.SpamKey("Gros", "WTS soie")
+	eq(CL.IsSpam(st, k, 1, 0, 60), false, "premier : montré")
+	eq(CL.IsSpam(st, k, 1, 0, 60), false, "même ligne dans une autre fenêtre : même décision")
+	eq(CL.IsSpam(st, k, 2, 30, 60), true, "répété dans le délai : masqué")
+	eq(CL.IsSpam(st, k, 2, 30, 60), true, "masqué dans toutes les fenêtres")
+	eq(CL.IsSpam(st, k, 3, 61, 60), false, "après le délai : montré")
+	eq(CL.IsSpam(st, CL.SpamKey("Autre", "WTS soie"), 4, 62, 60), false, "autre joueur : montré")
+	eq(CL.IsSpam(st, nil, 5, 62, 60), false, "sans clé : montré")
+end)
+
 test("suivi des quêtes : avancée, couleurs, rangement", function()
 	local QL = load().QuestLogic
 	eq(QL.CountFirst("Glande à venin : 0/12"), "0/12 Glande à venin", "avancée en début de ligne")

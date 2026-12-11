@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.36.0 · 11/12/2026
+
+- Discussion, étape 6 : spam masqué. Le même message du même joueur, revu avant la fin du délai (60 s), n'apparaît
+  plus du tout ; dans les canaux publics seulement (Général, Commerce, Recherche de groupe) ou partout. Tes messages
+  et les murmures ne sont jamais masqués. Réglages dans « Mots surveillés », à droite.
+
 ## 0.35.0 · 11/12/2026
 
 - Discussion, étape 5 : mots surveillés. Les mots choisis (séparés par des virgules) et ton prénom passent en or

@@ -21,6 +21,7 @@
 -- Étape 3 : bulles de discussion au style de nos infobulles (taille du texte, opacité, couleur du canal).
 -- Étape 4 : historique gardé par perso, repris en gris sous un trait daté après un /reload ou une reconnexion.
 -- Étape 5 : mots surveillés (et ton prénom) : le mot en or, la ligne surlignée d'or, un son au choix.
+-- Étape 6 : spam masqué (même joueur, même message dans le délai : pas affiché).
 -- Couper l'élément demande un /reload.
 local UI = _G.HydreUI
 local L = UI.L
@@ -676,10 +677,22 @@ local function watch(event, msg, author)
 	return MARK .. new
 end
 
--- Filtres de messages (fonction du jeu prévue pour) : liens web ; mots surveillés ; canaux sans leur zone
--- (« 1. Général - Forêt d'Elwynn » » « 1. Général »). Messages secrets : passés tels quels.
+-- Spam masqué (étape 6) : même joueur, même message dans le délai » pas affiché du tout ; canaux publics
+-- (Général, Commerce...) seulement, ou aussi dire, crier, groupe, guilde... Tes messages et tes murmures : jamais.
+local spamState = {}
+local function isSpam(event, msg, author, lineID)
+	if not S().spam or type(event) ~= "string" or event:find("_INFORM$") or event:find("WHISPER") then return false end
+	if S().spamPublic and event ~= "CHAT_MSG_CHANNEL" then return false end
+	if not (known(msg) and known(author)) or isMe(author) then return false end
+	if not known(lineID) then lineID = nil end
+	return CL.IsSpam(spamState, CL.SpamKey(author, msg), lineID, _G.GetTime(), S().spamWindow or 60)
+end
+
+-- Filtres de messages (fonction du jeu prévue pour) : spam masqué ; liens web ; mots surveillés ; canaux sans
+-- leur zone (« 1. Général - Forêt d'Elwynn » » « 1. Général »). Messages secrets : passés tels quels.
 local function messageFilter(_, event, msg, author, ...)
 	if not (el.on and known(msg) and type(msg) == "string") then return false end
+	if isSpam(event, msg, author, (select(9, ...))) then return true end
 	local new = S().links and linkify(msg) or msg
 	new = watch(event, new, author)
 	if new == msg then return false end
@@ -688,6 +701,7 @@ end
 
 local function channelFilter(_, event, msg, author, language, channel, ...)
 	if not el.on then return false end
+	if isSpam(event, msg, author, (select(7, ...))) then return true end
 	local changed = false
 	if known(msg) and type(msg) == "string" then
 		local new = S().links and linkify(msg) or msg
@@ -1251,12 +1265,18 @@ local function watchPage(frame)
 		playWatch(true) -- on l'entend en le choisissant
 	end)
 	rows:Row(L.CH_WATCH_SOUND, nil, c.watchSound)
+	local rows2, slider = p.rows2, p.slider
+	rows2:Section(L.CH_SEC_SPAM)
+	rows2:Row(L.CH_SPAM, L.CH_SPAM_DESC, switch("spam", function() end))
+	rows2:Row(L.CH_SPAM_WINDOW, nil, slider("spamWindow", 10, 300, 10, function(v) return ("%d s"):format(v) end,
+		function() end))
+	rows2:Row(L.CH_SPAM_PUBLIC, L.CH_SPAM_PUBLIC_DESC, switch("spamPublic", function() end))
 end
 
 -- Remet chaque réglage de la sous-rubrique ouverte à sa valeur
-local SLIDERS = { "alpha", "fontSize", "width", "height", "bubbleSize", "bubbleAlpha", "fadeAfter", "historyMax" }
+local SLIDERS = { "alpha", "fontSize", "width", "height", "bubbleSize", "bubbleAlpha", "fadeAfter", "historyMax", "spamWindow" }
 local SWITCHES = { "dot", "short", "classColors", "links", "fade", "bubbles", "bubbleColors", "history",
-	"historyWhispers", "watchName" }
+	"historyWhispers", "watchName", "spam", "spamPublic" }
 local function showPage(frame)
 	local c = frame.controls
 	for _, key in ipairs(SLIDERS) do
@@ -1293,7 +1313,7 @@ el = UI.Elements:Register({
 		short = true, time = "hm", classColors = true, links = true, fade = true, fadeAfter = 120,
 		bubbles = true, bubbleSize = 14, bubbleAlpha = 90, bubbleColors = true,
 		history = true, historyMax = 200, historyWhispers = true,
-		watchWords = "", watchName = true, watchSound = "bell" },
+		watchWords = "", watchName = true, watchSound = "bell", spam = true, spamWindow = 60, spamPublic = true },
 		-- et pos = { point, x, y, relPoint }
 	pages = PAGES,
 	Enable = function()
