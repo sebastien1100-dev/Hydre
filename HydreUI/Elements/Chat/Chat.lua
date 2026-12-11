@@ -487,8 +487,6 @@ end
 ---------------------------------------------------------------------------
 -- Copier la discussion : une fenêtre avec les derniers messages en texte, tout sélectionné
 ---------------------------------------------------------------------------
-local copyWin
-
 local function plain(text)
 	text = text:gsub("|T.-|t", "")
 	text = text:gsub("|A.-|a", "")
@@ -496,74 +494,6 @@ local function plain(text)
 	text = text:gsub("|c%x%x%x%x%x%x%x%x", "")
 	text = text:gsub("|r", "")
 	return text
-end
-
-local function buildCopy()
-	if copyWin then return copyWin end
-	local w = CreateFrame("Frame", "HydreUIChatCopy", UIParent)
-	copyWin = w
-	w:SetSize(560, 380)
-	w:SetPoint("CENTER")
-	w:SetFrameStrata("DIALOG")
-	w:SetToplevel(true)
-	w:SetClampedToScreen(true)
-	w:EnableMouse(true)
-	w:SetMovable(true)
-	w:RegisterForDrag("LeftButton")
-	w:SetScript("OnDragStart", w.StartMoving)
-	w:SetScript("OnDragStop", w.StopMovingOrSizing)
-	w:Hide()
-	local bg = w:CreateTexture(nil, "BACKGROUND", nil, -8)
-	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("bg"))
-	Widgets:Border(w, "line2")
-	_G.tinsert(_G.UISpecialFrames, "HydreUIChatCopy") -- Échap la ferme
-	w.title = Widgets:Label(w, "")
-	w.title:SetPoint("LEFT", w, "TOPLEFT", 14, -17)
-	local close = Widgets:IconButton(w, T.tex.close, 14, "accent")
-	close:SetColor("accent", "white")
-	close:SetPoint("RIGHT", w, "TOPRIGHT", -6, -17)
-	close:SetScript("OnClick", function() w:Hide() end)
-	local line = Widgets:Line(w, "line2")
-	line:SetPoint("TOPLEFT", 1, -34)
-	line:SetPoint("TOPRIGHT", -1, -34)
-	local hint = Widgets:Text(w, "small", "text3", L.CH_COPY_HINT)
-	hint:SetPoint("BOTTOMLEFT", 14, 10)
-	local scroll = CreateFrame("ScrollFrame", nil, w)
-	scroll:SetPoint("TOPLEFT", 14, -44)
-	scroll:SetPoint("BOTTOMRIGHT", -14, 30)
-	scroll:EnableMouseWheel(true)
-	scroll:SetScript("OnMouseWheel", function(self, delta)
-		local v = self:GetVerticalScroll() - delta * 40
-		self:SetVerticalScroll(math.max(0, math.min(v, self:GetVerticalScrollRange())))
-	end)
-	local edit = CreateFrame("EditBox", nil, scroll)
-	edit:SetMultiLine(true)
-	edit:SetAutoFocus(false)
-	edit:SetWidth(560 - 28)
-	T:Apply(edit, "text")
-	edit:SetScript("OnEscapePressed", function() w:Hide() end)
-	edit:SetScript("OnTextChanged", function(self, user)
-		if user then self:SetText(w.text or "") self:HighlightText() end -- lecture seule
-	end)
-	scroll:SetScrollChild(edit)
-	w.scroll, w.edit = scroll, edit
-	return w
-end
-
--- Fenêtre « à copier » : la discussion (grande) ou une adresse web (petite), tout sélectionné.
-local function showCopy(title, text, big)
-	local w = buildCopy()
-	w:SetSize(big and 560 or 480, big and 380 or 120)
-	w.edit:SetWidth((big and 560 or 480) - 28)
-	w.title:SetText(T:SmallCaps(title))
-	w.text = text
-	w.edit:SetText(text)
-	w:Show()
-	w.edit:SetFocus()
-	w.edit:HighlightText()
-	-- la fin visible (après la mise en page du texte)
-	_G.C_Timer.After(0, function() w.scroll:SetVerticalScroll(big and w.scroll:GetVerticalScrollRange() or 0) end)
 end
 
 local function copyChat()
@@ -579,7 +509,7 @@ local function copyChat()
 	local tab = tabOf(cf)
 	local fs = tab and tabText(tab)
 	local title = fs and fs:GetText()
-	showCopy(L.CH_COPY_TITLE:format(known(title) and title or ""), table.concat(lines, "\n"), true)
+	Widgets:ShowCopy(L.CH_COPY_TITLE:format(known(title) and title or ""), table.concat(lines, "\n"), true)
 end
 
 ---------------------------------------------------------------------------
@@ -692,7 +622,7 @@ local function onLinkClicked(link)
 	if now - lastClick < 0.2 then return end -- crochet et évènement pour le même clic
 	lastClick = now
 	local url = urls[tonumber(index)]
-	if url then showCopy(L.CH_LINK_TITLE, url, false) end
+	if url then Widgets:ShowCopy(L.CH_LINK_TITLE, url, false) end
 end
 
 -- Filtres de messages (fonction du jeu prévue pour) : liens web ; canaux sans leur zone

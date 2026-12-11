@@ -2,6 +2,24 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.28.0 · 11/12/2026
+
+- Nouvel élément « Suivi des quêtes » (docs/maquette-ui-suivi-quetes.png), première étape : notre liste des quêtes
+  suivies, à la place de celles du suivi du jeu. Rangées par zone, la tienne en premier (« ici ») et dépliée, les
+  autres repliées (un clic les ouvre) ; les quêtes à rendre en premier.
+- Titre « [niveau] » à la couleur de la difficulté, étoile pour une élite ; pastille « ! » en cours, « ? » à
+  rendre ; objectifs avec l'avancée en début de ligne (« 3/8 Gnoll »), de rouge à vert ; faits : coche verte.
+- Clic : la quête dans le journal ; Maj-clic : son lien dans la discussion ; clic droit : ouvrir, ne plus suivre,
+  partager, lien dans la discussion, message « LFG [quête] » prêt dans la discussion, lien Wowhead (adresse prête à
+  copier), abandonner.
+- En-tête « Quêtes · suivies / journal », le trait replie tout ; la liste défile à la molette au-delà de la hauteur
+  réglée ; repliée en donjon et en raid (et en combat, réglage).
+- Le suivi du jeu est éteint (invisible, sans souris) : il ne remontait plus sous notre liste.
+- Place au mode édition (« Suivi des quêtes ») ; réglages : largeur, hauteur, opacité, tailles des textes, rangement,
+  repli. Couper l'élément demande un /reload.
+- Écran « Éléments » allégé : des descriptions courtes, qui ne débordent plus.
+- Redémarrer le jeu (nouveaux fichiers, nouvelle icône).
+
 ## 0.27.1 · 11/12/2026
 
 - Barres d'action : les barres d'XP et de réputation du jeu restent cachées (elles revenaient) et quitter le mode

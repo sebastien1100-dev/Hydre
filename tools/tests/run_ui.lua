@@ -20,6 +20,7 @@ local FILES = {
 	"HydreUI/Elements/Tooltips/Logic.lua", -- calculs des infobulles
 	"HydreUI/Elements/Nameplates/Logic.lua", -- calculs des plaques de nom
 	"HydreUI/Elements/Bags/Logic.lua", -- calculs des sacs
+	"HydreUI/Elements/QuestTracker/Logic.lua", -- calculs du suivi des quêtes
 }
 
 -- CVars du faux jeu
@@ -620,6 +621,37 @@ test("sacs : catégorie, niveau, ordre, argent, recherche", function()
 	eq(BL.Match("Potion de soins", "potion"), true, "recherche sans majuscules")
 	eq(BL.Match("Pain", "potion"), false, "pas trouvé")
 	eq(BL.Match(nil, ""), true, "recherche vide : tout")
+end)
+
+test("suivi des quêtes : avancée, couleurs, rangement", function()
+	local QL = load().QuestLogic
+	eq(QL.CountFirst("Glande à venin : 0/12"), "0/12 Glande à venin", "avancée en début de ligne")
+	eq(QL.CountFirst("Malandrin : 3/10 personnages tués", "personnages tués"), "3/10 Malandrin", "tués retiré")
+	eq(QL.CountFirst("Vermine kobold (personnages tués) : 2/8", "personnages tués"), "2/8 Vermine kobold",
+		"parenthèses vides retirées")
+	eq(QL.CountFirst("Pierre : 1 / 4 (dans la mine)"), "1/4 Pierre (dans la mine)", "précision gardée")
+	eq(QL.CountFirst("Os : 2/6 au sol"), "2/6 Os (au sol)", "précision mise entre parenthèses")
+	eq(QL.CountFirst("Parle à Gryan"), "Parle à Gryan", "sans avancée : tel quel")
+	eq(QL.Progress(0, 8), "loss", "rien")
+	eq(QL.Progress(3, 8), "threat", "moins de la moitié")
+	eq(QL.Progress(6, 8), "gold", "plus de la moitié")
+	eq(QL.Progress(8, 8), "gain", "tout")
+	eq(QL.Progress(2, 8, true), "gain", "fait")
+	eq(QL.Difficulty(18, 12), "loss", "bien plus haut")
+	eq(QL.Difficulty(15, 12), "threat", "plus haut")
+	eq(QL.Difficulty(11, 12), "gold", "à ton niveau")
+	eq(QL.Difficulty(6, 12, 8), "gain", "facile")
+	eq(QL.Difficulty(2, 12, 8), "text3", "grise")
+	local zones = QL.Arrange({
+		{ header = "Elwynn" }, { id = 1 }, { id = 2, complete = true },
+		{ header = "Marche de l'Ouest" }, { id = 3 }, { id = 4 },
+	}, "Marche de l'Ouest", true)
+	eq(#zones, 2, "deux zones")
+	eq(zones[1].zone, "Marche de l'Ouest", "ta zone en premier")
+	eq(zones[1].here, true, "ici")
+	eq(zones[2].quests[1].id, 2, "à rendre en premier")
+	eq(zones[2].quests[2].id, 1, "puis l'ordre du journal")
+	eq(QL.Arrange({ { id = 5 } }, nil, true)[1].zone, nil, "sans titre de zone")
 end)
 
 ---------------------------------------------------------------------------

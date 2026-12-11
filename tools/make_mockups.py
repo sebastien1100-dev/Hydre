@@ -9879,6 +9879,169 @@ def mockup_ui_chat():
     return cv.img
 
 
+def _chevron(cv, x, cy, open_, color="text2"):
+    c = rgb(color)
+    if open_:
+        cv.d.line((x, cy - 3, x + 6, cy + 3, x + 12, cy - 3), fill=c, width=2)
+    else:
+        cv.d.line((x + 3, cy - 6, x + 9, cy, x + 3, cy + 6), fill=c, width=2)
+
+
+def _q_badge(cv, cx, cy, kind, ring=False):
+    """Pastille d'une quête : « ! » en cours (gris), « ? » à rendre (or) ; anneau blanc : suivie sur la carte."""
+    col = "gold" if kind == "?" else "label"
+    if ring:
+        cv.shape((cx - 15, cy - 15, cx + 16, cy + 16),
+                 lambda d, w, h: (d.ellipse((0, 0, w - 1, h - 1), fill=255), d.ellipse((5, 5, w - 6, h - 6), fill=0)),
+                 "white")
+    cv.dot(cx, cy, 11, col)
+    cv.text((cx, cy + 6), kind, 16, "#101218", weight="Medium", anchor="ms")
+
+
+def _q_item(cv, x, y, s=40, count=None):
+    cv.d.rectangle((x, y, x + s, y + s), fill=rgb("tile"), outline=rgb("label"), width=2)
+    cv.d.rectangle((x + 4, y + 4, x + s - 4, y + s - 4), fill=rgb("#6a5a8a"))
+    if count:
+        cv.text((x + s - 4, y + s - 4), count, 13, "white", weight="Medium", anchor="rs")
+
+
+PROG = {0: "loss", 1: "#f2b27e", 2: "gold", 3: "gain"}
+
+
+def _q_obj(cv, x, y, have, need, text, done=False):
+    if done:
+        cv.icon("Check32", x, y - 15, 18, "gain")
+        cv.text((x + 26, y), text, 17, "gain")
+        return
+    r = have / need if need else 0
+    col = "loss" if r == 0 else ("#f2b27e" if r < 0.5 else ("gold" if r < 1 else "gain"))
+    s = "%d/%d " % (have, need)
+    cv.text((x + 26, y), s, 17, col, weight="Medium")
+    cv.text((x + 26 + cv.width(s, 17, "Medium"), y), text, 17, "text")
+
+
+def _q_tracker(cv, x, y, w, menu=False):
+    """Notre liste des quêtes suivies (proposée) : en-tête, zones, quêtes, objectifs, objets ; le reste du suivi du
+    jeu dessous."""
+    pad = 18
+    h = 730
+    cv.d.rectangle((x, y, x + w, y + h), fill=rgb("bg"), outline=rgb("line2"), width=2)
+    # en-tête
+    cv.label((x + pad, y + 32), "Quêtes · 12 / 25", 14)
+    cv.d.line((x + w - pad - 16, y + 26, x + w - pad, y + 26), fill=rgb("accent"), width=2)
+    cv.hline(x + 2, x + w - 2, y + 48, "line2")
+    yy = y + 84
+    # zone actuelle
+    _chevron(cv, x + pad, yy - 6, True, "text")
+    cv.text((x + pad + 22, yy), "Marche de l'Ouest", 19, "white")
+    cv.label((x + pad + 22 + cv.width("Marche de l'Ouest", 19) + 12, yy - 1), "ici", 12, color="accent")
+    cv.text((x + w - pad, yy), "4", 16, "text3", anchor="rs")
+    cv.hline(x + pad, x + w - pad - 60, yy + 12, "line")
+    yy += 46
+    # quête à rendre
+    _q_badge(cv, x + pad + 10, yy - 6, "?")
+    cv.text((x + pad + 34, yy), "[12] Les Défias", 18, "gold")
+    cv.text((x + w - pad, yy), "à rendre", 15, "gain", anchor="rs")
+    yy += 30
+    _q_obj(cv, x + pad + 34, yy, 0, 0, "Retourne voir Gryan Rudepique", done=True)
+    yy += 46
+    # quête suivie sur la carte, avec objet
+    _q_badge(cv, x + pad + 10, yy - 6, "!", ring=True)
+    cv.text((x + pad + 34, yy), "[13] La Garde du Sud", 18, "#f2b27e")
+    cv.text((x + w - pad - 52, yy), "120 m", 15, "text3", anchor="rs")
+    _q_item(cv, x + w - pad - 40, yy - 22, 40, "3")
+    yy += 30
+    _q_obj(cv, x + pad + 34, yy, 3, 8, "Gnoll Rivepatte")
+    yy += 28
+    _q_obj(cv, x + pad + 34, yy, 0, 5, "Collier de gnoll")
+    yy += 46
+    _q_badge(cv, x + pad + 10, yy - 6, "!")
+    cv.text((x + pad + 34, yy), "[11] Viande de murloc", 18, "gain")
+    cv.text((x + w - pad, yy), "340 m", 15, "text3", anchor="rs")
+    yy += 30
+    _q_obj(cv, x + pad + 34, yy, 6, 8, "Nageoire de murloc")
+    yy += 46
+    _q_badge(cv, x + pad + 10, yy - 6, "!")
+    cv.text((x + pad + 34, yy), "[14] Le Défias tapi", 18, "loss")
+    cv.icon("Star32", int(x + pad + 34 + cv.width("[14] Le Défias tapi", 18) + 8), yy - 17, 18, "text2")
+    cv.text((x + w - pad, yy), "1,2 km", 15, "text3", anchor="rs")
+    yy += 30
+    _q_obj(cv, x + pad + 34, yy, 0, 1, "Tue Klaven Mortwake")
+    yy += 50
+    # autres zones, repliées
+    for name, n in (("Elwynn", 3), ("Bois de la Pénombre", 2), ("Mortemines", 3)):
+        _chevron(cv, x + pad, yy - 6, False)
+        cv.text((x + pad + 22, yy), name, 19, "text2")
+        cv.text((x + w - pad, yy), str(n), 16, "text3", anchor="rs")
+        yy += 40
+    # reste du suivi du jeu
+    yy += 10
+    cv.hline(x + 2, x + w - 2, yy, "line2")
+    yy += 34
+    cv.label((x + pad, yy), "Objectifs bonus", 13)
+    yy += 32
+    cv.text((x + pad + 4, yy), "Les mines de Jangol", 17, "text")
+    yy += 28
+    cv.text((x + pad + 26, yy), "40 % Kobolds", 17, "gold")
+    if menu:
+        mx, my = x - 300, y + 300
+        cv.d.rectangle((mx, my, mx + 270, my + 250), fill=rgb("tip"), outline=rgb("label"), width=2)
+        cv.label((mx + 18, my + 30), "La Garde du Sud", 12)
+        for i, s in enumerate(("Ouvrir dans le journal", "Ne plus suivre", "Partager avec le groupe",
+                               "Lien dans la discussion", "Abandonner")):
+            cv.text((mx + 18, my + 74 + i * 38), s, 17, "loss" if s == "Abandonner" else "text")
+    return h
+
+
+def mockup_ui_quest_tracker():
+    """HydreUI : suivi des quêtes (proposé, 11/12/2026, choix du joueur : notre liste, avancée en couleur, objets,
+    distance et quête suivie, repli auto et clic droit). Idées reprises de CœurUI (module Suivi des quêtes),
+    simplifiées."""
+    W2, H2 = 1900, 1500
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · suivi des quêtes · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Notre liste des quêtes suivies, à la place de celles du suivi du jeu (qui impose son ordre et ne "
+            "défile pas) ; le jeu garde le reste (objectifs bonus...), habillé dessous.", 17, "text2")
+    scene = (60, 170, W2 - 60, 170 + 960)
+    cv.img.paste(_terrain(scene[2] - scene[0], scene[3] - scene[1], seed=5), scene[:2])
+    _q_tracker(cv, W2 - 60 - 40 - 480, 200, 480, menu=True)
+    # légende à gauche
+    notes = [("En-tête", "quêtes suivies / journal ; le trait replie tout"),
+             ("Zones", "la tienne en premier (« ici »), dépliée ; les autres repliées, un clic les ouvre"),
+             ("Ordre", "à rendre en premier, puis l'ordre du journal"),
+             ("Titre", "[niveau] à la couleur de la difficulté ; élite, donjon : petite icône"),
+             ("Pastille", "« ! » en cours, « ? » à rendre ; clic : suivie sur la carte (anneau blanc)"),
+             ("Distance", "à droite du titre, mise à jour en marchant"),
+             ("Objectifs", "avancée en début de ligne, rouge » orange » jaune » vert ; faits : coche verte"),
+             ("Objet", "à droite de sa quête, un clic l'utilise (aussi en combat)"),
+             ("Clic", "la quête dans le journal ; Maj-clic : son lien dans la discussion"),
+             ("Clic droit", "ouvrir, ne plus suivre, partager, lien, abandonner"),
+             ("Molette", "fait défiler quand la liste dépasse la hauteur réglée"),
+             ("Repli", "replié en donjon et en raid ; en combat (réglage)")]
+    ny = 250
+    for k, v in notes:
+        cv.d.rectangle((96, ny - 26, 96 + 820, ny + 12), fill=rgb("bg"))
+        cv.label((110, ny), k, 13)
+        cv.text((270, ny), v, 16, "text")
+        ny += 48
+    # réglages
+    ry = 1160
+    r = _Rows(cv, 60, 900, ry)
+    r.section("Liste", first=True)
+    r.row("Largeur", None, _ui_slider, 0.4, "280")
+    r.row("Hauteur maximale", "au-delà : défile à la molette", _ui_slider, 0.5, "500")
+    r.row("Ne déplier que ma zone", None, _ui_switch, True)
+    r2 = _Rows(cv, 1000, W2 - 60, ry)
+    r2.section("Afficher", first=True)
+    r2.row("Distance", None, _ui_switch, True)
+    r2.row("Replier en combat", None, _ui_switch, False)
+    r2.row("Replier en donjon et en raid", None, _ui_switch, True)
+    cv.text((60, H2 - 26), "Place : mode édition (« Suivi des quêtes »), en haut à droite par défaut ; il grandit vers le "
+            "bas. Opacité du fond, tailles des textes : réglages. Couper l'élément : /reload.", 16, "text3")
+    return cv.img
+
+
 def _ws_frame(cv, x, y, w, h, title, style, right_icons=(), fold_text=None):
     """Cadre d'une fenêtre d'Hydre : style « avant » (liseré clair, logo, trait en retrait, mot d'action turquoise)
     ou « a » / « b » (comme les sacs d'HydreUI : liseré sombre, en-tête de 68 px, trait sur toute la largeur,
@@ -10069,7 +10232,8 @@ def main() -> int:
                      ("maquette-ui-plaques.png", mockup_ui_nameplates),
                      ("maquette-ui-plaques-3.png", mockup_ui_nameplates3),
                      ("maquette-ui-sacs.png", mockup_ui_bags),
-                     ("maquette-ui-discussion.png", mockup_ui_chat)):
+                     ("maquette-ui-discussion.png", mockup_ui_chat),
+                     ("maquette-ui-suivi-quetes.png", mockup_ui_quest_tracker)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

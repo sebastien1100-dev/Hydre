@@ -429,6 +429,37 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Suivi des quêtes, étape 1 (0.28.0, après redémarrage du jeu : nouveaux fichiers, docs/maquette-ui-suivi-quetes.png)
+
+Avant : couper tout autre addon qui change le suivi des quêtes (CœurUI, EllesmereUIQuestTracker...).
+
+- [ ] Redémarrer le jeu ; aucune erreur. Éléments : « Suivi des quêtes » activé (il demande un /reload pour être coupé).
+- [ ] En haut à droite : « QUÊTES · suivies / journal », fond sombre léger ; plus les quêtes du suivi du jeu.
+- [ ] Ta zone en premier, en blanc, « ICI » en turquoise, dépliée ; les autres en gris, repliées ; clic : elles
+      s'ouvrent ou se ferment ; changer de zone : la nouvelle est dépliée.
+- [ ] Quête à rendre en premier : pastille or « ? », « à rendre » à droite, la ligne de fin en vert avec une coche.
+- [ ] Titres « [niveau] » : rouge (bien plus haut), orange, jaune (ton niveau), vert, gris (trop facile) ; élite :
+      petite étoile.
+- [ ] Objectifs : « 3/8 Gnoll » (l'avancée devant, en couleur : rouge à 0, orange, jaune, vert) ; « personnages
+      tués » retiré ; fait : tout en vert avec une coche.
+- [ ] Clic sur une quête : la carte s'ouvre sur sa fiche (pas en combat) ; Maj-clic : son lien dans la saisie.
+- [ ] Clic droit : menu au style d'HydreUI. « Ne plus suivre » : elle part de la liste. « Partager » (en groupe).
+      « Lien dans la discussion ». « Chercher un groupe (LFG) » : « LFG [quête] » prêt dans la saisie, rien
+      d'envoyé. « Lien Wowhead » : petite fenêtre, l'adresse sélectionnée, Ctrl+C. « Abandonner » : la
+      confirmation du jeu.
+- [ ] Le trait de l'en-tête replie tout (« + » déplie) ; beaucoup de quêtes : la liste s'arrête à la hauteur réglée
+      et défile à la molette.
+- [ ] Entrer dans un donjon : la liste se replie (zones seulement) ; en sortir : elle se déplie. « Replier en combat » :
+      pareil en combat.
+- [ ] Le suivi du jeu n'apparaît plus du tout (ni ses quêtes, ni « Tous les objectifs »), même après avoir suivi une
+      quête, fini un objectif ou un combat ; on peut cliquer à sa place (rien d'invisible ne bloque la souris).
+- [ ] Mode édition : « Suivi des quêtes » se déplace (il grandit vers le bas), largeur par le coin ; /reload : rien
+      n'a bougé ; « Réglages » ouvre la bonne page. Mode édition du jeu ouvert puis fermé : aucune erreur.
+- [ ] Réglages : largeur, hauteur, opacité (0 : plus de fond), tailles, « Ne déplier que ma zone », « à rendre en
+      premier », replis.
+- [ ] En combat : la liste se met à jour (objectif tué), aucune erreur.
+- [ ] Élément coupé, puis /reload : le suivi du jeu revient tel quel.
+
 ## Barres du jeu d'XP et de réputation (0.27.1, /reload)
 
 - [ ] Barres d'action allumées, « Cacher les barres du jeu » activé : plus de barre d'XP du jeu en bas, ni au

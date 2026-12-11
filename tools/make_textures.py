@@ -939,6 +939,9 @@ def bar_textures():
         "Shadow64": soft_shadow(),
         **minimap_textures(),
         **chat_textures(),
+        # suivi des quêtes (0.28.0) : chevron d'une zone (pointe à droite ; tourné vers le bas quand elle est dépliée)
+        "Chevron32": white_shape(32, lambda d, b: d.line([(b * 0.36, b * 0.18), (b * 0.68, b * 0.5), (b * 0.36, b * 0.82)],
+                                                         fill=255, width=int(b * STROKE * 1.3), joint="curve")),
     }
 
 
