@@ -58,3 +58,80 @@ function CL.Merge(old, label, new, max)
 	for _, e in ipairs(new or {}) do out[#out + 1] = e end
 	return CL.Trim(out, max)
 end
+
+-- Mots surveillés (étape 5) : « Mortemines, LFG tank , » » { "mortemines", "lfg tank" } (sans majuscules, sans vide)
+function CL.Words(text)
+	local out = {}
+	if type(text) ~= "string" then return out end
+	for part in text:gmatch("[^,]+") do
+		part = part:gsub("^%s+", ""):gsub("%s+$", ""):lower()
+		if part ~= "" then out[#out + 1] = part end
+	end
+	return out
+end
+
+-- Morceaux à ne jamais toucher : liens, textures, couleurs déjà posées
+local SKIP = { "|H.-|h.-|h", "|T.-|t", "|A.-|a", "|K.-|k" }
+local function skipped(msg)
+	local r = {}
+	local i = 1
+	while true do
+		local s = msg:find("|c%x%x%x%x%x%x%x%x", i)
+		if not s then break end
+		local e = msg:find("|r", s, true)
+		e = e and e + 1 or #msg
+		r[#r + 1] = { s, e }
+		i = e + 1
+	end
+	for _, pat in ipairs(SKIP) do
+		i = 1
+		while true do
+			local s, e = msg:find(pat, i)
+			if not s then break end
+			r[#r + 1] = { s, e }
+			i = e + 1
+		end
+	end
+	return r
+end
+
+local function overlaps(list, s, e)
+	for _, r in ipairs(list) do
+		if s <= r[2] and e >= r[1] then return true end
+	end
+	return false
+end
+
+local function boundary(c) return c == "" or not c:find("[%w\128-\255]") end
+
+-- Mots trouvés (mots entiers, sans majuscules) mis à la couleur donnée ; rend le texte changé, ou nil si aucun.
+function CL.Highlight(msg, words, hex)
+	if type(msg) ~= "string" or not words or #words == 0 then return nil end
+	local lower = msg:lower()
+	local skip, marks = skipped(msg), {}
+	local sorted = {}
+	for _, w in ipairs(words) do sorted[#sorted + 1] = w end
+	table.sort(sorted, function(a, b) return #a > #b end)
+	for _, w in ipairs(sorted) do
+		local from = 1
+		while true do
+			local s, e = lower:find(w, from, true)
+			if not s then break end
+			if boundary(lower:sub(s - 1, s - 1)) and boundary(lower:sub(e + 1, e + 1))
+				and not overlaps(skip, s, e) and not overlaps(marks, s, e) then
+				marks[#marks + 1] = { s, e }
+			end
+			from = e + 1
+		end
+	end
+	if #marks == 0 then return nil end
+	table.sort(marks, function(a, b) return a[1] < b[1] end)
+	local out, pos = {}, 1
+	for _, m in ipairs(marks) do
+		out[#out + 1] = msg:sub(pos, m[1] - 1)
+		out[#out + 1] = "|cff" .. hex .. msg:sub(m[1], m[2]) .. "|r"
+		pos = m[2] + 1
+	end
+	out[#out + 1] = msg:sub(pos)
+	return table.concat(out)
+end

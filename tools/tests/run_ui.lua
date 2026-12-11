@@ -650,6 +650,20 @@ test("discussion : historique gardé", function()
 	eq(#CL.Merge({}, "lab", { { t = "b" } }, 10), 1, "rien avant : pas de trait")
 end)
 
+test("discussion : mots surveillés", function()
+	local CL = load().ChatLogic
+	local w = CL.Words(" Mortemines, LFG tank ,, Lupink ")
+	eq(#w, 3, "trois mots, vides retirés")
+	eq(w[2], "lfg tank", "sans majuscules ni espaces autour")
+	eq(CL.Highlight("LFG Mortemines, il manque un soigneur", w, "f3d98b"),
+		"LFG |cfff3d98bMortemines|r, il manque un soigneur", "mot en or")
+	eq(CL.Highlight("on cherche un LFG TANK", w, "f3d98b"), "on cherche un |cfff3d98bLFG TANK|r", "expression")
+	eq(CL.Highlight("lupinkette", w, "f3d98b"), nil, "mot entier seulement")
+	eq(CL.Highlight("|cff1eff00|Hitem:1|h[Mortemines]|h|r", w, "f3d98b"), nil, "lien jamais touché")
+	eq(CL.Highlight("rien ici", w, "f3d98b"), nil, "rien trouvé")
+	eq(CL.Highlight("x", {}, "f3d98b"), nil, "aucun mot")
+end)
+
 test("suivi des quêtes : avancée, couleurs, rangement", function()
 	local QL = load().QuestLogic
 	eq(QL.CountFirst("Glande à venin : 0/12"), "0/12 Glande à venin", "avancée en début de ligne")

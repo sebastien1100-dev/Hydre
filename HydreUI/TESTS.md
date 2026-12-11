@@ -788,3 +788,16 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
 - [ ] « Messages gardés » à 50 : pas plus de 50 lignes reprises par fenêtre.
 - [ ] « Garder l'historique » coupé, /reload : rien n'est repris ; rallumé : de nouveau noté.
 - [ ] Journal de combat : rien n'y est repris ; aucune erreur en combat.
+
+## Discussion : mots surveillés (0.35.0)
+
+- [ ] Menu : « Discussion » a trois sous-rubriques (Fenêtre, Messages, Mots surveillés) ; chaque page tient dans
+      la fenêtre, chaque réglage garde sa valeur.
+- [ ] Réglages, « Mots surveillés » : taper « Mortemines, LFG tank », Entrée ; un message en Général qui contient
+      « mortemines » : le mot en or, la ligne surlignée d'or avec un liseré à gauche, le son joue une fois.
+- [ ] Le surlignage suit la ligne quand on fait défiler, et s'efface avec elle.
+- [ ] « Ton nom » : un message de guilde avec ton prénom : surligné ; coupé : plus rien.
+- [ ] Ton propre message contenant le mot : jamais surligné ; ton murmure envoyé non plus.
+- [ ] « lupinkette » ne déclenche pas « Lupink » (mot entier) ; un lien d'objet [Mortemines] reste un lien intact.
+- [ ] Son : chaque choix se fait entendre en le choisissant ; « Aucun » : silence.
+- [ ] /reload : la ligne revient en gris (historique), sans surlignage ni or.

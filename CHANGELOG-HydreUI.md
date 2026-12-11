@@ -2,6 +2,14 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.35.0 · 11/12/2026
+
+- Discussion, étape 5 : mots surveillés. Les mots choisis (séparés par des virgules) et ton prénom passent en or
+  dans les messages, la ligne est surlignée d'or avec un liseré à gauche, et un son au choix prévient (Clochette,
+  Alerte, Signal ou aucun). Tes propres messages ne sont jamais surlignés.
+- Discussion : réglages en trois sous-rubriques (Fenêtre, Messages, Mots surveillés) ; la page dépassait de la
+  fenêtre.
+
 ## 0.34.0 · 11/12/2026
 
 - Discussion, étape 4 : historique gardé. Après un /reload ou une reconnexion, les derniers messages de chaque

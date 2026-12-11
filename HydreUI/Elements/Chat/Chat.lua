@@ -20,6 +20,7 @@
 -- * fenêtres ouvertes plus tard (onglet de murmures, fenêtre détachée) : habillées au passage.
 -- Étape 3 : bulles de discussion au style de nos infobulles (taille du texte, opacité, couleur du canal).
 -- Étape 4 : historique gardé par perso, repris en gris sous un trait daté après un /reload ou une reconnexion.
+-- Étape 5 : mots surveillés (et ton prénom) : le mot en or, la ligne surlignée d'or, un son au choix.
 -- Couper l'élément demande un /reload.
 local UI = _G.HydreUI
 local L = UI.L
@@ -627,20 +628,70 @@ local function onLinkClicked(link)
 	if url then Widgets:ShowCopy(L.CH_LINK_TITLE, url, false) end
 end
 
--- Filtres de messages (fonction du jeu prévue pour) : liens web ; canaux sans leur zone
--- (« 1. Général - Forêt d'Elwynn » » « 1. Général »). Messages secrets : passés tels quels.
-local function messageFilter(_, _, msg, ...)
-	if not (el.on and S().links and known(msg) and type(msg) == "string") then return false end
-	local new = linkify(msg)
-	if new == msg then return false end
-	return false, new, ...
+-- Mots surveillés (étape 5) : le mot en or ; la ligne marquée (couleur vide, invisible) pour son surlignage ;
+-- un son, au plus toutes les 3 s (le filtre passe une fois par fenêtre). Tes propres messages : jamais.
+local CL = UI.ChatLogic
+local MARK = "|cfff3d98a|r"
+local SOUNDS = { bell = { "READY_CHECK", 8960 }, alert = { "RAID_WARNING", 8959 }, ping = { "MAP_PING", 3175 } }
+local lastSound = 0
+local watchCache, watchKey
+
+local function playWatch(force)
+	local snd = SOUNDS[S().watchSound]
+	if not snd then return end
+	local now = _G.GetTime()
+	if not force and now - lastSound < 3 then return end
+	lastSound = now
+	local kit = _G.SOUNDKIT
+	pcall(_G.PlaySound, (kit and kit[snd[1]]) or snd[2], "Master")
 end
 
-local function channelFilter(_, _, msg, author, language, channel, ...)
+local function watchWords()
+	local raw = S().watchName and _G.UnitName("player") or nil
+	local name = (known(raw) and type(raw) == "string") and raw or nil
+	local key = (S().watchWords or "") .. "\1" .. (name or "")
+	if key ~= watchKey then
+		watchKey = key
+		watchCache = CL.Words(S().watchWords)
+		if type(name) == "string" and name ~= "" then watchCache[#watchCache + 1] = name:lower() end
+	end
+	return watchCache
+end
+
+local function isMe(author)
+	if not (known(author) and type(author) == "string") then return false end
+	local short = author:match("^(.-)%-[^%-]*$") or author
+	local full = _G.GetUnitName("player", true)
+	local first = _G.UnitName("player")
+	return (known(full) and (author == full or short == full)) or (known(first) and (author == first or short == first))
+end
+
+local function watch(event, msg, author)
+	if type(msg) ~= "string" or type(event) ~= "string" or event:find("_INFORM$") or isMe(author) then return msg end
+	local words = watchWords()
+	if #words == 0 then return msg end
+	local new = CL.Highlight(msg, words, T:Color("gold").hex)
+	if not new then return msg end
+	playWatch()
+	return MARK .. new
+end
+
+-- Filtres de messages (fonction du jeu prévue pour) : liens web ; mots surveillés ; canaux sans leur zone
+-- (« 1. Général - Forêt d'Elwynn » » « 1. Général »). Messages secrets : passés tels quels.
+local function messageFilter(_, event, msg, author, ...)
+	if not (el.on and known(msg) and type(msg) == "string") then return false end
+	local new = S().links and linkify(msg) or msg
+	new = watch(event, new, author)
+	if new == msg then return false end
+	return false, new, author, ...
+end
+
+local function channelFilter(_, event, msg, author, language, channel, ...)
 	if not el.on then return false end
 	local changed = false
-	if S().links and known(msg) and type(msg) == "string" then
-		local new = linkify(msg)
+	if known(msg) and type(msg) == "string" then
+		local new = S().links and linkify(msg) or msg
+		new = watch(event, new, author)
 		if new ~= msg then msg, changed = new, true end
 	end
 	if S().short and known(channel) and type(channel) == "string" then
@@ -652,6 +703,64 @@ local function channelFilter(_, _, msg, author, language, channel, ...)
 	end
 	if not changed then return false end
 	return false, msg, author, language, channel, ...
+end
+
+-- Surlignage des lignes marquées : fond or léger et liseré or à gauche, posés derrière les lignes que le jeu
+-- affiche (visibleLines) ; suit leur effacement. Sans ces lignes (autre version du jeu) : le mot en or seulement.
+local marks = {}  -- fenêtre » { frame, pool }
+local function markLines(cf)
+	local m = marks[cf]
+	if not m then
+		local f = CreateFrame("Frame", nil, cf)
+		f:SetAllPoints()
+		f:SetFrameLevel(cf:GetFrameLevel())
+		m = { frame = f, pool = {} }
+		marks[cf] = m
+	end
+	local used = 0
+	local lines = rawget(cf, "visibleLines")
+	if type(lines) == "table" then
+		for _, fs in ipairs(lines) do
+			local info = type(fs) == "table" and rawget(fs, "messageInfo")
+			local text = type(info) == "table" and info.message
+			if fs.IsShown and fs:IsShown() and type(text) == "string" and not issecret(text)
+				and text:find(MARK, 1, true) then
+				used = used + 1
+				local hl = m.pool[used]
+				if not hl then
+					hl = { bg = m.frame:CreateTexture(nil, "BACKGROUND"), bar = m.frame:CreateTexture(nil, "BORDER") }
+					local g = T:Color("gold")
+					hl.bg:SetColorTexture(g.r, g.g, g.b, 0.12)
+					hl.bar:SetColorTexture(g.r, g.g, g.b, 1)
+					hl.bar:SetWidth(2)
+					m.pool[used] = hl
+				end
+				hl.bg:ClearAllPoints()
+				hl.bg:SetPoint("TOPLEFT", fs, "TOPLEFT", -3, 1)
+				hl.bg:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 2, -1)
+				hl.bar:ClearAllPoints()
+				hl.bar:SetPoint("TOPLEFT", hl.bg, "TOPLEFT")
+				hl.bar:SetPoint("BOTTOMLEFT", hl.bg, "BOTTOMLEFT")
+				local a = fs:GetAlpha()
+				if issecret(a) then a = 1 end
+				hl.bg:SetAlpha(a)
+				hl.bar:SetAlpha(a)
+				hl.bg:Show()
+				hl.bar:Show()
+			end
+		end
+	end
+	for n = used + 1, #m.pool do
+		m.pool[n].bg:Hide()
+		m.pool[n].bar:Hide()
+	end
+end
+
+local function markAll()
+	if not el.on then return end
+	for cf in pairs(frames) do
+		if cf:IsVisible() or marks[cf] then pcall(markLines, cf) end
+	end
 end
 
 local LINK_EVENTS = { "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM",
@@ -814,7 +923,6 @@ end
 -- par perso, reprise en gris au-dessus des nouvelles après un /reload ou une reconnexion, sous un trait daté
 -- (BackFillMessage : en haut, sans toucher à l'ordre des nouvelles). Texte secret : jamais noté.
 ---------------------------------------------------------------------------
-local CL = UI.ChatLogic
 local histOld = {}       -- n° de fenêtre » lignes d'avant ce chargement (reprises une fois)
 local histHooked = {}
 local restored = false
@@ -1022,21 +1130,51 @@ end
 ---------------------------------------------------------------------------
 local COL_W, COL_GAP, ROW_H, GAP_ROWS, SLIDER_W = 350, 40, 44, 22, 120
 
-local function buildPage(frame)
-	local c = {}
-	local rows = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
+-- Case de saisie des mots surveillés : enregistrés à Entrée ou en quittant la case
+local function wordsBox(parent)
+	local eb = CreateFrame("EditBox", nil, parent)
+	eb:SetAutoFocus(false)
+	eb:SetSize(200, 24)
+	eb:SetTextInsets(8, 8, 0, 0)
+	eb:SetMaxLetters(200)
+	T:SetFontSize(eb, "text", 11)
+	eb:SetTextColor(T:RGB("text"))
+	local bg = eb:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("tile"))
+	Widgets:Border(eb, "line2")
+	local function save(self)
+		S().watchWords = self:GetText()
+	end
+	eb:SetScript("OnEnterPressed", function(self) save(self) self:ClearFocus() end)
+	eb:SetScript("OnEscapePressed", function(self)
+		self:SetText(S().watchWords or "")
+		self:ClearFocus()
+	end)
+	eb:SetScript("OnEditFocusLost", save)
+	eb:SetScript("OnEditFocusGained", function(self) self:SetBorderColor("accent") end)
+	eb:HookScript("OnEditFocusLost", function(self) self:SetBorderColor("line2") end)
+	return eb
+end
+
+-- Trois sous-rubriques (la page entière dépassait de la fenêtre) : Fenêtre, Messages, Mots surveillés ; chacune
+-- en deux colonnes.
+local function newPage(frame)
+	local p = { c = {} }
+	local c = p.c
+	p.rows = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
 	local right = CreateFrame("Frame", nil, frame)
 	right:SetPoint("TOPLEFT", frame, "TOPLEFT", COL_W + COL_GAP, 0)
 	right:SetSize(COL_W, 10)
-	local rows2 = Widgets:Rows(right, COL_W, ROW_H, GAP_ROWS)
-	local function switch(key, after)
+	p.rows2 = Widgets:Rows(right, COL_W, ROW_H, GAP_ROWS)
+	function p.switch(key, after)
 		c[key] = Widgets:Switch(frame, function(value)
 			S()[key] = value
 			if built then after() end
 		end)
 		return c[key]
 	end
-	local function slider(key, min, max, step, fmt, after)
+	function p.slider(key, min, max, step, fmt, after)
 		c[key] = Widgets:Slider(frame, { min = min, max = max, step = step, width = SLIDER_W, value = S()[key],
 			format = fmt, onChange = function(v)
 				S()[key] = v
@@ -1044,8 +1182,17 @@ local function buildPage(frame)
 			end })
 		return c[key]
 	end
+	frame.controls = c
+	return p
+end
+
+local function percent(v) return ("%d %%"):format(v) end
+
+local function windowPage(frame)
+	local p = newPage(frame)
+	local rows, rows2, c, switch, slider = p.rows, p.rows2, p.c, p.switch, p.slider
 	rows:Section(L.CH_SEC_WINDOW)
-	rows:Row(L.CH_ALPHA, nil, slider("alpha", 0, 100, 5, function(v) return ("%d %%"):format(v) end, paintAll))
+	rows:Row(L.CH_ALPHA, nil, slider("alpha", 0, 100, 5, percent, paintAll))
 	rows:Row(L.CH_FONT, nil, slider("fontSize", 9, 20, 1, nil, function()
 		for cf in pairs(frames) do applyFont(cf) end
 	end))
@@ -1062,52 +1209,78 @@ local function buildPage(frame)
 		end
 	end)
 	rows:Row(L.CH_DOT, L.CH_DOT_DESC, c.dot)
-	rows:Gap()
-	rows:Section(L.CH_SEC_BUBBLES)
-	rows:Row(L.CH_BUBBLES, L.CH_BUBBLES_DESC, switch("bubbles", function() pcall(scanBubbles) end))
-	rows:Row(L.CH_BUBBLE_SIZE, nil, slider("bubbleSize", 8, 20, 1, nil, function() pcall(scanBubbles) end))
-	rows:Row(L.CH_BUBBLE_ALPHA, nil, slider("bubbleAlpha", 30, 100, 5, function(v) return ("%d %%"):format(v) end,
-		function() pcall(scanBubbles) end))
-	rows:Row(L.CH_BUBBLE_COLORS, L.CH_BUBBLE_COLORS_DESC, switch("bubbleColors", function() pcall(scanBubbles) end))
-	rows2:Section(L.CH_SEC_MESSAGES)
-	rows2:Row(L.CH_SHORT, L.CH_SHORT_DESC, switch("short", applyShortNames))
+	rows2:Section(L.CH_SEC_BUBBLES)
+	rows2:Row(L.CH_BUBBLES, L.CH_BUBBLES_DESC, switch("bubbles", function() pcall(scanBubbles) end))
+	rows2:Row(L.CH_BUBBLE_SIZE, nil, slider("bubbleSize", 8, 20, 1, nil, function() pcall(scanBubbles) end))
+	rows2:Row(L.CH_BUBBLE_ALPHA, nil, slider("bubbleAlpha", 30, 100, 5, percent, function() pcall(scanBubbles) end))
+	rows2:Row(L.CH_BUBBLE_COLORS, L.CH_BUBBLE_COLORS_DESC, switch("bubbleColors", function() pcall(scanBubbles) end))
+end
+
+local function messagesPage(frame)
+	local p = newPage(frame)
+	local rows, rows2, c, switch, slider = p.rows, p.rows2, p.c, p.switch, p.slider
+	rows:Section(L.CH_SEC_MESSAGES)
+	rows:Row(L.CH_SHORT, L.CH_SHORT_DESC, switch("short", applyShortNames))
 	c.time = Widgets:Choice(frame, { { "none", L.CH_TIME_NONE }, { "hm", "[21:05]" }, { "hms", "[21:05:30]" } },
 		function(value)
 			S().time = value
 			if built then applyTimestamps() end
 		end)
-	rows2:Row(L.CH_TIME, nil, c.time)
-	rows2:Row(L.CH_CLASS, nil, switch("classColors", applyClassColors))
-	rows2:Row(L.CH_LINKS, L.CH_LINKS_DESC, switch("links", function() end))
-	rows2:Row(L.CH_FADE, L.CH_FADE_DESC, switch("fade", function() for cf in pairs(frames) do applyFade(cf) end end))
-	rows2:Row(L.CH_FADE_AFTER, nil, slider("fadeAfter", 10, 600, 10, function(v) return ("%d s"):format(v) end,
+	rows:Row(L.CH_TIME, nil, c.time)
+	rows:Row(L.CH_CLASS, nil, switch("classColors", applyClassColors))
+	rows:Row(L.CH_LINKS, L.CH_LINKS_DESC, switch("links", function() end))
+	rows:Row(L.CH_FADE, L.CH_FADE_DESC, switch("fade", function() for cf in pairs(frames) do applyFade(cf) end end))
+	rows:Row(L.CH_FADE_AFTER, nil, slider("fadeAfter", 10, 600, 10, function(v) return ("%d s"):format(v) end,
 		function() for cf in pairs(frames) do applyFade(cf) end end))
-	rows2:Gap()
 	rows2:Section(L.CH_SEC_HISTORY)
 	rows2:Row(L.CH_HISTORY, L.CH_HISTORY_DESC, switch("history", histApply))
 	rows2:Row(L.CH_HISTORY_MAX, L.CH_HISTORY_MAX_DESC, slider("historyMax", 50, 500, 50, nil, histApply))
 	rows2:Row(L.CH_HISTORY_WHISPERS, nil, switch("historyWhispers", histApply))
-	frame.controls = c
 end
 
+local function watchPage(frame)
+	local p = newPage(frame)
+	local rows, c, switch = p.rows, p.c, p.switch
+	rows:Section(L.CH_SEC_WATCH)
+	c.watchWords = wordsBox(frame)
+	rows:Row(L.CH_WATCH_WORDS, L.CH_WATCH_WORDS_DESC, c.watchWords)
+	rows:Row(L.CH_WATCH_NAME, L.CH_WATCH_NAME_DESC, switch("watchName", function() end))
+	c.watchSound = Widgets:Dropdown(frame, 150, { { "none", L.CH_SOUND_NONE }, { "bell", L.CH_SOUND_BELL },
+		{ "alert", L.CH_SOUND_ALERT }, { "ping", L.CH_SOUND_PING } }, function(v)
+		S().watchSound = v
+		playWatch(true) -- on l'entend en le choisissant
+	end)
+	rows:Row(L.CH_WATCH_SOUND, nil, c.watchSound)
+end
+
+-- Remet chaque réglage de la sous-rubrique ouverte à sa valeur
+local SLIDERS = { "alpha", "fontSize", "width", "height", "bubbleSize", "bubbleAlpha", "fadeAfter", "historyMax" }
+local SWITCHES = { "dot", "short", "classColors", "links", "fade", "bubbles", "bubbleColors", "history",
+	"historyWhispers", "watchName" }
 local function showPage(frame)
 	local c = frame.controls
-	for _, key in ipairs({ "alpha", "fontSize", "width", "height", "bubbleSize", "bubbleAlpha" }) do
-		c[key]:SetValue(S()[key])
+	for _, key in ipairs(SLIDERS) do
+		if c[key] then c[key]:SetValue(S()[key]) end
 	end
-	c.fadeAfter:SetValue(S().fadeAfter)
-	c.historyMax:SetValue(S().historyMax)
-	for _, key in ipairs({ "dot", "short", "classColors", "links", "fade", "bubbles", "bubbleColors", "history",
-		"historyWhispers" }) do
-		c[key]:SetChecked(S()[key] and true or false)
+	for _, key in ipairs(SWITCHES) do
+		if c[key] then c[key]:SetChecked(S()[key] and true or false) end
 	end
-	c.time:SetValue(S().time)
+	if c.time then c.time:SetValue(S().time) end
+	if c.watchWords then c.watchWords:SetText(S().watchWords or "") end
+	if c.watchSound then c.watchSound:SetValue(S().watchSound) end
 end
+
+local PAGES = {
+	{ key = "window", label = L.CH_SUB_WINDOW, desc = L.CH_SUB_WINDOW_DESC, build = windowPage, onShow = showPage },
+	{ key = "messages", label = L.CH_SUB_MESSAGES, desc = L.CH_SUB_MESSAGES_DESC, build = messagesPage,
+		onShow = showPage },
+	{ key = "watch", label = L.CH_SUB_WATCH, desc = L.CH_SUB_WATCH_DESC, build = watchPage, onShow = showPage },
+}
 
 ---------------------------------------------------------------------------
 -- Déclaration
 ---------------------------------------------------------------------------
-local ticker, hoverTicker
+local ticker, hoverTicker, markTicker
 
 el = UI.Elements:Register({
 	key = "discussion",
@@ -1119,9 +1292,10 @@ el = UI.Elements:Register({
 	settings = { alpha = 75, fontSize = 13, width = 430, height = 190, dot = true,
 		short = true, time = "hm", classColors = true, links = true, fade = true, fadeAfter = 120,
 		bubbles = true, bubbleSize = 14, bubbleAlpha = 90, bubbleColors = true,
-		history = true, historyMax = 200, historyWhispers = true },
+		history = true, historyMax = 200, historyWhispers = true,
+		watchWords = "", watchName = true, watchSound = "bell" },
 		-- et pos = { point, x, y, relPoint }
-	page = { build = buildPage, onShow = showPage },
+	pages = PAGES,
 	Enable = function()
 		build()
 		skinAll()
@@ -1148,13 +1322,15 @@ el = UI.Elements:Register({
 			end)
 		end
 		if not hoverTicker then hoverTicker = _G.C_Timer.NewTicker(0.2, onHoverTick) end
+		if not markTicker then markTicker = _G.C_Timer.NewTicker(0.05, markAll) end
 		registerEdit()
 	end,
 	Disable = function()
 		UI:OffAll(el)
 		if ticker then ticker:Cancel() end
 		if hoverTicker then hoverTicker:Cancel() end
-		ticker, hoverTicker = nil, nil
+		if markTicker then markTicker:Cancel() end
+		ticker, hoverTicker, markTicker = nil, nil, nil
 		-- noms des canaux du jeu rendus ; ses réglages (heure, couleurs de classe) : rendus par le noyau
 		for global, text in pairs(originals) do _G[global] = text end
 		if UI.Edit then UI.Edit:Unregister("chat.window") end
