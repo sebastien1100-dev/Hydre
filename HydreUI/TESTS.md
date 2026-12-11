@@ -429,6 +429,20 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Plaques de nom, étape 3 (0.23.0, /reload, docs/maquette-ui-plaques-3.png)
+
+- [ ] /hui plaques : noter les CVars (nameplateMotion, nameplateMaxDistance, nameplateShowAll...) ; Réglages »
+      Plaques de nom » Général : seules celles qui existent sont montrées, avec la valeur du jeu.
+- [ ] Voleur (ou druide en félin) : 5 points sous la plaque de la cible ennemie, pleins orange, vides visibles ;
+      une incantation passe dessous ; changer de cible : les points suivent ; autre classe : aucun point.
+- [ ] Avec une cible : les autres plaques ennemies à 50 % ; sans cible : toutes pleines ; amies jamais estompées.
+      Opacité changée : tout de suite ; « Estomper » coupé : toutes pleines.
+- [ ] Rôle « Tank » : couleurs de menace inversées ; « Soins ou dégâts » : normales.
+- [ ] Empilées / superposées, distance, toujours montrer : appliqués tout de suite ; couper l'élément puis /reload :
+      réglages du jeu d'avant rendus.
+- [ ] Amis » « PNJ amis » : un PNJ (maître des écuries...) a sa plaque, nom vert, même après un /reload ; coupé :
+      nom du jeu de nouveau. « <Maître des écuries> » sous le nom (gris) ; garde, sans fonction : rien dessous.
+
 ## Plaques de nom, étape 2 : amis (0.22.0, /reload)
 
 Avant : montrer les plaques amies (touche du jeu, Maj + V par défaut, ou réglages du jeu).

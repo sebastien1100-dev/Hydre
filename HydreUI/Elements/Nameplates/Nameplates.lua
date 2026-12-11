@@ -12,6 +12,8 @@
 -- * monstre de quête : lu dans l'infobulle du monstre, cachée en combat : on garde ce qu'on savait ;
 -- * ta propre plaque et les plaques interdites aux addons (amies en donjon et en raid) : celles du jeu.
 -- Étape 2 : les amis, le nom seul (couleur de classe ou vert adouci), barre très fine quand l'allié est blessé.
+-- Étape 3 (docs/maquette-ui-plaques-3.png) : points de combo sous la cible, autres plaques estompées, rôle de menace
+-- réglé, placement (réglages du jeu, changés seulement quand le joueur les règle ici), plaques des PNJ amis.
 -- Couper l'élément demande un /reload.
 local UI = _G.HydreUI
 local L = UI.L
@@ -37,6 +39,12 @@ local function plain(fn, ...)
 	if issecret(b) then b = nil end
 	if issecret(c) then c = nil end
 	return a, b, c
+end
+
+local function getCVar(name)
+	local C = _G.C_CVar
+	local v = call(C and C.GetCVar or _G.GetCVar, name)
+	if not issecret(v) then return v end
 end
 
 local CAST_KEEP = 0.6   -- interrompue : la barre reste un instant en rouge
@@ -117,6 +125,9 @@ local function createPlate(base)
 	p.pct:SetPoint("LEFT", p, "RIGHT", 5, 0)
 	p.quest = text(p)
 	p.quest:SetPoint("RIGHT", p, "LEFT", -5, 0)
+	p.title = text(p, "text2") -- fonction d'un PNJ ami, sous son nom (et sa barre)
+	p.title:SetPoint("TOP", p, "BOTTOM", 0, -2)
+	p.title:Hide()
 	p.raid = p:CreateTexture(nil, "OVERLAY")
 	p.raid:SetTexture(T.tex.raidMarks)
 	p.raid:Hide()
@@ -134,6 +145,14 @@ local function createPlate(base)
 	c.gen = 0
 	c:Hide()
 	p.cast = c
+	-- points de combo (étape 3) : sous la vie de ta cible, l'incantation passe dessous
+	p.pips = CreateFrame("Frame", nil, p)
+	p.pips:SetPoint("TOPLEFT", p, "BOTTOMLEFT", 0, -3)
+	p.pips:SetPoint("TOPRIGHT", p, "BOTTOMRIGHT", 0, -3)
+	for i = 1, 5 do
+		p.pips[i] = p.pips:CreateTexture(nil, "ARTWORK")
+	end
+	p.pips:Hide()
 	return p
 end
 
@@ -145,13 +164,15 @@ local function layoutPlate(p)
 		-- plaque amie (étape 2) : le nom seul ; barre très fine dessous quand l'allié est blessé
 		p:SetSize(s.fWidth, s.fHeight)
 		T:SetFontSize(p.name, "text", s.fNameSize, nil, "OUTLINE")
+		T:SetFontSize(p.title, "text", math.max(7, s.fNameSize - 2), nil, "OUTLINE")
 		local mark = s.fNameSize + 4
 		p.raid:SetSize(mark, mark)
 		p.raid:ClearAllPoints()
 		p.raid:SetPoint("LEFT", p.name, "RIGHT", 4, 0)
-		for _, r in ipairs({ p.level, p.rank, p.pct, p.quest }) do r:Hide() end
+		for _, r in ipairs({ p.level, p.rank, p.pct, p.quest, p.pips }) do r:Hide() end
 		return
 	end
+	p.title:Hide()
 	p.health.bg:SetColorTexture(T:RGB("track"))
 	p.health.bg:SetVertexColor(1, 1, 1, 1)
 	p.health:Show()
@@ -167,10 +188,17 @@ local function layoutPlate(p)
 	p.raid:SetSize(mark, mark)
 	p.raid:ClearAllPoints()
 	p.raid:SetPoint("LEFT", p, "RIGHT", s.levelPct and (small * 3 + 8) or 5, 0)
+	local pips = p.pips
+	local ph = math.max(2, math.floor(s.height * 0.4 + 0.5))
+	pips:SetHeight(ph)
+	local gap = 2
+	local pw = (s.width - gap * 4) / 5
+	for i = 1, 5 do
+		pips[i]:ClearAllPoints()
+		pips[i]:SetPoint("LEFT", pips, "LEFT", (i - 1) * (pw + gap), 0)
+		pips[i]:SetSize(pw, ph)
+	end
 	local c = p.cast
-	c:ClearAllPoints()
-	c:SetPoint("TOPLEFT", p, "BOTTOMLEFT", 0, -4)
-	c:SetPoint("TOPRIGHT", p, "BOTTOMRIGHT", 0, -4)
 	c:SetHeight(math.max(3, math.floor(s.height * 0.6 + 0.5)))
 	for _, fs in ipairs({ c.name, c.time }) do T:SetFontSize(fs, "text", small, nil, "OUTLINE") end
 	T:SetFontSize(c.shield, "text", math.max(7, small - 1), nil, "OUTLINE")
@@ -196,6 +224,8 @@ end
 -- Mise à jour
 ---------------------------------------------------------------------------
 local function isTank()
+	local role = S().role
+	if role == "tank" then return true elseif role == "other" then return false end
 	if plain(_G.UnitGroupRolesAssigned, "player") == "TANK" then return true end
 	local spec = plain(_G.GetSpecialization)
 	return spec ~= nil and plain(_G.GetSpecializationRole, spec) == "TANK"
@@ -308,10 +338,33 @@ local function updateRaid(p)
 	p.raid:SetShown(shown and true or false)
 end
 
+-- Points de combo sur la plaque de ta cible ennemie (voleur, druide en félin) ; l'incantation passe dessous
+local function playerCombo()
+	local _, classFile = plain(_G.UnitClass, "player")
+	return UI.UnitFramesLogic.HasCombo(classFile, plain(_G.UnitPowerType, "player"))
+end
+
+local function updateCombo(p)
+	local shown = not p.friend and S().combo and plain(_G.UnitIsUnit, p.unit, "target") and playerCombo()
+	p.pips:SetShown(shown and true or false)
+	local c = p.cast
+	c:ClearAllPoints()
+	local anchor = shown and p.pips or p
+	c:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, shown and -3 or -4)
+	c:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, shown and -3 or -4)
+	if not shown then return end
+	local n = plain(_G.GetComboPoints, "player", "target") or 0
+	for i = 1, 5 do p.pips[i]:SetColorTexture(T:RGB(i <= n and "combo" or "line2")) end
+end
+
 local function updateTarget(p)
 	local isTarget = not p.friend and plain(_G.UnitIsUnit, p.unit, "target")
 	p:SetScale(isTarget and S().target / 100 or 1)
 	p:SetFrameLevel(isTarget and 20 or 10)
+	-- les autres plaques ennemies estompées quand tu as une cible
+	local fade = not p.friend and not isTarget and S().fade and plain(_G.UnitExists, "target")
+	p:SetAlpha(fade and S().fadeAlpha / 100 or 1)
+	updateCombo(p)
 end
 
 -- Monstre de quête : l'infobulle du monstre (objectifs pas finis de tes quêtes) ; cachée (en combat) : on garde
@@ -342,6 +395,24 @@ local function updateName(p)
 	p.name:SetText(name or "")
 	if p.friend then -- nom seul, couleur de classe (joueur) ou vert adouci (PNJ)
 		p.name:SetTextColor(T:RGB(friendColor(unit)))
+		-- fonction du PNJ, lue dans son infobulle (cachée en combat : on garde ce qu'on savait)
+		if not S().fTitle or plain(_G.UnitIsPlayer, unit) then
+			p.title:Hide()
+			return
+		end
+		local TI = _G.C_TooltipInfo
+		local ok, data = pcall(TI and TI.GetUnit, unit)
+		if ok and type(data) == "table" and type(data.lines) == "table" then
+			local readable = true
+			for i = 1, math.min(2, #data.lines) do
+				if issecret(data.lines[i].leftText) then readable = false end
+			end
+			if readable then
+				local title = NL.Title(data.lines)
+				p.title:SetText(title and ("<" .. title .. ">") or "")
+				p.title:SetShown(title ~= nil)
+			end
+		end
 		return
 	end
 	p.name:SetTextColor(T:RGB("text"))
@@ -628,6 +699,26 @@ local function applyPetCVars()
 	end
 end
 
+-- Réglages du jeu tenus par l'élément (placement, PNJ amis) : changés seulement quand le joueur les règle ici
+-- (sinon la valeur du jeu reste), rendus quand l'élément est coupé
+local GAME_CVARS = { stack = "nameplateMotion", distance = "nameplateMaxDistance", showAll = "nameplateShowAll" }
+local function cvarValue(key, v)
+	if key == "stack" then return v == "stack" and "1" or "0" end
+	if key == "showAll" then return v and "1" or "0" end
+	return tostring(v)
+end
+
+local function applyGameCVars()
+	local s = S()
+	for key, cvar in pairs(GAME_CVARS) do
+		if s[key] ~= nil and getCVar(cvar) ~= nil then el:SetCVar(cvar, cvarValue(key, s[key])) end
+	end
+	-- PNJ amis : leur plaque montrée (sinon le jeu écrit seulement leur nom au-dessus d'eux)
+	local saved = UI.db.cvars[el.key]
+	if s.friends and s.fNPC then el:SetCVar("nameplateShowFriendlyNPCs", "1")
+	elseif saved and saved.nameplateShowFriendlyNPCs ~= nil then el:SetCVar("nameplateShowFriendlyNPCs", "0") end
+end
+
 local function attach(unit)
 	release(unit)
 	local NP = _G.C_NamePlate
@@ -734,6 +825,9 @@ local function register()
 	UI:On("QUEST_LOG_UPDATE", el, refreshQuests)
 	UI:On("UNIT_QUEST_LOG_CHANGED", el, refreshQuests)
 	for event, fn in pairs(CAST_EVENTS) do UI:On(event, el, onUnit(fn)) end
+	local function combo(unit) if unit == "player" then forEach(updateCombo) end end
+	UI:On("UNIT_POWER_FREQUENT", el, combo)
+	UI:On("UNIT_DISPLAYPOWER", el, combo)
 end
 
 ---------------------------------------------------------------------------
@@ -782,6 +876,7 @@ local function buildEnemies(frame)
 	rows2:Section(L.NP_SEC_SHOW)
 	rows2:Row(L.NP_LEVELPCT, L.NP_LEVELPCT_DESC, switch("levelPct"))
 	rows2:Row(L.NP_CAST, L.NP_CAST_DESC, switch("cast"))
+	rows2:Row(L.NP_COMBO, L.NP_COMBO_DESC, switch("combo"))
 	rows2:Row(L.NP_THREAT, L.NP_THREAT_DESC, switch("threat"))
 	rows2:Row(L.NP_PETS, L.NP_PETS_DESC, switch("ePets"))
 	rows2:Gap()
@@ -797,8 +892,73 @@ end
 local function showEnemies(frame)
 	local s, c = S(), frame.controls
 	for _, key in ipairs({ "width", "height", "target", "nameSize", "auraSize", "auraMax" }) do c[key]:SetValue(s[key]) end
-	for _, key in ipairs({ "auras", "levelPct", "cast", "threat", "ePets", "quest" }) do c[key]:SetChecked(s[key] and true or false) end
+	for _, key in ipairs({ "auras", "levelPct", "cast", "combo", "threat", "ePets", "quest" }) do c[key]:SetChecked(s[key] and true or false) end
 	c.questColor:SetValue(s.questColor)
+end
+
+-- Rubrique Général (étape 3) : placement (réglages du jeu, montrés s'ils existent), cible, menace
+local function buildGeneral(frame)
+	local c = {}
+	local rows = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
+	local right = CreateFrame("Frame", nil, frame)
+	right:SetPoint("TOPLEFT", frame, "TOPLEFT", COL_W + COL_GAP, 0)
+	right:SetSize(COL_W, 10)
+	local rows2 = Widgets:Rows(right, COL_W, ROW_H, GAP_ROWS)
+	local function set(key)
+		return function(v)
+			S()[key] = v
+			if GAME_CVARS[key] then applyGameCVars() else forEach(updateTarget) forEach(updateThreat) end
+		end
+	end
+	local has = {}
+	for key, cvar in pairs(GAME_CVARS) do has[key] = getCVar(cvar) ~= nil end
+	if has.stack or has.distance or has.showAll then
+		rows:Section(L.NP_SEC_PLACE)
+		if has.stack then
+			c.stack = Widgets:Choice(frame, { { "stack", L.NP_STACK_ON }, { "overlap", L.NP_STACK_OFF } }, set("stack"))
+			rows:Row(L.NP_STACK, nil, c.stack)
+		end
+		if has.distance then
+			c.distance = Widgets:Slider(frame, { min = 10, max = 60, step = 1, width = SLIDER_W,
+				value = 40, onChange = set("distance"), format = function(v) return v .. " m" end })
+			rows:Row(L.NP_DISTANCE, nil, c.distance)
+		end
+		if has.showAll then
+			c.showAll = Widgets:Switch(frame, set("showAll"))
+			rows:Row(L.NP_SHOWALL, L.NP_SHOWALL_DESC, c.showAll)
+		end
+		rows:Gap()
+	end
+	rows:Section(L.NP_SEC_TARGET)
+	c.fade = Widgets:Switch(frame, set("fade"))
+	rows:Row(L.NP_FADE, L.NP_FADE_DESC, c.fade)
+	c.fadeAlpha = Widgets:Slider(frame, { min = 10, max = 90, step = 5, width = SLIDER_W, value = S().fadeAlpha,
+		onChange = set("fadeAlpha"), format = function(v) return v .. " %" end })
+	rows:Row(L.NP_FADE_ALPHA, nil, c.fadeAlpha)
+	rows2:Section(L.NP_SEC_THREAT)
+	c.role = Widgets:Dropdown(frame, 190, { { "auto", L.NP_ROLE_AUTO }, { "tank", L.NP_ROLE_TANK },
+		{ "other", L.NP_ROLE_OTHER } }, set("role"))
+	rows2:Row(L.NP_ROLE, L.NP_ROLE_DESC, c.role)
+	frame.controls = c
+end
+
+-- valeur montrée : celle réglée ici, sinon celle du jeu
+local function showGeneral(frame)
+	local s, c = S(), frame.controls
+	if c.stack then
+		local v = s.stack
+		if v == nil then v = getCVar("nameplateMotion") == "1" and "stack" or "overlap" end
+		c.stack:SetValue(v)
+	end
+	if c.distance then c.distance:SetValue(s.distance or tonumber(getCVar("nameplateMaxDistance")) or 40) end
+	if c.showAll then
+		local v = s.showAll
+		if v == nil then v = getCVar("nameplateShowAll") == "1" end
+		c.showAll:SetChecked(v and true or false)
+	end
+	c.fade:SetChecked(s.fade and true or false)
+	c.fadeAlpha:SetValue(s.fadeAlpha)
+	c.role:SetValue(s.role)
 end
 
 -- Rubrique Amis (étape 2)
@@ -809,6 +969,7 @@ local function buildFriends(frame)
 		return function(v)
 			S()[key] = v
 			if key == "pets" then applyPetCVars() end
+			if key == "friends" or key == "fNPC" then applyGameCVars() end
 			if key == "friends" or key == "pets" then rescan() else refreshAll() end
 		end
 	end
@@ -823,6 +984,8 @@ local function buildFriends(frame)
 	end
 	rows:Section(L.NP_SEC_SHOW)
 	rows:Row(L.NP_FRIENDS, L.NP_FRIENDS_DESC, switch("friends"))
+	rows:Row(L.NP_FNPC, L.NP_FNPC_DESC, switch("fNPC"))
+	rows:Row(L.NP_FTITLE, L.NP_FTITLE_DESC, switch("fTitle"))
 	rows:Row(L.NP_WOUNDED, L.NP_WOUNDED_DESC, switch("fWounded"))
 	rows:Row(L.NP_PETS, L.NP_PETS_DESC, switch("pets"))
 	rows:Gap()
@@ -836,7 +999,7 @@ end
 local function showFriends(frame)
 	local s, c = S(), frame.controls
 	for _, key in ipairs({ "fNameSize", "fWidth", "fHeight" }) do c[key]:SetValue(s[key]) end
-	for _, key in ipairs({ "friends", "fWounded", "pets" }) do c[key]:SetChecked(s[key] and true or false) end
+	for _, key in ipairs({ "friends", "fNPC", "fTitle", "fWounded", "pets" }) do c[key]:SetChecked(s[key] and true or false) end
 end
 
 ---------------------------------------------------------------------------
@@ -852,8 +1015,10 @@ el = UI.Elements:Register({
 	settings = { width = 150, height = 10, target = 125, nameSize = 11, levelPct = true, cast = true, threat = true,
 		auras = true, auraSize = 16, auraMax = 6, quest = true, questColor = "daily",
 		friends = true, fWounded = true, fNameSize = 11, fWidth = 110, fHeight = 3,
-		pets = true, ePets = true },
+		pets = true, ePets = true,
+		combo = true, fade = true, fadeAlpha = 50, role = "auto", fNPC = true, fTitle = true }, -- stack, distance, showAll : nil = du jeu
 	pages = {
+		{ key = "general", label = L.NP_SUB_GENERAL, desc = L.NP_SUB_GENERAL_DESC, build = buildGeneral, onShow = showGeneral },
 		{ key = "enemies", label = L.NP_SUB_ENEMIES, desc = L.NP_SUB_ENEMIES_DESC, build = buildEnemies, onShow = showEnemies },
 		{ key = "friends", label = L.NP_SUB_FRIENDS, desc = L.NP_SUB_FRIENDS_DESC, build = buildFriends, onShow = showFriends },
 	},
@@ -865,6 +1030,7 @@ el = UI.Elements:Register({
 		end
 		register()
 		applyPetCVars()
+		applyGameCVars()
 		rescan() -- plaques déjà là (élément allumé en jeu, /reload)
 	end,
 	Disable = function()

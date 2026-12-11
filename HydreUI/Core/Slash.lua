@@ -414,6 +414,17 @@ local function probePet()
 		"UnitNameFriendlyPetName", "UnitNameEnemyPetName", "UnitNameFriendlyGuardianName", "UnitNameFriendlyTotemName" }) do
 		out(("   CVar %s : %s"):format(cvar, show(try(getCVar, cvar))))
 	end
+	for _, cvar in ipairs({ "nameplateMotion", "nameplateMaxDistance", "nameplateShowAll", "nameplateShowFriendlyNPCs",
+		"nameplateShowFriendlyPlayers", "nameplateShowEnemies" }) do
+		out(("   CVar %s : %s"):format(cvar, show(try(getCVar, cvar))))
+	end
+	-- PNJ amis : HydreUI a-t-il changé la CVar (valeur d'avant notée) ? essai d'écriture, puis relecture
+	local saved = UI.db.cvars and UI.db.cvars.plaques
+	out(("   notée par HydreUI : %s"):format(show(saved and saved.nameplateShowFriendlyNPCs)))
+	local set = C and C.SetCVar or _G.SetCVar
+	local ok, err = pcall(set, "nameplateShowFriendlyNPCs", "1")
+	out(("   essai nameplateShowFriendlyNPCs = 1 : %s %s · relu %s · en combat %s"):format(show(ok), show(err),
+		show(try(getCVar, "nameplateShowFriendlyNPCs")), show(_G.InCombatLockdown() and true or false)))
 	for _, unit in ipairs({ "target", "pet" }) do
 		out(("%s · existe %s · joueur %s · UnitIsUnit(pet) %s · UnitIsOtherPlayersPet %s · UnitPlayerControlled %s"):format(
 			unit, show(try(_G.UnitExists, unit)), show(try(_G.UnitIsPlayer, unit)), show(try(_G.UnitIsUnit, unit, "pet")),
@@ -890,6 +901,8 @@ local COMMANDS = {
 	groupe = probeGroup,
 	menace = probeThreat,
 	familier = probePet,
+	plaques = probePet,
+	nameplates = probePet,
 	pet = probePet,
 	etat = probeState,
 	effets = probeAuras,

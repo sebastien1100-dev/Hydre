@@ -587,6 +587,10 @@ test("plaques de nom : couleur, menace, niveau, quête", function()
 		"objectif d'un autre membre : rien")
 	a, b = NL.Quest({ { type = OBJ, leftText = "Tuer le chef" } }, OBJ, PL, "Raz")
 	eq(b, "", "objectif sans chiffre")
+	eq(NL.Title({ { leftText = "Kirk Maxwell" }, { leftText = "Maître des écuries" } }), "Maître des écuries", "fonction")
+	eq(NL.Title({ { leftText = "Garde" }, { leftText = "Niveau 30 Humanoïde" } }), nil, "ligne du niveau")
+	eq(NL.Title({ { leftText = "Boss" }, { leftText = "Niveau ?? Élite" } }), nil, "niveau crâne")
+	eq(NL.Title({ { leftText = "Seul" } }), nil, "une seule ligne")
 end)
 
 ---------------------------------------------------------------------------

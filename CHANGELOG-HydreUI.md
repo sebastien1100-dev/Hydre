@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.23.0 · 11/12/2026
+
+- Plaques de nom, troisième étape (docs/maquette-ui-plaques-3.png) : points de combo sous la plaque de ta cible
+  ennemie (voleur, druide en félin), l'incantation passe dessous.
+- Quand tu as une cible, les autres plaques ennemies sont estompées (opacité réglable).
+- Rôle pour la couleur de la menace : selon la spécialisation, tank, ou soins et dégâts.
+- Placement des plaques (réglages du jeu, rendus quand l'élément est coupé) : empilées ou superposées, distance
+  d'affichage, ennemis toujours montrés ; un réglage absent du jeu n'est pas montré.
+- Nouvelle sous-rubrique « Général ». Côté Amis, « PNJ amis » : les PNJ ont leur plaque, plutôt que le nom écrit par
+  le jeu au-dessus d'eux ; leur fonction dessous, comme le jeu (« <Maître des écuries> », réglage « Fonction des PNJ »).
+- Relevé /hui plaques : réglages des plaques du jeu.
+
 ## 0.22.0 · 11/12/2026
 
 - Plaques de nom, deuxième étape : les amis. Le nom seul, vert adouci pour un PNJ, couleur de sa classe pour un

@@ -40,6 +40,15 @@ function NL.Level(level)
 	return level > 0 and tostring(level) or "??"
 end
 
+-- Fonction d'un PNJ (« Maître des écuries ») : la deuxième ligne de son infobulle, sauf si c'est celle du niveau
+-- (chiffres ou « ?? ») ; nil : pas de fonction.
+function NL.Title(lines)
+	local second = type(lines) == "table" and lines[2]
+	local s = type(second) == "table" and second.leftText
+	if type(s) ~= "string" or s == "" or s:find("%d") or s:find("??", 1, true) then return nil end
+	return s
+end
+
 -- Monstre de quête : lignes de l'infobulle du jeu (C_TooltipInfo.GetUnit(...).lines : { type, leftText, completed }).
 -- objType, playerType : types de ligne « objectif » et « nom d'un joueur » (en groupe, les objectifs sont rangés sous
 -- le nom de chaque joueur : seuls ceux d'avant le premier nom, ou sous le tien, comptent). me : ton nom.

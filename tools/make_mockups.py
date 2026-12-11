@@ -9318,7 +9318,7 @@ def mockup_ui_tooltips():
 
 
 def _np(cv, x, y, k, name, level, frac, col, pct=True, edge=None, quest=None, mark=False, cast=None, auras=(),
-        name_col="text", w=150, h=10, rank=None):
+        name_col="text", w=150, h=10, rank=None, cast_gap=3):
     """Plaque d'ennemi d'HydreUI (proposée) à l'échelle k : nom au-dessus (niveau en gris devant), barre fine dans une
     case sombre au liseré gris fin (couleur de la menace), pourcentage dedans, avancement de quête à gauche, marque de
     raid à droite, incantation dessous, tes affaiblissements au-dessus du nom."""
@@ -9355,7 +9355,7 @@ def _np(cv, x, y, k, name, level, frac, col, pct=True, edge=None, quest=None, ma
             cv.text((xx + s / 2, ay + s + 7 * k), dur, int(7.5 * k), "text2", anchor="ms")
     if cast:
         spell, t, f, ccol, lock = cast
-        cy = y + H + 3 * k
+        cy = y + H + cast_gap * k
         ch = 6 * k
         cv.d.rectangle((x0 - 1, cy - 1, x0 + W + 1, cy + ch + 1), fill=rgb("#141517"), outline=rgb("line2"), width=2)
         cv.d.rectangle((x0 + 1, cy + 1, x0 + 1 + (W - 2) * f, cy + ch - 1), fill=rgb(ccol))
@@ -9461,6 +9461,97 @@ def mockup_ui_nameplates():
     return cv.img
 
 
+def _np_pips(cv, x, y, k, n, full, w=150):
+    """Points de combo sous la plaque de la cible : carrés fins de la largeur de la barre, vides visibles."""
+    W = w * k
+    gap = 3 * k
+    pw = (W - gap * (n - 1)) / n
+    x0 = x - W / 2
+    for i in range(n):
+        xx = x0 + i * (pw + gap)
+        cv.d.rectangle((xx, y, xx + pw, y + 4 * k), fill=rgb("#f2a46b" if i < full else "line2"))
+
+
+def _fade(cv, box, a):
+    """Voile : la zone mélangée au fond (plaque estompée à l'opacité a)."""
+    box = tuple(int(v) for v in box)
+    reg = cv.img.crop(box)
+    cv.img.paste(Image.blend(Image.new("RGB", reg.size, rgb("outer")), reg, a), box[:2])
+
+
+def mockup_ui_nameplates3():
+    """HydreUI : plaques de nom, étape 3 (choix du joueur, 11/12/2026) : points de combo sous la cible, autres plaques
+    estompées, rôle de menace réglé, placement des plaques (réglages du jeu habillés)."""
+    W2, H2 = 1900, 2060
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · plaques de nom · étape 3 · à valider")
+    cv.hline(60, W2 - 60, 74)
+    k = 1.6
+
+    # 1. points de combo
+    cv.text((60, 140), "1  Points de combo sous ta cible ennemie (voleur, druide en félin)", 26, "text", weight="Light")
+    kt = k * 1.25
+    _np(cv, 520, 300, kt, "Brigand Défias", "20", 0.66, "loss")
+    _np_pips(cv, 520, 300 + 10 * kt + 4 * kt, kt, 5, 3)
+    cv.text((520, 420), "3 points sur 5 : pleins orange (comme sur tes cadres), vides visibles", 15, "text3", anchor="ms")
+    _np(cv, 1340, 280, kt, "Brigand Défias", "20", 0.66, "loss",
+        cast=("Coup de bouclier", "0,9 s", 0.5, "gold", False), cast_gap=11)
+    _np_pips(cv, 1340, 280 + 10 * kt + 4 * kt, kt, 5, 3)
+    cv.text((1340, 420), "l'incantation passe dessous ; seulement sur ta cible", 15, "text3", anchor="ms")
+
+    # 2. estomper
+    cv.hline(60, W2 - 60, 470, "line")
+    cv.text((60, 530), "2  Les autres plaques estompées quand tu as une cible", 26, "text", weight="Light")
+    for i, (name, frac) in enumerate((("Loup des bois", 0.9), ("Loup affamé", 0.4), ("Loup des bois", 1.0))):
+        xx = 360 + i * 590
+        target = i == 1
+        kk = kt if target else k
+        _np(cv, xx, 660, kk, name, "18", frac, "loss")
+        if not target:
+            _fade(cv, (xx - 150 * k, 620, xx + 150 * k, 700), 0.5)
+        cv.text((xx, 740), "ta cible : 100 %" if target else "autre : 50 % (réglable)", 15, "text3", anchor="ms")
+    cv.text((60, 790), "Sans cible, toutes à 100 %. Les plaques amies restent pleines.", 15, "text3")
+
+    # 3. rôle de menace
+    cv.hline(60, W2 - 60, 830, "line")
+    cv.text((60, 890), "3  Rôle pour la menace : réglé, ou selon ta spécialisation", 26, "text", weight="Light")
+    cv.text((60, 930), "Selon la spécialisation (aujourd'hui) ; Tank : couleurs inversées (rouge quand il tape un autre) ; "
+            "Soins ou dégâts : rouge quand il te tape.", 15, "text3")
+
+    # 4. placement
+    cv.hline(60, W2 - 60, 970, "line")
+    cv.text((60, 1030), "4  Placement des plaques (réglages du jeu, rendus quand l'élément est coupé)", 26, "text",
+            weight="Light")
+    # empilées
+    for i, y in enumerate((1110, 1160, 1210)):
+        _np(cv, 480, y, 1.2, "Gnoll", "22", 0.8 - i * 0.2, "loss", pct=False)
+    cv.text((480, 1270), "empilées : jamais l'une sur l'autre", 15, "text3", anchor="ms")
+    for i, (dx, dy) in enumerate(((-30, 0), (10, 14), (40, 6))):
+        _np(cv, 1380 + dx, 1150 + dy, 1.2, "Gnoll", "22", 0.8 - i * 0.2, "loss", pct=False)
+    cv.text((1380, 1270), "superposées : chaque plaque sur son monstre", 15, "text3", anchor="ms")
+
+    # réglages
+    cv.hline(60, W2 - 60, 1320, "line")
+    cv.text((60, 1370), "Réglages : nouvelle sous-rubrique « Général » (avant Ennemis et Amis)", 26, "text",
+            weight="Light")
+    r = _Rows(cv, 60, 900, 1400)
+    r.section("Placement", first=True)
+    r.row("Plaques", None, _ui_choice, ["Empilées", "Superposées"], 0)
+    r.row("Distance d'affichage", None, _ui_slider, 0.6, "40 m")
+    r.row("Toujours montrer les ennemis", "même hors combat", _ui_switch, True)
+    r.section("Cible")
+    r.row("Estomper les autres", "quand tu as une cible", _ui_switch, True)
+    r.row("Opacité des autres", None, _ui_slider, 0.5, "50 %")
+    r2 = _Rows(cv, 1000, W2 - 60, 1400)
+    r2.section("Menace", first=True)
+    r2.row("Rôle", None, _ui_drop, "Selon la spécialisation")
+    r2.section("Ennemis » Afficher (ajout)")
+    r2.row("Points de combo", "sous ta cible", _ui_switch, True)
+    cv.text((60, H2 - 30), "Distance et « toujours montrer » : réglages du jeu, relevés en jeu d'abord (/hui plaques) ; "
+            "absents sur Forever : pas montrés.", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -9557,7 +9648,8 @@ def main() -> int:
                      ("maquette-ui-mode-test.png", mockup_ui_edit_test),
                      ("maquette-ui-minicarte.png", mockup_ui_minimap), ("maquette-ui-infobulles.png", mockup_ui_tooltips),
                      ("maquette-ui-barres-action.png", mockup_ui_actionbars),
-                     ("maquette-ui-plaques.png", mockup_ui_nameplates)):
+                     ("maquette-ui-plaques.png", mockup_ui_nameplates),
+                     ("maquette-ui-plaques-3.png", mockup_ui_nameplates3)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue
