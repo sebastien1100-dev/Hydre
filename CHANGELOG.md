@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.110 · 11/12/2026
+
+- Quêtes : pendant une recherche, un clic sur l'onglet « Zones » efface la recherche et montre les zones (avant,
+  l'onglet ne répondait pas tant que la recherche n'était pas effacée à la main).
+
 ## 0.7.109 · 11/12/2026
 
 - Quêtes : la liste des quêtes faites du perso connecté est relue à chaque ouverture de la page, dix secondes après

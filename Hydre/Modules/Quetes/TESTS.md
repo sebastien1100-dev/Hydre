@@ -28,3 +28,9 @@
 2. Juste après la connexion, ouvrir la page Quêtes : les quêtes faites sont toutes là (pas celles de la séance
    précédente seulement).
 3. Ouvrir et fermer la page plusieurs fois : pas de ralentissement visible. Aucune erreur Lua.
+
+## Onglet Zones pendant une recherche (0.7.110)
+
+1. Taper une recherche : la liste des résultats s'affiche. Cliquer « Zones » : la recherche est vidée, la liste des
+   zones s'affiche ; choisir une zone : ses quêtes.
+2. Sans recherche, les onglets marchent comme avant. Aucune erreur Lua.

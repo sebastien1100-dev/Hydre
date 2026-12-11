@@ -602,6 +602,11 @@ local function build(root)
 		tb.key = key
 		tb:SetScript("OnClick", function(self)
 			state.tab, state.offset = self.key, 0
+			-- Zones pendant une recherche : la recherche est effacée (0.7.110 : avant, l'onglet restait sur la recherche)
+			if self.key == "zones" and state.search then
+				state.search = nil
+				root.search.box:SetText("")
+			end
 			Hydre.Quetes.Refresh()
 		end)
 		root.tabs[i] = tb
