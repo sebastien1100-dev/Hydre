@@ -196,3 +196,9 @@
    grimoires : aucun « niv. 0 » ; au plus une ou deux secondes après, chaque grimoire a son vrai niveau.
 2. Achat des grimoires : seuls ceux de ton niveau ou en dessous sont achetés, jamais un d'un niveau plus haut.
 3. Page Leveling, démons : les niveaux des grimoires sont justes. Aucune erreur Lua.
+
+## Durée de la séance d'un autre perso (0.7.108)
+
+1. Page Leveling, XP : choisir un perso pas connecté. « Dernière séance » : « XP en » la durée de cette séance
+   (quelques minutes ou heures), jamais des jours.
+2. Le perso connecté : « Cette séance », la durée grandit pendant qu'on joue, comme avant. Aucune erreur Lua.

@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.108 · 11/12/2026
+
+- Leveling, page XP : pour un perso qui n'est pas connecté, la case s'appelle « Dernière séance » et donne la durée
+  de sa dernière séance (avant : « Cette séance », avec le temps écoulé depuis son début jusqu'à maintenant, « 3 j »
+  pour un perso pas joué depuis trois jours).
+
 ## 0.7.107 · 11/12/2026
 
 - Rangement : les panneaux de la banque (ranger dans la banque, récupérer) se collent à la banque d'HydreUI quand

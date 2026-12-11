@@ -189,7 +189,9 @@ function UI:Refresh(key, c)
 	if not (view and view:IsVisible()) then return end
 	showStats(false)
 	view.rate.label:SetText(T:SmallCaps(L.PROG_XP_RATE))
-	view.session.label:SetText(T:SmallCaps(L.PROG_XP_SESSION))
+	local online = key == Hydre.Data:Key()
+	-- perso pas connecté : sa dernière séance, pas « cette séance » (0.7.108)
+	view.session.label:SetText(T:SmallCaps(online and L.PROG_XP_SESSION or L.PROG_XP_LAST_SESSION))
 	view.rest.label:SetText(T:SmallCaps(L.PROG_XP_REST))
 	view.session.big:SetTextColor(T:RGB("text"))
 	local now = time()
@@ -206,10 +208,9 @@ function UI:Refresh(key, c)
 	view.next.sub:SetText(maxed and L.PROG_XP_MAXED or L.PROG_XP_LEFT:format(Hydre:FormatNumber(left)))
 	local sxp = e and e.session and c.sessions and c.sessions[#c.sessions] and e.session.s == c.sessions[#c.sessions].s
 		and e.session.xp or 0
-	local sstart = c.sessions and c.sessions[#c.sessions] and c.sessions[#c.sessions].s
 	view.session.big:SetText("+" .. Hydre:FormatNumber(sxp))
 	view.session.big:SetTextColor(T:RGB(sxp > 0 and "gain" or "text2"))
-	view.session.sub:SetText(L.PROG_XP_SESSION_SUB:format(Hydre:FormatDuration(sstart and (now - sstart) or 0)))
+	view.session.sub:SetText(L.PROG_XP_SESSION_SUB:format(Hydre:FormatDuration(XP:SessionLength(c.sessions, now, online))))
 	local rested = (not maxed) and c.rested or 0
 	view.rest.big:SetText(Hydre:FormatNumber(rested))
 	view.rest.sub:SetText(rested > 0 and L.PROG_XP_REST_SUB or L.PROG_XP_REST_NONE)

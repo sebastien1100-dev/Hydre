@@ -1028,6 +1028,11 @@ test("progression : barre d'XP (parts de la barre, XP par heure de la séance)",
 	eq(X:SessionRate(8450, 42 * 60), math.floor(8450 / 2520 * 3600 + 0.5), "XP par heure de la séance")
 	eq(X:SessionRate(8450, 300), nil, "moins de 10 minutes : pas de rythme")
 	eq(X:SessionRate(0, 3600), nil, "rien gagné : pas de rythme")
+	-- durée de la dernière séance (0.7.108) : jusqu'à maintenant si connecté, jusqu'à sa fin sinon
+	local ss = { { s = 1000, e = 2000 }, { s = 5000, e = 6800 } }
+	eq(X:SessionLength(ss, 9000, true), 4000, "perso connecté : jusqu'à maintenant")
+	eq(X:SessionLength(ss, 300000, false), 1800, "autre perso : jusqu'à la fin de sa séance")
+	eq(X:SessionLength({}, 9000, false), 0, "aucune séance")
 end)
 
 test("interface : micro-menu (côtés, raccourcis possibles, latence, heure)", function()

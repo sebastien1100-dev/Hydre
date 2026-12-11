@@ -184,6 +184,15 @@ function XP:TimeToLevel(c, rate)
 	return math.floor((c.xpMax - c.xp) / rate * 3600)
 end
 
+-- Durée de la dernière séance : jusqu'à maintenant pour le perso connecté, jusqu'à sa fin (dernier relevé) pour un
+-- autre (0.7.108 : avant, jusqu'à maintenant pour tous, et un perso pas joué depuis trois jours avait « 3 j »).
+function XP:SessionLength(sessions, now, online)
+	local last = sessions and sessions[#sessions]
+	if not (last and last.s) then return 0 end
+	local stop = online and now or (last.e or last.s)
+	return math.max(0, stop - last.s)
+end
+
 -- XP par heure sur la séance (nil avant 10 minutes de jeu ou sans XP gagnée).
 function XP:SessionRate(xp, seconds)
 	if not (xp and xp > 0 and seconds and seconds >= 600) then return nil end
