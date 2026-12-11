@@ -55,8 +55,9 @@ local function itemName(id)
 	return type(n) == "string" and n or "?"
 end
 
--- Fenêtres de sacs connues, dans l'ordre : EllesmereUI (relevé par /hydre cadre, 0.4.38), puis celles du jeu.
-local BAG_FRAMES = { "EUI_MainBagFrame", "ContainerFrameCombinedBags", "ContainerFrame1" }
+-- Fenêtres de sacs connues, dans l'ordre : EllesmereUI (relevé par /hydre cadre, 0.4.38), celle d'HydreUI (sacs
+-- en une fenêtre, 0.7.103 ; HydreUI cache alors celles du jeu), puis celles du jeu.
+local BAG_FRAMES = { "EUI_MainBagFrame", "HydreUIBags", "ContainerFrameCombinedBags", "ContainerFrame1" }
 
 -- Avec EllesmereUI, la fenêtre de sacs du jeu reste « affichée » en coulisses : seule la sienne compte alors.
 local function bagFrame()
@@ -248,7 +249,7 @@ local function build()
 	local bg = panel:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
 	bg:SetColorTexture(T:RGB("bg"))
-	Widgets:Border(panel, "edge")
+	Widgets:Border(panel, "line2")
 	local logo = panel:CreateTexture(nil, "ARTWORK")
 	T:SetLogo(logo, "logo32")
 	logo:SetSize(18, 18)
@@ -374,7 +375,7 @@ local function buildBar()
 	local bg = bar:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
 	bg:SetColorTexture(T:RGB("bg"))
-	Widgets:Border(bar, "edge")
+	Widgets:Border(bar, "line2")
 	local logo = bar:CreateTexture(nil, "ARTWORK")
 	T:SetLogo(logo, "logo32")
 	logo:SetSize(14, 14)

@@ -9721,6 +9721,96 @@ def mockup_ui_bags():
     return cv.img
 
 
+def _ws_frame(cv, x, y, w, h, title, style, right_icons=(), fold_text=None):
+    """Cadre d'une fenêtre d'Hydre : style « avant » (liseré clair, logo, trait en retrait, mot d'action turquoise)
+    ou « a » / « b » (comme les sacs d'HydreUI : liseré sombre, en-tête de 68 px, trait sur toute la largeur,
+    icônes à droite ; b garde le petit logo devant le titre). Rend le haut du contenu."""
+    cv.d.rectangle((x, y, x + w, y + h), fill=rgb("bg"))
+    edge = "text" if style == "avant" else "line2"
+    cv.d.rectangle((x, y, x + w, y + h), outline=rgb(edge), width=2)
+    if style == "avant":
+        cv.logo(x + 24, y + 22, 36, name="Logo64")
+        cv.label((x + 76, y + 48), title)
+        if fold_text:
+            cv.text((x + w - 24, y + 48), fold_text, 17, "accent", anchor="rs")
+        cv.hline(x + 24, x + w - 24, y + 76, "line")
+        return y + 76
+    hx = x + 24
+    if style == "b":
+        cv.icon("MicroHydre32", x + 22, y + 20, 28, "accent")
+        hx = x + 62
+    cv.label((hx, y + 41), title)
+    ix = x + w - 30
+    for name, size in right_icons:
+        cv.icon(name, int(ix - size / 2), int(y + 34 - size / 2), size, "accent")
+        ix -= 40
+    cv.hline(x + 2, x + w - 2, y + 68, "line2")
+    return y + 68
+
+
+def _ws_disenchant(cv, x, y, style):
+    w, h = 520, 370
+    top = _ws_frame(cv, x, y, w, h, "Désenchanter · 1", style,
+                    right_icons=(("Close32", 22), ("Dash32", 22)), fold_text="replier")
+    cv.rrect((x + 40, top + 26, x + 108, top + 94), 8, "tile")
+    cv.rrect((x + 40, top + 26, x + 108, top + 94), 8, "#9cc8f5", width=2)
+    cv.text((x + 40, top + 136), "À envoyer à Prêt Asoigner, qui peut les", 19, "text2")
+    cv.text((x + 40, top + 162), "désenchanter (Enchantement 76).", 19, "text2")
+    cv.text((x + w - 40, top + 204), "Tout mettre à vendre", 19, "accent", anchor="rs")
+    cv.hline(x + 24, x + w - 24, top + 226, "line")
+    cv.text((x + 40, top + 262), "Proposer aussi les bleus et violets", 19, "text2")
+    cv.switch(x + w - 40, top + 256, True, state_text=False)
+    return w
+
+
+def _ws_bags(cv, x, y):
+    w, h = 640, 330
+    top = _ws_frame(cv, x, y, w, h, "Sacs", "a",
+                    right_icons=(("Close32", 22), ("Grid32", 22), ("Grid32", 22), ("Fetch32", 22)))
+    cv.rrect((x + 24, top + 16, x + w - 24, top + 52), 4, "tile")
+    cv.text((x + 64, top + 41), "Rechercher", 18, "text3")
+    for r in range(2):
+        for c in range(9):
+            bx, by = x + 24 + c * 66, top + 68 + r * 66
+            cv.rrect((bx, by, bx + 60, by + 60), 4, "tile")
+    cv.hline(x + 2, x + w - 2, y + h - 52, "line2")
+    cv.text((x + 24, y + h - 18), "22 libres", 18, "text2")
+    return w
+
+
+def mockup_window_style():
+    """Fenêtres d'Hydre au style des sacs d'HydreUI (maquette, 11/12/2026) : avant, puis A (comme les sacs : liseré
+    sombre, titre seul, trait sur toute la largeur, icônes en haut à droite) et B (pareil, avec le petit logo)."""
+    W2, H2 = 2280, 1240
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.label((80, 64), "Fenêtres d'Hydre · même style que les sacs d'HydreUI")
+    cv.hline(80, W2 - 80, 82)
+    cols = [("Avant (aujourd'hui)", "avant"), ("A · comme les sacs", "a"), ("B · comme les sacs, avec le logo", "b")]
+    for i, (name, style) in enumerate(cols):
+        x = 100 + i * 720
+        cv.label((x, 150), name, color="text")
+        _ws_disenchant(cv, x, 180, style)
+    notes = [
+        ("Liseré", "avant : clair (couleur du texte, par erreur) · A et B : trait sombre #292a2e, comme les sacs"),
+        ("En-tête", "titre en petites capitales, trait sur toute la largeur ; les mots d'action (replier) deviennent "
+                    "des icônes à droite"),
+        ("Partout", "Désenchanter, maître de classe, talents, métiers (monter, achats), marchand, courrier, banque, "
+                    "hôtel des ventes, récupérer, trajet, LFG, mode édition"),
+    ]
+    y = 640
+    for k, v in notes:
+        cv.label((100, y), k)
+        cv.text((330, y), v, 19, "text")
+        y += 40
+    # à côté des sacs d'HydreUI (variante A)
+    cv.label((100, 820), "A, collé aux sacs d'HydreUI", color="text")
+    _ws_disenchant(cv, 100, 840, "a")
+    _ws_bags(cv, 640, 840)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -9769,6 +9859,7 @@ def main() -> int:
                      ("maquette-micro-menu.png", mockup_micro_menu),
                      ("maquette-micro-menu-reglages.png", mockup_micro_menu_settings),
                      ("maquette-micro-menu-hydreui.png", mockup_micro_hydreui),
+                     ("maquette-fenetres-style.png", mockup_window_style),
                      ("maquette-rangement-or.png", mockup_gold),
                      ("maquette-rangement-or-courrier.png", mockup_gold_mail),
                      ("maquette-rangement-or-besoins.png", mockup_gold_needs),

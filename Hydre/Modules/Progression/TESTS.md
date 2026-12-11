@@ -189,3 +189,10 @@
 
 1. Chez le dresseur de familiers, panneau ouvert : entrer en combat, fermer le dresseur. Cliquer là où était
    « Enseigner » : rien ne se passe. Après le combat, rouvrir le dresseur : « Enseigner » marche comme avant.
+
+## Grimoires pas encore chargés (0.7.102)
+
+1. Démoniste, juste après la connexion (objets pas encore chargés) : ouvrir le maître des démons. Panneau des
+   grimoires : aucun « niv. 0 » ; au plus une ou deux secondes après, chaque grimoire a son vrai niveau.
+2. Achat des grimoires : seuls ceux de ton niveau ou en dessous sont achetés, jamais un d'un niveau plus haut.
+3. Page Leveling, démons : les niveaux des grimoires sont justes. Aucune erreur Lua.

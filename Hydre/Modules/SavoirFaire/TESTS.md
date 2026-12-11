@@ -216,3 +216,10 @@
 1. Liste d'achats avec un objet vendu par lots (fioles, par 5), en quantité qui ne tombe pas juste (7) : chez le
    marchand, la ligne et le total donnent le prix de deux lots ; la place dans les sacs compte 10 objets.
 2. « Tout acheter » : deux lots achetés, le reste de la liste comme avant. Aucune erreur Lua.
+
+## Désenchanter collé aux sacs d'HydreUI (0.7.103)
+
+1. HydreUI avec ses sacs activés, enchanteur : ouvrir les sacs (touche ou bouton). Le panneau Désenchanter est collé
+   à gauche de la fenêtre des sacs d'HydreUI (barre réduite : dessous, de sa largeur).
+2. Déplacer la fenêtre des sacs : le panneau suit. Fermer les sacs (touche ou croix) : le panneau se ferme aussi.
+3. Sacs d'HydreUI coupés : le panneau se colle de nouveau aux sacs du jeu, comme avant. Aucune erreur Lua.

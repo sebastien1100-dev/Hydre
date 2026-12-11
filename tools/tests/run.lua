@@ -942,6 +942,13 @@ test("progression : maître de classe (relevé, sorts sautés, coûts, achats)",
 	eq(dsum.levels[1].label, "IMP", "diablotin d'abord")
 	eq(#dsum.levels[1].spells, 1, "rang 2 appris : il reste le rang 3")
 	eq(dsum.now.n, 1, "Tourment (niv. 10) à acheter maintenant")
+	-- grimoire relu avant que le jeu ait chargé l'objet : niveau inconnu, celui d'avant est gardé (0.7.102)
+	Tr:RecordGrimoires(db, "WARLOCK_DEMON", { { name = "Tourment", rank = 1, level = nil, cost = 500, item = 1 },
+		{ name = "Tourment", rank = 2, level = nil, cost = 900, item = 2 } }, 1100)
+	eq(db.trainer.WARLOCK_DEMON.spells["Tourment#1"].level, 10, "niveau inconnu : relevé d'avant gardé")
+	eq(db.trainer.WARLOCK_DEMON.spells["Tourment#2"].level, 0, "jamais vu : 0 en attendant")
+	Tr:RecordGrimoires(db, "WARLOCK_DEMON", { { name = "Tourment", rank = 2, level = 20, cost = 900, item = 2 } }, 1200)
+	eq(db.trainer.WARLOCK_DEMON.spells["Tourment#2"].level, 20, "objet chargé : vrai niveau")
 	-- anciens relevés du chasseur : techniques du familier rangées à part
 	db.trainer.HUNTER = { spells = { ["Grondement#4"] = { name = "Grondement", rank = 4, level = 30, cost = 1600 },
 		["Visée#2"] = { name = "Visée", rank = 2, level = 12, cost = 400 } } }

@@ -2,6 +2,23 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.104 · 11/12/2026
+
+- Toutes les fenêtres et panneaux d'Hydre (Désenchanter, maître de classe, talents, métiers, marchand, courrier,
+  banque, hôtel des ventes, récupérer, trajet, LFG, mode édition) : liseré sombre, comme les sacs d'HydreUI, au lieu
+  du liseré clair (première étape de docs/maquette-fenetres-style.png ; les en-têtes suivent).
+
+## 0.7.103 · 11/12/2026
+
+- Métiers : le panneau Désenchanter se colle aussi à la fenêtre des sacs d'HydreUI (à sa gauche, ou sa barre
+  réduite dessous), et se ferme avec elle.
+
+## 0.7.102 · 10/12/2026
+
+- Leveling : chez le maître des démons, un grimoire que le jeu n'a pas encore chargé n'est plus noté « niv. 0 »
+  (Hydre redemande l'objet et relit le marchand une seconde plus tard), et l'achat automatique ne le prend plus
+  avant le bon niveau.
+
 ## 0.7.101 · 10/12/2026
 
 - Buffs et auras : nouveau réglage « Cadre du bouton ». Coupé, le bouton des buffs n'a plus de fond sombre ni de

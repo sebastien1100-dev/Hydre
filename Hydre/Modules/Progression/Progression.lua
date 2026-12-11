@@ -246,12 +246,26 @@ function P.InBags(item)
 	return ok and type(n) == "number" and n > 0
 end
 
+local rereads = 0 -- relectures du marchand en attendant les grimoires pas encore chargés (0.7.102)
+
 local function readMerchant()
 	local key, c = Data:Key(), Data:Current()
 	if not (key and c and c.class == "WARLOCK") then return false end
 	local list = Trainer:ReadMerchant()
 	if #list == 0 then return false end
 	Trainer:RecordGrimoires(module.db, c.class .. "_DEMON", list, time())
+	-- un grimoire au niveau inconnu (objet pas encore chargé) : relu une seconde plus tard, trois fois au plus
+	for _, g in ipairs(list) do
+		if g.level == nil then
+			if rereads < 3 then
+				rereads = rereads + 1
+				Hydre:After(1, function()
+					if merchantOpen and not buying and readMerchant() then P.RefreshAll() end
+				end)
+			end
+			break
+		end
+	end
 	return true
 end
 
@@ -266,8 +280,12 @@ function P.BuyGrimoires(manual)
 	local list, money, total, left = {}, _G.GetMoney and _G.GetMoney() or 0, 0, 0
 	local all = Trainer:ReadMerchant()
 	table.sort(all, function(a, b) return a.cost < b.cost end)
+	local cat = module.db.trainer[catKey]
 	for _, g in ipairs(all) do
-		if g.level <= (c.level or 0) and not skips[Trainer:Key(g.name, g.rank)] and not P.GrimoireKnown(opts.known, g)
+		-- niveau pas encore connu (objet pas chargé, aucun relevé d'avant) : pas acheté cette fois (0.7.102)
+		local old = cat and cat.spells and cat.spells[Trainer:Key(g.name, g.rank)]
+		local level = g.level or (old and old.level and old.level > 0 and old.level) or nil
+		if level and level <= (c.level or 0) and not skips[Trainer:Key(g.name, g.rank)] and not P.GrimoireKnown(opts.known, g)
 			and not P.InBags(g.item) then
 			if total + g.cost <= money then
 				list[#list + 1] = g
@@ -312,6 +330,7 @@ end
 
 local function merchantShown()
 	merchantOpen = true
+	rereads = 0
 	Hydre:After(0.3, function()
 		if not (merchantOpen and readMerchant()) then return end
 		TrainerUI:ShowPanel("demons")

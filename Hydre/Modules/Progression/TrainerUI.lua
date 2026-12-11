@@ -443,7 +443,7 @@ local function buildPanel()
 	local bg = panel:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
 	bg:SetColorTexture(T:RGB("bg"))
-	Widgets:Border(panel, "edge")
+	Widgets:Border(panel, "line2")
 	local logo = panel:CreateTexture(nil, "ARTWORK")
 	T:SetLogo(logo, "logo32")
 	logo:SetSize(20, 20)
@@ -785,7 +785,10 @@ function UI:RefreshPanel(reset)
 	if mode == "demons" then
 		-- grimoires utilisables maintenant, pas encore appris par le démon, pas déjà dans les sacs
 		for _, g in ipairs(Trainer:ReadMerchant()) do
-			if g.level <= (c.level or 0) and not P.GrimoireKnown(opts and opts.known, g) and not P.InBags(g.item) then
+			-- niveau pas encore connu (objet pas chargé) : celui du relevé, sinon pas montré cette fois (0.7.102)
+			local old = cat and cat.spells and cat.spells[Trainer:Key(g.name, g.rank)]
+			local level = g.level or (old and old.level and old.level > 0 and old.level) or nil
+			if level and level <= (c.level or 0) and not P.GrimoireKnown(opts and opts.known, g) and not P.InBags(g.item) then
 				avail[#avail + 1] = g
 			end
 		end

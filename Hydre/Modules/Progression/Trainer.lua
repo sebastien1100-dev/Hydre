@@ -324,12 +324,16 @@ function Trainer:ReadMerchant()
 		if name then
 			local okI, id = call(_G.GetMerchantItemID, i)
 			id = okI and safe(id) or nil
-			local level = 0
-			if id and _G.C_Item and _G.C_Item.GetItemInfo then
-				local ok, _, _, _, _, ml = call(_G.C_Item.GetItemInfo, id)
-				level = ok and safe(ml) or 0
+			-- niveau requis : nil tant que le jeu n'a pas chargé l'objet (0.7.102 : avant, 0, et le grimoire passait pour
+			-- utilisable tout de suite) ; le chargement est demandé, le marchand est relu un peu plus tard
+			local level
+			local CI = _G.C_Item
+			if id and CI and CI.GetItemInfo then
+				local ok, _, _, _, _, ml = call(CI.GetItemInfo, id)
+				level = ok and type(safe(ml)) == "number" and ml or nil
+				if level == nil then call(CI.RequestLoadItemDataByID, id) end
 			end
-			out[#out + 1] = { index = i, name = name, rank = rank, level = level or 0, cost = info and safe(info.price) or 0,
+			out[#out + 1] = { index = i, name = name, rank = rank, level = level, cost = info and safe(info.price) or 0,
 				icon = info and safe(info.texture), item = id, demon = (self:DemonOf(name)) }
 		end
 	end
@@ -343,7 +347,9 @@ function Trainer:RecordGrimoires(db, catKey, grimoires, now)
 	for _, g in ipairs(grimoires) do
 		local key = self:Key(g.name, g.rank)
 		local old = cat.spells[key]
-		cat.spells[key] = { name = g.name, rank = g.rank, level = g.level > 0 and g.level or (old and old.level or 0),
+		-- niveau inconnu (objet pas encore chargé) ou 0 : celui d'un relevé d'avant, s'il y en a un
+		local level = (g.level and g.level > 0) and g.level or (old and old.level) or g.level or 0
+		cat.spells[key] = { name = g.name, rank = g.rank, level = level,
 			cost = g.cost, icon = g.icon, item = g.item, demon = g.demon, tip = old and old.tip }
 	end
 	cat.at = now
