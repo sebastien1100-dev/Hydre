@@ -9,8 +9,9 @@
 --   partager, lien dans la discussion, message LFG, lien Wowhead, abandonner ;
 -- * en-tête « Quêtes · suivies / journal », le trait replie tout ; molette au-delà de la hauteur réglée ; repli
 --   en donjon et en raid (et en combat, réglage) ;
--- * le reste du suivi du jeu (objectifs bonus...) dessous, habillé, sur le même fond.
--- Étapes suivantes : objets de quête (2), distance et quête suivie sur la carte (3).
+-- * le suivi du jeu éteint : invisible et sans souris.
+-- Étape 2 : objet de quête à droite de sa quête (bouton protégé, utilisable en combat).
+-- Étape suivante : distance et quête suivie sur la carte (3).
 -- Idées reprises de CœurUI (module Suivi des quêtes, projet du joueur), simplifiées ; ses pièges évités :
 -- * les quêtes du suivi du jeu : son module retiré s'il le permet, sinon invisible (jamais rangé dans un cadre à
 --   nous : le suivi du jeu est une pièce de son mode édition, qui appelle des fonctions de son parent) ;
@@ -118,6 +119,13 @@ local function collect()
 									need = known(o.numRequired) and o.numRequired or nil,
 									done = known(o.finished) and o.finished or false }
 							end
+						end
+					end
+					if type(_G.GetQuestLogSpecialItemInfo) == "function" then
+						local ok, link, texture, charges, showComplete = pcall(_G.GetQuestLogSpecialItemInfo, i)
+						if ok and known(link) and link and (not q.complete or (known(showComplete) and showComplete)) then
+							q.item = { link = link, texture = known(texture) and texture or nil,
+								charges = known(charges) and charges or 0 }
 						end
 					end
 					entries[#entries + 1] = q
@@ -381,6 +389,122 @@ local function updateBack()
 end
 
 ---------------------------------------------------------------------------
+-- Objets de quête (étape 2) : un bouton protégé par objet, posé sur l'écran à la place réservée dans la ligne de
+-- la quête (jamais accroché à notre liste, qui bouge en combat). Créé, placé, montré, caché hors combat seulement ;
+-- en combat, il reste où il était, avec son objet, et s'utilise toujours. Il dessine lui-même l'icône.
+---------------------------------------------------------------------------
+local itemButtons = {}
+local itemSlots = {}      -- n » { row = ligne de la quête, link, texture, charges, logIndex }
+local itemsPending = false
+
+local function refreshCooldown(b)
+	if not (b.logIndex and type(_G.GetQuestLogSpecialItemCooldown) == "function") then return end
+	local ok, start, duration, enable = pcall(_G.GetQuestLogSpecialItemCooldown, b.logIndex)
+	if ok and known(start) and known(duration) and start and duration and duration > 0 and _G.CooldownFrame_Set then
+		_G.CooldownFrame_Set(b.cd, start, duration, known(enable) and enable or 1)
+	else
+		b.cd:Clear()
+	end
+end
+
+local function itemButton(n)
+	local b = itemButtons[n]
+	if b or _G.InCombatLockdown() then return b end
+	b = CreateFrame("Button", "HydreUIQuestItem" .. n, UIParent, "SecureActionButtonTemplate")
+	b:SetFrameStrata("MEDIUM")
+	b:RegisterForClicks("AnyUp", "AnyDown")
+	b:SetAttribute("type", "item")
+	b.fill = b:CreateTexture(nil, "BACKGROUND")
+	b.fill:SetAllPoints()
+	b.fill:SetColorTexture(T:RGB("tile"))
+	Widgets:Border(b, "label")
+	b.icon = b:CreateTexture(nil, "ARTWORK")
+	b.icon:SetPoint("TOPLEFT", 2, -2)
+	b.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+	b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+	b.cd:SetAllPoints(b.icon)
+	b.count = b:CreateFontString(nil, "OVERLAY")
+	b.count:SetPoint("BOTTOMRIGHT", -2, 2)
+	b:HookScript("OnEnter", function(self)
+		self:SetBorderColor("accent")
+		local tip = _G.GameTooltip
+		tip:SetOwner(self, "ANCHOR_LEFT")
+		if not (self.logIndex and tip.SetQuestLogSpecialItem and pcall(tip.SetQuestLogSpecialItem, tip, self.logIndex))
+			and self.link then
+			pcall(tip.SetHyperlink, tip, self.link)
+		end
+		tip:Show()
+	end)
+	b:HookScript("OnLeave", function(self)
+		self:SetBorderColor("label")
+		_G.GameTooltip:Hide()
+	end)
+	b:Hide()
+	itemButtons[n] = b
+	return b
+end
+
+-- La ligne entière dans la partie visible de la liste ?
+local function inView(row, size)
+	local top, vt, vb = row:GetTop(), scroll:GetTop(), scroll:GetBottom()
+	if not (top and vt and vb) then return false end
+	return top <= vt + 0.5 and top - size >= vb - 0.5
+end
+
+local function placeItems()
+	itemsPending = false
+	if not built or _G.InCombatLockdown() then return end
+	local size = S().itemSize
+	local ratio = content:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	for n, slot in pairs(itemSlots) do
+		local b = itemButton(n)
+		local row = slot.row
+		if b and el.on and holder:IsShown() and row:IsShown() and inView(row, size) then
+			b:SetSize(size, size)
+			b:ClearAllPoints()
+			b:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", row:GetRight() * ratio, row:GetTop() * ratio)
+			b:SetAttribute("item", slot.link)
+			b.link, b.logIndex = slot.link, slot.logIndex
+			b.icon:SetTexture(slot.texture or 134400) -- point d'interrogation si le jeu ne la donne pas
+			T:SetFontSize(b.count, "strong", math.max(9, math.floor(size * 0.38)), nil, "OUTLINE")
+			b.count:SetText(slot.charges > 1 and slot.charges or "")
+			refreshCooldown(b)
+			b:Show()
+		elseif b then
+			b:Hide()
+		end
+	end
+	for n, b in pairs(itemButtons) do
+		if not itemSlots[n] then
+			b:Hide()
+			b.link, b.logIndex = nil, nil
+		end
+	end
+end
+
+-- Après chaque dessin, défilement ou déplacement : boutons replacés (en combat : à la fin du combat).
+local function requestItems()
+	if itemsPending then return end
+	itemsPending = true
+	UI:AfterCombat(placeItems)
+end
+
+local function refreshCooldowns()
+	for _, b in pairs(itemButtons) do
+		if b:IsShown() then refreshCooldown(b) end
+	end
+end
+
+-- Entrée en combat (dernier moment où l'on peut cacher un bouton protégé) : la liste se replie, ses objets aussi.
+local function hideItemsForCombat()
+	if _G.InCombatLockdown() then return end
+	for _, b in pairs(itemButtons) do b:Hide() end
+	itemsPending = false
+	requestItems()
+end
+
+---------------------------------------------------------------------------
 -- Dessin de la liste
 ---------------------------------------------------------------------------
 local function maxScroll()
@@ -402,19 +526,31 @@ local function layout()
 	local player = _G.UnitLevel("player")
 	player = known(player) and player or 0
 	local green = greenRange()
-	local y, zi, qi, li = 0, 0, 0, 0
+	local y, zi, qi, li, ni = 0, 0, 0, 0, 0
+	local itemSize = s.itemSize
+	_G.wipe(itemSlots)
 
 	local function drawQuest(q)
 		qi = qi + 1
 		local row = questRow(qi)
 		row.questID, row.logIndex = q.id, q.logIndex
+		-- place de l'objet à droite (le bouton protégé s'y pose)
+		local itemRoom = 0
+		if q.item then
+			ni = ni + 1
+			itemSlots[ni] = { row = row, link = q.item.link, texture = q.item.texture, charges = q.item.charges,
+				logIndex = q.logIndex }
+			itemRoom = itemSize + 6
+		end
+		row.right:ClearAllPoints()
+		row.right:SetPoint("TOPRIGHT", -itemRoom, -1)
 		row.badge:SetVertexColor(T:RGB(q.complete and "gold" or "label"))
 		row.badgeText:SetText(q.complete and "?" or "!")
 		T:SetFontSize(row.title, "text", titleSize)
 		T:SetFontSize(row.right, "small", math.max(8, lineSize - 1))
 		row.right:SetText(q.complete and L.QT_TURN_IN_SHORT or "")
 		local rightRoom = q.complete and (row.right:GetStringWidth() + 8) or 0
-		row.title:SetWidth(width - INDENT - rightRoom)
+		row.title:SetWidth(width - INDENT - rightRoom - itemRoom)
 		local title = (q.level > 0 and ("[" .. q.level .. "] ") or "") .. q.title
 		if q.elite then title = title .. " " .. starIcon(titleSize) end
 		if q.tag then title = title .. " " .. T:Wrap("(" .. q.tag .. ")", "text2") end
@@ -429,13 +565,13 @@ local function layout()
 			local line = lineRow(li)
 			line:ClearAllPoints()
 			line:SetPoint("TOPLEFT", content, "TOPLEFT", INDENT, -y)
-			line:SetWidth(width - INDENT)
+			line:SetWidth(width - INDENT - itemRoom)
 			line.check:SetSize(lineSize, lineSize)
 			line.check:SetShown(o.done and true or false)
 			T:SetFontSize(line.text, "text", lineSize)
 			line.text:ClearAllPoints()
 			line.text:SetPoint("TOPLEFT", line, "TOPLEFT", o.done and (lineSize + 4) or 0, 0)
-			line.text:SetWidth(width - INDENT - (o.done and (lineSize + 4) or 0))
+			line.text:SetWidth(width - INDENT - itemRoom - (o.done and (lineSize + 4) or 0))
 			local text = o.raw and o.text or QL.CountFirst(o.text, L.QT_KILLS)
 			local color = QL.Progress(o.have, o.need, o.done)
 			-- l'avancée en couleur, le nom en clair (un objectif fait : tout en vert)
@@ -452,6 +588,7 @@ local function layout()
 			line:Show()
 			y = y + h + 2
 		end
+		if q.item then y = math.max(y, top + itemSize) end
 		row:ClearAllPoints()
 		row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -top)
 		row:SetSize(width, math.max(16, y - top))
@@ -497,6 +634,7 @@ local function layout()
 	holder:SetSize(s.width, HEAD + PAD + math.max(0, visible) + PAD)
 	if scroll:GetVerticalScroll() > maxScroll() then scroll:SetVerticalScroll(maxScroll()) end
 	updateBack()
+	requestItems()
 end
 
 local pending = false
@@ -591,6 +729,7 @@ local function build()
 	scroll:EnableMouseWheel(true)
 	scroll:SetScript("OnMouseWheel", function(self, delta)
 		self:SetVerticalScroll(math.min(maxScroll(), math.max(0, self:GetVerticalScroll() - delta * 40)))
+		requestItems()
 	end)
 
 	placeHolder()
@@ -611,6 +750,7 @@ local function registerEdit()
 		setPos = function(point, x, y)
 			S().pos = point and { point, x, y, "CENTER" } or nil
 			placeHolder()
+			requestItems()
 		end,
 		resize = { label = L.QT_WIDTH, minW = 200, maxW = 420,
 			get = function() return S().width, holder and holder:GetHeight() or 100 end,
@@ -660,6 +800,7 @@ local function buildPage(frame)
 	rows:Row(L.QT_ALPHA, nil, slider("alpha", 0, 100, 5, function(v) return ("%d %%"):format(v) end))
 	rows:Row(L.QT_TITLE_SIZE, nil, slider("titleSize", 10, 18, 1))
 	rows:Row(L.QT_LINE_SIZE, nil, slider("lineSize", 9, 16, 1))
+	rows:Row(L.QT_ITEM_SIZE, nil, slider("itemSize", 20, 40, 2))
 	rows2:Section(L.QT_SEC_ORDER)
 	rows2:Row(L.QT_ONLY_MY_ZONE, L.QT_ONLY_MY_ZONE_DESC, switch("onlyMyZone", function() _G.wipe(zoneOverride) end))
 	rows2:Row(L.QT_COMPLETE_FIRST, nil, switch("completeFirst"))
@@ -674,7 +815,7 @@ end
 
 local function showPage(frame)
 	local c = frame.controls
-	for _, key in ipairs({ "width", "height", "alpha", "titleSize", "lineSize" }) do c[key]:SetValue(S()[key]) end
+	for _, key in ipairs({ "width", "height", "alpha", "titleSize", "lineSize", "itemSize" }) do c[key]:SetValue(S()[key]) end
 	for _, key in ipairs({ "onlyMyZone", "completeFirst", "collapseCombat", "collapseInstance" }) do
 		c[key]:SetChecked(S()[key] and true or false)
 	end
@@ -690,8 +831,8 @@ el = UI.Elements:Register({
 	order = 50,
 	default = false,
 	reload = true, -- le suivi du jeu ne revient tel quel qu'après un /reload
-	settings = { width = 280, height = 500, alpha = 75, titleSize = 13, lineSize = 12, onlyMyZone = true,
-		completeFirst = true, collapseCombat = false, collapseInstance = true },
+	settings = { width = 280, height = 500, alpha = 75, titleSize = 13, lineSize = 12, itemSize = 28,
+		onlyMyZone = true, completeFirst = true, collapseCombat = false, collapseInstance = true },
 		-- et pos = { point, x, y, relPoint }
 	page = { build = buildPage, onShow = showPage },
 	Enable = function()
@@ -704,7 +845,11 @@ el = UI.Elements:Register({
 			requestRefresh()
 			_G.C_Timer.After(1, function() if el.on then updateAutoCollapse(false) end end)
 		end)
-		UI:On("PLAYER_REGEN_DISABLED", el, function() updateAutoCollapse(true) end)
+		UI:On("PLAYER_REGEN_DISABLED", el, function()
+			if S().collapseCombat then hideItemsForCombat() end
+			updateAutoCollapse(true)
+		end)
+		pcall(UI.On, UI, "BAG_UPDATE_COOLDOWN", el, refreshCooldowns)
 		UI:On("PLAYER_REGEN_ENABLED", el, function()
 			updateAutoCollapse(false)
 			if built then sweepGame() end
@@ -715,5 +860,6 @@ el = UI.Elements:Register({
 		UI:OffAll(el)
 		if UI.Edit then UI.Edit:Unregister("qt.window") end
 		if holder then holder:Hide() end
+		UI:AfterCombat(function() for _, b in pairs(itemButtons) do b:Hide() end end)
 	end,
 })

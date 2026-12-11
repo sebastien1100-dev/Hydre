@@ -460,6 +460,18 @@ Avant : couper tout autre addon qui change le suivi des quêtes (CœurUI, Ellesm
 - [ ] En combat : la liste se met à jour (objectif tué), aucune erreur.
 - [ ] Élément coupé, puis /reload : le suivi du jeu revient tel quel.
 
+## Suivi des quêtes, étape 2 (0.29.0)
+
+- [ ] Quête avec un objet à utiliser, suivie : son icône à droite de la quête, titre et objectifs ne passent pas
+      dessous ; charges en bas à droite s'il y en a plus d'une.
+- [ ] Survol : liseré turquoise et infobulle de l'objet ; clic : l'objet est utilisé ; recharge affichée sur l'icône.
+- [ ] En combat : clic sur l'objet, il est utilisé ; aucune erreur (ADDON_ACTION_BLOCKED).
+- [ ] La liste défile (molette) : l'objet suit sa quête ; une quête hors de la partie visible : pas d'objet.
+- [ ] Zone repliée, tout replié, donjon : plus d'objet ; « Replier en combat » : l'objet disparaît en entrant en combat
+      et revient à la fin.
+- [ ] Mode édition : la liste déplacée ou élargie, l'objet suit ; réglage « Taille des objets » : l'icône change.
+- [ ] Quête rendue ou plus suivie : son objet disparaît.
+
 ## Barres du jeu d'XP et de réputation (0.27.1, /reload)
 
 - [ ] Barres d'action allumées, « Cacher les barres du jeu » activé : plus de barre d'XP du jeu en bas, ni au

@@ -2,6 +2,14 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.29.0 · 11/12/2026
+
+- Suivi des quêtes, étape 2 : l'objet d'une quête (à utiliser sur une cible, un lieu...) est à droite de sa quête,
+  avec ses charges et sa recharge ; un clic l'utilise, même en combat ; survol : son infobulle.
+- En combat, les objets restent à leur place (le jeu interdit de les déplacer) : ils suivent la liste à la fin du
+  combat. « Replier en combat » : ils se cachent en même temps que la liste.
+- Nouveau réglage : taille des objets.
+
 ## 0.28.0 · 11/12/2026
 
 - Nouvel élément « Suivi des quêtes » (docs/maquette-ui-suivi-quetes.png), première étape : notre liste des quêtes
