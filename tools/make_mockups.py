@@ -9317,6 +9317,150 @@ def mockup_ui_tooltips():
     return cv.img
 
 
+def _np(cv, x, y, k, name, level, frac, col, pct=True, edge=None, quest=None, mark=False, cast=None, auras=(),
+        name_col="text", w=150, h=10, rank=None):
+    """Plaque d'ennemi d'HydreUI (proposée) à l'échelle k : nom au-dessus (niveau en gris devant), barre fine dans une
+    case sombre au liseré gris fin (couleur de la menace), pourcentage dedans, avancement de quête à gauche, marque de
+    raid à droite, incantation dessous, tes affaiblissements au-dessus du nom."""
+    W, H = w * k, h * k
+    x0 = x - W / 2
+    cv.d.rectangle((x0 - 1, y - 1, x0 + W + 1, y + H + 1), fill=rgb("#141517"), outline=rgb(edge or "line2"),
+                   width=max(2, int(k)) if edge else 2)
+    cv.d.rectangle((x0 + 1, y + 1, x0 + 1 + (W - 2) * frac, y + H - 1), fill=rgb(col))
+    ns = int(11 * k)
+    lw = cv.width(level, int(9 * k)) + 6 * k if level else 0
+    rw = 14 * k if rank else 0
+    tw = cv.width(name, ns) + lw + rw
+    tx = x - tw / 2
+    if rank:  # rang du monstre, comme sur le portrait de la cible (docs/maquette-ui-cible-rang.png)
+        _rank_icon(cv, rank, tx + 5 * k, y - 9 * k, 5.5 * k)
+        tx += rw
+    if level:
+        cv.text((tx, y - 5 * k), level, int(9 * k), "text2")
+    cv.text((tx + lw, y - 5 * k), name, ns, name_col)
+    if pct:
+        cv.text((x0 + W + 5 * k, y + H - 0.5 * k), "%d %%" % round(frac * 100), int(8 * k), "text2")
+    if quest:
+        cv.text((x0 - 5 * k, y + H - 1 * k), quest, int(9 * k), "daily", anchor="rs")
+    if mark:
+        cv.dot(x0 + W + 34 * k, y + H / 2, 6 * k, "#f2b27e")  # marque de raid du jeu (ici le rond), après le %
+    if auras:
+        s = 16 * k
+        n = len(auras)
+        ax = x - (n * s + (n - 1) * 3 * k) / 2
+        ay = y - 22 * k - s - 9 * k
+        for i, (kind, dur) in enumerate(auras):
+            xx = ax + i * (s + 3 * k)
+            cv.d.rectangle((xx, ay, xx + s, ay + s), fill=rgb("tile"), outline=rgb(AURA_TYPES[kind]), width=2)
+            cv.text((xx + s / 2, ay + s + 7 * k), dur, int(7.5 * k), "text2", anchor="ms")
+    if cast:
+        spell, t, f, ccol, lock = cast
+        cy = y + H + 3 * k
+        ch = 6 * k
+        cv.d.rectangle((x0 - 1, cy - 1, x0 + W + 1, cy + ch + 1), fill=rgb("#141517"), outline=rgb("line2"), width=2)
+        cv.d.rectangle((x0 + 1, cy + 1, x0 + 1 + (W - 2) * f, cy + ch - 1), fill=rgb(ccol))
+        cv.text((x0, cy + ch + 10 * k), spell, int(8 * k), "text2")
+        if lock:
+            cv.text((x0 + cv.width(spell, int(8 * k)) + 6 * k, cy + ch + 10 * k), "non interruptible", int(7 * k), "text3")
+        cv.text((x0 + W, cy + ch + 10 * k), t, int(8 * k), "text2", anchor="rs")
+
+
+def _np_friend(cv, x, y, k, name, col, frac=None, w=110):
+    """Plaque amie d'HydreUI (proposée) : le nom seul ; barre très fine dessous quand l'allié est blessé."""
+    cv.text((x, y), name, int(11 * k), col, anchor="ms")
+    if frac is not None:
+        W = w * k
+        cv.d.rectangle((x - W / 2, y + 6 * k, x + W / 2, y + 10 * k), fill=rgb("#141517"))
+        cv.d.rectangle((x - W / 2, y + 6 * k, x - W / 2 + W * frac, y + 10 * k), fill=rgb(col))
+
+
+def mockup_ui_nameplates():
+    """HydreUI : plaques de nom (choix du joueur, 10/12/2026) : ennemis d'abord (vie, nom, niveau, pourcentage, cible
+    plus grande, marque de raid, menace sur le liseré, incantation, tes affaiblissements, monstres de quête), puis amis
+    (nom seul, barre si blessé). Idées reprises de CœurUI (module Plaques de nom), simplifiées."""
+    W2, H2 = 1900, 2220
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · plaques de nom · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Les plaques du jeu restent en place (le jeu les crée, les place et les rend cliquables) : HydreUI "
+            "dessine la sienne dessus et rend celle du jeu invisible.", 17, "text2")
+
+    k = 1.6
+    # 1. ennemis
+    cv.text((60, 196), "1  Ennemis (taille réelle x 1,6)", 26, "text", weight="Light")
+    _np(cv, 330, 330, k, "Gnoll Bâtard", "22", 0.84, "loss")
+    cv.text((330, 400), "hostile : rouge adouci ; niveau en gris devant, % à droite", 15, "text3", anchor="ms")
+    _np(cv, 950, 330, k, "Sanglier des rochers", "21", 1.0, "gold")
+    cv.text((950, 400), "neutre : or ; plein : 100 %", 15, "text3", anchor="ms")
+    _np(cv, 1560, 330, k, "Kobold Mineur", "20", 0.55, "text3")
+    cv.text((1560, 400), "pris par un autre joueur : gris", 15, "text3", anchor="ms")
+
+    _np(cv, 330, 520, k, "Défias Coupe-jarret", "19", 0.62, "daily", quest="3/8")
+    cv.text((330, 590), "monstre de ta quête : couleur de quête, avancement à gauche", 15, "text3", anchor="ms")
+    cv.text((330, 612), "(comme le journal ; seulement tes quêtes, aussi en groupe)", 15, "text3", anchor="ms")
+    _np(cv, 950, 520, k, "Cendre Vive", "60", 0.71, "MAGE")
+    cv.text((950, 590), "joueur adverse : couleur de sa classe", 15, "text3", anchor="ms")
+    _np(cv, 1560, 520, k, "Gardien de pierre", "58", 0.9, "loss", mark=True, rank="elite")
+    cv.text((1560, 612), "marque de raid (icône du jeu) à droite", 15, "text3", anchor="ms")
+    cv.text((1560, 590), "rang (élite, rare, rare élite, boss) devant le niveau ;", 15, "text3", anchor="ms")
+
+    # cible, plus grande, avec incantation et affaiblissements
+    cv.hline(60, W2 - 60, 670, "line")
+    cv.text((60, 720), "Ta cible : 125 % (réglable), tes affaiblissements au-dessus, incantation dessous", 20, "text")
+    kt = k * 1.25
+    _np(cv, 560, 900, kt, "Chaman Mâchefer", "24", 0.48, "loss", edge="#f19a9a",
+        auras=(("magic", "12"), ("curse", "8"), ("none", "1 m")), cast=("Éclair", "1,2 s", 0.6, "gold", False))
+    cv.text((560, 1050), "affaiblissements posés par toi (le jeu les tient à jour, même en combat),", 15, "text3", anchor="ms")
+    cv.text((560, 1072), "carrés au liseré de leur type, durée dessous ; nombre au plus réglable", 15, "text3", anchor="ms")
+    _np(cv, 1380, 860, k, "Mage Défias", "21", 0.8, "loss", cast=("Bouclier de glace", "0,8 s", 0.3, "label", True))
+    _np(cv, 1380, 1000, k, "Brigand Défias", "20", 0.66, "loss", cast=("Interrompu", "", 1.0, "loss", False))
+    cv.text((1380, 1072), "incantation : or ; non interruptible : grise ; interrompue : rouge un instant", 15, "text3",
+            anchor="ms")
+
+    # menace
+    cv.hline(60, W2 - 60, 1130, "line")
+    cv.text((60, 1180), "Menace sur le liseré (comme ton portrait) : rien quand personne ne te regarde", 20, "text")
+    for i, (edge, word) in enumerate(((None, "calme"), ("#f3d98b", "tu vas la prendre"), ("#f2b27e", "tu l'as, de justesse"),
+                                      ("#f19a9a", "il te tape"))):
+        xx = 260 + i * 460
+        _np(cv, xx, 1270, k, "Loup", "18", 0.7, "loss", edge=edge)
+        cv.text((xx, 1335), word, 15, "text3", anchor="ms")
+    cv.text((60, 1380), "Tank : les couleurs s'inversent (orange quand tu vas la perdre, rouge quand il tape un autre).",
+            15, "text3")
+
+    # 2. amis
+    cv.hline(60, W2 - 60, 1420, "line")
+    cv.text((60, 1470), "2  Amis (deuxième étape)", 26, "text", weight="Light")
+    _np_friend(cv, 300, 1560, k, "Garde de Hurlevent", "gain")
+    cv.text((300, 1610), "PNJ : nom seul, vert adouci", 15, "text3", anchor="ms")
+    _np_friend(cv, 800, 1560, k, "Aube Lumière", "PALADIN")
+    cv.text((800, 1610), "joueur : couleur de sa classe", 15, "text3", anchor="ms")
+    _np_friend(cv, 1300, 1560, k, "Raz Moqet", "PRIEST", 0.45)
+    cv.text((1300, 1610), "blessé : barre très fine dessous", 15, "text3", anchor="ms")
+    cv.text((60, 1660), "Ta propre plaque et les plaques amies en donjon et en raid (interdites aux addons) restent celles "
+            "du jeu.", 15, "text3")
+
+    # réglages
+    cv.hline(60, W2 - 60, 1700, "line")
+    cv.text((60, 1750), "Réglages : deux sous-rubriques, « Ennemis » et « Amis »", 26, "text", weight="Light")
+    r = _Rows(cv, 60, 900, 1780)
+    r.section("Disposition", first=True)
+    r.row("Largeur", None, _ui_slider, 0.45, "150")
+    r.row("Hauteur", None, _ui_slider, 0.3, "10")
+    r.row("Taille de la cible", None, _ui_slider, 0.4, "125 %")
+    r.row("Taille du nom", None, _ui_slider, 0.4, "11")
+    r2 = _Rows(cv, 1000, W2 - 60, 1780)
+    r2.section("Afficher", first=True)
+    r2.row("Niveau et pourcentage", None, _ui_switch, True)
+    r2.row("Incantation", None, _ui_switch, True)
+    r2.row("Mes affaiblissements", "taille, nombre au plus", _ui_switch, True)
+    r2.row("Monstres de quête", "couleur au choix, avancement", _ui_switch, True)
+    r2.row("Menace sur le liseré", None, _ui_switch, True)
+    cv.text((60, H2 - 30), "Amis : habiller (sinon celles du jeu), barre si blessé, taille du nom. Couper l'élément : "
+            "/reload, les plaques du jeu reviennent.", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -9412,7 +9556,8 @@ def main() -> int:
                      ("maquette-ui-effets.png", mockup_ui_auras),
                      ("maquette-ui-mode-test.png", mockup_ui_edit_test),
                      ("maquette-ui-minicarte.png", mockup_ui_minimap), ("maquette-ui-infobulles.png", mockup_ui_tooltips),
-                     ("maquette-ui-barres-action.png", mockup_ui_actionbars)):
+                     ("maquette-ui-barres-action.png", mockup_ui_actionbars),
+                     ("maquette-ui-plaques.png", mockup_ui_nameplates)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

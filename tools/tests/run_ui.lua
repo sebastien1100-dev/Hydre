@@ -18,6 +18,7 @@ local FILES = {
 	"HydreUI/Elements/UnitFrames/Logic.lua", -- calculs des cadres d'unité (le reste crée des cadres du jeu)
 	"HydreUI/Elements/Auras/Logic.lua", -- calculs des buffs et débuffs
 	"HydreUI/Elements/Tooltips/Logic.lua", -- calculs des infobulles
+	"HydreUI/Elements/Nameplates/Logic.lua", -- calculs des plaques de nom
 }
 
 -- CVars du faux jeu
@@ -549,6 +550,43 @@ test("infobulles : couleur, ligne d'infos, coin", function()
 	eq(TL.UnitLine(true, 12, nil, "Mage"), "Niveau 12 · Mage", "race inconnue : laissée de côté")
 	eq(TL.Corner(1800, 200, 1920, 1080), "BOTTOMRIGHT", "en bas à droite")
 	eq(TL.Corner(100, 900, 1920, 1080), "TOPLEFT", "en haut à gauche")
+end)
+
+test("plaques de nom : couleur, menace, niveau, quête", function()
+	local UI = load()
+	local NL = UI.NameplatesLogic
+	eq(NL.Color(false, nil, 2), "loss", "hostile")
+	eq(NL.Color(false, nil, 4), "gold", "neutre")
+	eq(NL.Color(false, nil, 2, true), "text3", "pris par un autre")
+	eq(NL.Color(true, "MAGE", 2), "MAGE", "joueur adverse : sa classe")
+	eq(NL.Color(false, nil, 2, false, true, "gain"), "gain", "monstre de quête : couleur choisie")
+	eq(NL.Color(false, nil, 2, true, true, "gain"), "text3", "monstre de quête pris par un autre : gris")
+	eq(NL.Threat(nil), nil, "menace inconnue")
+	eq(NL.Threat(0), nil, "calme")
+	eq(NL.Threat(1), "gold", "tu vas la prendre")
+	eq(NL.Threat(3), "loss", "il te tape")
+	eq(NL.Threat(3, true, true), nil, "tank qui l'a : calme")
+	eq(NL.Threat(2, true, true), "threat", "tank qui va la perdre")
+	eq(NL.Threat(0, true, true), "loss", "tank : il tape un autre")
+	eq(NL.Threat(0, true, false), nil, "tank hors combat : calme")
+	eq(NL.Level(58), "58", "niveau")
+	eq(NL.Level(-1), "??", "crâne")
+	eq(NL.Level(nil), nil, "inconnu")
+	local OBJ, PL = 8, 9
+	local a, b = NL.Quest({ { type = 1, leftText = "Gnoll" }, { type = OBJ, leftText = "Gnoll tué : 3/8" } }, OBJ, PL, "Raz")
+	eq(a, true, "quête en cours")
+	eq(b, "3/8", "avancement comme le journal")
+	eq(NL.Quest({ { type = OBJ, leftText = "Gnoll tué : 8/8", completed = true } }, OBJ, PL, "Raz"), false, "finie")
+	eq(NL.Quest({ { type = OBJ, leftText = "Gnoll tué : 8/8" } }, OBJ, PL, "Raz"), false, "8/8 : finie")
+	a, b = NL.Quest({ { type = OBJ, leftText = "Explorer 45 %" } }, OBJ, PL, "Raz")
+	eq(b, "45 %", "pourcentage")
+	a, b = NL.Quest({ { type = PL, leftText = "Aube" }, { type = OBJ, leftText = "1/5" },
+		{ type = PL, leftText = "Raz Moqet" }, { type = OBJ, leftText = "2/5" } }, OBJ, PL, "Raz")
+	eq(b, "2/5", "en groupe : seulement tes objectifs")
+	eq(NL.Quest({ { type = PL, leftText = "Aube" }, { type = OBJ, leftText = "1/5" } }, OBJ, PL, "Raz"), false,
+		"objectif d'un autre membre : rien")
+	a, b = NL.Quest({ { type = OBJ, leftText = "Tuer le chef" } }, OBJ, PL, "Raz")
+	eq(b, "", "objectif sans chiffre")
 end)
 
 ---------------------------------------------------------------------------

@@ -130,7 +130,8 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     Minicarte : faite (HydreUI 0.16.0). Barres d'action (maquette docs/maquette-ui-barres-action.png validée le
     10/12/2026), en trois étapes : 1) barres 1 à 8 (0.17.0) ; 2) familier, postures, boutons spéciaux (0.18.0) ; 3) réputation (0.19.0)
     (l'XP reste à Hydre, choix du joueur). Infobulles et menus (maquette docs/maquette-ui-infobulles.png
-    validée le 10/12/2026) : HydreUI 0.20.0.
+    validée le 10/12/2026) : HydreUI 0.20.0. Plaques de nom (maquette docs/maquette-ui-plaques.png validée le
+    10/12/2026, idées et pièges de CœurUI) : 1) ennemis (0.21.0) ; 2) amis, nom seul, barre si blessé.
 
 ## Plus tard
 

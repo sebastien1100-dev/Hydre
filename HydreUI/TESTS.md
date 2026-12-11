@@ -429,6 +429,31 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Plaques de nom, étape 1 : ennemis (0.21.0, après redémarrage du jeu, docs/maquette-ui-plaques.png)
+
+Avant : couper tout autre addon qui change les plaques de nom (CœurUI, EllesmereUI...).
+
+- [ ] Redémarrer le jeu ; aucune erreur. Éléments : « Plaques de nom » activé, puis /reload.
+- [ ] Près de monstres hostiles : barre fine dans une case sombre au liseré gris, nom au-dessus, niveau en gris
+      devant, « 84 % » à droite ; plus rien du dessin du jeu dessous. Clic sur une plaque : cible le monstre.
+- [ ] Monstre neutre : barre or ; pris par un autre joueur : grise ; élite : étoile d'or devant le niveau (rare :
+      losange, rare élite : étoile d'argent, boss : couronne).
+- [ ] Cibler un monstre : sa plaque grandit ; en cibler un autre : la première redevient normale.
+- [ ] Marque de raid sur un ennemi : à droite de la plaque, après le pourcentage ; l'enlever : elle part.
+- [ ] Quête « tuer 8 ... » en cours : ces monstres en lavande, « 0/8 » à gauche, puis « 1/8 » ; quête finie : plus
+      rien. En combat, l'avancement garde la dernière valeur lue.
+- [ ] Ennemi qui incante : barre or sous la vie, nom du sort à gauche, temps à droite ; canalisation : elle se vide ;
+      sort qu'on ne peut pas interrompre : grise, « non interruptible » ; interrompu : rouge un instant.
+- [ ] Poser un affaiblissement : carré au-dessus du nom (à gauche), liseré de la couleur de son type, durée au
+      milieu de l'icône ; il part à la fin. En combat aussi. « Taille » à 32 : carrés de 32.
+- [ ] En groupe (ou avec un familier qui tient la menace) : liseré or, orange, puis rouge quand le monstre te tape.
+- [ ] Joueur adverse (JcJ) : barre de la couleur de sa classe, nom en entier (deux parties).
+- [ ] Plaques amies, ta propre plaque : celles du jeu, inchangées.
+- [ ] Réglages » Plaques de nom » Ennemis : chaque réglage s'applique tout de suite (largeur, hauteur, taille de la
+      cible, du nom ; affaiblissements, niveau et %, incantation, menace, quêtes et leur couleur).
+- [ ] En combat avec plusieurs ennemis : aucune erreur.
+- [ ] Couper « Plaques de nom » puis /reload : plaques du jeu revenues telles quelles.
+
 ## Infobulles (0.20.0, après redémarrage du jeu, docs/maquette-ui-infobulles.png)
 
 Avant : couper tout autre addon qui change les infobulles (CœurUI, EllesmereUI...).

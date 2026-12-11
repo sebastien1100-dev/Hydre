@@ -2,6 +2,21 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.21.0 · 10/12/2026
+
+- Nouvel élément « Plaques de nom » (docs/maquette-ui-plaques.png), première étape : les ennemis. Barre de vie fine
+  dans une case sombre, nom au-dessus avec le niveau en gris et le rang en icône (élite, rare, boss), pourcentage à
+  droite, marque de raid après.
+- Couleur : hostile rouge adouci, neutre or, pris par un autre joueur gris, joueur adverse couleur de sa classe.
+- Ta cible : plus grande (125 %, réglable).
+- Monstres de tes quêtes : couleur de quête (au choix) et avancement à gauche, comme le journal.
+- Menace sur le liseré, comme ton portrait (or, orange, rouge ; à l'envers en tank).
+- Incantation sous la vie : nom du sort et temps ; grise si on ne peut pas l'interrompre ; rouge un instant si elle
+  l'est.
+- Tes affaiblissements au-dessus du nom, carrés au liseré de leur type, durée au milieu de l'icône, même en combat.
+- Plaques amies et ta propre plaque : celles du jeu pour l'instant. Couper l'élément demande un /reload.
+- Redémarrer le jeu (nouveaux fichiers).
+
 ## 0.20.2 · 10/12/2026
 
 - Infobulles : la classe d'un joueur n'est plus écrite deux fois ; quand le jeu la met seule sur sa ligne, elle
