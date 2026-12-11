@@ -5,7 +5,11 @@
 -- d'action : liseré de la qualité, niveau d'objet, nombre, pastille d'un nouvel objet, objets de quête.
 -- Bouton « Trier » : la fonction de tri du jeu. Survol de l'argent : l'or de chaque perso du compte, noté par
 -- HydreUI (HydreUIDB.money) : HydreUI n'a pas besoin d'Hydre.
--- La banque reste celle du jeu (étape 2). Vente de la camelote et tri : à Hydre (Marchand, Rangement).
+-- Étape 2 : la banque, au même style, collée à gauche des sacs chez le banquier. La banque du jeu reste ouverte (le
+-- jeu en a besoin pour ranger d'un clic droit) mais invisible, posée hors de l'écran (piège vu dans CœurUI).
+-- Sur Forever, les onglets de banque sont des sacs (page 6, puis 7, 8...) : l'achat du suivant est protégé, un
+-- bouton protégé posé sur le premier cadenas (hors combat) clique le bouton « Acheter » de la banque du jeu.
+-- Vente de la camelote : à Hydre (Marchand).
 -- Idées reprises de CœurUI (module Sacs et banque, projet du joueur), simplifiées ; ses pièges évités :
 -- * les cases sont les boutons d'objet du jeu (ContainerFrameItemButtonTemplate) : clics, glisser, infobulle,
 --   utilisation restent les siens ;
@@ -38,18 +42,33 @@ end
 
 local HEADER, SEARCH_H, FOOTER, PAD, GAP, LABEL_H = 34, 22, 34, 12, 4, 22
 local DEFAULT_POS = { "BOTTOMRIGHT", -60, 110, "BOTTOMRIGHT" }
+local DEFAULT_BANK_POS = { "TOPLEFT", 60, -120, "TOPLEFT" }
+local LOCK = "Interface\\PetBattles\\PetBattle-LockIcon"
 local CAT_NAMES = { equip = "BG_CAT_EQUIP", consum = "BG_CAT_CONSUM", craft = "BG_CAT_CRAFT", quest = "BG_CAT_QUEST",
 	misc = "BG_CAT_MISC", junk = "BG_CAT_JUNK", free = "BG_CAT_FREE" }
 
-local win, content, search, footer, moneyText, freeText
-local holders, buttons = {}, {}    -- sac » cadre porteur (son n° = le sac) ; sac » case » bouton
-local labels, rights, lines = {}, {}, {}
-local bagSlots = {}
-local query = ""
-local dirty = true
+local query = ""      -- recherche, commune aux deux fenêtres
+local bankOpen = false
+
+-- Une « vue » par fenêtre : ses cadres, ses cases, ses sacs
+local function newView(key, frameName, title, catKey, slotsKey)
+	return { key = key, frameName = frameName, title = title, catKey = catKey, slotsKey = slotsKey,
+		holders = {}, buttons = {}, labels = {}, rights = {}, lines = {}, bagSlots = {} }
+end
+local bags = newView("bags", "HydreUIBags", "BG_TITLE", "categories", "slots")
+local bank = newView("bank", "HydreUIBank", "BG_BANK", "bankCategories", "bankSlots")
+bank.isBank = true
+local views = { bags, bank }
+
+-- Réglages de chaque fenêtre, indépendants : « size » pour les sacs, « bankSize » pour la banque
+local function K(v, key)
+	if v.isBank then return "bank" .. key:sub(1, 1):upper() .. key:sub(2) end
+	return key
+end
+local function O(v, key) return S()[K(v, key)] end
 
 ---------------------------------------------------------------------------
--- Sacs du joueur
+-- Sacs du joueur et de la banque
 ---------------------------------------------------------------------------
 local function lastBag()
 	return _G.NUM_TOTAL_EQUIPPED_BAG_SLOTS or _G.NUM_BAG_SLOTS or 4
@@ -68,18 +87,96 @@ local function freeAndFamily(bag)
 	return type(free) == "number" and free or 0, type(family) == "number" and family or 0
 end
 
+function bags.list()
+	local out = {}
+	for bag = 0, lastBag() do out[#out + 1] = bag end
+	return out
+end
+
+-- Banque : onglets du jeu (Forever : page 6, puis les sacs 7, 8...), ou ancienne banque (-1 et sacs de banque)
+local BagIndex = (_G.Enum and _G.Enum.BagIndex) or {}
+local BANK_CHAR = _G.Enum and _G.Enum.BankType and _G.Enum.BankType.Character or 0
+local MAX_TABS = 8
+
+local function bankMain()
+	return BagIndex.CharacterBankTab_1
+end
+
+function bank.list()
+	local out = {}
+	local main = bankMain()
+	if main then
+		for i = 0, MAX_TABS - 1 do
+			if numSlots(main + i) > 0 then out[#out + 1] = main + i end
+		end
+	else
+		out[1] = BagIndex.Bank or _G.BANK_CONTAINER or -1
+		local first = (_G.NUM_BAG_SLOTS or 4) + 1
+		for i = 0, (_G.NUM_BANKBAGSLOTS or 7) - 1 do
+			if numSlots(first + i) > 0 then out[#out + 1] = first + i end
+		end
+	end
+	return out
+end
+
+-- Emplacements du bas : sacs 1 à 4 ; banque : les sacs (onglets) qui suivent la page principale
+function bags.slotBags()
+	local out = {}
+	for i = 1, (_G.NUM_BAG_SLOTS or 4) do out[#out + 1] = i end
+	return out
+end
+
+function bank.slotBags()
+	local out = {}
+	local main = bankMain()
+	if not main then return out end
+	local CB = _G.C_Bank
+	local max = CB and call(CB.FetchMaxNumBankTabs, BANK_CHAR)
+	max = type(max) == "number" and max or MAX_TABS
+	for i = 1, math.max(0, max - 1) do out[#out + 1] = main + i end
+	return out
+end
+
+-- Onglets achetés (page principale comprise) ; prix du suivant (nil : plus rien à acheter)
+local function bankBought()
+	local CB = _G.C_Bank
+	local n = CB and call(CB.FetchNumPurchasedBankTabs, BANK_CHAR)
+	return type(n) == "number" and n or #bank.list()
+end
+
+local function bankNextCost()
+	local CB = _G.C_Bank
+	if not CB then return nil end
+	if call(CB.HasMaxBankTabs, BANK_CHAR) then return nil end
+	local data = call(CB.FetchNextPurchasableBankTabData, BANK_CHAR)
+	return type(data) == "table" and data.tabCost or nil
+end
+
+local function bankPurchaseButton()
+	local panel = _G.BankPanel
+	if not panel then return nil end
+	local prompt = panel.PurchasePrompt
+	return panel.PurchaseButton or (prompt and prompt.TabCostFrame and prompt.TabCostFrame.PurchaseButton)
+end
+
+local function closeBank()
+	local CB = _G.C_Bank
+	if CB and CB.CloseBankFrame then pcall(CB.CloseBankFrame)
+	elseif type(_G.CloseBankFrame) == "function" then pcall(_G.CloseBankFrame) end
+end
+
 ---------------------------------------------------------------------------
 -- Cases
 ---------------------------------------------------------------------------
-local function holderFor(bag)
-	local h = holders[bag]
+local function holderFor(v, bag)
+	local h = v.holders[bag]
 	if h then return h end
-	h = CreateFrame("Frame", nil, content)
+	h = CreateFrame("Frame", nil, v.content)
 	-- le sac : le n° du cadre parent, lu par le jeu ; rien d'autre écrit sur ce chemin (voir en tête)
 	h:SetID(bag)
 	h:SetAllPoints()
-	holders[bag] = h
-	buttons[bag] = {}
+	v.holders[bag] = h
+	v.buttons[bag] = {}
 	return h
 end
 
@@ -171,11 +268,11 @@ local function skin(b)
 end
 
 local nextButton = 0
-local function buttonFor(bag, slot)
-	local list = buttons[bag]
+local function buttonFor(v, bag, slot)
+	local list = v.buttons[bag]
 	local b = list and list[slot]
 	if b then return b end
-	local h = holderFor(bag)
+	local h = holderFor(v, bag)
 	nextButton = nextButton + 1
 	local name = "HydreUIBagsSlot" .. nextButton
 	local ok, created = pcall(CreateFrame, "ItemButton", name, h, "ContainerFrameItemButtonTemplate")
@@ -185,7 +282,7 @@ local function buttonFor(bag, slot)
 	b:SetID(slot)
 	skin(b)
 	b.hydre.bag, b.hydre.slot = bag, slot
-	buttons[bag][slot] = b
+	v.buttons[bag][slot] = b
 	return b
 end
 
@@ -205,8 +302,9 @@ local function readSlot(bag, slot)
 		isQuest = isQuest, starts = starts, name = name, bag = bag, slot = slot }
 end
 
-local function paintButton(b, it, size)
-	local s, d = S(), b.hydre
+local function paintButton(v, b, it, size)
+	local d = b.hydre
+	local s = { quality = O(v, "quality"), quest = O(v, "quest"), ilvl = O(v, "ilvl"), new = O(v, "new") }
 	local info = it and it.info
 	local count = info and info.stackCount or 0
 	if _G.SetItemButtonCount then pcall(_G.SetItemButtonCount, b, count) end
@@ -269,10 +367,6 @@ local function pooled(pool, i, make)
 	o:Show()
 	return o
 end
-
-local function newLabel() return Widgets:Label(content, "") end
-local function newRight() return Widgets:Text(content, "small", "text3", "") end
-local function newLine() return Widgets:Line(content, "line") end
 
 local function moneyString(copper)
 	local out = {}
@@ -347,54 +441,97 @@ local function moneyTooltip(owner)
 	end
 end
 
-local function updateFooter()
+-- Achat de l'onglet suivant (protégé) : bouton protégé posé sur le premier cadenas, hors combat seulement ; il
+-- clique le bouton « Acheter » de la banque du jeu (invisible). Jamais accroché à nos cadres (montrés ou cachés en
+-- combat) : placé à l'écran par ses coordonnées.
+local buyer
+local function placeBuyer(slot)
+	if _G.InCombatLockdown() then return end
+	local target = bankPurchaseButton()
+	if not buyer then
+		buyer = CreateFrame("Button", "HydreUIBankBuy", UIParent, "SecureActionButtonTemplate")
+		buyer:RegisterForClicks("AnyUp", "AnyDown")
+		buyer:SetFrameStrata("DIALOG")
+		buyer:SetScript("OnEnter", function(self) if self.slot then self.slot:GetScript("OnEnter")(self.slot) end end)
+		buyer:SetScript("OnLeave", function() _G.GameTooltip:Hide() end)
+		buyer:Hide()
+	end
+	if not (slot and target and bankOpen) then
+		buyer:Hide()
+		return
+	end
+	buyer:SetAttribute("type", "click")
+	buyer:SetAttribute("clickbutton", target)
+	local scale = slot:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	local x, y = slot:GetCenter()
+	if not x then return buyer:Hide() end
+	buyer:ClearAllPoints()
+	buyer:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * scale, y * scale)
+	buyer:SetSize(slot:GetWidth() * scale, slot:GetHeight() * scale)
+	buyer.slot = slot
+	buyer:Show()
+end
+
+local function updateFooter(v)
 	local free = 0
-	for bag = 0, lastBag() do
+	for _, bag in ipairs(v.list()) do
 		local f, family = freeAndFamily(bag)
 		if family == 0 then free = free + f end
 	end
-	freeText:SetText(L.BG_FREE:format(free))
-	moneyText:SetText(moneyString(call(_G.GetMoney) or 0))
+	v.freeText:SetText(L.BG_FREE:format(free))
+	if v.moneyText then v.moneyText:SetText(moneyString(call(_G.GetMoney) or 0)) end
 	local CC = container()
-	local shown = S().slots
-	for i, sb in ipairs(bagSlots) do
-		sb:SetShown(shown and true or false)
-		local inv = call(CC.ContainerIDToInventoryID, i)
+	local shown = S()[v.slotsKey]
+	local bought = v.isBank and bankBought() or nil
+	local firstLocked
+	local last
+	for i, sb in ipairs(v.bagSlots) do
+		local bag = sb.bag
+		sb:SetShown(shown and bag ~= nil)
+		if bag and shown then last = sb end
+		local inv = bag and call(CC.ContainerIDToInventoryID, bag)
 		sb.inv = inv
-		local tex = inv and call(_G.GetInventoryItemTexture, "player", inv)
-		sb.icon:SetTexture(tex)
-		sb.icon:SetShown(tex ~= nil)
+		sb.locked = v.isBank and bought ~= nil and i >= bought
+		local tex = inv and not sb.locked and call(_G.GetInventoryItemTexture, "player", inv)
+		if sb.locked then
+			sb.icon:SetTexture(LOCK)
+			sb.icon:SetTexCoord(0, 1, 0, 1)
+			sb.icon:SetVertexColor(T:RGB("text3"))
+			sb.icon:Show()
+			if not firstLocked and shown then firstLocked = sb end
+		else
+			sb.icon:SetTexture(tex)
+			sb.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+			sb.icon:SetVertexColor(1, 1, 1)
+			sb.icon:SetShown(tex ~= nil)
+		end
 	end
-	freeText:ClearAllPoints()
-	if shown and bagSlots[1] then
-		freeText:SetPoint("LEFT", bagSlots[#bagSlots], "RIGHT", 10, 0)
+	v.freeText:ClearAllPoints()
+	if last then
+		v.freeText:SetPoint("LEFT", last, "RIGHT", 10, 0)
 	else
-		freeText:SetPoint("LEFT", footer, "LEFT", PAD, 0)
+		v.freeText:SetPoint("LEFT", v.footer, "LEFT", PAD, 0)
 	end
+	if v.isBank then placeBuyer(firstLocked) end
 end
 
-local function refresh()
-	if not win then return end
-	if not win:IsShown() then
-		dirty = true
-		return
-	end
-	dirty = false
-	local s = S()
-	local size, per = s.size, s.per
+local function refresh(v)
+	if not v.win or not v.win:IsShown() then return end
+	local size, per = O(v, "size"), O(v, "per")
+	local content = v.content
 	-- toutes les cases cachées, puis montrées là où elles vont
-	for _, list in pairs(buttons) do
+	for _, list in pairs(v.buttons) do
 		for _, b in pairs(list) do b:Hide() end
 	end
-	for _, pool in ipairs({ labels, rights, lines }) do
+	for _, pool in ipairs({ v.labels, v.rights, v.lines }) do
 		for _, o in ipairs(pool) do o:Hide() end
 	end
 	local normal, special = {}, {}
-	for bag = 0, lastBag() do
+	for _, bag in ipairs(v.list()) do
 		local n = numSlots(bag)
 		if n > 0 then
 			local _, family = freeAndFamily(bag)
-			local list = (s.special and family ~= 0) and special or normal
+			local list = (O(v, "special") and family ~= 0) and special or normal
 			list[#list + 1] = bag
 		end
 	end
@@ -403,12 +540,12 @@ local function refresh()
 	local nl, nr, nline = 0, 0, 0
 	local function place(items)
 		for i, it in ipairs(items) do
-			local b = buttonFor(it.bag, it.slot)
+			local b = buttonFor(v, it.bag, it.slot)
 			b:SetSize(size, size)
 			b:ClearAllPoints()
 			b:SetPoint("TOPLEFT", content, "TOPLEFT", PAD + ((i - 1) % per) * (size + GAP),
 				-(y + math.floor((i - 1) / per) * (size + GAP)))
-			paintButton(b, it.item, size)
+			paintButton(v, b, it.item, size)
 			b.hydre.dim:SetShown(query ~= "" and not (it.item and BL.Match(it.item.name, query)))
 			b:Show()
 		end
@@ -416,13 +553,13 @@ local function refresh()
 	end
 	local function title(text, right)
 		nl = nl + 1
-		local lb = pooled(labels, nl, newLabel)
+		local lb = pooled(v.labels, nl, function() return Widgets:Label(content, "") end)
 		lb:SetText(T:SmallCaps(text))
 		lb:ClearAllPoints()
 		lb:SetPoint("TOPLEFT", content, "TOPLEFT", PAD, -(y + 6))
 		if right then
 			nr = nr + 1
-			local r = pooled(rights, nr, newRight)
+			local r = pooled(v.rights, nr, function() return Widgets:Text(content, "small", "text3", "") end)
 			r:SetText(right)
 			r:ClearAllPoints()
 			r:SetPoint("TOPRIGHT", content, "TOPLEFT", width - PAD, -(y + 6))
@@ -431,7 +568,7 @@ local function refresh()
 	end
 	local function line()
 		nline = nline + 1
-		local ln = pooled(lines, nline, newLine)
+		local ln = pooled(v.lines, nline, function() return Widgets:Line(content, "line") end)
 		ln:ClearAllPoints()
 		ln:SetPoint("TOPLEFT", content, "TOPLEFT", PAD, -(y + 8))
 		ln:SetPoint("TOPRIGHT", content, "TOPLEFT", width - PAD, -(y + 8))
@@ -443,7 +580,7 @@ local function refresh()
 		return out
 	end
 	y = 8
-	if s.categories then
+	if O(v, "categories") then
 		local groups = {}
 		for _, key in ipairs(BL.CATEGORIES) do groups[key] = {} end
 		for _, bag in ipairs(normal) do
@@ -484,8 +621,12 @@ local function refresh()
 		place(read(bag))
 	end
 	y = y + 10
-	win:SetSize(math.max(width, 260), HEADER + SEARCH_H + 10 + y + FOOTER)
-	updateFooter()
+	v.win:SetSize(math.max(width, 260), HEADER + SEARCH_H + 10 + y + FOOTER)
+	updateFooter(v)
+end
+
+local function refreshAll()
+	for _, v in ipairs(views) do refresh(v) end
 end
 
 local pending = false
@@ -494,99 +635,54 @@ local function requestRefresh()
 	pending = true
 	_G.C_Timer.After(0, function()
 		pending = false
-		refresh()
+		refreshAll()
 	end)
 end
 
 ---------------------------------------------------------------------------
--- Fenêtre
+-- Fenêtres
 ---------------------------------------------------------------------------
-local function placeWindow()
-	local p = S().pos or DEFAULT_POS
-	win:ClearAllPoints()
-	win:SetPoint(p[1], UIParent, p[4] or p[1], p[2], p[3])
+-- Banque : libre par défaut (sa place à elle) ; collée à gauche des sacs si le réglage le demande (elle suit alors
+-- les sacs et ne se déplace jamais seule)
+local function bankAttached() return S().bankAttach and true or false end
+
+local function placeWindow(v)
+	if v.isBank and bankAttached() then
+		v.win:ClearAllPoints()
+		v.win:SetPoint("BOTTOMRIGHT", bags.win, "BOTTOMLEFT", -10, 0)
+		return
+	end
+	local p = S()[K(v, "pos")] or (v.isBank and DEFAULT_BANK_POS or DEFAULT_POS)
+	v.win:ClearAllPoints()
+	v.win:SetPoint(p[1], UIParent, p[4] or p[1], p[2], p[3])
 end
 
-local function headerButton(texture, size)
-	local b = Widgets:IconButton(win, texture, size, "accent")
+local function headerButton(v, texture, size, level)
+	local b = Widgets:IconButton(v.win, texture, size, "accent")
 	b:SetColor("accent", "white")
+	b:SetFrameLevel(level)
 	return b
 end
 
-local function build()
-	if win then return end
-	win = CreateFrame("Frame", "HydreUIBags", UIParent)
-	win:SetFrameStrata("MEDIUM")
-	win:SetToplevel(true)
-	win:SetClampedToScreen(true)
-	win:EnableMouse(true)
-	win:Hide()
-	local bg = win:CreateTexture(nil, "BACKGROUND", nil, -8)
-	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("bg"))
-	Widgets:Border(win, "line2")
-	_G.tinsert(_G.UISpecialFrames, "HydreUIBags") -- Échap la ferme
-	-- déplacée en glissant sa barre de titre ; rangée par son coin bas droit (elle grandit vers le haut et la gauche)
-	win:SetMovable(true)
-	local drag = CreateFrame("Frame", nil, win)
-	drag:SetPoint("TOPLEFT")
-	drag:SetPoint("TOPRIGHT")
-	drag:SetHeight(HEADER)
-	drag:EnableMouse(true)
-	drag:RegisterForDrag("LeftButton")
-	drag:SetScript("OnDragStart", function() win:StartMoving() end)
-	drag:SetScript("OnDragStop", function()
-		win:StopMovingOrSizing()
-		local right, bottom = win:GetRight(), win:GetBottom()
-		if right and bottom then
-			S().pos = { "BOTTOMRIGHT", math.floor(right - UIParent:GetRight() + 0.5), math.floor(bottom + 0.5), "BOTTOMRIGHT" }
-		end
-		placeWindow()
-	end)
-	local titleText = Widgets:Label(win, L.BG_TITLE)
-	titleText:SetPoint("LEFT", win, "TOPLEFT", PAD, -HEADER / 2)
-	local close = headerButton(T.tex.close, 12)
-	close:SetFrameLevel(drag:GetFrameLevel() + 2)
-	close:SetPoint("RIGHT", win, "TOPRIGHT", -6, -HEADER / 2)
-	close:SetScript("OnClick", function() win:Hide() end)
-	local grid = headerButton(T.tex.grid, 13)
-	grid:SetFrameLevel(drag:GetFrameLevel() + 2)
-	grid:SetPoint("RIGHT", close, "LEFT", -2, 0)
-	grid:SetScript("OnClick", function(self)
-		S().categories = not S().categories
-		refresh()
-		Widgets:ShowTooltip(self, S().categories and L.BG_TO_GRID or L.BG_TO_CATS)
-	end)
-	grid:HookScript("OnEnter", function(self) Widgets:ShowTooltip(self, S().categories and L.BG_TO_GRID or L.BG_TO_CATS) end)
-	grid:HookScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
-	local drawer = headerButton(T.tex.drawer, 13)
-	drawer:SetFrameLevel(drag:GetFrameLevel() + 2)
-	drawer:SetPoint("RIGHT", grid, "LEFT", -2, 0)
-	drawer:SetScript("OnClick", function()
-		S().slots = not S().slots
-		updateFooter()
-	end)
-	Widgets:SetTooltip(drawer, L.BG_SLOTS, L.BG_SLOTS_DESC)
-	-- trier : la fonction de tri du jeu (pas en combat)
-	local sort = headerButton(T.tex.tidy, 14)
-	sort:SetFrameLevel(drag:GetFrameLevel() + 2)
-	sort:SetPoint("RIGHT", drawer, "LEFT", -2, 0)
-	sort:SetScript("OnClick", function()
-		if _G.InCombatLockdown() then return UI:Print(L.BG_SORT_COMBAT) end
-		local CC = container()
-		if CC and CC.SortBags then pcall(CC.SortBags) elseif type(_G.SortBags) == "function" then pcall(_G.SortBags) end
-	end)
-	Widgets:SetTooltip(sort, L.BG_SORT, L.BG_SORT_DESC)
-	local hline = Widgets:Line(win, "line2")
-	hline:SetPoint("TOPLEFT", win, "TOPLEFT", 1, -HEADER)
-	hline:SetPoint("TOPRIGHT", win, "TOPRIGHT", -1, -HEADER)
+local function sortView(v)
+	if _G.InCombatLockdown() then return UI:Print(L.BG_SORT_COMBAT) end
+	local CC = container()
+	if not CC then return end
+	if v.isBank then
+		if CC.SortBankBags then pcall(CC.SortBankBags)
+		elseif CC.SortBank then pcall(CC.SortBank, BANK_CHAR) end
+	elseif CC.SortBags then
+		pcall(CC.SortBags)
+	end
+end
 
-	-- recherche
-	search = CreateFrame("EditBox", nil, win)
+local syncing = false
+local function buildSearch(v)
+	local search = CreateFrame("EditBox", nil, v.win)
 	search:SetAutoFocus(false)
 	search:SetHeight(SEARCH_H)
-	search:SetPoint("TOPLEFT", win, "TOPLEFT", PAD, -(HEADER + 8))
-	search:SetPoint("TOPRIGHT", win, "TOPRIGHT", -PAD, -(HEADER + 8))
+	search:SetPoint("TOPLEFT", v.win, "TOPLEFT", PAD, -(HEADER + 8))
+	search:SetPoint("TOPRIGHT", v.win, "TOPRIGHT", -PAD, -(HEADER + 8))
 	search:SetTextInsets(24, 6, 0, 0)
 	T:SetFontSize(search, "text", 11)
 	search:SetTextColor(T:RGB("text"))
@@ -611,78 +707,196 @@ local function build()
 	search:SetScript("OnTextChanged", function(self)
 		local t = self:GetText() or ""
 		hint:SetShown(t == "")
-		if t ~= query then
-			query = t
-			refresh()
+		if syncing or t == query then return end
+		query = t
+		-- recherche commune : l'autre fenêtre suit
+		syncing = true
+		for _, other in ipairs(views) do
+			if other ~= v and other.search and other.search:GetText() ~= t then other.search:SetText(t) end
 		end
+		syncing = false
+		refreshAll()
 	end)
+	v.search = search
+end
 
-	content = CreateFrame("Frame", nil, win)
-	content:SetPoint("TOPLEFT", win, "TOPLEFT", 0, -(HEADER + SEARCH_H + 10))
-	content:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", 0, FOOTER)
+local function buildSlot(v, i, footer)
+	local sb = CreateFrame("Button", nil, footer)
+	sb:SetSize(20, 20)
+	sb:SetPoint("LEFT", footer, "LEFT", PAD + (i - 1) * 24, 0)
+	local e = sb:CreateTexture(nil, "BACKGROUND", nil, -8)
+	e:SetAllPoints()
+	e:SetColorTexture(T:RGB("label"))
+	local ib = sb:CreateTexture(nil, "BACKGROUND", nil, -7)
+	ib:SetPoint("TOPLEFT", 1, -1)
+	ib:SetPoint("BOTTOMRIGHT", -1, 1)
+	ib:SetColorTexture(T:RGB("tile"))
+	sb.icon = sb:CreateTexture(nil, "ARTWORK")
+	sb.icon:SetPoint("TOPLEFT", 2, -2)
+	sb.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+	sb.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	sb:RegisterForDrag("LeftButton")
+	local function useSlot(self)
+		if not self.inv or self.locked then return end
+		if call(_G.CursorHasItem) then call(_G.PutItemInBag, self.inv) else call(_G.PickupBagFromSlot, self.inv) end
+	end
+	sb:SetScript("OnClick", useSlot)
+	sb:SetScript("OnDragStart", function(self)
+		if self.inv and not self.locked then call(_G.PickupBagFromSlot, self.inv) end
+	end)
+	sb:SetScript("OnReceiveDrag", useSlot)
+	sb:SetScript("OnEnter", function(self)
+		local tip = _G.GameTooltip
+		tip:SetOwner(self, "ANCHOR_TOP")
+		if self.locked then
+			local cost = bankNextCost()
+			if buyer and buyer.slot == self and buyer:IsShown() and cost then
+				tip:SetText(L.BG_BUY:format(moneyString(cost)))
+			else
+				---@diagnostic disable-next-line: missing-parameter
+				tip:SetText(L.BG_LOCKED)
+			end
+		elseif self.inv then
+			---@diagnostic disable-next-line: missing-parameter
+			if not tip:SetInventoryItem("player", self.inv) then tip:SetText(L.BG_EMPTY_SLOT) end
+		else
+			return
+		end
+		tip:Show()
+	end)
+	sb:SetScript("OnLeave", function() _G.GameTooltip:Hide() end)
+	return sb
+end
 
-	-- bas : sacs équipés, places libres, argent
-	footer = CreateFrame("Frame", nil, win)
+local function buildView(v)
+	if v.win then return end
+	local win = CreateFrame("Frame", v.frameName, UIParent)
+	v.win = win
+	win:SetFrameStrata("MEDIUM")
+	win:SetToplevel(true)
+	win:SetClampedToScreen(true)
+	win:EnableMouse(true)
+	win:Hide()
+	local bg = win:CreateTexture(nil, "BACKGROUND", nil, -8)
+	bg:SetAllPoints()
+	bg:SetColorTexture(T:RGB("bg"))
+	Widgets:Border(win, "line2")
+	_G.tinsert(_G.UISpecialFrames, v.frameName) -- Échap la ferme
+	-- déplacée en glissant sa barre de titre. Sacs : rangés par leur coin bas droit (ils grandissent vers le haut et
+	-- la gauche) ; banque : par son coin haut gauche (elle grandit vers le bas et la droite), sauf collée aux sacs
+	local drag = CreateFrame("Frame", nil, win)
+	drag:SetPoint("TOPLEFT")
+	drag:SetPoint("TOPRIGHT")
+	drag:SetHeight(HEADER)
+	win:SetMovable(true)
+	drag:EnableMouse(true)
+	drag:RegisterForDrag("LeftButton")
+	drag:SetScript("OnDragStart", function()
+		if v.isBank and bankAttached() then return end
+		win:StartMoving()
+		v.moving = true
+	end)
+	drag:SetScript("OnDragStop", function()
+		if not v.moving then return end
+		v.moving = false
+		win:StopMovingOrSizing()
+		if v.isBank then
+			local left, top = win:GetLeft(), win:GetTop()
+			if left and top then
+				S().bankPos = { "TOPLEFT", math.floor(left + 0.5), math.floor(top - UIParent:GetTop() + 0.5), "TOPLEFT" }
+			end
+		else
+			local right, bottom = win:GetRight(), win:GetBottom()
+			if right and bottom then
+				S().pos = { "BOTTOMRIGHT", math.floor(right - UIParent:GetRight() + 0.5), math.floor(bottom + 0.5),
+					"BOTTOMRIGHT" }
+			end
+		end
+		placeWindow(v)
+	end)
+	local level = drag:GetFrameLevel() + 2
+	local titleText = Widgets:Label(win, L[v.title])
+	titleText:SetPoint("LEFT", win, "TOPLEFT", PAD, -HEADER / 2)
+	local close = headerButton(v, T.tex.close, 12, level)
+	close:SetPoint("RIGHT", win, "TOPRIGHT", -6, -HEADER / 2)
+	close:SetScript("OnClick", function() win:Hide() end)
+	local grid = headerButton(v, T.tex.grid, 13, level)
+	grid:SetPoint("RIGHT", close, "LEFT", -2, 0)
+	local function gridTip(self) Widgets:ShowTooltip(self, S()[v.catKey] and L.BG_TO_GRID or L.BG_TO_CATS) end
+	grid:SetScript("OnClick", function(self)
+		S()[v.catKey] = not S()[v.catKey]
+		refresh(v)
+		gridTip(self)
+	end)
+	grid:HookScript("OnEnter", gridTip)
+	grid:HookScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
+	local drawer = headerButton(v, T.tex.drawer, 13, level)
+	drawer:SetPoint("RIGHT", grid, "LEFT", -2, 0)
+	drawer:SetScript("OnClick", function()
+		S()[v.slotsKey] = not S()[v.slotsKey]
+		updateFooter(v)
+	end)
+	Widgets:SetTooltip(drawer, L.BG_SLOTS, v.isBank and L.BG_BANK_SLOTS_DESC or L.BG_SLOTS_DESC)
+	-- trier : la fonction de tri du jeu (pas en combat)
+	local sort = headerButton(v, T.tex.tidy, 14, level)
+	sort:SetPoint("RIGHT", drawer, "LEFT", -2, 0)
+	sort:SetScript("OnClick", function() sortView(v) end)
+	Widgets:SetTooltip(sort, v.isBank and L.BG_SORT_BANK or L.BG_SORT, L.BG_SORT_DESC)
+	local hline = Widgets:Line(win, "line2")
+	hline:SetPoint("TOPLEFT", win, "TOPLEFT", 1, -HEADER)
+	hline:SetPoint("TOPRIGHT", win, "TOPRIGHT", -1, -HEADER)
+	buildSearch(v)
+
+	v.content = CreateFrame("Frame", nil, win)
+	v.content:SetPoint("TOPLEFT", win, "TOPLEFT", 0, -(HEADER + SEARCH_H + 10))
+	v.content:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", 0, FOOTER)
+
+	-- bas : emplacements de sac, places libres, argent (sacs)
+	local footer = CreateFrame("Frame", nil, win)
+	v.footer = footer
 	footer:SetPoint("BOTTOMLEFT")
 	footer:SetPoint("BOTTOMRIGHT")
 	footer:SetHeight(FOOTER)
 	local fline = Widgets:Line(footer, "line2")
 	fline:SetPoint("TOPLEFT", 1, 0)
 	fline:SetPoint("TOPRIGHT", -1, 0)
-	for i = 1, (_G.NUM_BAG_SLOTS or 4) do
-		local sb = CreateFrame("Button", nil, footer)
-		sb:SetSize(20, 20)
-		sb:SetPoint("LEFT", footer, "LEFT", PAD + (i - 1) * 24, 0)
-		local e = sb:CreateTexture(nil, "BACKGROUND", nil, -8)
-		e:SetAllPoints()
-		e:SetColorTexture(T:RGB("label"))
-		local ib = sb:CreateTexture(nil, "BACKGROUND", nil, -7)
-		ib:SetPoint("TOPLEFT", 1, -1)
-		ib:SetPoint("BOTTOMRIGHT", -1, 1)
-		ib:SetColorTexture(T:RGB("tile"))
-		sb.icon = sb:CreateTexture(nil, "ARTWORK")
-		sb.icon:SetPoint("TOPLEFT", 2, -2)
-		sb.icon:SetPoint("BOTTOMRIGHT", -2, 2)
-		sb.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-		sb:RegisterForDrag("LeftButton")
-		local function useSlot(self)
-			if not self.inv then return end
-			if call(_G.CursorHasItem) then call(_G.PutItemInBag, self.inv) else call(_G.PickupBagFromSlot, self.inv) end
-		end
-		sb:SetScript("OnClick", useSlot)
-		sb:SetScript("OnDragStart", function(self) if self.inv then call(_G.PickupBagFromSlot, self.inv) end end)
-		sb:SetScript("OnReceiveDrag", useSlot)
-		sb:SetScript("OnEnter", function(self)
-			if not self.inv then return end
-			local tip = _G.GameTooltip
-			tip:SetOwner(self, "ANCHOR_TOP")
-			---@diagnostic disable-next-line: missing-parameter
-			if not tip:SetInventoryItem("player", self.inv) then tip:SetText(L.BG_EMPTY_SLOT) end
-			tip:Show()
-		end)
-		sb:SetScript("OnLeave", function() _G.GameTooltip:Hide() end)
-		bagSlots[i] = sb
+	for i, bag in ipairs(v.slotBags()) do
+		local sb = buildSlot(v, i, footer)
+		sb.bag = bag
+		v.bagSlots[i] = sb
 	end
-	freeText = Widgets:Text(footer, "small", "text2", "")
-	moneyText = Widgets:Text(footer, "small", "text", "")
-	moneyText:SetPoint("RIGHT", footer, "RIGHT", -PAD, 0)
-	-- survol de l'argent : l'or de chaque perso du compte
-	local moneyHit = CreateFrame("Frame", nil, footer)
-	moneyHit:SetPoint("TOPLEFT", moneyText, "TOPLEFT", -4, 6)
-	moneyHit:SetPoint("BOTTOMRIGHT", moneyText, "BOTTOMRIGHT", 4, -6)
-	moneyHit:EnableMouse(true)
-	moneyHit:SetScript("OnEnter", moneyTooltip)
-	moneyHit:SetScript("OnLeave", function() _G.GameTooltip:Hide() end)
+	v.freeText = Widgets:Text(footer, "small", "text2", "")
+	if not v.isBank then
+		v.moneyText = Widgets:Text(footer, "small", "text", "")
+		v.moneyText:SetPoint("RIGHT", footer, "RIGHT", -PAD, 0)
+		-- survol de l'argent : l'or de chaque perso du compte
+		local moneyHit = CreateFrame("Frame", nil, footer)
+		moneyHit:SetPoint("TOPLEFT", v.moneyText, "TOPLEFT", -4, 6)
+		moneyHit:SetPoint("BOTTOMRIGHT", v.moneyText, "BOTTOMRIGHT", 4, -6)
+		moneyHit:EnableMouse(true)
+		moneyHit:SetScript("OnEnter", moneyTooltip)
+		moneyHit:SetScript("OnLeave", function() _G.GameTooltip:Hide() end)
+	end
 
-	win:SetScript("OnShow", function()
-		refresh()
-	end)
+	win:SetScript("OnShow", function() refresh(v) end)
 	win:SetScript("OnHide", function()
-		search:SetText("")
-		search:ClearFocus()
+		-- la recherche repart de zéro quand plus aucune fenêtre n'est ouverte
+		local other = v.isBank and bags or bank
+		if not (other.win and other.win:IsShown()) then v.search:SetText("") end
+		v.search:ClearFocus()
+		if v.isBank then
+			if bankOpen then closeBank() end
+			placeBuyer(nil)
+		end
 	end)
-	placeWindow()
 	win:SetSize(300, 200)
+end
+
+local function build()
+	buildView(bags)
+	buildView(bank)
+	placeWindow(bags)
+	placeWindow(bank)
 end
 
 ---------------------------------------------------------------------------
@@ -696,15 +910,61 @@ local function want(what)
 	_G.C_Timer.After(0, function()
 		local w = intent
 		intent = nil
+		local win = bags.win
 		if not win or not w then return end
 		if w == "toggle" then
 			win:SetShown(not win:IsShown())
 		elseif w == "open" then
 			win:Show()
-		else
+		elseif not bankOpen then -- chez le banquier, les sacs restent ouverts avec la banque
 			win:Hide()
 		end
 	end)
+end
+
+---------------------------------------------------------------------------
+-- Banque : celle du jeu reste ouverte (il en a besoin pour ranger d'un clic droit) mais invisible, hors de l'écran
+---------------------------------------------------------------------------
+local function useOurBank()
+	return el.on and S().bank
+end
+
+local bankHooked = false
+local function stashGameBank()
+	local f = _G.BankFrame
+	if bankHooked or not f then return end
+	bankHooked = true
+	local moving = false
+	local function stash(self)
+		if moving or not useOurBank() then return end
+		moving = true
+		self:SetAlpha(0)
+		self:SetClampedToScreen(false)
+		self:ClearAllPoints()
+		self:SetPoint("TOPRIGHT", UIParent, "TOPLEFT", -5000, 5000)
+		moving = false
+	end
+	f:HookScript("OnShow", stash)
+	_G.hooksecurefunc(f, "SetPoint", stash)
+	if f:IsShown() then stash(f) end
+end
+
+local function onBankOpened()
+	if bankOpen then return end
+	bankOpen = true
+	stashGameBank()
+	if useOurBank() then
+		bags.win:Show()
+		bank.win:Show()
+		requestRefresh()
+	end
+end
+
+local function onBankClosed()
+	if not bankOpen then return end
+	bankOpen = false
+	bank.win:Hide()
+	placeBuyer(nil)
 end
 
 local function isPlayerBagFrame(frame)
@@ -758,7 +1018,7 @@ local function registerEdit()
 	if not E then return end
 	E:Register({
 		key = "bags.window", name = L.BG_TITLE_PLAIN, owner = L.BG_NAME, point = "BOTTOMRIGHT",
-		get = function() return win end,
+		get = function() return bags.win end,
 		hidden = L.BG_HIDDEN,
 		getPos = function()
 			local p = S().pos or DEFAULT_POS
@@ -766,9 +1026,24 @@ local function registerEdit()
 		end,
 		setPos = function(point, x, y)
 			S().pos = point and { point, x, y, "CENTER" } or nil
-			placeWindow()
+			placeWindow(bags)
 		end,
-		settings = function() UI.Window:Open("el:sacs") end,
+		settings = function() UI.Window:Open("el:sacs:bags") end,
+	})
+	E:Register({
+		key = "bags.bank", name = L.BG_BANK, owner = L.BG_NAME, point = "TOPLEFT",
+		get = function() return bank.win end,
+		offered = function() return not bankAttached() end, -- collée aux sacs : elle les suit
+		hidden = L.BG_BANK_HIDDEN,
+		getPos = function()
+			local p = S().bankPos or DEFAULT_BANK_POS
+			return p[1], p[2], p[3], p[4] or p[1]
+		end,
+		setPos = function(point, x, y)
+			S().bankPos = point and { point, x, y, "CENTER" } or nil
+			placeWindow(bank)
+		end,
+		settings = function() UI.Window:Open("el:sacs:bank") end,
 	})
 end
 
@@ -777,48 +1052,66 @@ end
 ---------------------------------------------------------------------------
 local COL_W, COL_GAP, ROW_H, GAP_ROWS, SLIDER_W = 350, 40, 44, 22, 120
 
-local function buildPage(frame)
-	local c = {}
-	local rows = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
-	local right = CreateFrame("Frame", nil, frame)
-	right:SetPoint("TOPLEFT", frame, "TOPLEFT", COL_W + COL_GAP, 0)
-	right:SetSize(COL_W, 10)
-	local rows2 = Widgets:Rows(right, COL_W, ROW_H, GAP_ROWS)
-	local function set(key)
-		return function(v)
-			S()[key] = v
-			refresh()
+-- Une rubrique par fenêtre (« Sacs », « Banque »), aux réglages indépendants
+local function buildPage(v)
+	return function(frame)
+		local c = {}
+		local rows = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
+		local right = CreateFrame("Frame", nil, frame)
+		right:SetPoint("TOPLEFT", frame, "TOPLEFT", COL_W + COL_GAP, 0)
+		right:SetSize(COL_W, 10)
+		local rows2 = Widgets:Rows(right, COL_W, ROW_H, GAP_ROWS)
+		local function set(key)
+			return function(value)
+				S()[key] = value
+				refreshAll()
+			end
 		end
+		local function switch(key)
+			c[key] = Widgets:Switch(frame, set(K(v, key)))
+			return c[key]
+		end
+		local function slider(key, min, max, step)
+			c[key] = Widgets:Slider(frame, { min = min, max = max, step = step, width = SLIDER_W, value = O(v, key),
+				onChange = set(K(v, key)) })
+			return c[key]
+		end
+		if v.isBank then
+			rows:Section(L.BG_SEC_BANK)
+			c.bank = Widgets:Switch(frame, set("bank"))
+			rows:Row(L.BG_BANK_STYLE, L.BG_BANK_STYLE_DESC, c.bank)
+			c.attach = Widgets:Switch(frame, function(value)
+				S().bankAttach = value
+				placeWindow(bank)
+			end)
+			rows:Row(L.BG_ATTACH, L.BG_ATTACH_DESC, c.attach)
+			rows:Gap()
+		end
+		rows:Section(L.BG_SEC_SORT)
+		rows:Row(L.BG_CATEGORIES, L.BG_CATEGORIES_DESC, switch("categories"))
+		rows:Row(L.BG_SPECIAL, L.BG_SPECIAL_DESC, switch("special"))
+		rows:Gap()
+		rows:Section(L.BG_SEC_LAYOUT)
+		rows:Row(L.BG_PER, nil, slider("per", 6, 24, 1))
+		rows:Row(L.BG_SIZE, nil, slider("size", 28, 52, 2))
+		rows2:Section(L.BG_SEC_SHOW)
+		rows2:Row(L.BG_ILVL, nil, switch("ilvl"))
+		rows2:Row(L.BG_QUALITY, nil, switch("quality"))
+		rows2:Row(L.BG_NEW, L.BG_NEW_DESC, switch("new"))
+		rows2:Row(L.BG_QUEST, L.BG_QUEST_DESC, switch("quest"))
+		frame.controls = c
 	end
-	local function switch(key)
-		c[key] = Widgets:Switch(frame, set(key))
-		return c[key]
-	end
-	local function slider(key, min, max, step)
-		c[key] = Widgets:Slider(frame, { min = min, max = max, step = step, width = SLIDER_W, value = S()[key],
-			onChange = set(key) })
-		return c[key]
-	end
-	rows:Section(L.BG_SEC_SORT)
-	rows:Row(L.BG_CATEGORIES, L.BG_CATEGORIES_DESC, switch("categories"))
-	rows:Row(L.BG_SPECIAL, L.BG_SPECIAL_DESC, switch("special"))
-	rows:Gap()
-	rows:Section(L.BG_SEC_LAYOUT)
-	rows:Row(L.BG_PER, nil, slider("per", 6, 20, 1))
-	rows:Row(L.BG_SIZE, nil, slider("size", 28, 52, 2))
-	rows2:Section(L.BG_SEC_SHOW)
-	rows2:Row(L.BG_ILVL, nil, switch("ilvl"))
-	rows2:Row(L.BG_QUALITY, nil, switch("quality"))
-	rows2:Row(L.BG_NEW, L.BG_NEW_DESC, switch("new"))
-	rows2:Row(L.BG_QUEST, L.BG_QUEST_DESC, switch("quest"))
-	frame.controls = c
 end
 
-local function showPage(frame)
-	local s, c = S(), frame.controls
-	for _, key in ipairs({ "per", "size" }) do c[key]:SetValue(s[key]) end
-	for _, key in ipairs({ "categories", "special", "ilvl", "quality", "new", "quest" }) do
-		c[key]:SetChecked(s[key] and true or false)
+local function showPage(v)
+	return function(frame)
+		local c = frame.controls
+		for _, key in ipairs({ "per", "size" }) do c[key]:SetValue(O(v, key)) end
+		for _, key in ipairs({ "categories", "special", "ilvl", "quality", "new", "quest" }) do
+			c[key]:SetChecked(O(v, key) and true or false)
+		end
+		if c.bank then c.bank:SetChecked(S().bank and true or false) end
+		if c.attach then c.attach:SetChecked(bankAttached()) end
 	end
 end
 
@@ -831,17 +1124,23 @@ el = UI.Elements:Register({
 	desc = L.BG_DESC,
 	order = 40,
 	default = false,
-	reload = true, -- les sacs du jeu ne reviennent qu'après un /reload
+	reload = true, -- les sacs et la banque du jeu ne reviennent qu'après un /reload
 	settings = { categories = true, special = true, per = 10, size = 38, ilvl = true, quality = true, new = true,
-		quest = true, slots = true }, -- et pos = { point, x, y, relPoint }
-	page = { build = buildPage, onShow = showPage },
+		quest = true, slots = true, bank = true, bankCategories = true, bankSpecial = true, bankPer = 14, bankSize = 38,
+		bankIlvl = true, bankQuality = true, bankNew = true, bankQuest = true, bankSlots = true, bankAttach = false },
+		-- et pos = { point, x, y, relPoint }
+	pages = {
+		{ key = "bags", label = L.BG_SUB_BAGS, desc = L.BG_SUB_BAGS_DESC, build = buildPage(bags), onShow = showPage(bags) },
+		{ key = "bank", label = L.BG_SUB_BANK, desc = L.BG_SUB_BANK_DESC, build = buildPage(bank), onShow = showPage(bank) },
+	},
 	Enable = function()
 		build()
 		hideGameBags()
 		hookToggles()
 		for _, event in ipairs({ "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "BAG_NEW_ITEMS_UPDATED",
 			"QUEST_ACCEPTED", "QUEST_REMOVED", "UNIT_QUEST_LOG_CHANGED", "PLAYER_EQUIPMENT_CHANGED",
-			"BAG_CONTAINER_UPDATE" }) do
+			"BAG_CONTAINER_UPDATE", "PLAYERBANKSLOTS_CHANGED", "PLAYERBANKBAGSLOTS_CHANGED", "BANK_TABS_CHANGED",
+			"BANK_TAB_SETTINGS_UPDATED" }) do
 			pcall(UI.On, UI, event, el, requestRefresh)
 		end
 		noteMoney()
@@ -849,12 +1148,32 @@ el = UI.Elements:Register({
 			noteMoney()
 			requestRefresh()
 		end)
+		-- banquier : selon la version du jeu, l'un ou l'autre de ces évènements (ou les deux)
+		pcall(UI.On, UI, "BANKFRAME_OPENED", el, onBankOpened)
+		pcall(UI.On, UI, "BANKFRAME_CLOSED", el, onBankClosed)
+		local banker = _G.Enum and _G.Enum.PlayerInteractionType and _G.Enum.PlayerInteractionType.Banker
+		if banker then
+			pcall(UI.On, UI, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", el, function(kind)
+				if kind == banker then onBankOpened() end
+			end)
+			pcall(UI.On, UI, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE", el, function(kind)
+				if kind == banker then onBankClosed() end
+			end)
+		end
+		-- en combat : le bouton d'achat protégé s'en va avant que tout se fige ; après, il revient
+		UI:On("PLAYER_REGEN_DISABLED", el, function() if buyer then buyer:Hide() end end)
+		UI:On("PLAYER_REGEN_ENABLED", el, function() if bankOpen then updateFooter(bank) end end)
+		stashGameBank()
 		registerEdit()
-		if dirty and win:IsShown() then refresh() end
 	end,
 	Disable = function()
 		UI:OffAll(el)
-		if win then win:Hide() end
-		if UI.Edit then UI.Edit:Unregister("bags.window") end
+		for _, v in ipairs(views) do
+			if v.win then v.win:Hide() end
+		end
+		if UI.Edit then
+			UI.Edit:Unregister("bags.window")
+			UI.Edit:Unregister("bags.bank")
+		end
 	end,
 })

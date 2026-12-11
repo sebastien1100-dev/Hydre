@@ -429,6 +429,26 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Sacs, étape 2 : la banque (0.25.0, /reload)
+
+- [ ] Parler au banquier : « Banque » s'ouvre en haut à gauche, à sa place (les sacs s'ouvrent aussi) ; glisser sa
+      barre de titre : elle bouge, /reload : elle est restée ; mode édition : « Banque » se place. Réglage « Collée
+      aux sacs » : à gauche des sacs, elle les suit et ne se déplace plus seule ; plus rien de la banque
+      du jeu à l'écran, aucune zone invisible qui capte la souris.
+- [ ] Mêmes sections que les sacs (ou en vrac : bouton grille de la banque, sans changer les sacs) ; cases au même
+      style ; la page principale et les onglets achetés.
+- [ ] Clic droit sur un objet des sacs : il va dans la banque ; clic droit dans la banque : il revient. Glisser entre
+      les deux fenêtres ; infobulle au survol.
+- [ ] Recherche : « potion » dans l'une : les deux filtrent, le champ de l'autre suit ; Échap : tout revient.
+- [ ] Bouton « Trier la banque » : la banque se range ; en combat : message.
+- [ ] Bas : emplacements de la banque ; cadenas sur ceux à acheter ; survol du premier : « Acheter un emplacement ·
+      prix » ; clic : le jeu demande confirmation, il se débloque ; tiroir de la banque : cache ou montre (sans
+      toucher aux sacs).
+- [ ] Croix de la banque ou Échap : on quitte le banquier, les sacs restent ouverts ; s'éloigner : la banque se ferme.
+- [ ] Menu : « Sacs et banque », sous-rubriques « Sacs » et « Banque » ; changer les cases par rangée ou la taille
+      dans l'une ne change que sa fenêtre ; pareil pour les autres réglages. Banque » « Banque d'HydreUI » coupé,
+      /reload : banque du jeu.
+
 ## Plaques : PNJ amis au démarrage (0.24.2, redémarrer le jeu)
 
 - [ ] « PNJ amis » allumé, redémarrer le jeu : les PNJ amis (maître des écuries...) ont leur plaque tout de suite,

@@ -134,7 +134,7 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     10/12/2026, idées et pièges de CœurUI) : 1) ennemis (0.21.0) ; 2) amis, nom seul, barre si blessé (0.22.0) ;
     3) points de combo, autres estompées, rôle de menace, placement (0.23.0, docs/maquette-ui-plaques-3.png).
     Sacs (maquette docs/maquette-ui-sacs.png validée le 11/12/2026, idées et pièges de CœurUI ; vente et tri restent
-    à Hydre) : 1) sacs (0.24.0) ; 2) banque.
+    à Hydre) : 1) sacs (0.24.0) ; 2) banque (0.25.0).
 
 ## Plus tard
 

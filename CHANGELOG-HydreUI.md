@@ -2,6 +2,17 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.25.0 · 11/12/2026
+
+- Sacs, deuxième étape : la banque, au même style, chez le banquier (les sacs s'ouvrent avec elle). Sa propre place
+  (glisser sa barre de titre, ou mode édition) ; réglage « Collée aux sacs » : à leur gauche, elle les suit. Mêmes catégories ou en vrac (bouton à elle), recherche commune aux deux fenêtres, bouton « Trier la
+  banque ».
+- En bas : les emplacements de la banque ; ceux à acheter ont un cadenas, le premier s'achète d'un clic (hors combat).
+- La banque du jeu reste ouverte mais invisible : clic droit d'un objet des sacs vers la banque, et l'inverse.
+- L'élément s'appelle « Sacs et banque » ; deux sous-rubriques, « Sacs » et « Banque », chacune avec ses propres
+  réglages (rangement, sacs spéciaux, cases par rangée, taille, niveau, liseré, nouveaux, quête) ; « Banque
+  d'HydreUI » dans la sienne (coupé : celle du jeu, après un /reload).
+
 ## 0.24.2 · 11/12/2026
 
 - Plaques de nom : « PNJ amis » marche dès le démarrage du jeu (le jeu recoupait leurs plaques après HydreUI ; plus
