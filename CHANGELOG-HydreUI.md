@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.24.0 · 11/12/2026
+
+- Nouvel élément « Sacs » (docs/maquette-ui-sacs.png), première étape : une fenêtre pour tous tes sacs, à la place de
+  ceux du jeu (touche B, clic sur un sac, chez un marchand). Par catégories (Équipement, Consommables, Artisanat,
+  Quêtes, Divers, Camelote, Places libres) ou en vrac ; bouton dans la barre de titre.
+- Carquois et sacs de composants à part, en bas, avec leurs places libres. Recherche en haut : le reste s'assombrit.
+- Cases carrées comme les boutons d'action : liseré de la qualité, niveau d'objet, nombre, pastille sur un nouvel
+  objet, liseré jaune et « ! » pour les objets de quête, camelote éteinte. Clics, glisser, infobulle : ceux du jeu.
+- En bas : tes sacs équipés (bouton tiroir pour les cacher), places libres, argent. Déplacée en glissant sa barre de
+  titre, ou au mode édition.
+- La banque reste celle du jeu (étape 2). Vente de la camelote et tri : à Hydre.
+
 ## 0.23.0 · 11/12/2026
 
 - Plaques de nom, troisième étape (docs/maquette-ui-plaques-3.png) : points de combo sous la plaque de ta cible

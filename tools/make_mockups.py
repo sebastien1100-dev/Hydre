@@ -9552,6 +9552,175 @@ def mockup_ui_nameplates3():
     return cv.img
 
 
+ICON_TINTS = ["#4a5a6e", "#6e5a4a", "#4f6b52", "#6b4f62", "#5e6470", "#7a6a48", "#4a6a6a", "#665a7a"]
+
+
+def _bag_slot(cv, x, y, s, q=None, ilvl=None, count=None, new=False, quest=False, starts=False, junk=False,
+              dim=False, empty=False, n=0):
+    """Case de sac d'HydreUI (proposée) : carré net comme les boutons d'action, liseré gris fin, liseré de la
+    qualité à partir de « peu commun », niveau d'objet en bas à gauche, nombre en bas à droite."""
+    edge = "line2" if empty else ("gold" if quest else ({"Q2": "Q2", "Q3": "Q3", "Q4": "Q4"}.get(q, "label")))
+    cv.d.rectangle((x, y, x + s, y + s), fill=rgb("#111214" if empty else "tile"), outline=rgb(edge), width=2)
+    if empty:
+        return
+    cv.d.rectangle((x + 4, y + 4, x + s - 4, y + s - 4), fill=rgb(ICON_TINTS[n % len(ICON_TINTS)]))
+    if junk:
+        cv.rrect((x + 2, y + 2, x + s - 2, y + s - 2), 0, "#060607", alpha=110)
+    if ilvl:
+        cv.text((x + 5, y + s - 5), ilvl, int(s * 0.27), "white", weight="Medium")
+    if count:
+        cv.text((x + s - 5, y + s - 5), count, int(s * 0.3), "white", weight="Medium", anchor="rs")
+    if new:
+        cv.dot(x + s - 4, y + 4, 5, "accent")
+    if starts:
+        cv.dot(x + 6, y + 6, 8, "gold")
+        cv.text((x + 6, y + 11), "!", 13, "#101218", weight="Medium", anchor="ms")
+    if dim:
+        cv.rrect((x, y, x + s + 1, y + s + 1), 0, "#060607", alpha=170)
+
+
+def _bag_window(cv, x, y, per, s, gap, sections, title="Sacs", search="", special=True, grid=None, dim_all=None):
+    """Fenêtre des sacs : barre de titre (icônes vrac / catégories, tiroir, fermer), recherche, sections, sacs à
+    part, bas : emplacements de sac, places libres, argent."""
+    pad = 16
+    w = pad * 2 + per * s + (per - 1) * gap
+    # hauteur
+    rows_h = 0
+    if grid is not None:
+        rows_h = ((grid + per - 1) // per) * (s + gap)
+    else:
+        for name, items in sections:
+            rows_h += 30 + ((len(items) + per - 1) // per) * (s + gap) + 8
+    sp_h = 2 * (30 + s + gap) if special else 0
+    h = 44 + 44 + rows_h + sp_h + 56
+    cv.d.rectangle((x, y, x + w, y + h), fill=rgb("bg"), outline=rgb("line2"), width=2)
+    cv.label((x + pad, y + 28), title, 15)
+    # icônes : catégories / vrac, tiroir, fermer
+    ix = x + w - pad
+    cv.icon("Close32", int(ix - 18), y + 13, 18, "accent")
+    cv.icon("Grid32", int(ix - 52), y + 13, 18, "accent")
+    cv.icon("Dash32", int(ix - 86), y + 13, 18, "accent")
+    cv.hline(x + 2, x + w - 2, y + 44)
+    # recherche
+    fy = y + 54
+    cv.d.rectangle((x + pad, fy, x + w - pad, fy + 28), fill=rgb("tile"),
+                   outline=rgb("accent" if search else "line2"), width=2)
+    cv.icon("Search32", x + pad + 8, fy + 6, 16, "text2")
+    cv.text((x + pad + 32, fy + 20), search or "Rechercher", 15, "text" if search else "text3")
+    yy = y + 98
+    k = 0
+
+    def grid_items(items, yy):
+        nonlocal k
+        for i, it in enumerate(items):
+            cx = x + pad + (i % per) * (s + gap)
+            cy = yy + (i // per) * (s + gap)
+            it = dict(it)
+            if dim_all is not None:
+                it["dim"] = k not in dim_all
+            _bag_slot(cv, cx, cy, s, n=k, **it)
+            k += 1
+        return yy + ((len(items) + per - 1) // per) * (s + gap)
+
+    if grid is not None:
+        items = [it for _, its in sections for it in its]
+        items += [{"empty": True}] * (grid - len(items))
+        yy = grid_items(items, yy)
+    else:
+        for name, items in sections:
+            cv.label((x + pad, yy + 18), "%s · %d" % (name, len(items)), 13)
+            yy = grid_items(items, yy + 28) + 8
+    if special:
+        for name, free, n in (("Carquois", "4 libres sur 18", 4), ("Sac d'herbes", "12 libres sur 16", 4)):
+            cv.hline(x + pad, x + w - pad, yy + 4, "line")
+            cv.label((x + pad, yy + 24), name, 13)
+            cv.text((x + w - pad, yy + 24), free, 13, "text3", anchor="rs")
+            yy = grid_items([{"q": "Q1", "count": "200"}] * 2 + [{"empty": True}] * (n - 2), yy + 30)
+    # bas
+    cv.hline(x + 2, x + w - 2, y + h - 48)
+    by = y + h - 38
+    for i in range(5):
+        cv.d.rectangle((x + pad + i * 32, by, x + pad + i * 32 + 28, by + 28), fill=rgb("tile"),
+                       outline=rgb("label"), width=2)
+        cv.d.rectangle((x + pad + i * 32 + 4, by + 4, x + pad + i * 32 + 24, by + 24), fill=rgb("#5a4a3e"))
+    cv.text((x + pad + 5 * 32 + 12, by + 20), "38 libres", 15, "text2")
+    cv.coins = True
+    money_text(cv, x + w - pad, by + 20, [("124", "gold"), ("37", "silver"), ("12", "copper")], size=16)
+    return w, h
+
+
+def mockup_ui_bags():
+    """HydreUI : sacs (choix du joueur, 11/12/2026) : une fenêtre pour tous les sacs, par catégories ou en vrac,
+    qualité et niveau d'objet, nouveaux objets et quêtes, recherche, sacs spéciaux à part ; la banque à l'étape 2.
+    Idées reprises de CœurUI (module Sacs et banque), simplifiées ; vente et tri restent à Hydre."""
+    W2, H2 = 1900, 1680
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · sacs · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Une fenêtre pour tous tes sacs, à la place de ceux du jeu (touche B, clic sur un sac). Les cases "
+            "sont les boutons d'objet du jeu : clics, glisser, infobulle, utilisation restent les siens.", 17, "text2")
+
+    eq = [{"q": "Q2", "ilvl": "24"}, {"q": "Q3", "ilvl": "27", "new": True}, {"q": "Q2", "ilvl": "22"},
+          {"q": "Q4", "ilvl": "30"}, {"q": "Q1", "ilvl": "18"}]
+    cons = [{"q": "Q1", "count": "20"}, {"q": "Q1", "count": "5"}, {"q": "Q1", "count": "12", "new": True},
+            {"q": "Q1"}, {"q": "Q1", "count": "3"}, {"q": "Q1", "count": "8"}]
+    craft = [{"q": "Q1", "count": "40"}, {"q": "Q1", "count": "18"}, {"q": "Q2", "count": "4"},
+             {"q": "Q1", "count": "11"}, {"q": "Q1", "count": "60"}, {"q": "Q1", "count": "7"},
+             {"q": "Q1", "count": "2"}, {"q": "Q1", "count": "15"}]
+    quest = [{"quest": True, "count": "6"}, {"quest": True, "starts": True}, {"quest": True}]
+    misc = [{"q": "Q1"}, {"q": "Q1", "count": "2"}]
+    junk = [{"q": "Q0", "junk": True}, {"q": "Q0", "junk": True, "count": "4"}, {"q": "Q0", "junk": True}]
+    sections = [("Équipement", eq), ("Consommables", cons), ("Artisanat", craft), ("Quêtes", quest),
+                ("Divers", misc), ("Camelote", junk), ("Places libres", [{"empty": True}] * 3)]
+
+    cv.text((60, 196), "1  Par catégories (réglage ; bouton dans la barre de titre)", 26, "text", weight="Light")
+    s, g = 38, 4
+    w, h = _bag_window(cv, 60, 230, 10, s, g, sections)
+    cv.text((60, 230 + h + 28), "Sections avec leur nombre, seules celles qui ont des objets ; sacs de composants et "
+            "carquois à part, en bas.", 15, "text3")
+
+    cv.text((W2 // 2 + 40, 196), "2  En vrac, et recherche", 26, "text", weight="Light")
+    w2, h2 = _bag_window(cv, W2 // 2 + 40, 230, 10, s, g, sections[:-1], grid=40, special=False, search="potion",
+                         dim_all={5, 6, 7})
+    cv.text((W2 // 2 + 40, 230 + h2 + 28), "Une grille dans l'ordre des sacs. Recherche : le reste s'assombrit.", 15,
+            "text3")
+
+    # détail des cases
+    dy = 230 + h2 + 90
+    cv.text((W2 // 2 + 40, dy), "Les cases (x 2)", 20, "text")
+    S = 76
+    cases = [({"q": "Q3", "ilvl": "27"}, "qualité, niveau d'objet"), ({"q": "Q1", "count": "20"}, "nombre"),
+             ({"q": "Q1", "new": True}, "nouvel objet (survol : parti)"),
+             ({"quest": True, "starts": True}, "objet de quête ; « ! » : commence une quête"),
+             ({"q": "Q0", "junk": True}, "camelote : éteinte")]
+    for i, (it, word) in enumerate(cases):
+        yy = dy + 30 + i * (S + 22)
+        _bag_slot(cv, W2 // 2 + 40, yy, S, n=i + 2, **it)
+        cv.text((W2 // 2 + 40 + S + 20, yy + S // 2 + 6), word, 15, "text2")
+
+    # réglages
+    ry = max(230 + h + 80, dy + 30 + 5 * (S + 22) + 30)
+    cv.hline(60, W2 - 60, ry, "line")
+    cv.text((60, ry + 50), "Réglages : élément « Sacs », sous-rubrique « Sacs » (« Banque » à l'étape 2)", 26, "text",
+            weight="Light")
+    r = _Rows(cv, 60, 900, ry + 80)
+    r.section("Rangement", first=True)
+    r.row("Par catégories", "sinon en vrac, dans l'ordre des sacs", _ui_switch, True)
+    r.row("Sacs spéciaux à part", "composants, carquois", _ui_switch, True)
+    r.section("Disposition")
+    r.row("Cases par rangée", None, _ui_slider, 0.3, "10")
+    r.row("Taille des cases", None, _ui_slider, 0.45, "38")
+    r2 = _Rows(cv, 1000, W2 - 60, ry + 80)
+    r2.section("Afficher", first=True)
+    r2.row("Niveau d'objet", None, _ui_switch, True)
+    r2.row("Liseré de qualité", None, _ui_switch, True)
+    r2.row("Nouveaux objets", "pastille jusqu'au survol", _ui_switch, True)
+    r2.row("Objets de quête", "liseré, « ! »", _ui_switch, True)
+    cv.text((60, H2 - 30), "Place : mode édition (« Sacs »), en bas à droite par défaut. Vente de la camelote et tri : "
+            "restent à Hydre (Marchand, Rangement). Couper l'élément : /reload.", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -9649,7 +9818,8 @@ def main() -> int:
                      ("maquette-ui-minicarte.png", mockup_ui_minimap), ("maquette-ui-infobulles.png", mockup_ui_tooltips),
                      ("maquette-ui-barres-action.png", mockup_ui_actionbars),
                      ("maquette-ui-plaques.png", mockup_ui_nameplates),
-                     ("maquette-ui-plaques-3.png", mockup_ui_nameplates3)):
+                     ("maquette-ui-plaques-3.png", mockup_ui_nameplates3),
+                     ("maquette-ui-sacs.png", mockup_ui_bags)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

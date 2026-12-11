@@ -133,10 +133,15 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     validée le 10/12/2026) : HydreUI 0.20.0. Plaques de nom (maquette docs/maquette-ui-plaques.png validée le
     10/12/2026, idées et pièges de CœurUI) : 1) ennemis (0.21.0) ; 2) amis, nom seul, barre si blessé (0.22.0) ;
     3) points de combo, autres estompées, rôle de menace, placement (0.23.0, docs/maquette-ui-plaques-3.png).
+    Sacs (maquette docs/maquette-ui-sacs.png validée le 11/12/2026, idées et pièges de CœurUI ; vente et tri restent
+    à Hydre) : 1) sacs (0.24.0) ; 2) banque.
 
 ## Plus tard
 
 Idées notées pendant le travail, pas encore commencées.
+
+- Hydre, Désenchanter : se coller aussi à la fenêtre des sacs d'HydreUI (`HydreUIBags`), comme à celles du jeu et
+  d'EllesmereUI (noté le 11/12/2026, sacs d'HydreUI 0.24.0).
 
 - (fait en 0.7.8) Mode « captures » (/hydre demo) : Hydre montre des persos inventés à la place de ceux du compte, pour
   faire les vraies captures du site sans les noms du joueur (02/12/2026).

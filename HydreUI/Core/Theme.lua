@@ -39,6 +39,10 @@ local PALETTE = {
 	combo  = "f2a46b", -- points de combo
 	enchant = "c6b8f5", -- enchantement d'arme (liseré, Buffs et débuffs, 0.15.0)
 	threat = "f2b27e", -- menace : tu l'as, de justesse (orange adouci ; or puis rouge adouci autour, 0.13.0)
+	copper = "e6b596", -- pièce de cuivre (sacs, 0.24.0)
+	-- qualités des objets, adoucies (les mêmes que dans Hydre : q0 médiocre, q1 commun, q2 inhabituel, q3 rare,
+	-- q4 épique, q5 légendaire, q6 artefact, q7 héritage)
+	q0 = "8e9097", q1 = "d9dbe0", q2 = "b9e4a0", q3 = "9cc8f5", q4 = "c6b8f5", q5 = "ffc89a", q6 = "e8cfae", q7 = "a6e3e9",
 }
 
 -- Couleurs de classe adoucies (les mêmes que dans Hydre), par nom de classe du jeu.
@@ -113,6 +117,8 @@ T.tex = {
 	eye     = MEDIA .. "Textures\\Eye32",
 	drawer  = MEDIA .. "Textures\\Drawer32",
 	raidMarks = "Interface\\TargetingFrame\\UI-RaidTargetingIcons", -- marques de raid du jeu (grille 4 x 4)
+	coin    = MEDIA .. "Textures\\Coin64",      -- pièce (comme Hydre), teintée or, argent, cuivre (sacs, 0.24.0)
+	grid    = MEDIA .. "Textures\\Grid32",      -- grille : sacs en vrac ou par catégories
 	shadow  = MEDIA .. "Textures\\Shadow64",    -- ombre portée des cadres d'unité (0.9.12, découpée en 9)
 }
 

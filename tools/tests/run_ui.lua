@@ -19,6 +19,7 @@ local FILES = {
 	"HydreUI/Elements/Auras/Logic.lua", -- calculs des buffs et débuffs
 	"HydreUI/Elements/Tooltips/Logic.lua", -- calculs des infobulles
 	"HydreUI/Elements/Nameplates/Logic.lua", -- calculs des plaques de nom
+	"HydreUI/Elements/Bags/Logic.lua", -- calculs des sacs
 }
 
 -- CVars du faux jeu
@@ -591,6 +592,34 @@ test("plaques de nom : couleur, menace, niveau, quête", function()
 	eq(NL.Title({ { leftText = "Garde" }, { leftText = "Niveau 30 Humanoïde" } }), nil, "ligne du niveau")
 	eq(NL.Title({ { leftText = "Boss" }, { leftText = "Niveau ?? Élite" } }), nil, "niveau crâne")
 	eq(NL.Title({ { leftText = "Seul" } }), nil, "une seule ligne")
+end)
+
+test("sacs : catégorie, niveau, ordre, argent, recherche", function()
+	local BL = load().BagsLogic
+	eq(BL.Category(nil), "free", "place libre")
+	eq(BL.Category({ quality = 2, classID = 2, equipLoc = "INVTYPE_WEAPON" }), "equip", "arme")
+	eq(BL.Category({ quality = 1, classID = 4, equipLoc = "" }), "misc", "armure qu'on ne porte pas")
+	eq(BL.Category({ quality = 0, classID = 4, equipLoc = "INVTYPE_CHEST" }), "junk", "gris : camelote")
+	eq(BL.Category({ quality = 1, classID = 12, isQuest = true }), "quest", "quête")
+	eq(BL.Category({ quality = 0, classID = 15, isQuest = true }), "quest", "quête avant camelote")
+	eq(BL.Category({ quality = 1, classID = 7 }), "craft", "artisanat")
+	eq(BL.Category({ quality = 1, classID = 0 }), "consum", "consommable")
+	eq(BL.Category({ quality = 1, classID = 15 }), "misc", "divers")
+	eq(BL.ShowLevel(4, "INVTYPE_CHEST", 27), "27", "niveau d'objet")
+	eq(BL.ShowLevel(1, "INVTYPE_BAG", 30), nil, "sac : pas de niveau")
+	eq(BL.ShowLevel(2, "INVTYPE_WEAPON", 1), nil, "niveau 1 : rien")
+	eq(BL.Before({ quality = 3, itemID = 9, bag = 1, slot = 1 }, { quality = 2, itemID = 1, bag = 0, slot = 1 }), true,
+		"meilleure qualité d'abord")
+	eq(BL.Before({ quality = 1, itemID = 5, bag = 2, slot = 1 }, { quality = 1, itemID = 5, bag = 0, slot = 3 }), false,
+		"même objet : ordre des sacs")
+	local m = BL.Money(1243712)
+	eq(#m, 3, "or, argent, cuivre")
+	eq(m[1][1], 124, "or")
+	eq(BL.Money(0)[1][2], "copper", "rien : 0 cuivre")
+	eq(#BL.Money(10000), 1, "pièces à zéro omises")
+	eq(BL.Match("Potion de soins", "potion"), true, "recherche sans majuscules")
+	eq(BL.Match("Pain", "potion"), false, "pas trouvé")
+	eq(BL.Match(nil, ""), true, "recherche vide : tout")
 end)
 
 ---------------------------------------------------------------------------

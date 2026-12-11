@@ -25,7 +25,8 @@ UI_OUT = REPO / "HydreUI" / "Media" / "Textures"
 UI_SHARED = ("Dot32", "Pill64", "Check32", "Dash32", "Close32", "Reload32", "LogoTint64", "RoundMask64", "Glow128", "Puzzle32", "Gear32",
              "Move32", "Ring64", "Neck16", "NeckBase64", "Head64", "Grid32", "Magnet32", "Nudge32",  # mode édition (HydreUI 0.10.0)
              "RoleTank32", "RoleHeal32", "RoleDps32",  # rôle du groupe (cadres d'unité, HydreUI 0.12.0)
-             "MicroMail32", "Search32")  # minicarte : courrier, suivi (HydreUI 0.16.0)
+             "MicroMail32", "Search32",  # minicarte : courrier, suivi (HydreUI 0.16.0)
+             "Coin64")  # sacs : argent (HydreUI 0.24.0)
 SS = 8  # suréchantillonnage : dessin à 8x puis réduction (bords lisses)
 
 

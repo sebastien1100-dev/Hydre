@@ -429,6 +429,30 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Sacs, étape 1 (0.24.0, après redémarrage du jeu, docs/maquette-ui-sacs.png)
+
+Avant : couper tout autre addon qui remplace les sacs (CœurUI, EllesmereUI...).
+
+- [ ] Redémarrer le jeu (nouveaux fichiers) ; aucune erreur. Éléments : « Sacs » (coupé) ; l'allumer, /reload.
+- [ ] B : la fenêtre « Sacs » s'ouvre, plus aucun sac du jeu ; B de nouveau ou Échap ou la croix : elle se ferme.
+      Clic sur le sac à dos (barre du jeu) : pareil. Chez un marchand : elle s'ouvre seule, se ferme avec lui.
+- [ ] Par catégories : sections avec leur nombre, seules celles qui ont des objets ; meilleure qualité d'abord.
+      Bouton grille : tout en vrac dans l'ordre des sacs ; de nouveau : catégories (l'infobulle dit ce que fera le clic).
+- [ ] Carquois ou sac d'herbes : à part en bas, son nom et « x libres sur y ».
+- [ ] Cases carrées : liseré vert / bleu / violet, gris sinon ; niveau d'objet sur l'équipement ; nombre en bas à
+      droite ; camelote éteinte ; objet de quête au liseré jaune, « ! » s'il commence une quête.
+- [ ] Ramasser un objet : pastille turquoise ; survol : elle part.
+- [ ] Clic droit : utiliser (potion, parchemin, nourriture), équiper ; chez un marchand : vendre ; glisser une case sur
+      une autre ; Maj-clic : lien ; infobulle. **En combat** : potion utilisée, aucune erreur (BugSack vide).
+- [ ] Recharge (pierre de foyer, potion) : le temps tourne sur la case.
+- [ ] Recherche : taper « potion » : le reste s'assombrit ; Échap dans le champ : tout revient ; fermer : remise à zéro.
+- [ ] Bas : 4 sacs équipés (survol : infobulle ; cliquer : le prendre ; poser un sac dessus), places libres, argent
+      avec les pièces ; tiroir de la barre de titre : les sacs du bas disparaissent ou reviennent.
+- [ ] Réglages » Sacs : par catégories, sacs spéciaux à part, cases par rangée, taille, niveau, liseré, nouveaux,
+      quête : appliqués tout de suite (sacs ouverts).
+- [ ] Glisser la barre de titre (« Sacs ») : la fenêtre suit ; lâchée, elle reste là, même après /reload ; les
+      boutons de la barre ne déplacent rien. Mode édition : « Sacs » se place aussi. Banque (banquier) : encore celle du jeu, ses sacs aussi.
+
 ## Plaques de nom, étape 3 (0.23.0, /reload, docs/maquette-ui-plaques-3.png)
 
 - [ ] /hui plaques : noter les CVars (nameplateMotion, nameplateMaxDistance, nameplateShowAll...) ; Réglages »
