@@ -136,7 +136,7 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     Sacs (maquette docs/maquette-ui-sacs.png validée le 11/12/2026, idées et pièges de CœurUI ; vente et tri restent
     à Hydre) : 1) sacs (0.24.0) ; 2) banque (0.25.0).
     Cadres de groupe (maquette docs/maquette-ui-groupe.png validée le 11/12/2026, 2e essai) : 1) groupe en barres
-    simples (0.38.0) ; 2) raid en tuiles (premier essai de la maquette), plus tard.
+    simples (0.38.0) ; 2) raid en tuiles (0.39.0).
 
 ## Plus tard
 

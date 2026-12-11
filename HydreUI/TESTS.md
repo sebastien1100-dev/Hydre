@@ -835,6 +835,24 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
       ligne dans la discussion à la fin du jet.
 - [ ] /reload pendant un jet : la ligne revient. Aucune erreur (BugSack).
 
+## Cadres de groupe, étape 2 : le raid (0.39.0)
+
+- [ ] Redémarrage du jeu (nouveau fichier). « Cadres d'unité », sous-rubrique « Raid » (sous « Groupe ») :
+      interrupteur « Montrer » ; l'allumer ; le couper : /reload demandé.
+- [ ] Mode édition, « Mode test » : huit groupes de cinq tuiles (un raid de 40 ; les quatre premiers : ceux de la
+      maquette), animés (vie qui bouge, vie
+      manquante dessous, Tisane qui s'éloigne, contour bleu de Ronce qui va et vient, Pic-Vert « mort », Silex
+      « déco. ») ; déplacer le bloc ; « Réglages » ouvre la sous-rubrique « Raid ».
+- [ ] En raid : plus de cadres de raid du jeu (son gestionnaire, sur le côté, reste) ; nos barres de groupe
+      disparaissent ; une colonne par groupe du raid ; nom en couleur de classe ; tank et soigneur en icône.
+- [ ] Vie manquante sous le nom (« -1440 »), rien à vie pleine, aussi en combat ; réglage « % » et « Rien ».
+- [ ] Clic : cible ; clic droit : menu du jeu ; survol : infobulle ; en combat aussi. Ta cible : contour blanc.
+- [ ] Affaiblissement à dissiper : contour et voile de sa couleur ; hors de portée : estompé ; marque de raid en
+      haut à droite.
+- [ ] Réglages : largeur, hauteur, sous le nom, colonnes / lignes, contour, estomper, opacité.
+- [ ] Raid de 40 : huit colonnes (ou huit lignes), chacune à sa place même si un groupe est vide.
+- [ ] Changement de groupe dans le raid en combat : les tuiles se rangent quand même ; aucune erreur (BugSack).
+
 ## Cadres de groupe, étape 1 : le groupe (0.38.0)
 
 - [ ] Redémarrage du jeu (nouveaux fichiers). « Éléments » : plus de ligne « Cadres de groupe ». « Cadres

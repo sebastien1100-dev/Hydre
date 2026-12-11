@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.39.0 · 11/12/2026
+
+- Cadres de groupe, étape 2 : le raid (docs/maquette-ui-groupe.png, partie 2), rangé dans « Cadres d'unité »,
+  sous-rubrique « Raid ». Des tuiles à la place des cadres de raid du jeu : vie en fond à la couleur de classe
+  assombrie, nom au milieu, vie manquante dessous (rien à vie pleine), tank et soigneur en petite icône, marque de
+  raid ; une colonne par groupe (ou une ligne) ; affaiblissement à dissiper bien visible ; ta cible en contour
+  blanc ; hors de portée : estompé ; mort, déconnecté : écrit dessous. Clic : cibler ; clic droit : le menu du jeu.
+  Réglages : largeur, hauteur, sous le nom (vie manquante, %, rien), colonnes ou lignes, contour, estomper,
+  opacité du fond. Place : mode édition, huit faux groupes animés en mode test (un raid de 40).
+
 ## 0.38.1 · 11/12/2026
 
 - Jets de butin : réglage « Empilement » : la liste grandit vers le bas (sous l'en-tête) ou vers le haut (au-dessus

@@ -43,3 +43,23 @@ function GL.Owner(unit)
 	if kind then return kind .. n end
 	return unit
 end
+
+-- Raid : taille du bloc de n groupes de 5 tuiles (w × h) ; une colonne par groupe, ou une ligne par groupe
+function GL.RaidSize(groups, w, h, gap, rows)
+	groups = math.max(1, groups)
+	local across, down = groups * w + (groups - 1) * gap, 5 * h + 4 * gap
+	if rows then return 5 * w + 4 * gap, groups * h + (groups - 1) * gap end
+	return across, down
+end
+
+-- Raid : place du groupe n° i (1 à 8) dans le bloc
+function GL.RaidGroupOffset(i, w, h, gap, rows)
+	if rows then return 0, -(i - 1) * (h + gap) end
+	return (i - 1) * (w + gap), 0
+end
+
+-- Vie manquante écrite sous le nom : « -1440 » ; rien quand la vie est pleine
+function GL.MissingText(missing)
+	if type(missing) ~= "number" or missing <= 0 then return "" end
+	return "-" .. math.floor(missing + 0.5)
+end

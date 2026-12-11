@@ -44,6 +44,7 @@ local testing = false
 local buttons = {} -- barres habillées (celles du jeu et les fausses)
 
 local function alpha() return (S().alpha or 90) / 100 end
+local function petHeight() return math.max(16, math.floor((S().height or 38) * 0.7 + 0.5)) end
 
 ---------------------------------------------------------------------------
 -- Habillage d'une barre
@@ -163,10 +164,10 @@ local function dispelInit(button)
 	pcall(button.EnableMouse, button, false)
 end
 
-dispelBox = function(f)
+-- Conteneur d'effets de la barre f (unité f.unit), de taille w × h ; refait si la taille a changé (hors combat).
+-- Partagé avec les cadres de raid (UI.GroupKit).
+local function dispelBoxFor(f, want, w, h)
 	if f.fake or not f.unit then return end
-	local want = S().dispel ~= false
-	local w, h = S().width or 260, S().height or 38
 	if f.dispel and (f.dispelW ~= w or f.dispelH ~= h) and not InCombatLockdown() then
 		pcall(f.dispel.SetUnit, f.dispel, nil)
 		f.dispel:Hide()
@@ -191,6 +192,10 @@ dispelBox = function(f)
 		pcall(f.dispel.SetUnit, f.dispel, f.unit)
 		pcall(f.dispel.UpdateAllAuras, f.dispel)
 	end
+end
+
+dispelBox = function(f)
+	dispelBoxFor(f, S().dispel ~= false, S().width or 260, f.pet and petHeight() or (S().height or 38))
 end
 
 ---------------------------------------------------------------------------
@@ -389,7 +394,6 @@ end
 ---------------------------------------------------------------------------
 -- Code protégé du jeu (chaque nouvelle barre) : taille et clics seulement ; RegisterForClicks n'y est pas permis
 -- (fait dans initButton, hors combat).
-local function petHeight() return math.max(16, math.floor((S().height or 38) * 0.7 + 0.5)) end
 
 local function configString(pet)
 	return ([[
@@ -668,6 +672,12 @@ local function showPage(frame)
 	c.text:SetValue(S().text)
 	c.layout:SetValue(S().layout)
 end
+
+-- Pièces partagées avec les cadres de raid (Raid.lua, chargé après)
+UI.GroupKit = {
+	call = call, known = known, yes = yes, issecret = issecret,
+	dispelLook = dispelLook, dispelBoxFor = dispelBoxFor, noMouse = noMouse, wave = wave,
+}
 
 ---------------------------------------------------------------------------
 -- Déclaration
