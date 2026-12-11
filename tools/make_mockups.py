@@ -10425,6 +10425,193 @@ def mockup_ui_loot():
     return cv.img
 
 
+def _gf_member(cv, x, y, w, cls, name, hp, pw_col, pw, role=None, leader=False, mark=None, text="",
+               state=None, far=False, target=False, threat=None, debuffs=(), you=False):
+    """Cadre d'un membre du groupe (proposé) : icône de classe à liseré, nom, texte de vie à droite, barre de vie à la
+    couleur de classe, barre de ressource fine ; rôle et chef aux coins de l'icône ; affaiblissements à dissiper à
+    droite ; hors de portée : estompé ; ta cible : liseré blanc."""
+    icon, h = 34, 50
+    if target:
+        cv.d.rectangle((x - 5, y - 5, x + w + 5, y + h + 5), outline=rgb("white"), width=2)
+    cv.d.rectangle((x - 3, y - 3, x + w + 3, y + h + 3), fill=rgb("bg"), outline=rgb(threat or "line2"), width=2)
+    edge = "#4a4c52" if state in ("dead", "off") else cls
+    cv.rrect((x + 4, y + 8, x + 4 + icon, y + 8 + icon), 4, edge)
+    cv.rrect((x + 6, y + 10, x + 2 + icon, y + 6 + icon), 4, "tile")
+    bx, bw = x + icon + 14, w - icon - 20
+    cv.text((bx, y + 20), name, 16, "text3" if state else cls)
+    if you:
+        cv.text((bx + cv.width(name, 16) + 8, y + 20), "toi", 12, "text3")
+    if state == "dead":
+        cv.text((x + w - 8, y + 20), "Mort", 14, "loss", anchor="rs")
+    elif state == "off":
+        cv.text((x + w - 8, y + 20), "Déconnecté", 14, "text3", anchor="rs")
+    elif text:
+        cv.text((x + w - 8, y + 20), text, 14, "text", anchor="rs")
+    cv.d.rectangle((bx, y + 26, bx + bw, y + 37), fill=rgb("#1d1e21"))
+    if not state:
+        cv.d.rectangle((bx, y + 26, bx + bw * hp, y + 37), fill=rgb(cls))
+        if pw_col:
+            cv.d.rectangle((bx, y + 39, bx + bw, y + 42), fill=rgb("#1d1e21"))
+            cv.d.rectangle((bx, y + 39, bx + bw * pw, y + 42), fill=rgb(pw_col))
+    dx = x + w + 10  # affaiblissements à droite du cadre, dehors
+    for col in debuffs:
+        cv.d.rectangle((dx, y + 6, dx + 26, y + 32), fill=rgb("tile"), outline=rgb(col), width=2)
+        dx += 30
+
+    def badge(cx, cy, kind):
+        cv.dot(int(cx), int(cy), 10, "bg")
+        cv.dot(int(cx), int(cy), 9, "line2")
+        cv.dot(int(cx), int(cy), 8, "bg")
+        _group_icon(cv, kind, cx, cy, 6)
+    if role:
+        badge(x + 6, y + 8 + icon, role)
+    if leader:
+        badge(x + 6, y + 8, "leader")
+    if mark:
+        _group_icon(cv, mark, x + 4 + icon / 2, y + 4 + icon / 2 + 4, 8)
+    if far:
+        cv.rrect((x - 3, y - 3, x + w + 4, y + h + 4), 0, "#060607", alpha=130)
+    return h
+
+
+def _gf_tile(cv, x, y, w, h, cls, name, hp, role=None, state=None, far=False, debuff=None, target=False):
+    """Tuile de raid (proposée) : nom court en couleur de classe, vie en fond de tuile, rôle en haut à gauche,
+    affaiblissement à dissiper : liseré de sa couleur."""
+    edge = debuff or ("white" if target else "line2")
+    cv.d.rectangle((x, y, x + w, y + h), fill=rgb("#1d1e21"), outline=rgb(edge), width=2)
+    if not state:
+        c = rgb(cls)
+        dark = tuple(int(v * 0.42) for v in c)
+        cv.d.rectangle((x + 2, y + 2, x + 2 + (w - 4) * hp, y + h - 2), fill=dark)
+    cv.text((x + w / 2, y + h / 2 + 2), name, 13, "text3" if state else cls, anchor="ms")
+    if state == "dead":
+        cv.text((x + w / 2, y + h - 7), "mort", 11, "loss", anchor="ms")
+    elif state == "off":
+        cv.text((x + w / 2, y + h - 7), "déco.", 11, "text3", anchor="ms")
+    elif hp < 0.999:
+        cv.text((x + w / 2, y + h - 7), "-%d" % int((1 - hp) * 3000), 11, "text2", anchor="ms")
+    if role:
+        _group_icon(cv, role, x + 10, y + 10, 5)
+    if far:
+        cv.rrect((x, y, x + w + 1, y + h + 1), 0, "#060607", alpha=130)
+
+
+def _gf_bar(cv, x, y, w, h, cls, name, hp, pct=True, role=None, leader=False, mark=None, dispel=None,
+            state=None, far=False, target=False, pw=None, pw_col=None, size=15):
+    """Membre du groupe (proposé, 2e essai) : une barre rectangulaire simple. Vie en fond (couleur de classe
+    assombrie), nom en couleur de classe à gauche, % à droite, rôle au début, contour de la couleur d'un
+    affaiblissement à dissiper (sinon trait fin)."""
+    edge = dispel or ("white" if target else "line2")
+    cv.d.rectangle((x, y, x + w, y + h), fill=rgb("#16171a"), outline=rgb(edge), width=3 if dispel else 2)
+    inner = (x + 3, y + 3, x + w - 3, y + h - 3)
+    if not state:
+        c = rgb(cls)
+        dark = tuple(int(v * 0.42) for v in c)
+        cv.d.rectangle((inner[0], inner[1], inner[0] + (inner[2] - inner[0]) * hp, inner[3]), fill=dark)
+        if pw is not None:
+            cv.d.rectangle((inner[0], inner[3] - 3, inner[0] + (inner[2] - inner[0]) * pw, inner[3]), fill=rgb(pw_col))
+    tx = x + 10
+    if role:
+        _group_icon(cv, role, x + 16, y + h / 2, 7)
+        tx = x + 32
+    cy = y + h / 2 + size * 0.36
+    cv.text((tx, cy), name, size, "text3" if state else cls)
+    if leader:
+        _group_icon(cv, "leader", tx + cv.width(name, size) + 12, y + h / 2, 5)
+    right = {"dead": ("Mort", "loss"), "off": ("Déconnecté", "text3")}.get(state)
+    if right:
+        cv.text((x + w - 10, cy), right[0], size - 2, right[1], anchor="rs")
+    elif pct:
+        cv.text((x + w - 10, cy), "%d %%" % round(hp * 100), size - 1, "text", anchor="rs")
+    if mark:
+        _group_icon(cv, mark, x + w - 62, y + h / 2, 7)
+    if far:
+        cv.rrect((x, y, x + w + 1, y + h + 1), 0, "#060607", alpha=140)
+
+
+def mockup_ui_group():
+    """HydreUI : cadres de groupe (proposé, 11/12/2026, 2e essai, demande du joueur : « barre simple rectangulaire,
+    avec le nom, % de vie, contour pour les effets à dissiper, icône de rôle »). Étape 1 le groupe ; étape 2 le
+    raid, mêmes barres plus petites. Les cadres du jeu cachés (jamais modifiés)."""
+    W2, H2 = 1900, 1520
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · cadres de groupe · validée le 11/12/2026")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Une barre simple par membre, à la place des cadres de groupe et de raid du jeu (cachés, jamais "
+            "modifiés). Clic : cibler ; clic droit : le menu du jeu ; aussi en combat.", 17, "text2")
+    scene = (60, 170, W2 - 60, 170 + 920)
+    cv.img.paste(_terrain(scene[2] - scene[0], scene[3] - scene[1], seed=31), scene[:2])
+    cv.d.rectangle((96, 196, 96 + 420, 230), fill=rgb("bg"))
+    cv.text((110, 222), "1  Groupe", 22, "text", weight="Light")
+    gx, gy, gw, gh = 110, 262, 260, 38
+    members = [
+        dict(cls="PALADIN", name="Nestor", hp=0.92, role="tank", leader=True, pw=0.6, pw_col="#3d6fe0"),
+        dict(cls="PRIEST", name="Prêt Asoigner", hp=0.71, role="heal", dispel="#c6b8f5", pw=0.35, pw_col="#3d6fe0"),
+        dict(cls="MAGE", name="Brindille", hp=0.38, role="dps", mark="star", target=True, pw=0.8, pw_col="#3d6fe0"),
+        dict(cls="ROGUE", name="Arsène Lupink", hp=1.0, role="dps", far=True, pw=0.9, pw_col="#f6e7a1"),
+        dict(cls="WARRIOR", name="Morne Plume", hp=0, role="dps", state="dead"),
+    ]
+    for i, m in enumerate(members):
+        _gf_bar(cv, gx, gy + i * (gh + 6), gw, gh, **m)
+    # en ligne
+    cv.d.rectangle((96, 560, 96 + 330, 586), fill=rgb("bg"))
+    cv.text((110, 580), "en ligne (réglage)", 16, "text2")
+    for i, m in enumerate(members):
+        mm = dict(m)
+        mm.pop("pw", None)
+        mm.pop("pw_col", None)
+        _gf_bar(cv, 110 + i * 196, 600, 190, 34, size=14, **mm)
+    notes = [("Barre", "vie en fond, couleur de classe assombrie ; ressource : trait fin en bas (réglage)"),
+             ("Texte", "nom en couleur de classe ; vie en % à droite (ou rien)"),
+             ("Rôle", "tank, soigneur, dégâts au début de la barre ; chef : petit drapeau après le nom"),
+             ("Contour", "un affaiblissement que tu peux dissiper : contour de sa couleur (magie, malédiction...)"),
+             ("Ta cible", "contour blanc ; marque de raid à droite"),
+             ("États", "hors de portée : estompé ; mort, déconnecté : gris, écrit à droite")]
+    ny = 290
+    for k, v in notes:
+        cv.d.rectangle((430, ny - 26, 430 + 900, ny + 12), fill=rgb("bg"))
+        cv.label((444, ny), k, 13)
+        cv.text((570, ny), v, 16, "text")
+        ny += 42
+    # raid
+    rx, ry = 110, 700
+    cv.d.rectangle((96, ry - 30, 96 + 1300, ry + 4), fill=rgb("bg"))
+    cv.text((110, ry - 4), "2  Raid (plus tard)", 22, "text", weight="Light")
+    cv.text((360, ry - 6), "tuiles (premier essai) : nom au milieu, vie en fond, vie manquante dessous ; une colonne "
+            "par groupe", 15, "text2")
+    names = [["Nestor", "Prêt A.", "Brindille", "Arsène", "Morne"],
+             ["Gros Sous", "Ronce", "Céleste", "Pic-Vert", "Lame"],
+             ["Ombre", "Valérien", "Tisane", "Écorce", "Givre"],
+             ["Fendoir", "Lys", "Braise", "Plume", "Silex"]]
+    clss = ["PALADIN", "PRIEST", "MAGE", "ROGUE", "WARRIOR", "HUNTER", "DRUID", "SHAMAN", "WARLOCK"]
+    tw, th = 112, 46
+    for gi, col in enumerate(names):
+        for mi, nm in enumerate(col):
+            cls = clss[(gi * 5 + mi) % len(clss)]
+            st = "dead" if (gi, mi) == (1, 3) else ("off" if (gi, mi) == (3, 4) else None)
+            hp = [1.0, 0.84, 0.52, 0.27, 0.95][(gi + mi) % 5]
+            _gf_tile(cv, rx + gi * (tw + 8), ry + 22 + mi * (th + 6), tw, th, cls, nm, hp,
+                     role="tank" if mi == 0 and gi == 0 else ("heal" if mi == 1 else None), state=st,
+                     far=(gi, mi) == (2, 2), debuff="#9cc8f5" if (gi, mi) == (0, 2) else None,
+                     target=(gi, mi) == (1, 1))
+    ry2 = 1130
+    r = _Rows(cv, 60, 900, ry2)
+    r.section("Groupe", first=True)
+    r.row("Largeur, hauteur", "aussi au mode édition", _ui_slider, 0.35, "260")
+    r.row("Vie écrite", None, _ui_choice, ["Rien", "%"], "%")
+    r.row("Disposition", None, _ui_choice, ["En colonne", "En ligne"], "En colonne")
+    r.row("Me montrer", "ta barre en premier", _ui_switch, True)
+    r2 = _Rows(cv, 1000, W2 - 60, ry2)
+    r2.section("Afficher", first=True)
+    r2.row("Ressource", "trait fin en bas de la barre", _ui_switch, True)
+    r2.row("Contour des affaiblissements", "seulement ceux que tu peux dissiper", _ui_switch, True)
+    r2.row("Estomper hors de portée", None, _ui_switch, True)
+    r2.row("Opacité du fond", None, _ui_slider, 0.8, "90 %")
+    cv.text((60, H2 - 26), "Place : mode édition (« Groupe »), faux membres en mode test. Couper l'élément : les cadres du "
+            "jeu reviennent après un /reload.", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -10528,7 +10715,8 @@ def main() -> int:
                      ("maquette-ui-discussion.png", mockup_ui_chat),
                      ("maquette-ui-discussion-suite.png", mockup_ui_chat_more),
                      ("maquette-ui-suivi-quetes.png", mockup_ui_quest_tracker),
-                     ("maquette-ui-butin.png", mockup_ui_loot)):
+                     ("maquette-ui-butin.png", mockup_ui_loot),
+                     ("maquette-ui-groupe.png", mockup_ui_group)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

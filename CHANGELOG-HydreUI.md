@@ -2,6 +2,26 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.38.1 · 11/12/2026
+
+- Jets de butin : réglage « Empilement » : la liste grandit vers le bas (sous l'en-tête) ou vers le haut (au-dessus
+  de l'en-tête, qui reste à sa place).
+- Jets de butin : « LQR » (lié quand ramassé) et « LQE » (lié quand équipé) sous le nom de l'objet ; nom et
+  ligne du dessous coupés avant les choix et les comptes, jamais dessous.
+- Jets de butin : plus de bouton « Désenchanter » (ce choix n'existe pas sur WoW Forever) ; liseré de l'icône
+  entier (celui du haut disparaissait selon l'échelle de l'interface).
+
+## 0.38.0 · 11/12/2026
+
+- Cadres de groupe, étape 1 : le groupe (docs/maquette-ui-groupe.png), rangés dans « Cadres d'unité », sous-rubrique
+  « Groupe » (s'y allument, interrupteur en tête). Une barre simple par membre, à la place des cadres de groupe du jeu : vie en fond à la couleur de classe assombrie, nom, vie en %,
+  icône de rôle, chef, marque de raid, ressource en trait fin ; familiers sous tous les joueurs (barre plus basse,
+  couleur de classe du maître) ; affaiblissement que tu peux dissiper bien visible
+  (contour épais et voile léger de sa couleur, qui pulsent) ; ta cible en contour blanc ; hors de portée : estompé ; mort, déconnecté : gris. Clic : cibler ;
+  clic droit : le menu du jeu. Rangés par rôle (tank, soigneur, dégâts), en colonne ou en ligne. Réglages : largeur,
+  hauteur, vie écrite, disposition, me montrer, familiers, ressource, contour, estomper, opacité du fond. Place : mode
+  édition, faux membres en mode test, animés (vie, ressource, portée, affaiblissement). Le raid, en tuiles, viendra ensuite.
+
 ## 0.37.0 · 11/12/2026
 
 - Nouvel élément « Jets de butin » (docs/maquette-ui-butin.png) : une seule liste à la place des fenêtres de jet du

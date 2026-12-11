@@ -23,6 +23,7 @@ local FILES = {
 	"HydreUI/Elements/QuestTracker/Logic.lua", -- calculs du suivi des quêtes
 	"HydreUI/Elements/Chat/Logic.lua", -- calculs de la discussion (historique gardé)
 	"HydreUI/Elements/Loot/Logic.lua", -- calculs des jets de butin
+	"HydreUI/Elements/Group/Logic.lua", -- calculs des cadres de groupe
 }
 
 -- CVars du faux jeu
@@ -709,6 +710,34 @@ test("jets de butin : choix, ordre, barre, historique", function()
 	eq(LL.ItemID(nil), nil, "sans lien")
 	eq(LL.TYPE_OF_KIND.need, 1, "Besoin : 1")
 	eq(LL.KIND_OF_TYPE[0], "pass", "0 : passer")
+end)
+
+test("cadres de groupe : couleurs, rôle, place", function()
+	local GL = load().GroupLogic
+	eq(GL.PowerColor(0), "mana", "mana")
+	eq(GL.PowerColor(1), "rage", "rage")
+	eq(GL.PowerColor(3), "energy", "énergie")
+	eq(GL.PowerColor(nil), "mana", "inconnue : mana")
+	eq(GL.RoleTexture("TANK"), "roleTank", "tank")
+	eq(GL.RoleTexture("NONE"), nil, "sans rôle")
+	local r = GL.Dark(1, 0.5, 0)
+	eq(r, 0.42, "couleur assombrie")
+	local w, h = GL.Size(5, 260, 38, 6, false)
+	eq(w, 260, "colonne : largeur d'une barre")
+	eq(h, 5 * 38 + 4 * 6, "colonne : hauteur de cinq barres")
+	w, h = GL.Size(5, 190, 34, 6, true)
+	eq(w, 5 * 190 + 4 * 6, "ligne : largeur de cinq barres")
+	eq(h, 34, "ligne : hauteur d'une barre")
+	local point, x, y = GL.Flow(false, 6)
+	eq(point, "TOP", "colonne : vers le bas")
+	eq(y, -6, "colonne : écart")
+	point, x = GL.Flow(true, 6)
+	eq(point, "LEFT", "ligne : vers la droite")
+	eq(x, 6, "ligne : écart")
+	eq(GL.Owner("pet"), "player", "ton familier : toi")
+	eq(GL.Owner("partypet3"), "party3", "familier d'un membre")
+	eq(GL.Owner("raidpet12"), "raid12", "familier en raid")
+	eq(GL.Owner("party2"), "party2", "un joueur reste lui-même")
 end)
 
 test("suivi des quêtes : avancée, couleurs, rangement", function()

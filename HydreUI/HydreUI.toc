@@ -3,7 +3,7 @@
 ## Notes: Reworks the game's own interface (action bars, unit frames, minimap...), in Hydre's style.
 ## Notes-frFR: Retouche l'interface du jeu (barres d'action, cadres de vie, minicarte...), dans le style d'Hydre.
 ## Author: sebastien1100-dev
-## Version: 0.37.0
+## Version: 0.38.1
 ## SavedVariables: HydreUIDB
 
 # Noyau (un fichier ajouté plus tard demande un redémarrage du jeu)
@@ -40,3 +40,5 @@ Elements\QuestTracker\Logic.lua
 Elements\QuestTracker\QuestTracker.lua
 Elements\Loot\Logic.lua
 Elements\Loot\Loot.lua
+Elements\Group\Logic.lua
+Elements\Group\Group.lua

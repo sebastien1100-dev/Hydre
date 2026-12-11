@@ -28,7 +28,9 @@ end
 
 local DEFAULT_POS = { "TOP", 0, -200, "TOP" }
 local HEAD_H, GAP, PAD, BTN = 26, 6, 6, 28
-local KINDS = { "need", "greed", "de", "pass" } -- de gauche à droite
+-- de gauche à droite ; pas de « Désenchanter » : ce choix n'existe pas sur WoW Forever (le jeu y montre une icône
+-- de transmogrification)
+local KINDS = { "need", "greed", "pass" }
 local GLYPH = {
 	need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
 	greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
@@ -211,8 +213,15 @@ local function newRow()
 	icon.edge = icon:CreateTexture(nil, "BACKGROUND")
 	icon.edge:SetAllPoints()
 	icon.fill = icon:CreateTexture(nil, "BORDER")
-	icon.fill:SetPoint("TOPLEFT", 1, -1)
-	icon.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+	-- liseré d'un vrai pixel de l'écran (1 point arrondi à 0 selon l'échelle : liseré du haut perdu)
+	local PU = _G.PixelUtil
+	if PU and PU.SetPoint then
+		PU.SetPoint(icon.fill, "TOPLEFT", icon, "TOPLEFT", 1, -1)
+		PU.SetPoint(icon.fill, "BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
+	else
+		icon.fill:SetPoint("TOPLEFT", 1, -1)
+		icon.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+	end
 	icon.fill:SetColorTexture(T:RGB("tile"))
 	icon.tex = icon:CreateTexture(nil, "ARTWORK")
 	icon.tex:SetPoint("TOPLEFT", 2, -2)
@@ -232,6 +241,7 @@ local function newRow()
 	f.name:SetWordWrap(false)
 	f.sub = Widgets:Text(f, "small", "text3")
 	f.sub:SetJustifyH("LEFT")
+	f.sub:SetWordWrap(false)
 	-- choix
 	f.buttons = {}
 	for _, kind in ipairs(KINDS) do
@@ -322,7 +332,11 @@ local function paintRow(f)
 	f.sub:ClearAllPoints()
 	f.sub:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -4)
 	local sub = d.ilvl and L.LT_ILVL:format(d.ilvl) or ""
-	if d.bop then sub = sub .. (sub ~= "" and "  ·  " or "") .. L.LT_BOP end
+	if d.bop then
+		sub = sub .. (sub ~= "" and "  ·  " or "") .. L.LT_BOP
+	elseif d.boe then
+		sub = sub .. (sub ~= "" and "  ·  " or "") .. L.LT_BOE
+	end
 	f.sub:SetText(sub)
 	local state = d.done and "won" or (d.mine and "wait" or "open")
 	-- choix
@@ -340,6 +354,7 @@ local function paintRow(f)
 	end
 	-- comptes
 	local counts = LL.Counts(d.rollers)
+	local reserve = PAD + #KINDS * (BTN + 6) -- place gardée à droite (choix, comptes ou résultat)
 	x = -PAD - 4
 	for i = #KINDS, 1, -1 do
 		local kind = KINDS[i]
@@ -356,7 +371,8 @@ local function paintRow(f)
 			c.glyph:SetPoint("RIGHT", c.num, "LEFT", -5, 0)
 			c.glyph:SetVertexColor(T:RGB(kind == d.mine and "accent" or "white"))
 			c.glyph:SetDesaturated(kind ~= d.mine)
-			x = x - 52
+			reserve = -x + c.num:GetStringWidth() + 5 + c.glyph:GetWidth()
+			x = -reserve - 12 -- compte suivant collé au précédent (petit écart)
 		end
 	end
 	-- résultat
@@ -376,13 +392,17 @@ local function paintRow(f)
 			f.rGlyph:ClearAllPoints()
 			f.rGlyph:SetPoint("RIGHT", f.rWho, "LEFT", -6, 0)
 			f.rGlyph:SetTexture(GLYPH[d.winner.kind] or GLYPH.need)
+			reserve = PAD + 6 + f.rRoll:GetStringWidth() + 12 + f.rWho:GetStringWidth() + 6 + f.rGlyph:GetWidth()
 		else
 			f.rWho:SetPoint("RIGHT", f, "TOPRIGHT", -PAD - 6, -(PAD + s / 2))
 			f.rWho:SetText(d.allPassed and L.LT_ALL_PASSED or L.LT_ENDED)
 			f.rWho:SetTextColor(T:RGB("text3"))
+			reserve = PAD + 6 + f.rWho:GetStringWidth()
 		end
 	end
-	f.name:SetPoint("RIGHT", f, "RIGHT", state == "open" and -(PAD + 4 * (BTN + 6)) or -170, 0)
+	-- nom et ligne du dessous coupés avant ce qui est à droite (jamais dessous)
+	f.name:SetPoint("RIGHT", f, "RIGHT", -(reserve + 10), 0)
+	f.sub:SetPoint("RIGHT", f, "RIGHT", -(reserve + 10), 0)
 	-- barre
 	f.track:ClearAllPoints()
 	f.track:SetPoint("BOTTOMLEFT", PAD, 4)
@@ -402,6 +422,19 @@ layout = function()
 	paintBg(head.bg)
 	head.title:SetText(T:SmallCaps(L.LT_HEAD:format(#rows)))
 	head:SetShown(#rows > 0)
+	if S().grow == "up" then
+		-- vers le haut : l'en-tête reste à sa place, les jets s'empilent au-dessus (le premier tout contre)
+		local y = 4
+		for _, f in ipairs(rows) do
+			paintRow(f)
+			f:ClearAllPoints()
+			f:SetPoint("BOTTOMLEFT", holder, "TOPLEFT", 0, y)
+			f:Show()
+			y = y + f:GetHeight() + GAP
+		end
+		holder:SetHeight(HEAD_H)
+		return
+	end
 	local y = -(HEAD_H + 4)
 	for _, f in ipairs(rows) do
 		paintRow(f)
@@ -608,6 +641,14 @@ local function itemLevel(link)
 	return lvl and lvl > 1 and lvl or nil
 end
 
+-- Lié quand équipé ? (bindType 2 de C_Item.GetItemInfo, 14e valeur rendue)
+local function bindsOnEquip(link)
+	local C_Item = _G.C_Item
+	if not (link and C_Item and C_Item.GetItemInfo) then return false end
+	local ok, bind = pcall(function() return select(14, C_Item.GetItemInfo(link)) end)
+	return ok and plain(bind, "number") == 2
+end
+
 local function reason(code)
 	code = plain(code, "number")
 	if not code or code == 0 then return nil end
@@ -624,7 +665,8 @@ local function onStart(rollID, rollTime)
 	local link = lok and plain(rawLink, "string") or nil
 	addRow({
 		rollID = rollID, link = link, name = name, texture = texture, count = plain(count, "number"),
-		quality = plain(quality, "number"), bop = bop and true or false, ilvl = itemLevel(link),
+		quality = plain(quality, "number"), bop = bop and true or false, boe = not bop and bindsOnEquip(link),
+		ilvl = itemLevel(link),
 		can = { need = canNeed and true or false, greed = canGreed and true or false, de = canDE and true or false,
 			pass = true },
 		reason = { need = reason(rNeed), greed = reason(rGreed), de = reason(rDE) },
@@ -745,7 +787,7 @@ local function fakeRows(on)
 	local tex = "Interface\\Icons\\INV_Misc_QuestionMark"
 	addRow({ fake = true, name = L.LT_FAKE_1, quality = 3, ilvl = 24, bop = true, texture = tex, total = 60,
 		fakeLeft = 43, can = { need = true, greed = true, de = false, pass = true }, reason = {}, rollers = {} })
-	addRow({ fake = true, name = L.LT_FAKE_2, quality = 3, ilvl = 25, bop = true, texture = tex, total = 60,
+	addRow({ fake = true, name = L.LT_FAKE_2, quality = 3, ilvl = 25, boe = true, texture = tex, total = 60,
 		fakeLeft = 21, mine = "greed", can = { need = true, greed = true, pass = true }, reason = {},
 		rollers = LL.Sort({ { name = "Brindille", class = "MAGE", kind = "need" },
 			{ name = "Morne Plume", class = "WARRIOR", kind = "need" }, { name = _G.UnitName("player"),
@@ -869,6 +911,11 @@ local function buildPage(frame)
 	rows1:Row(L.LT_ICON, nil, slider("iconSize", 28, 64, 2))
 	rows1:Row(L.LT_KEEP, L.LT_KEEP_DESC, slider("keep", 0, 30, 1, function(v) return ("%d s"):format(v) end))
 	rows1:Row(L.LT_ALPHA, nil, slider("alpha", 30, 100, 5, function(v) return ("%d %%"):format(v) end))
+	c.grow = Widgets:Choice(frame, { { "down", L.LT_GROW_DOWN }, { "up", L.LT_GROW_UP } }, function(v)
+		S().grow = v
+		apply()
+	end)
+	rows1:Row(L.LT_GROW, L.LT_GROW_DESC, c.grow)
 	rows2:Section(L.LT_SEC_HISTORY)
 	rows2:Row(L.LT_HISTORY_MAX, nil, slider("historyMax", 10, 100, 5))
 	c.announce = Widgets:Switch(frame, function(v) S().announce = v end)
@@ -882,6 +929,7 @@ local function showPage(frame)
 	local c = frame.controls
 	for _, key in ipairs({ "width", "iconSize", "keep", "alpha", "historyMax" }) do c[key]:SetValue(S()[key]) end
 	c.announce:SetChecked(S().announce and true or false)
+	c.grow:SetValue(S().grow)
 end
 
 ---------------------------------------------------------------------------
@@ -894,7 +942,8 @@ el = UI.Elements:Register({
 	order = 48,
 	default = false,
 	reload = true, -- fenêtres de jet du jeu rendues après un /reload
-	settings = { width = 540, iconSize = 44, keep = 8, alpha = 90, historyMax = 30, announce = false },
+	settings = { width = 540, iconSize = 44, keep = 8, alpha = 90, historyMax = 30, announce = false,
+		grow = "down" }, -- sens d'empilement : down (sous l'en-tête) ou up (au-dessus)
 		-- et pos = { point, x, y, relPoint }, histPos
 	page = { build = buildPage, onShow = showPage },
 	Enable = function()

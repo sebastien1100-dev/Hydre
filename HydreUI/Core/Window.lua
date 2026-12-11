@@ -72,6 +72,21 @@ local function menuPages()
 				W.pages[sp.key] = sp
 				p.subs[#p.subs + 1] = sp
 			end
+			-- éléments rangés sous celui-ci (parent) : une sous-rubrique chacun, même coupés (interrupteur en tête)
+			for _, ch in ipairs(UI.Elements:Children(el.key)) do
+				if ch.page then
+					local label = ch.subLabel or ch.name or ch.key
+					local sp = {
+						key = key .. ":" .. ch.key, parent = key, group = 1, el = ch,
+						label = label, tooltip = ch.desc, title = label,
+						subtitle = (el.name or el.key) .. (ch.desc and ("  ·  " .. ch.desc) or ""),
+						build = function(frame) ch.page.build(frame, ch) end,
+						onShow = ch.page.onShow and function(frame) ch.page.onShow(frame, ch) end,
+					}
+					W.pages[sp.key] = sp
+					p.subs[#p.subs + 1] = sp
+				end
+			end
 			W.pages[key] = p
 		elseif not p then
 			p = {

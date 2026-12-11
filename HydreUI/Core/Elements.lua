@@ -16,6 +16,10 @@
 --       { key = "general", label = L.X, desc = L.Y,   -- retrait sous l'élément dans le menu quand l'une est ouverte
 --         build = function(frame, el) end, onShow = function(frame, el) end },
 --     },
+--     parent = "cadres",          -- facultatif : rangé sous un autre élément (HydreUI 0.38) : pas de ligne à lui
+--                                 -- dans l'écran « Éléments » ni dans le menu ; sa page devient une sous-rubrique
+--                                 -- de l'élément parent (label = subLabel), avec son interrupteur en tête ;
+--                                 -- allumé seulement si le parent l'est aussi
 --     Enable = function(el) end,  -- retouche l'interface du jeu
 --     Disable = function(el) end, -- rend au jeu tout ce qui a été changé
 --   })
@@ -87,6 +91,7 @@ end
 function Elements:IsWanted(key)
 	local el = self.byKey[key]
 	if not el then return false end
+	if el.parent and not self:IsWanted(el.parent) then return false end
 	local v = UI.db.elements[key]
 	if v == nil then return el.default == true end
 	return v == true
@@ -147,14 +152,29 @@ function Elements:Set(key, on)
 	if not el then return end
 	UI.db.elements[key] = on and true or false
 	if not UI.ready then return end
-	if not on and el.reload and el.on then
-		el:RestoreCVars()
-		changed()
-		return true
+	local reload = false
+	-- l'élément, puis ceux rangés sous lui (ils suivent le parent)
+	for _, e in ipairs(self.list) do
+		if e == el or e.parent == key then
+			if e.reload and e.on and not self:IsWanted(e.key) then
+				e:RestoreCVars()
+				reload = true
+			else
+				apply(e)
+			end
+		end
 	end
-	apply(el)
 	changed() -- en combat, mis en place après le combat ; le menu et l'écran suivent tout de suite le réglage
-	return false
+	return reload
+end
+
+-- Éléments rangés sous un autre (champ parent), dans l'ordre.
+function Elements:Children(key)
+	local list = {}
+	for _, el in ipairs(self:Sorted()) do
+		if el.parent == key then list[#list + 1] = el end
+	end
+	return list
 end
 
 -- Éléments dans l'ordre (champ order, puis clé).
@@ -186,7 +206,7 @@ end
 function Elements:MenuList()
 	local list = {}
 	for _, el in ipairs(self:Sorted()) do
-		if (el.page or el.pages) and self:IsWanted(el.key) then list[#list + 1] = el end
+		if (el.page or el.pages) and not el.parent and self:IsWanted(el.key) then list[#list + 1] = el end
 	end
 	return list
 end

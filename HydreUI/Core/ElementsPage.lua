@@ -45,7 +45,11 @@ end
 
 local function refresh()
 	if not (screen and screen:IsVisible()) then return end
-	local list = Elements:Sorted()
+	local all = Elements:Sorted()
+	local list = {} -- un élément rangé sous un autre (parent) s'allume dans la sous-rubrique de celui-ci
+	for _, el in ipairs(all) do
+		if not el.parent then list[#list + 1] = el end
+	end
 	for _, row in ipairs(screen.rows) do row:Hide() end
 	for _, ln in ipairs(screen.pending) do ln:Hide() end
 
@@ -75,7 +79,7 @@ local function refresh()
 	-- éléments coupés qui attendent un /reload pour être tout à fait rendus au jeu
 	y = y + 22
 	local n = 0
-	for _, el in ipairs(list) do
+	for _, el in ipairs(all) do
 		if Elements:IsPending(el.key) then
 			n = n + 1
 			local ln = screen.pending[n]

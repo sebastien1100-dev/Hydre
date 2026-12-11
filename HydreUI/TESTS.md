@@ -813,8 +813,13 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
       coupé : masquée la 2e fois. Tes propres messages et les murmures : jamais masqués.
 - [ ] « Masquer les répétitions » coupé : tout s'affiche.
 
-## Jets de butin (0.37.0)
+## Jets de butin (0.37.0, 0.38.1)
 
+- [ ] (0.38.1) Réglage « Empilement » : vers le haut, l'en-tête ne bouge pas et les jets s'empilent au-dessus ;
+      vers le bas, comme avant. Mode test et mode édition : le bloc se déplace avec ses jets.
+- [ ] (0.38.1) Sous le nom : « LQR » (lié quand ramassé) ou « LQE » (lié quand équipé ; mode test : le bâton) ;
+      largeur réduite : nom et ligne du dessous finissent par « ... » avant les choix et les comptes.
+- [ ] (0.38.1) Trois choix seulement (Besoin, Cupidité, Passer) ; liseré de l'icône entier, aussi en haut.
 - [ ] Redémarrage du jeu (nouveaux fichiers), puis « Éléments » : allumer « Jets de butin », /reload.
 - [ ] Mode édition, « Mode test » : trois faux jets (ouvert avec ses choix, choisi avec les comptes, fini avec
       Brindille 87) ; survol du dernier : la liste de qui a choisi quoi, Brindille surligné d'or. Déplacer la liste,
@@ -829,3 +834,25 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
 - [ ] Réglages : largeur, taille des icônes, opacité du fond, garder le résultat ; « Annoncer le gagnant » : une
       ligne dans la discussion à la fin du jet.
 - [ ] /reload pendant un jet : la ligne revient. Aucune erreur (BugSack).
+
+## Cadres de groupe, étape 1 : le groupe (0.38.0)
+
+- [ ] Redémarrage du jeu (nouveaux fichiers). « Éléments » : plus de ligne « Cadres de groupe ». « Cadres
+      d'unité », sous-rubrique « Groupe » : interrupteur « Montrer » en tête ; l'allumer ; le couper : /reload demandé.
+- [ ] Le bouton « Réglages » du mode édition sur le groupe ouvre la sous-rubrique « Groupe ».
+- [ ] Mode édition, « Mode test » : les cinq faux membres de la maquette (tank chef, soigneur au contour violet,
+      Brindille contour blanc et étoile, Arsène estompé, Morne mort) ; déplacer le bloc ; en ligne / en colonne.
+- [ ] Mode test animé : vie et ressource qui montent et descendent, Arsène qui s'éloigne et revient, contour
+      bleu (magie) du soigneur, épais et pulsant, qui va et vient ; Morne reste mort ; mode test coupé : plus rien ne bouge.
+- [ ] En groupe : plus de cadres de groupe du jeu ; nos barres rangées tank, soigneur, dégâts ; nom en couleur de
+      classe, % de vie, rôle, drapeau du chef, ressource en bas.
+- [ ] Clic : cible le membre (contour blanc) ; clic droit : le menu du jeu ; survol : son infobulle. En combat aussi.
+- [ ] Vie qui baisse en combat : la barre et le % suivent ; aucune erreur (BugSack).
+- [ ] Un membre s'éloigne : sa barre s'estompe ; mort : « Mort » en rouge ; déconnecté : « Déconnecté ».
+- [ ] Un affaiblissement que tu peux dissiper (magie, malédiction, poison, maladie selon ta classe) : contour
+      épais et voile léger de sa couleur, qui pulsent, aussi en combat ; parti : plus rien.
+- [ ] Marque de raid posée sur un membre : elle apparaît à droite de sa barre.
+- [ ] Familiers (le tien, ceux du groupe) : sous tous les joueurs, barre plus basse, couleur de classe du maître,
+      sans rôle ; réglage « Familiers » coupé : ils disparaissent ; mode test : le faux familier « Croc ».
+- [ ] Réglages : largeur, hauteur, vie écrite (rien / %), me montrer, familiers, ressource, contour, estomper, opacité.
+- [ ] Un membre rejoint ou quitte le groupe en combat : les barres se rangent quand même.
