@@ -4,7 +4,10 @@
 -- saisie collée sous la fenêtre, de sa largeur (au repos : le fond de la discussion ; en tapant : une case pleine) ;
 -- boutons du jeu (amis, canaux, menu, défilement, voix) retirés ; deux icônes au-dessus : copier la discussion,
 -- revenir en bas. Place et taille : mode édition (« Discussion ») ou réglages.
--- Étape 2 (plus tard) : canaux raccourcis, heure [21:05] en gris, noms en couleur de classe, liens web, effacement.
+-- Étape 2 : canaux raccourcis ([G], [Gr], [R], [1. Général] sans la zone), heure « [21:05] » à la couleur du canal, noms en couleur
+-- de classe, liens web cliquables (petite fenêtre, l'adresse prête à copier), vieux messages effacés puis revenus
+-- au survol. Messages changés seulement par les filtres de messages du jeu ; clic sur un lien : EventRegistry
+-- « SetItemRef » (et crochet sur SetItemRef), jamais en remplaçant une fonction du jeu.
 -- Idées reprises de CœurUI (module Discussion, projet du joueur), simplifiées ; ses pièges évités :
 -- * le jeu garde tout (canaux, onglets, saisie, historique, clics sur les noms et les objets) : rien n'est remplacé,
 --   ses fonctions ne sont jamais réécrites (hooksecurefunc seulement) ;
@@ -32,9 +35,10 @@ local issecret = _G.issecretvalue or function() return false end
 local function known(v) return v ~= nil and not issecret(v) end
 
 local INSET = 6          -- marge du fond autour des messages
+local TAB_BAND = 24      -- bande des onglets, au-dessus des messages, sur le même fond
 local EDIT_GAP = 8       -- entre le fond et la saisie
 local EDIT_H = 26
-local TAB_SIZE = 10      -- taille du texte des onglets
+local TAB_SIZE = 12      -- taille du texte des onglets (12 : plus grands, demande du joueur)
 local DEFAULT_POS = { "BOTTOMLEFT", 24, 70, "BOTTOMLEFT" }
 
 local built = false
@@ -70,10 +74,26 @@ local function clear(t)
 	end
 end
 
+-- Toutes les fenêtres de discussion : les dix du jeu, puis celles ouvertes plus tard (murmures, fenêtres créées par
+-- d'autres addons : ChatFrame11 et plus, listées par le jeu dans CHAT_FRAMES).
 local function eachChatFrame(fn)
+	local seen = {}
 	for i = 1, (_G.NUM_CHAT_WINDOWS or 10) do
 		local cf = _G["ChatFrame" .. i]
-		if cf then fn(cf, i) end
+		if cf then
+			seen[cf] = true
+			fn(cf)
+		end
+	end
+	local list = _G.CHAT_FRAMES
+	if type(list) == "table" then
+		for _, name in ipairs(list) do
+			local cf = type(name) == "string" and _G[name]
+			if cf and not seen[cf] and type(cf) == "table" and cf.GetObjectType then
+				seen[cf] = true
+				fn(cf)
+			end
+		end
 	end
 end
 
@@ -129,13 +149,40 @@ end
 ---------------------------------------------------------------------------
 -- Fond et saisie
 ---------------------------------------------------------------------------
+-- Fond : un cadre à part, dans la couche la plus basse de l'écran (BACKGROUND) : sous les messages ET sous les
+-- onglets (posé sur la fenêtre elle-même, il passait par-dessus le texte des onglets). Il monte sous les onglets
+-- (bande à part, un trait fin la sépare des messages). Celui des fenêtres de l'ensemble des onglets est sur notre
+-- cadre (toujours montré : il restait sur Général, caché quand on ouvre un autre onglet) ; une fenêtre détachée a
+-- le sien.
+local function makeBack(parent)
+	local box = CreateFrame("Frame", nil, parent)
+	box:SetFrameStrata("BACKGROUND")
+	box:SetFrameLevel(0)
+	box:SetPoint("TOPLEFT", -INSET, INSET + TAB_BAND)
+	box:SetPoint("BOTTOMRIGHT", INSET, -INSET)
+	box.fill = box:CreateTexture(nil, "BACKGROUND", nil, -8)
+	box.fill:SetAllPoints()
+	Widgets:Border(box, "line2")
+	box.sep = Widgets:Line(box, "line2")
+	box.sep:SetPoint("TOPLEFT", 1, -TAB_BAND)
+	box.sep:SetPoint("TOPRIGHT", -1, -TAB_BAND)
+	return box
+end
+
+local dockBack
+
+local function paintBack(box, shown)
+	local a = alpha()
+	local c = T:Color("bg")
+	box.fill:SetColorTexture(c.r, c.g, c.b, a)
+	box:SetShown(shown and a > 0)
+end
+
 local function paintFrame(cf)
 	local f = frames[cf]
 	if not f then return end
-	local a = alpha()
-	f.back:SetColorTexture(T:Color("bg").r, T:Color("bg").g, T:Color("bg").b, a)
-	f.back:SetShown(a > 0)
-	f.edge:SetBorderShown(a > 0)
+	-- dans l'ensemble des onglets : le fond commun suffit
+	paintBack(f.box, not rawget(cf, "isDocked") and cf ~= _G.ChatFrame1)
 end
 
 -- Saisie : au repos, le fond de la discussion ; en tapant, une case pleine au liseré plus clair.
@@ -153,6 +200,7 @@ local function paintEdit(eb)
 end
 
 local function paintAll()
+	if dockBack then paintBack(dockBack, true) end
 	for cf in pairs(frames) do
 		paintFrame(cf)
 		local f = frames[cf]
@@ -194,6 +242,13 @@ local function applyFont(cf)
 		local header = rawget(eb, "header") or _G[eb:GetName() .. "Header"]
 		if header then T:SetFontSize(header, "text", size) end
 	end
+end
+
+-- Vieux messages (étape 2) : effacés au bout du temps réglé ; de retour une seule fois, quand la souris arrive sur la
+-- discussion (les faire revenir sans cesse redessinait les lignes : un clic sur un nom n'aboutissait plus).
+local function applyFade(cf)
+	if cf.SetFading then cf:SetFading(S().fade and true or false) end
+	if cf.SetTimeVisible then cf:SetTimeVisible(S().fadeAfter) end
 end
 
 local function skinEdit(cf, f)
@@ -263,14 +318,21 @@ local function skinTab(tab)
 		fs:SetShadowOffset(1, -1)
 		fs:SetShadowColor(0, 0, 0, 0.9)
 		-- petites capitales : le texte remis par le jeu passe en majuscules (accents compris), jamais un texte secret
+		-- onglet assez large pour son texte en majuscules (le jeu le mesure avec son texte à lui)
+		local function fit()
+			local need = math.ceil(fs:GetStringWidth()) + 24
+			if tab:GetWidth() < need then tab:SetWidth(need) end
+		end
 		local busy = false
 		local function toUpper(self, text)
 			if busy or not el.on or type(text) ~= "string" or issecret(text) then return end
 			local up = T:Upper(text)
-			if up == text then return end
-			busy = true
-			self:SetText(up)
-			busy = false
+			if up ~= text then
+				busy = true
+				self:SetText(up)
+				busy = false
+			end
+			fit()
 		end
 		hooksecurefunc(fs, "SetText", toUpper)
 		toUpper(fs, fs:GetText())
@@ -312,16 +374,7 @@ local function skinFrame(cf)
 	if frames[cf] or (cf.IsForbidden and cf:IsForbidden()) then return end
 	local f = {}
 	frames[cf] = f
-	-- fond dessiné sur la fenêtre elle-même, tout au fond : toujours sous les messages ; chaque fenêtre a le sien
-	f.back = cf:CreateTexture(nil, "BACKGROUND", nil, -8)
-	f.back:SetPoint("TOPLEFT", -INSET, INSET)
-	f.back:SetPoint("BOTTOMRIGHT", INSET, -INSET)
-	local edge = CreateFrame("Frame", nil, cf)
-	edge:SetPoint("TOPLEFT", -INSET, INSET)
-	edge:SetPoint("BOTTOMRIGHT", INSET, -INSET)
-	edge:SetFrameLevel(math.max(0, cf:GetFrameLevel() - 1))
-	Widgets:Border(edge, "line2")
-	f.edge = edge
+	f.box = makeBack(cf) -- fond d'une fenêtre détachée (montré seulement quand elle l'est)
 	local name = cf:GetName()
 	for _, key in ipairs(_G.CHAT_FRAME_TEXTURES or FRAME_TEXTURES) do clear(_G[name .. key]) end
 	clear(rawget(cf, "Background"))
@@ -335,6 +388,7 @@ local function skinFrame(cf)
 	skinEdit(cf, f)
 	skinTab(tabOf(cf))
 	applyFont(cf)
+	applyFade(cf)
 	paintFrame(cf)
 end
 
@@ -354,14 +408,77 @@ end
 local GAME_BUTTONS = { "ChatFrameMenuButton", "ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton",
 	"ChatFrameToggleVoiceMuteButton", "QuickJoinToastButton", "TextToSpeechButtonFrame", "FriendsMicroButton" }
 
+-- Boutons posés par d'autres addons dans la rangée des onglets (ce ne sont pas des fenêtres de discussion) : décor
+-- retiré (leurs petites icônes carrées gardées), texte en petites capitales grises comme nos onglets. Hors combat.
+local function isIcon(region)
+	local w, h = region:GetSize()
+	return w and h and w > 0 and w <= 24 and math.abs(w - h) < 2
+end
+
+local function skinForeign(btn)
+	if tabs[btn] ~= nil or (btn.IsForbidden and btn:IsForbidden()) then return end
+	if not (btn.GetObjectType and btn:GetObjectType() == "Button") then return end
+	local name = btn:GetName()
+	if name and name:find("Overflow", 1, true) then return end
+	local fs = btn.GetFontString and btn:GetFontString()
+	if not fs then
+		for _, region in ipairs({ btn:GetRegions() }) do
+			if region.GetObjectType and region:GetObjectType() == "FontString" then
+				fs = region
+				break
+			end
+		end
+	end
+	if not fs then return end
+	tabs[btn] = false
+	for _, region in ipairs({ btn:GetRegions() }) do
+		if region.GetObjectType and region:GetObjectType() == "Texture" and not isIcon(region) then clear(region) end
+	end
+	for _, key in ipairs({ "NineSlice", "Border" }) do
+		local part = rawget(btn, key)
+		if part and part.SetAlpha then part:SetAlpha(0) end
+	end
+	T:SetFontSize(fs, "label", TAB_SIZE)
+	fs:SetShadowOffset(1, -1)
+	fs:SetShadowColor(0, 0, 0, 0.9)
+	local busy = false
+	local function paint(self, text)
+		if busy or not el.on then return end
+		busy = true
+		self:SetTextColor(T:RGB("text2"))
+		if type(text) == "string" and not issecret(text) then
+			local up = T:Upper(text)
+			if up ~= text then self:SetText(up) end
+		end
+		busy = false
+	end
+	hooksecurefunc(fs, "SetText", paint)
+	hooksecurefunc(fs, "SetTextColor", function(self) paint(self) end)
+	paint(fs, fs:GetText())
+end
+
+local function skinDockButtons()
+	if _G.InCombatLockdown() then return end
+	local dock = _G.GENERAL_CHAT_DOCK
+	local scroll = dock and rawget(dock, "scrollFrame")
+	local child = (scroll and rawget(scroll, "child")) or _G.GeneralDockManagerScrollFrameChild
+	for _, parent in ipairs({ child, dock }) do
+		if parent and parent.GetChildren then
+			for _, btn in ipairs({ parent:GetChildren() }) do pcall(skinForeign, btn) end
+		end
+	end
+end
+
 local function skinAll()
 	if not el.on then return end
 	eachChatFrame(skinFrame)
+	skinDockButtons()
 	skinCombatBar()
 	if not _G.InCombatLockdown() then
 		for _, key in ipairs(GAME_BUTTONS) do stash(_G[key]) end
 	end
 	paintTabs()
+	paintAll() -- une fenêtre détachée ou remise avec les autres : son fond suit
 end
 
 ---------------------------------------------------------------------------
@@ -431,6 +548,21 @@ local function buildCopy()
 	return w
 end
 
+-- Fenêtre « à copier » : la discussion (grande) ou une adresse web (petite), tout sélectionné.
+local function showCopy(title, text, big)
+	local w = buildCopy()
+	w:SetSize(big and 560 or 480, big and 380 or 120)
+	w.edit:SetWidth((big and 560 or 480) - 28)
+	w.title:SetText(T:SmallCaps(title))
+	w.text = text
+	w.edit:SetText(text)
+	w:Show()
+	w.edit:SetFocus()
+	w.edit:HighlightText()
+	-- la fin visible (après la mise en page du texte)
+	_G.C_Timer.After(0, function() w.scroll:SetVerticalScroll(big and w.scroll:GetVerticalScrollRange() or 0) end)
+end
+
 local function copyChat()
 	local cf = selectedFrame()
 	if not (cf and cf.GetNumMessages and cf.GetMessageInfo) then return end
@@ -441,19 +573,195 @@ local function copyChat()
 		if known(text) and type(text) == "string" then lines[#lines + 1] = plain(text) end
 	end
 	if #lines == 0 then lines[1] = L.CH_COPY_EMPTY end
-	local w = buildCopy()
 	local tab = tabOf(cf)
 	local fs = tab and tabText(tab)
 	local title = fs and fs:GetText()
-	w.title:SetText(T:SmallCaps(L.CH_COPY_TITLE:format(known(title) and title or "")))
-	w.text = table.concat(lines, "\n")
-	w.edit:SetText(w.text)
-	w:Show()
-	w.edit:SetFocus()
-	w.edit:HighlightText()
-	-- la fin visible (après la mise en page du texte)
-	_G.C_Timer.After(0, function() w.scroll:SetVerticalScroll(w.scroll:GetVerticalScrollRange()) end)
+	showCopy(L.CH_COPY_TITLE:format(known(title) and title or ""), table.concat(lines, "\n"), true)
 end
+
+---------------------------------------------------------------------------
+-- Étape 2 : les messages
+---------------------------------------------------------------------------
+-- Canaux raccourcis : les textes du jeu « [Guilde] %s : » gardent tout, le nom entre crochets devient le court ;
+-- rendus tels quels quand le réglage est coupé.
+local SHORT = {
+	CHAT_GUILD_GET = "CH_C_GUILD", CHAT_OFFICER_GET = "CH_C_OFFICER",
+	CHAT_PARTY_GET = "CH_C_PARTY", CHAT_PARTY_LEADER_GET = "CH_C_PARTY", CHAT_PARTY_GUIDE_GET = "CH_C_PARTY",
+	CHAT_RAID_GET = "CH_C_RAID", CHAT_RAID_LEADER_GET = "CH_C_RAID", CHAT_RAID_WARNING_GET = "CH_C_WARNING",
+	CHAT_INSTANCE_CHAT_GET = "CH_C_INSTANCE", CHAT_INSTANCE_CHAT_LEADER_GET = "CH_C_INSTANCE",
+}
+local originals = {}
+
+local function applyShortNames()
+	for global, key in pairs(SHORT) do
+		local current = _G[global]
+		if type(current) == "string" and not issecret(current) then
+			if originals[global] == nil then originals[global] = current end
+			if el.on and S().short then
+				_G[global] = (originals[global]:gsub("%[.-%]", "[" .. L[key] .. "]", 1))
+			else
+				_G[global] = originals[global]
+			end
+		end
+	end
+end
+
+-- Heure : « [21:05] » devant chaque message, à la couleur de son canal (demande du joueur : lecture plus facile qu'en
+-- gris). Forever relit le réglage du jeu « showTimestamps » à chaque message : le format y est écrit, et rendu
+-- quand l'élément est coupé. Le jeu réécrit son format (changement de zone, réglage...) : on repasse derrière lui.
+local FORMATS = { hm = "[%H:%M]", hms = "[%H:%M:%S]" }
+
+local function wantedFormat()
+	local fmt = FORMATS[S().time]
+	return fmt and (fmt .. " ") or nil
+end
+
+local function getCVar(name)
+	local C = _G.C_CVar
+	local ok, v = pcall(C and C.GetCVar or _G.GetCVar, name)
+	if ok then return v end
+end
+
+local function setTimestampFormat()
+	_G.CHAT_TIMESTAMP_FORMAT = wantedFormat()
+end
+
+local function applyTimestamps()
+	el:SetCVar("showTimestamps", wantedFormat() or "none")
+	setTimestampFormat()
+	_G.C_Timer.After(0.5, function() if el.on then setTimestampFormat() end end)
+end
+
+-- Remet l'heure si le jeu l'a changée (hors combat).
+local function checkTimestamps()
+	local wanted = wantedFormat()
+	if wanted and _G.CHAT_TIMESTAMP_FORMAT ~= wanted then setTimestampFormat() end
+	if (wanted or "none") ~= getCVar("showTimestamps") and not _G.InCombatLockdown() then applyTimestamps() end
+end
+
+-- Une CVar rendue à sa valeur d'avant HydreUI (réglage coupé).
+local function restoreCVar(name)
+	local saved = UI.db.cvars[el.key]
+	if saved and saved[name] ~= nil then
+		if saved[name] ~= false then pcall(_G.C_CVar.SetCVar, name, saved[name]) end
+		saved[name] = nil
+	end
+end
+
+local function applyClassColors()
+	if getCVar("chatClassColorOverride") == nil then return end
+	if S().classColors then
+		el:SetCVar("chatClassColorOverride", "0")
+	else
+		restoreCVar("chatClassColorOverride")
+	end
+end
+
+-- Liens web : soulignés en bleu clair ; un clic ouvre une petite fenêtre, l'adresse prête à copier.
+local urls, nextUrl = {}, 0
+local MAX_URLS = 300
+
+local function keepUrl(url)
+	nextUrl = nextUrl % MAX_URLS + 1
+	urls[nextUrl] = url
+	return "|cff" .. T:Color("q3").hex .. "|Haddon:HydreUI:url:" .. nextUrl .. "|h" .. url .. "|h|r"
+end
+
+local PATTERNS = {
+	"https?://[%w%-%._~:/%?#%[%]@!%$&'%(%)%*%+,;=%%]+",
+	"www%.[%w%-]+%.[%w%-%./%?=&_~#%%]+",
+}
+
+local function linkify(msg)
+	if msg:find("|Haddon:HydreUI", 1, true) then return msg end
+	for _, pattern in ipairs(PATTERNS) do
+		if msg:find(pattern) then return (msg:gsub(pattern, keepUrl)) end
+	end
+	return msg
+end
+
+local lastClick = 0
+local function onLinkClicked(link)
+	if type(link) ~= "string" or issecret(link) then return end
+	local index = link:match("^addon:HydreUI:url:(%d+)")
+	if not index then return end
+	local now = _G.GetTime()
+	if now - lastClick < 0.2 then return end -- crochet et évènement pour le même clic
+	lastClick = now
+	local url = urls[tonumber(index)]
+	if url then showCopy(L.CH_LINK_TITLE, url, false) end
+end
+
+-- Filtres de messages (fonction du jeu prévue pour) : liens web ; canaux sans leur zone
+-- (« 1. Général - Forêt d'Elwynn » » « 1. Général »). Messages secrets : passés tels quels.
+local function messageFilter(_, _, msg, ...)
+	if not (el.on and S().links and known(msg) and type(msg) == "string") then return false end
+	local new = linkify(msg)
+	if new == msg then return false end
+	return false, new, ...
+end
+
+local function channelFilter(_, _, msg, author, language, channel, ...)
+	if not el.on then return false end
+	local changed = false
+	if S().links and known(msg) and type(msg) == "string" then
+		local new = linkify(msg)
+		if new ~= msg then msg, changed = new, true end
+	end
+	if S().short and known(channel) and type(channel) == "string" then
+		-- le jeu veut la forme « numéro. nom » (il la découpe) : seule la zone est retirée ; communautés intouchées
+		local number, base = channel:match("^(%d+)%. (.-) %- ")
+		if number and base ~= "" and not channel:find("Community:", 1, true) then
+			channel, changed = number .. ". " .. base, true
+		end
+	end
+	if not changed then return false end
+	return false, msg, author, language, channel, ...
+end
+
+local LINK_EVENTS = { "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM",
+	"CHAT_MSG_BN_WHISPER", "CHAT_MSG_BN_WHISPER_INFORM", "CHAT_MSG_GUILD", "CHAT_MSG_OFFICER",
+	"CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER",
+	"CHAT_MSG_RAID_WARNING", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER" }
+
+local function addFilters()
+	local add = _G.ChatFrame_AddMessageEventFilter
+		or (_G.ChatFrameUtil and _G.ChatFrameUtil.AddMessageEventFilter)
+	if type(add) ~= "function" then return end
+	for _, event in ipairs(LINK_EVENTS) do add(event, messageFilter) end
+	add("CHAT_MSG_CHANNEL", channelFilter)
+end
+
+local function hookLinks()
+	if _G.EventRegistry and _G.EventRegistry.RegisterCallback then
+		_G.EventRegistry:RegisterCallback("SetItemRef", function(_, link) onLinkClicked(link) end, el)
+	end
+	if type(_G.SetItemRef) == "function" then
+		hooksecurefunc("SetItemRef", function(link) onLinkClicked(link) end)
+	end
+end
+
+-- Vieux messages revenus au survol (effacement : applyFade, plus haut).
+local wasOver = false
+local function onHoverTick()
+	if not (holder and el.on) then return end
+	local over = holder:IsMouseOver(34, 0, 0, 0) -- la fenêtre et la bande des onglets au-dessus
+	local entering = over and not wasOver
+	wasOver = over
+	if entering and S().fade then
+		eachChatFrame(function(cf)
+			if cf:IsVisible() and cf.ResetAllFadeTimes then cf:ResetAllFadeTimes() end
+		end)
+	end
+end
+
+local function applyMessages()
+	applyShortNames()
+	applyTimestamps()
+	applyClassColors()
+	for cf in pairs(frames) do applyFade(cf) end
+end
+
 
 ---------------------------------------------------------------------------
 -- Construction
@@ -471,10 +779,11 @@ local function build()
 	built = true
 	holder = CreateFrame("Frame", "HydreUIChat", UIParent)
 	holder:SetSize(S().width, S().height)
-	-- icônes au-dessus de la discussion, à droite des onglets : copier, revenir en bas
+	dockBack = makeBack(holder) -- fond commun des fenêtres de l'ensemble des onglets
+	-- icônes dans la bande des onglets, à droite : copier, revenir en bas
 	tools = CreateFrame("Frame", nil, holder)
 	tools:SetSize(48, 22)
-	tools:SetPoint("BOTTOMRIGHT", holder, "TOPRIGHT", INSET + 2, INSET)
+	tools:SetPoint("BOTTOMRIGHT", holder, "TOPRIGHT", INSET - 2, INSET + 1) -- dans la bande des onglets
 	tools:SetFrameStrata("MEDIUM")
 	local bottom = toolButton(T.tex.bottom, L.CH_BOTTOM, nil, function()
 		local cf = selectedFrame()
@@ -505,11 +814,17 @@ local function build()
 			if t then t.dot:Hide() end
 		end)
 	end
+	-- fenêtre de murmures ou d'un addon ouverte : habillée tout de suite
+	if type(_G.FCF_OpenTemporaryWindow) == "function" then
+		hooksecurefunc("FCF_OpenTemporaryWindow", function() if el.on then skinAll() end end)
+	end
 	if type(_G.FCF_SetChatWindowFontSize) == "function" then
 		hooksecurefunc("FCF_SetChatWindowFontSize", function()
 			if el.on then for cf in pairs(frames) do applyFont(cf) end end
 		end)
 	end
+	addFilters()
+	hookLinks()
 	placeHolder()
 	skinAll()
 end
@@ -542,11 +857,22 @@ end
 ---------------------------------------------------------------------------
 -- Rubrique de réglages
 ---------------------------------------------------------------------------
-local COL_W, ROW_H, GAP_ROWS, SLIDER_W = 420, 44, 22, 140
+local COL_W, COL_GAP, ROW_H, GAP_ROWS, SLIDER_W = 350, 40, 44, 22, 120
 
 local function buildPage(frame)
 	local c = {}
 	local rows = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
+	local right = CreateFrame("Frame", nil, frame)
+	right:SetPoint("TOPLEFT", frame, "TOPLEFT", COL_W + COL_GAP, 0)
+	right:SetSize(COL_W, 10)
+	local rows2 = Widgets:Rows(right, COL_W, ROW_H, GAP_ROWS)
+	local function switch(key, after)
+		c[key] = Widgets:Switch(frame, function(value)
+			S()[key] = value
+			if built then after() end
+		end)
+		return c[key]
+	end
 	local function slider(key, min, max, step, fmt, after)
 		c[key] = Widgets:Slider(frame, { min = min, max = max, step = step, width = SLIDER_W, value = S()[key],
 			format = fmt, onChange = function(v)
@@ -573,19 +899,36 @@ local function buildPage(frame)
 		end
 	end)
 	rows:Row(L.CH_DOT, L.CH_DOT_DESC, c.dot)
+	rows2:Section(L.CH_SEC_MESSAGES)
+	rows2:Row(L.CH_SHORT, L.CH_SHORT_DESC, switch("short", applyShortNames))
+	c.time = Widgets:Choice(frame, { { "none", L.CH_TIME_NONE }, { "hm", "[21:05]" }, { "hms", "[21:05:30]" } },
+		function(value)
+			S().time = value
+			if built then applyTimestamps() end
+		end)
+	rows2:Row(L.CH_TIME, nil, c.time)
+	rows2:Row(L.CH_CLASS, nil, switch("classColors", applyClassColors))
+	rows2:Row(L.CH_LINKS, L.CH_LINKS_DESC, switch("links", function() end))
+	rows2:Row(L.CH_FADE, L.CH_FADE_DESC, switch("fade", function() for cf in pairs(frames) do applyFade(cf) end end))
+	rows2:Row(L.CH_FADE_AFTER, nil, slider("fadeAfter", 10, 600, 10, function(v) return ("%d s"):format(v) end,
+		function() for cf in pairs(frames) do applyFade(cf) end end))
 	frame.controls = c
 end
 
 local function showPage(frame)
 	local c = frame.controls
 	for _, key in ipairs({ "alpha", "fontSize", "width", "height" }) do c[key]:SetValue(S()[key]) end
-	c.dot:SetChecked(S().dot and true or false)
+	c.fadeAfter:SetValue(S().fadeAfter)
+	for _, key in ipairs({ "dot", "short", "classColors", "links", "fade" }) do
+		c[key]:SetChecked(S()[key] and true or false)
+	end
+	c.time:SetValue(S().time)
 end
 
 ---------------------------------------------------------------------------
 -- Déclaration
 ---------------------------------------------------------------------------
-local ticker
+local ticker, hoverTicker
 
 el = UI.Elements:Register({
 	key = "discussion",
@@ -594,7 +937,8 @@ el = UI.Elements:Register({
 	order = 45,
 	default = false,
 	reload = true, -- la discussion du jeu ne revient telle quelle qu'après un /reload
-	settings = { alpha = 75, fontSize = 13, width = 430, height = 190, dot = true },
+	settings = { alpha = 75, fontSize = 13, width = 430, height = 190, dot = true,
+		short = true, time = "hm", classColors = true, links = true, fade = true, fadeAfter = 120 },
 		-- et pos = { point, x, y, relPoint }
 	page = { build = buildPage, onShow = showPage },
 	Enable = function()
@@ -605,15 +949,30 @@ el = UI.Elements:Register({
 			pcall(UI.On, UI, event, el, skinAll)
 		end
 		UI:On("PLAYER_REGEN_ENABLED", el, skinAll)
-		if not ticker then ticker = _G.C_Timer.NewTicker(2, skinAll) end
+		applyMessages()
+		-- le jeu réécrit le format de l'heure (changement de zone, réglage) : on repasse derrière lui
+		UI:On("CVAR_UPDATE", el, function()
+			_G.C_Timer.After(0, function() if el.on then setTimestampFormat() end end)
+		end)
+		UI:On("PLAYER_ENTERING_WORLD", el, function()
+			_G.C_Timer.After(1, function() if el.on then checkTimestamps() end end)
+		end)
+		if not ticker then
+			ticker = _G.C_Timer.NewTicker(2, function()
+				skinAll()
+				if el.on then checkTimestamps() end
+			end)
+		end
+		if not hoverTicker then hoverTicker = _G.C_Timer.NewTicker(0.2, onHoverTick) end
 		registerEdit()
 	end,
 	Disable = function()
 		UI:OffAll(el)
-		if ticker then
-			ticker:Cancel()
-			ticker = nil
-		end
+		if ticker then ticker:Cancel() end
+		if hoverTicker then hoverTicker:Cancel() end
+		ticker, hoverTicker = nil, nil
+		-- noms des canaux du jeu rendus ; ses réglages (heure, couleurs de classe) : rendus par le noyau
+		for global, text in pairs(originals) do _G[global] = text end
 		if UI.Edit then UI.Edit:Unregister("chat.window") end
 	end,
 })

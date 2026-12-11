@@ -2,6 +2,22 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.27.0 · 11/12/2026
+
+- Discussion, deuxième étape : les messages. Canaux raccourcis ([G], [Gr], [R], [1. Général] sans le nom de la zone),
+  l'heure entre crochets devant chaque message, à la couleur du canal ([21:05], ou [21:05:30], ou rien), les noms en couleur de
+  classe.
+- Les adresses web sont soulignées en bleu clair : un clic ouvre une petite fenêtre, l'adresse prête à copier.
+- Les vieux messages s'effacent au bout du temps réglé (2 min d'office) et reviennent quand la souris arrive sur la
+  discussion.
+- Chaque point a son réglage (colonne « Messages ») ; coupés, l'heure et les couleurs reprennent les réglages du jeu.
+- Onglets plus grands, posés sur le fond de la discussion (une bande au-dessus des messages, séparée d'un trait
+  fin) : lisibles sur tous les décors, le texte toujours devant le fond ; les icônes copier et revenir en bas y
+  sont aussi. Le fond reste quand on ouvre un autre onglet que Général.
+- Fenêtres de murmures, fenêtres ouvertes par d'autres addons et boutons qu'un addon ajoute dans la rangée des
+  onglets (« Curator »...) : habillés comme les autres onglets (leur petite icône gardée).
+- Un /reload suffit.
+
 ## 0.26.0 · 11/12/2026
 
 - Nouvel élément « Discussion » (docs/maquette-ui-discussion.png), première étape : les fenêtres de discussion du jeu

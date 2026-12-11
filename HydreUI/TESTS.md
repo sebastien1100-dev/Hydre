@@ -429,6 +429,29 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Discussion, étape 2 : les messages (0.27.0, /reload)
+
+- [ ] Messages de guilde, groupe, raid : « [G] », « [Gr] », « [R] » ; canal général : « [1. Général] [Nom] : ... »
+      sans la zone ; « [2. Commerce] » ; murmures inchangés. Réglage « Canaux raccourcis » coupé : les noms longs
+      reviennent pour les nouveaux messages.
+- [ ] Heure « [21:05] » devant chaque message, à la couleur de son canal (vert en guilde, jaune pour le système...) ;
+      après un changement de zone, toujours entre crochets. « [21:05:30] » : les secondes ; « Non » : plus d'heure.
+- [ ] Noms des joueurs dans la couleur de leur classe ; réglage coupé : le réglage du jeu revient.
+- [ ] Message avec une adresse web (https://... ou www....) : soulignée en bleu clair ; clic : petite fenêtre
+      « Lien », l'adresse sélectionnée ; Ctrl+C, coller dans le navigateur ; Échap la ferme.
+- [ ] Clic sur un nom (menu), un objet (infobulle), une quête : toujours comme avant.
+- [ ] Sans toucher pendant le temps réglé (régler 10 s pour essayer) : les vieux messages s'effacent ; la souris
+      arrive sur la discussion : ils reviennent ; on peut cliquer sur un nom tout de suite. Réglage coupé : plus
+      d'effacement.
+- [ ] En combat, en donjon : messages normaux (canaux raccourcis, heure), aucune erreur.
+- [ ] Onglets plus grands, texte entier (JOURNAL DE COMBAT pas coupé), sur une bande du fond de la discussion,
+      séparée des messages d'un trait fin ; lisibles même sur un décor clair ; icônes copier et revenir en bas dans
+      la bande, à droite. Texte des onglets net, devant le fond.
+- [ ] Ouvrir l'onglet Journal de combat (ou un autre) : le fond et la bande restent, les messages dessus.
+- [ ] Murmure reçu dans sa propre fenêtre, ou onglet créé par un autre addon : onglet habillé comme les autres
+      (petites capitales, sans cadre doré).
+- [ ] Élément coupé, puis /reload : noms des canaux, heure et couleurs du jeu revenus comme avant.
+
 ## Discussion, étape 1 (0.26.0, après redémarrage du jeu : nouveau fichier, nouvelles icônes, docs/maquette-ui-discussion.png)
 
 Avant : couper tout autre addon qui change la discussion (CœurUI...).
