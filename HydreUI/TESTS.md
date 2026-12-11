@@ -733,3 +733,33 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
 - [ ] Mode édition : chaque barre montrée a sa case et se déplace ; /reload : rien n'a bougé ; « Réglages » ouvre
       la barre choisie.
 - [ ] Élément coupé, puis /reload : les barres du jeu reviennent.
+
+## Discussion, étape 3 : bulles (0.31.0, redémarrer le jeu : deux textures nouvelles)
+
+- [ ] Un joueur (ou toi) dit quelque chose avec /dire : bulle au fond sombre, liseré gris fin, angles nets, pointe
+      en V au même liseré ; plus rien du dessin du jeu (bords dorés, pointe du jeu).
+- [ ] /crier, un PNJ qui parle, le groupe : pareil ; texte à la couleur du canal.
+- [ ] Réglages « Bulles » : taille du texte et opacité du fond changent la bulle suivante ; « Couleur du canal »
+      coupé : texte gris clair.
+- [ ] « Bulles habillées » coupé : les bulles du jeu reviennent ; rallumé : habillées de nouveau.
+- [ ] En donjon : les bulles du jeu, aucune erreur.
+
+## Sacs : trousseau de clés (0.32.0)
+
+- [ ] Perso avec des clés : en bas des sacs, trait puis chevron, « Trousseau de clés » et le nombre de clés à droite,
+      ses clés dessous, sans places vides (infobulle, clic droit, glisser comme le jeu).
+- [ ] Clic sur l'en-tête : replié (chevron vers la droite, plus de clés, la fenêtre raccourcit) ; second clic :
+      déplié ; /reload : l'état est gardé.
+- [ ] Trousseau vide : aucune section.
+- [ ] Recherche d'une clé : elle reste claire, le reste est estompé.
+- [ ] Touche du trousseau du jeu (ou son bouton) : nos sacs s'ouvrent, pas la fenêtre du jeu.
+- [ ] Réglage « Trousseau de clés » coupé : plus de section ; la touche ouvre le trousseau du jeu.
+- [ ] Perso sans trousseau : aucune section, aucune erreur.
+
+## Minimap : tiroir (0.32.1)
+
+- [ ] Bouton du tiroir survolé : il s'éclaire, aucune infobulle.
+- [ ] Tiroir ouvert : collé sous la carte, à gauche de son bouton, à la même hauteur ; de la largeur de la carte
+      moins le bouton.
+- [ ] Carte agrandie ou réduite (mode édition ou réglage), tiroir ouvert : il suit la largeur.
+- [ ] Bouton du tiroir déplacé au mode édition (dans la carte) : le tiroir se colle sous la carte.

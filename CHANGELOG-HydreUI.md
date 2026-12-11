@@ -2,6 +2,24 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.32.1 · 11/12/2026
+
+- Minimap : le tiroir des addons est collé sous la carte, à côté de son bouton (toute la largeur si le bouton a été
+  déplacé), et suit toujours la largeur de la carte ; plus d'infobulle sur le bouton du tiroir.
+
+## 0.32.0 · 11/12/2026
+
+- Sacs : le trousseau de clés est en bas de la fenêtre des sacs (« Trousseau de clés », le nombre de clés à droite),
+  ses clés seulement, sans ses places vides ; rien quand il est vide. Un clic sur son en-tête (chevron) le replie
+  ou le déplie. Recherche comprise ; sa touche du jeu ouvre nos sacs. Réglage « Trousseau de clés » (page Sacs).
+
+## 0.31.0 · 11/12/2026
+
+- Discussion, étape 3 (docs/maquette-ui-discussion-suite.png) : les bulles au-dessus des personnages prennent le
+  style des infobulles d'HydreUI (fond sombre, liseré gris fin, angles nets, pointe au même style).
+- Réglages, section « Bulles » : bulles habillées, taille du texte, opacité du fond, couleur du canal (sinon gris
+  clair). En donjon et en raid, le jeu verrouille ses bulles : elles restent les siennes.
+
 ## 0.30.0 · 11/12/2026
 
 - Suivi des quêtes, étape 3 : distance de chaque quête en cours à droite de son titre (« 120 m »), mise à jour en

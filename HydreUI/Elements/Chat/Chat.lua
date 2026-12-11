@@ -18,6 +18,7 @@
 -- * boutons du jeu rangés dans un cadre caché (jamais détruits) ; décor du jeu sans image (il change son opacité
 --   au survol : sans image, il reste invisible) ;
 -- * fenêtres ouvertes plus tard (onglet de murmures, fenêtre détachée) : habillées au passage.
+-- Étape 3 : bulles de discussion au style de nos infobulles (taille du texte, opacité, couleur du canal).
 -- Couper l'élément demande un /reload.
 local UI = _G.HydreUI
 local L = UI.L
@@ -707,6 +708,106 @@ local function toolButton(texture, title, text, onClick)
 	return b
 end
 
+---------------------------------------------------------------------------
+-- Bulles de discussion (étape 3, docs/maquette-ui-discussion-suite.png) : les bulles du jeu au style de nos
+-- infobulles (fond sombre, liseré gris fin, angles nets, pointe au même style). Le jeu ne prévient pas quand une
+-- bulle apparaît : on les regarde juste après chaque message qui peut en faire une. En donjon et en raid, le jeu
+-- les verrouille (cadres interdits) : elles restent les siennes. Idée reprise de CœurUI (module Bulles).
+---------------------------------------------------------------------------
+local BUBBLE_EVENTS = { "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_MONSTER_SAY", "CHAT_MSG_MONSTER_YELL",
+	"CHAT_MSG_MONSTER_PARTY", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER" }
+local BUBBLE_INSET = 4
+local skinned = setmetatable({}, { __mode = "k" }) -- bulle du jeu » notre dessin -- le cadre du jeu laisse beaucoup de marge au-dessus et en dessous du texte
+
+local function bubbleText(frame)
+	local s = rawget(frame, "String")
+	if s then return s end
+	for _, region in ipairs({ frame:GetRegions() }) do
+		if region:GetObjectType() == "FontString" then return region end
+	end
+end
+
+-- Une fois par bulle (le jeu les réutilise) : son dessin rendu invisible (sauf le texte), le nôtre dessous.
+local function skinBubble(frame)
+	if skinned[frame] then return end
+	local b = { game = {}, ours = {} }
+	for _, region in ipairs({ frame:GetRegions() }) do
+		if region:GetObjectType() == "Texture" then b.game[#b.game + 1] = region end
+	end
+	for _, child in ipairs({ frame:GetChildren() }) do b.game[#b.game + 1] = child end
+	b.fill = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+	b.fill:SetPoint("TOPLEFT", 0, -BUBBLE_INSET)
+	b.fill:SetPoint("BOTTOMRIGHT", 0, BUBBLE_INSET)
+	b.edges = {}
+	for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+		local t = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
+		if side == "TOP" or side == "BOTTOM" then
+			t:SetHeight(1)
+			t:SetPoint(side .. "LEFT", b.fill, side .. "LEFT")
+			t:SetPoint(side .. "RIGHT", b.fill, side .. "RIGHT")
+		else
+			t:SetWidth(1)
+			t:SetPoint("TOP" .. side, b.fill, "TOP" .. side)
+			t:SetPoint("BOTTOM" .. side, b.fill, "BOTTOM" .. side)
+		end
+		t:SetColorTexture(T:RGB("label"))
+		b.edges[#b.edges + 1] = t
+	end
+	-- pointe : liseré en V, puis le fond par-dessus, un point plus haut (il coupe le liseré du bas à cet endroit)
+	b.tailEdge = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
+	b.tailEdge:SetTexture(T.tex.tailEdge)
+	b.tailEdge:SetSize(18, 18)
+	b.tailEdge:SetPoint("TOP", b.fill, "BOTTOM", 0, 1)
+	b.tailEdge:SetVertexColor(T:RGB("label"))
+	b.tail = frame:CreateTexture(nil, "BACKGROUND", nil, -4)
+	b.tail:SetTexture(T.tex.tail)
+	b.tail:SetSize(16, 16)
+	b.tail:SetPoint("TOP", b.fill, "BOTTOM", 0, 1)
+	b.ours = { b.fill, b.tailEdge, b.tail }
+	for _, t in ipairs(b.edges) do b.ours[#b.ours + 1] = t end
+	skinned[frame] = b
+end
+
+-- À chaque passage : le jeu remet sa police (et sa couleur) à chaque message.
+-- Réglage coupé : le dessin du jeu revient (police du jeu au message suivant).
+local function applyBubble(frame)
+	local b, s = skinned[frame], S()
+	for _, r in ipairs(b.game) do r:SetAlpha(s.bubbles and 0 or 1) end
+	for _, r in ipairs(b.ours) do r:SetShown(s.bubbles) end
+	if not s.bubbles then return end
+	local c = T:Color("bg")
+	local a = (s.bubbleAlpha or 90) / 100
+	b.fill:SetColorTexture(c.r, c.g, c.b, a)
+	b.tail:SetVertexColor(c.r, c.g, c.b, a)
+	local text = bubbleText(frame)
+	if text then
+		T:SetFontSize(text, "text", s.bubbleSize)
+		if not s.bubbleColors then text:SetTextColor(T:RGB("text")) end
+	end
+end
+
+local function scanBubbles()
+	local CB = _G.C_ChatBubbles
+	if not (el.on and CB and CB.GetAllChatBubbles) then return end
+	local ok, list = pcall(CB.GetAllChatBubbles, false)
+	if not ok or type(list) ~= "table" then return end
+	for _, bubble in pairs(list) do
+		if not bubble:IsForbidden() then
+			local frame = bubble:GetChildren()
+			if frame and not frame:IsForbidden() and (S().bubbles or skinned[frame]) then
+				skinBubble(frame)
+				applyBubble(frame)
+			end
+		end
+	end
+end
+
+-- Une bulle apparaît l'image suivant son message ; un deuxième regard un peu plus tard pour les lentes.
+local function onBubbleMessage()
+	_G.C_Timer.After(0, function() pcall(scanBubbles) end)
+	_G.C_Timer.After(0.2, function() pcall(scanBubbles) end)
+end
+
 local function build()
 	if built or not _G.ChatFrame1 then return end
 	built = true
@@ -833,6 +934,13 @@ local function buildPage(frame)
 		end
 	end)
 	rows:Row(L.CH_DOT, L.CH_DOT_DESC, c.dot)
+	rows:Gap()
+	rows:Section(L.CH_SEC_BUBBLES)
+	rows:Row(L.CH_BUBBLES, L.CH_BUBBLES_DESC, switch("bubbles", function() pcall(scanBubbles) end))
+	rows:Row(L.CH_BUBBLE_SIZE, nil, slider("bubbleSize", 8, 20, 1, nil, function() pcall(scanBubbles) end))
+	rows:Row(L.CH_BUBBLE_ALPHA, nil, slider("bubbleAlpha", 30, 100, 5, function(v) return ("%d %%"):format(v) end,
+		function() pcall(scanBubbles) end))
+	rows:Row(L.CH_BUBBLE_COLORS, L.CH_BUBBLE_COLORS_DESC, switch("bubbleColors", function() pcall(scanBubbles) end))
 	rows2:Section(L.CH_SEC_MESSAGES)
 	rows2:Row(L.CH_SHORT, L.CH_SHORT_DESC, switch("short", applyShortNames))
 	c.time = Widgets:Choice(frame, { { "none", L.CH_TIME_NONE }, { "hm", "[21:05]" }, { "hms", "[21:05:30]" } },
@@ -851,9 +959,11 @@ end
 
 local function showPage(frame)
 	local c = frame.controls
-	for _, key in ipairs({ "alpha", "fontSize", "width", "height" }) do c[key]:SetValue(S()[key]) end
+	for _, key in ipairs({ "alpha", "fontSize", "width", "height", "bubbleSize", "bubbleAlpha" }) do
+		c[key]:SetValue(S()[key])
+	end
 	c.fadeAfter:SetValue(S().fadeAfter)
-	for _, key in ipairs({ "dot", "short", "classColors", "links", "fade" }) do
+	for _, key in ipairs({ "dot", "short", "classColors", "links", "fade", "bubbles", "bubbleColors" }) do
 		c[key]:SetChecked(S()[key] and true or false)
 	end
 	c.time:SetValue(S().time)
@@ -872,7 +982,8 @@ el = UI.Elements:Register({
 	default = false,
 	reload = true, -- la discussion du jeu ne revient telle quelle qu'après un /reload
 	settings = { alpha = 75, fontSize = 13, width = 430, height = 190, dot = true,
-		short = true, time = "hm", classColors = true, links = true, fade = true, fadeAfter = 120 },
+		short = true, time = "hm", classColors = true, links = true, fade = true, fadeAfter = 120,
+		bubbles = true, bubbleSize = 14, bubbleAlpha = 90, bubbleColors = true },
 		-- et pos = { point, x, y, relPoint }
 	page = { build = buildPage, onShow = showPage },
 	Enable = function()
@@ -884,6 +995,7 @@ el = UI.Elements:Register({
 		end
 		UI:On("PLAYER_REGEN_ENABLED", el, skinAll)
 		applyMessages()
+		for _, event in ipairs(BUBBLE_EVENTS) do pcall(UI.On, UI, event, el, onBubbleMessage) end
 		-- le jeu réécrit le format de l'heure (changement de zone, réglage) : on repasse derrière lui
 		UI:On("CVAR_UPDATE", el, function()
 			_G.C_Timer.After(0, function() if el.on then setTimestampFormat() end end)

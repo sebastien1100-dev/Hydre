@@ -119,6 +119,19 @@ function bank.list()
 	return out
 end
 
+-- Trousseau de clés : numéro du jeu (Enum.BagIndex.Keyring, ou KEYRING_CONTAINER, -2 sur les clients classiques) ;
+-- -1 écarté quand c'est l'ancienne banque. Rien s'il n'a aucune place.
+local function keyringBag()
+	local tried = {}
+	for _, bag in ipairs({ BagIndex.Keyring, _G.KEYRING_CONTAINER, -2 }) do
+		if type(bag) == "number" and not tried[bag] then
+			tried[bag] = true
+			local oldBank = bag == -1 and not bankMain()
+			if not oldBank and bag ~= rawget(BagIndex, "Bank") and numSlots(bag) > 0 then return bag end
+		end
+	end
+end
+
 -- Emplacements du bas : sacs 1 à 4 ; banque : les sacs (onglets) qui suivent la page principale
 function bags.slotBags()
 	local out = {}
@@ -620,6 +633,50 @@ local function refresh(v)
 		title(type(name) == "string" and name or "", L.BG_SPECIAL_FREE:format(free, numSlots(bag)))
 		place(read(bag))
 	end
+	-- trousseau de clés (sacs seulement) : en bas, ses clés seulement (pas ses places vides) ; rien sans clé ;
+	-- l'en-tête le replie ou le déplie (chevron)
+	local keyring = not v.isBank and S().keyring and keyringBag()
+	local keys = {}
+	if keyring then
+		for _, it in ipairs(read(keyring)) do
+			if it.item then keys[#keys + 1] = it end
+		end
+	end
+	if v.keyHead then v.keyHead:Hide() end
+	if #keys > 0 then
+		y = y + 6
+		line()
+		local h = v.keyHead
+		if not h then
+			h = CreateFrame("Button", nil, content)
+			h.chevron = h:CreateTexture(nil, "OVERLAY")
+			h.chevron:SetTexture(T.tex.chevron)
+			h.chevron:SetSize(12, 12)
+			h.chevron:SetPoint("LEFT", 0, 0)
+			h.label = Widgets:Label(h, "")
+			h.label:SetPoint("LEFT", h.chevron, "RIGHT", 6, 0)
+			h.count = Widgets:Text(h, "small", "text3", "")
+			h.count:SetPoint("RIGHT", 0, 0)
+			h:SetScript("OnClick", function()
+				S().keyringOpen = not S().keyringOpen
+				refresh(v)
+			end)
+			h:SetScript("OnEnter", function(self) self.chevron:SetVertexColor(T:RGB("white")) end)
+			h:SetScript("OnLeave", function(self) self.chevron:SetVertexColor(T:RGB("text2")) end)
+			v.keyHead = h
+		end
+		local open = S().keyringOpen
+		h:ClearAllPoints()
+		h:SetPoint("TOPLEFT", content, "TOPLEFT", PAD, -(y + 2))
+		h:SetSize(width - 2 * PAD, LABEL_H - 4)
+		h.chevron:SetRotation(open and -math.pi / 2 or 0)
+		h.chevron:SetVertexColor(T:RGB(h:IsMouseOver() and "white" or "text2"))
+		h.label:SetText(T:SmallCaps(L.BG_KEYRING))
+		h.count:SetText(L.BG_KEYRING_COUNT:format(#keys))
+		h:Show()
+		y = y + LABEL_H
+		if open then place(keys) end
+	end
 	y = y + 10
 	v.win:SetSize(math.max(width, 260), HEADER + SEARCH_H + 10 + y + FOOTER)
 	updateFooter(v)
@@ -970,7 +1027,9 @@ end
 local function isPlayerBagFrame(frame)
 	if frame == _G.ContainerFrameCombinedBags then return true end
 	local id = frame.GetID and frame:GetID()
-	return type(id) == "number" and id >= 0 and id <= lastBag()
+	if type(id) ~= "number" then return false end
+	if S().keyring and id ~= 0 and id == keyringBag() then return true end -- trousseau : dans notre fenêtre
+	return id >= 0 and id <= lastBag()
 end
 
 local hookedFrames = {}
@@ -1005,6 +1064,7 @@ local function hookToggles()
 	hook("ToggleAllBags", "toggle")
 	hook("ToggleBackpack", "toggle")
 	hook("ToggleBag", forPlayerBag("toggle"))
+	hook("ToggleKeyRing", function() return S().keyring and keyringBag() and "toggle" or nil end)
 	hook("OpenAllBags", "open")
 	hook("OpenBackpack", "open")
 	hook("OpenBag", forPlayerBag("open"))
@@ -1090,6 +1150,10 @@ local function buildPage(v)
 		rows:Section(L.BG_SEC_SORT)
 		rows:Row(L.BG_CATEGORIES, L.BG_CATEGORIES_DESC, switch("categories"))
 		rows:Row(L.BG_SPECIAL, L.BG_SPECIAL_DESC, switch("special"))
+		if not v.isBank then
+			c.keyring = Widgets:Switch(frame, set("keyring"))
+			rows:Row(L.BG_KEYRING_SHOW, L.BG_KEYRING_SHOW_DESC, c.keyring)
+		end
 		rows:Gap()
 		rows:Section(L.BG_SEC_LAYOUT)
 		rows:Row(L.BG_PER, nil, slider("per", 6, 24, 1))
@@ -1112,6 +1176,7 @@ local function showPage(v)
 		end
 		if c.bank then c.bank:SetChecked(S().bank and true or false) end
 		if c.attach then c.attach:SetChecked(bankAttached()) end
+		if c.keyring then c.keyring:SetChecked(S().keyring and true or false) end
 	end
 end
 
@@ -1127,7 +1192,8 @@ el = UI.Elements:Register({
 	reload = true, -- les sacs et la banque du jeu ne reviennent qu'après un /reload
 	settings = { categories = true, special = true, per = 10, size = 38, ilvl = true, quality = true, new = true,
 		quest = true, slots = true, bank = true, bankCategories = true, bankSpecial = true, bankPer = 14, bankSize = 38,
-		bankIlvl = true, bankQuality = true, bankNew = true, bankQuest = true, bankSlots = true, bankAttach = false },
+		bankIlvl = true, bankQuality = true, bankNew = true, bankQuest = true, bankSlots = true, bankAttach = false,
+		keyring = true, keyringOpen = true },
 		-- et pos = { point, x, y, relPoint }
 	pages = {
 		{ key = "bags", label = L.BG_SUB_BAGS, desc = L.BG_SUB_BAGS_DESC, build = buildPage(bags), onShow = showPage(bags) },

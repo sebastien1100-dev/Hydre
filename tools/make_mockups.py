@@ -9879,6 +9879,151 @@ def mockup_ui_chat():
     return cv.img
 
 
+def _chat_box(cv, x, y, w, lines, bg_alpha=0.8, line_h=28):
+    """Fond de la discussion d'HydreUI sur le décor, lignes données : (morceaux, alpha, extra) ; extra :
+    "mark" (liseré or à gauche), ("sep", texte) (trait de reprise), None."""
+    h = 24 + len(lines) * line_h
+    box = (x, y, x + w, y + h)
+    reg = cv.img.crop(box)
+    cv.img.paste(Image.blend(reg, Image.new("RGB", reg.size, rgb("bg")), bg_alpha), box[:2])
+    cv.d.rectangle(box, outline=rgb("line2"), width=2)
+    ly = y + 6 + line_h - 6
+    for parts, alpha, extra in lines:
+        if isinstance(extra, tuple) and extra[0] == "sep":
+            tw = cv.width(extra[1], 13) + 30
+            mid = x + w // 2
+            cv.hline(x + 16, mid - tw // 2, ly - 6, "label")
+            cv.hline(mid + tw // 2, x + w - 16, ly - 6, "label")
+            cv.text((mid, ly - 1), extra[1], 14, "text3", anchor="ms")
+        else:
+            if extra == "mark":
+                cv.d.rectangle((x + 4, ly - 20, x + 7, ly + 4), fill=rgb("gold"))
+                reg = cv.img.crop((x + 8, ly - 20, x + w - 4, ly + 5))
+                cv.img.paste(Image.blend(reg, Image.new("RGB", reg.size, rgb("#3a3524")), 0.55), (x + 8, ly - 20))
+            _chat_line(cv, x + 16, ly, parts, alpha=alpha)
+        ly += line_h
+    return h
+
+
+def _bubble(cv, x, y, lines, color="text", size=17):
+    """Bulle de discussion d'HydreUI (proposée) : style des infobulles (fond sombre, liseré gris fin, angles nets),
+    pointe au même style, texte à la couleur du canal."""
+    w = max(cv.width(s, size) for s in lines) + 36
+    h = 22 + len(lines) * 26
+    cv.d.rectangle((x, y, x + w, y + h), fill=rgb("bg"), outline=rgb("label"), width=2)
+    px = x + 34
+    cv.d.polygon([(px, y + h - 1), (px + 18, y + h - 1), (px + 4, y + h + 14)], fill=rgb("bg"))
+    cv.d.line((px, y + h, px + 4, y + h + 14, px + 18, y + h), fill=rgb("label"), width=2)
+    for i, s in enumerate(lines):
+        cv.text((x + 18, y + 34 + i * 26), s, size, CHAT_COL.get(color, color))
+    return w, h
+
+
+def _figure(cv, cx, by, color="#4a4c52"):
+    """Silhouette simple d'un personnage (place de la bulle)."""
+    cv.d.ellipse((cx - 26, by - 6, cx + 26, by + 6), fill=rgb("#14151a"))
+    cv.d.rounded_rectangle((cx - 14, by - 62, cx + 14, by), radius=12, fill=rgb(color))
+    cv.d.ellipse((cx - 12, by - 90, cx + 12, by - 66), fill=rgb(color))
+
+
+def mockup_ui_chat_more():
+    """HydreUI : discussion, suite (proposée le 11/12/2026, choix du joueur : les quatre idées) : bulles de
+    discussion, historique gardé, mots surveillés, spam masqué. Une étape par idée (3 à 6)."""
+    W2, H2 = 1900, 1420
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · discussion, suite · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Quatre ajouts à la discussion, une étape chacun. Les messages restent ceux du jeu : rien n'est "
+            "envoyé, rien d'autre n'est remplacé.", 17, "text2")
+    L0, L1, R0, R1 = 60, 900, 1000, W2 - 60
+
+    # 3 : bulles
+    y = 190
+    cv.text((L0, y), "3  Bulles de discussion", 26, "text", weight="Light")
+    scene = (L0, y + 26, L1, y + 26 + 300)
+    cv.img.paste(_terrain(scene[2] - scene[0], scene[3] - scene[1], seed=13), scene[:2])
+    _figure(cv, 250, y + 300, "#5a5d66")
+    _figure(cv, 640, y + 300, "#5a5d66")
+    _bubble(cv, 200, y + 66, ["on y va ?"], "say")
+    _bubble(cv, 560, y + 50, ["je pose les bénédictions", "avant le pull"], "party")
+    r = _Rows(cv, L0, L1, y + 350)
+    r.row("Taille du texte", None, _ui_slider, 0.4, "14")
+    r.row("Opacité du fond", None, _ui_slider, 0.85, "90 %")
+    r.row("Couleur du canal", "dire, crier, groupe : texte à leur couleur", _ui_switch, True)
+    cv.text((L0, r.y + 30), "En donjon et en raid, le jeu verrouille ses bulles : elles restent les siennes.", 15,
+            "text3")
+
+    # 4 : historique gardé
+    cv.text((R0, y), "4  Historique gardé", 26, "text", weight="Light")
+    scene = (R0, y + 26, R1, y + 26 + 300)
+    cv.img.paste(_terrain(scene[2] - scene[0], scene[3] - scene[1], seed=17), scene[:2])
+    hist = [
+        ([("[G] ", "guild"), ("[Arsène Lupink]", "ROGUE"), (" : j'arrive dans 5 min", "guild")], 0.45, None),
+        ([("[Gr] ", "party"), ("[Prêt Asoigner]", "PRIEST"), (" : on fait les Mortemines ?", "party")], 0.45, None),
+        ([("[Céleste Lame] chuchote : ", "whisper"), ("merci !", "whisper")], 0.45, None),
+        ([], 1.0, ("sep", "repris · /reload à 21:04")),
+        ([("[G] ", "guild"), ("[Arsène Lupink]", "ROGUE"), (" : te revoilà", "guild")], 1.0, None),
+        ([("[Brindille]", "MAGE"), (" dit : on y va ?", "say")], 1.0, None),
+    ]
+    _chat_box(cv, R0 + 30, y + 60, R1 - R0 - 60, hist)
+    r = _Rows(cv, R0, R1, y + 350)
+    r.row("Garder l'historique", "après un /reload ou une reconnexion", _ui_switch, True)
+    r.row("Messages gardés", "par fenêtre", _ui_slider, 0.4, "200")
+    r.row("Murmures compris", None, _ui_switch, True)
+    cv.text((R0, r.y + 30), "Repris en gris, sous un trait daté ; gardés par perso.", 15, "text3")
+
+    # 5 : mots surveillés
+    y = 840
+    cv.text((L0, y), "5  Mots surveillés", 26, "text", weight="Light")
+    scene = (L0, y + 26, L1, y + 26 + 230)
+    cv.img.paste(_terrain(scene[2] - scene[0], scene[3] - scene[1], seed=19), scene[:2])
+    words = [
+        ([("[2. Commerce] ", "trade"), ("[Morne Plume]", "WARRIOR"), (" : vends sac de soie 14 cases", "trade")],
+         1.0, None),
+        ([("[1. Général] ", "trade"), ("[Brindille]", "MAGE"), (" : LFG ", "trade"), ("Mortemines", "gold"),
+          (", il manque un soigneur", "trade")], 1.0, "mark"),
+        ([("[G] ", "guild"), ("[Prêt Asoigner]", "PRIEST"), (" : ", "guild"), ("Lupink", "gold"),
+          (" tu viens ?", "guild")], 1.0, "mark"),
+        ([("[Brindille]", "MAGE"), (" dit : on y va ?", "say")], 1.0, None),
+    ]
+    _chat_box(cv, L0 + 30, y + 60, L1 - L0 - 60, words)
+    r = _Rows(cv, L0, L1, y + 280)
+
+    def _input(cv, x_right, cy, s, w=380):
+        cv.d.rectangle((x_right - w, cy - 20, x_right, cy + 20), fill=rgb("tile"), outline=rgb("line2"), width=2)
+        cv.text((x_right - w + 14, cy + 6), s, 17, "text")
+
+    r.row("Mots", "séparés par des virgules", _input, "Mortemines, LFG tank, Lupink")
+    r.row("Ton nom", "le prénom du perso en jeu", _ui_switch, True)
+    r.row("Son", None, _ui_drop, "Clochette", 240)
+    cv.text((L0, r.y + 30), "Ligne surlignée d'or, le mot en or ; tes propres messages jamais.", 15, "text3")
+
+    # 6 : spam masqué
+    cv.text((R0, y), "6  Spam masqué", 26, "text", weight="Light")
+    scene = (R0, y + 26, R1, y + 26 + 230)
+    cv.img.paste(_terrain(scene[2] - scene[0], scene[3] - scene[1], seed=23), scene[:2])
+    spam = [
+        ([("[2. Commerce] ", "trade"), ("[Gros Sous]", "HUNTER"), (" : WTS ", "trade"), ("[Tissu de soie]", "Q1"),
+          (" pas cher, MP !", "trade")], 1.0, None),
+        ([("[1. Général] ", "trade"), ("[Brindille]", "MAGE"), (" : quelqu'un pour les Mortemines ?", "trade")],
+         1.0, None),
+        ([("[2. Commerce] ", "trade"), ("[Gros Sous]", "HUNTER"), (" : WTS ", "trade"), ("[Tissu de soie]", "Q1"),
+          (" pas cher, MP !", "trade")], 0.18, None),
+        ([("[G] ", "guild"), ("[Arsène Lupink]", "ROGUE"), (" : j'arrive", "guild")], 1.0, None),
+    ]
+    _chat_box(cv, R0 + 30, y + 60, R1 - R0 - 60, spam)
+    cv.text((R1 - 40, y + 60 + 24 + 2 * 28 + 2), "masqué", 14, "loss", anchor="rs")
+    r = _Rows(cv, R0, R1, y + 280)
+    r.row("Masquer les répétitions", "même joueur, même message", _ui_switch, True)
+    r.row("Pendant", None, _ui_slider, 0.25, "60 s")
+    r.row("Canaux publics seulement", "Général, Commerce, Recherche de groupe", _ui_switch, True)
+    cv.text((R0, r.y + 30), "Un message masqué n'apparaît pas du tout (montré ici en fantôme).", 15, "text3")
+
+    cv.text((60, H2 - 30), "Réglages : élément « Discussion », dans de nouvelles sections. Une étape à la fois, testée en "
+            "jeu avant la suivante.", 16, "text3")
+    return cv.img
+
+
 def _chevron(cv, x, cy, open_, color="text2"):
     c = rgb(color)
     if open_:
@@ -10233,6 +10378,7 @@ def main() -> int:
                      ("maquette-ui-plaques-3.png", mockup_ui_nameplates3),
                      ("maquette-ui-sacs.png", mockup_ui_bags),
                      ("maquette-ui-discussion.png", mockup_ui_chat),
+                     ("maquette-ui-discussion-suite.png", mockup_ui_chat_more),
                      ("maquette-ui-suivi-quetes.png", mockup_ui_quest_tracker)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):

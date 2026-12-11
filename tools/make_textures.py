@@ -942,6 +942,10 @@ def bar_textures():
         # suivi des quêtes (0.28.0) : chevron d'une zone (pointe à droite ; tourné vers le bas quand elle est dépliée)
         "Chevron32": white_shape(32, lambda d, b: d.line([(b * 0.36, b * 0.18), (b * 0.68, b * 0.5), (b * 0.36, b * 0.82)],
                                                          fill=255, width=int(b * STROKE * 1.3), joint="curve")),
+        # bulles de discussion (0.31.0) : pointe sous la bulle, dans la moitié haute ; fond plein et liseré en V
+        "Tail32": white_shape(32, lambda d, b: d.polygon([(0, 0), (b, 0), (b * 0.5, b * 0.5)], fill=255)),
+        "TailEdge32": white_shape(32, lambda d, b: d.line([(0, 0), (b * 0.5, b * 0.5), (b, 0)], fill=255,
+                                                          width=int(b / 16 * 1.4), joint="curve")),
     }
 
 

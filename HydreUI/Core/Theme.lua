@@ -123,6 +123,8 @@ T.tex = {
 	copy    = MEDIA .. "Textures\\Copy32",      -- discussion : copier, revenir en bas (0.26.0)
 	bottom  = MEDIA .. "Textures\\Bottom32",
 	ring    = MEDIA .. "Textures\\Ring64",      -- anneau : quête suivie sur la carte
+	tail    = MEDIA .. "Textures\\Tail32",      -- bulles de discussion : pointe (fond) et son liseré (0.31.0)
+	tailEdge = MEDIA .. "Textures\\TailEdge32",
 	chevron = MEDIA .. "Textures\\Chevron32",   -- suivi des quêtes : zone repliée (pointe à droite) ou dépliée (0.28.0)
 	shadow  = MEDIA .. "Textures\\Shadow64",    -- ombre portée des cadres d'unité (0.9.12, découpée en 9)
 }

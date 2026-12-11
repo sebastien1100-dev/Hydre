@@ -247,8 +247,24 @@ local function tileFor(b)
 	return tile
 end
 
+-- Collé sous la carte, à gauche de son bouton (à sa place sous la carte, à droite) : de la largeur de la carte,
+-- moins celle du bouton ; bouton déplacé ailleurs : toute la largeur.
+local function placeDrawer()
+	local saved = S().parts and S().parts.drawer
+	drawer:ClearAllPoints()
+	if drawerButton:IsShown() and not saved then
+		drawer:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", 0, -6)
+		drawer:SetPoint("TOPRIGHT", drawerButton, "TOPLEFT", -4, 0)
+	else
+		drawer:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", 0, -6)
+		drawer:SetPoint("TOPRIGHT", holder, "BOTTOMRIGHT", 0, -6)
+	end
+end
+
 local function layoutDrawer()
+	placeDrawer()
 	local w = holder:GetWidth()
+	if drawerButton:IsShown() and not (S().parts and S().parts.drawer) then w = w - BTN - 4 end
 	local per = math.max(1, math.floor((w - 2 * PAD + CGAP) / (CELL + CGAP)))
 	local shown = {}
 	for _, b in ipairs(collected) do
@@ -258,7 +274,7 @@ local function layoutDrawer()
 	end
 	local n = #shown
 	local rows = math.max(1, math.ceil(n / per))
-	drawer:SetSize(w, rows * (CELL + CGAP) - CGAP + 2 * PAD)
+	drawer:SetHeight(rows * (CELL + CGAP) - CGAP + 2 * PAD)
 	local x0 = (w - (math.min(per, math.max(n, 1)) * (CELL + CGAP) - CGAP)) / 2 -- grille centrée
 	for i, b in ipairs(shown) do
 		local col, row = (i - 1) % per, math.floor((i - 1) / per)
@@ -343,20 +359,13 @@ local function buildDrawer()
 	drawerButton.icon:SetVertexColor(T:RGB("text"))
 	drawerButton:RegisterForClicks("LeftButtonUp")
 	drawerButton:SetScript("OnClick", function() toggleDrawer() end)
-	drawerButton:SetScript("OnEnter", function(self)
-		hover(self, true)
-		Widgets:ShowTooltip(self, L.MM_DRAWER, L.MM_DRAWER_TIP)
-	end)
-	drawerButton:SetScript("OnLeave", function(self)
-		hover(self, false)
-		Widgets:HideTooltip(self)
-	end)
+	drawerButton:SetScript("OnEnter", function(self) hover(self, true) end) -- sans infobulle (demande du joueur)
+	drawerButton:SetScript("OnLeave", function(self) hover(self, false) end)
 
 	drawer = CreateFrame("Frame", "HydreUIMinimapDrawerGrid", holder)
 	drawer.hydreUI = true
 	drawer:SetFrameStrata("MEDIUM")
 	drawer:EnableMouse(true)
-	drawer:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", 0, -(BTN + 12)) -- sous la carte (et son bouton), de sa largeur
 	local bg = drawer:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
 	bg:SetColorTexture(T:RGB("bg"))
