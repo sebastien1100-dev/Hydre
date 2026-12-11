@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.27.1 · 11/12/2026
+
+- Barres d'action : les barres d'XP et de réputation du jeu restent cachées (elles revenaient) et quitter le mode
+  édition du jeu ne fait plus d'erreur (« StatusTrackingManager.lua: attempt to call a nil value ») : elles sont
+  maintenant cachées (de nouveau dès que le jeu les montre), et leur gestionnaire n'écoute plus le jeu (idée vue
+  dans EllesmereUI), au lieu d'être rangées dans un cadre à nous.
+- Discussion : les icônes copier et revenir en bas, plus grandes, dans une colonne à droite des messages, en bas
+  (copier juste au-dessus de revenir en bas) ; les messages ne passent plus dessous.
+- Un /reload suffit.
+
 ## 0.27.0 · 11/12/2026
 
 - Discussion, deuxième étape : les messages. Canaux raccourcis ([G], [Gr], [R], [1. Général] sans le nom de la zone),

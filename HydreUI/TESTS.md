@@ -429,6 +429,14 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Barres du jeu d'XP et de réputation (0.27.1, /reload)
+
+- [ ] Barres d'action allumées, « Cacher les barres du jeu » activé : plus de barre d'XP du jeu en bas, ni au
+      démarrage, ni après un /reload, ni après un passage de niveau ; la souris à sa place : aucune infobulle.
+- [ ] Échap » Mode édition du jeu, puis le quitter (Échap) : aucune erreur ; la barre ne revient pas.
+- [ ] Discussion : icônes plus grandes dans une colonne à droite (en bas : copier juste au-dessus de revenir en bas) ; les
+      messages s'arrêtent avant elle ; la saisie garde toute la largeur du fond ; infobulles au survol.
+
 ## Discussion, étape 2 : les messages (0.27.0, /reload)
 
 - [ ] Messages de guilde, groupe, raid : « [G] », « [Gr] », « [R] » ; canal général : « [1. Général] [Nom] : ... »

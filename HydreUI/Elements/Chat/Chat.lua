@@ -2,7 +2,7 @@
 -- discussion du jeu (ChatFrame1..N) habillées : fond sombre à l'opacité réglée sous les messages, liseré fin ; onglets
 -- en petites capitales, l'ouvert en blanc souligné de turquoise, point turquoise sur un onglet qui reçoit un message ;
 -- saisie collée sous la fenêtre, de sa largeur (au repos : le fond de la discussion ; en tapant : une case pleine) ;
--- boutons du jeu (amis, canaux, menu, défilement, voix) retirés ; deux icônes au-dessus : copier la discussion,
+-- boutons du jeu (amis, canaux, menu, défilement, voix) retirés ; deux icônes dans une colonne à droite : copier la discussion,
 -- revenir en bas. Place et taille : mode édition (« Discussion ») ou réglages.
 -- Étape 2 : canaux raccourcis ([G], [Gr], [R], [1. Général] sans la zone), heure « [21:05] » à la couleur du canal, noms en couleur
 -- de classe, liens web cliquables (petite fenêtre, l'adresse prête à copier), vieux messages effacés puis revenus
@@ -36,6 +36,8 @@ local function known(v) return v ~= nil and not issecret(v) end
 
 local INSET = 6          -- marge du fond autour des messages
 local TAB_BAND = 24      -- bande des onglets, au-dessus des messages, sur le même fond
+local TOOL_COL = 26      -- colonne des icônes (copier, revenir en bas), à droite des messages (demande du joueur)
+local TOOL_SIZE = 18     -- taille des icônes
 local EDIT_GAP = 8       -- entre le fond et la saisie
 local EDIT_H = 26
 local TAB_SIZE = 12      -- taille du texte des onglets (12 : plus grands, demande du joueur)
@@ -134,7 +136,7 @@ local function place()
 	if cf.SetClampRectInsets then cf:SetClampRectInsets(0, 0, 0, 0) end
 	cf:ClearAllPoints()
 	cf:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
-	cf:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", 0, 0)
+	cf:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", -TOOL_COL, 0) -- la colonne des icônes à droite
 	placing = false
 end
 
@@ -212,7 +214,8 @@ local function placeEditBox(eb)
 	local cf = editOwner[eb]
 	if not cf then return end
 	-- fenêtres de l'ensemble des onglets : sous la discussion principale ; fenêtre détachée : sous elle-même
-	local anchor = (rawget(cf, "isDocked") and _G.ChatFrame1) or cf
+	-- (notre cadre : toute la largeur du fond, colonne des icônes comprise)
+	local anchor = (rawget(cf, "isDocked") and holder) or cf
 	placingEdit = true
 	eb:ClearAllPoints()
 	eb:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", -INSET, -INSET - EDIT_GAP)
@@ -767,10 +770,10 @@ end
 -- Construction
 ---------------------------------------------------------------------------
 local function toolButton(texture, title, text, onClick)
-	local b = Widgets:IconButton(tools, texture, 14, "accent")
+	local b = Widgets:IconButton(tools, texture, TOOL_SIZE, "accent")
 	b:SetColor("accent", "white")
 	b:SetScript("OnClick", onClick)
-	Widgets:SetTooltip(b, title, text, "ANCHOR_BOTTOM")
+	Widgets:SetTooltip(b, title, text)
 	return b
 end
 
@@ -780,18 +783,19 @@ local function build()
 	holder = CreateFrame("Frame", "HydreUIChat", UIParent)
 	holder:SetSize(S().width, S().height)
 	dockBack = makeBack(holder) -- fond commun des fenêtres de l'ensemble des onglets
-	-- icônes dans la bande des onglets, à droite : copier, revenir en bas
+	-- icônes : copier, revenir en bas
 	tools = CreateFrame("Frame", nil, holder)
-	tools:SetSize(48, 22)
-	tools:SetPoint("BOTTOMRIGHT", holder, "TOPRIGHT", INSET - 2, INSET + 1) -- dans la bande des onglets
+	-- colonne à droite des messages, en bas : copier, puis revenir en bas tout en bas
+	tools:SetPoint("TOPRIGHT", holder, "TOPRIGHT", 2, 0)
+	tools:SetPoint("BOTTOMLEFT", holder, "BOTTOMRIGHT", -TOOL_COL + 2, 0)
 	tools:SetFrameStrata("MEDIUM")
 	local bottom = toolButton(T.tex.bottom, L.CH_BOTTOM, nil, function()
 		local cf = selectedFrame()
 		if cf and cf.ScrollToBottom then cf:ScrollToBottom() end
 	end)
-	bottom:SetPoint("RIGHT")
+	bottom:SetPoint("BOTTOM")
 	local copy = toolButton(T.tex.copy, L.CH_COPY, L.CH_COPY_DESC, copyChat)
-	copy:SetPoint("RIGHT", bottom, "LEFT", 0, 0)
+	copy:SetPoint("BOTTOM", bottom, "TOP", 0, 0)
 
 	-- le jeu replace sa discussion (son mode édition, glisser...) : on la remet sur notre cadre
 	hooksecurefunc(_G.ChatFrame1, "SetPoint", function()

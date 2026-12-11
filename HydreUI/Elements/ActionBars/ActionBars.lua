@@ -606,17 +606,47 @@ local function layoutRep()
 	updateRep()
 end
 
+-- Barres d'XP et de réputation du jeu cachées sans changer leur parent : ce sont des pièces du mode édition du jeu, qui
+-- appelle des fonctions de leur parent (rangées dans notre cadre caché : erreur « attempt to call a nil value » en
+-- quittant son mode édition, et la barre revenait, 0.27.1). Cachées (et cachées de nouveau dès que le jeu les montre),
+-- transparentes, sans souris : la transparence seule ne suffisait pas, la barre restait visible. Leur gestionnaire
+-- n'écoute plus les évènements du jeu (comme EllesmereUI).
+local repHooked = {}
+
+local function noMouse(f)
+	if f.EnableMouse and not (f.IsForbidden and f:IsForbidden()) and not _G.InCombatLockdown() then
+		pcall(f.EnableMouse, f, false)
+	end
+	for _, child in ipairs({ f:GetChildren() }) do noMouse(child) end
+end
+
 local function hideGameRep()
 	if not BS("rep").hideGame then return end
+	-- le gestionnaire des barres du jeu (idée vue dans EllesmereUI) : sans ses évènements, il ne remontre plus rien
+	-- (XP gagnée, niveau, faction suivie) ; il ne revient qu'après un /reload
+	local manager = _G.StatusTrackingBarManager
+	if manager and not (manager.IsForbidden and manager:IsForbidden()) then
+		pcall(manager.UnregisterAllEvents, manager)
+	end
 	for _, name in ipairs(GAME_REP) do
 		local f = _G[name]
-		if f and not (f.IsForbidden and f:IsForbidden()) and f:GetParent() ~= hiddenParent then
-			f:SetParent(hiddenParent)
-			_G.hooksecurefunc(f, "SetParent", function(self, parent)
-				if parent ~= hiddenParent and el.on and BS("rep").hideGame then
-					UI:AfterCombat(function() self:SetParent(hiddenParent) end)
-				end
-			end)
+		if f and not (f.IsForbidden and f:IsForbidden()) then
+			f:SetAlpha(0)
+			f:Hide()
+			noMouse(f)
+			if not repHooked[f] then
+				repHooked[f] = true
+				_G.hooksecurefunc(f, "SetAlpha", function(self, a)
+					if a ~= 0 and el.on and BS("rep").hideGame then self:SetAlpha(0) end
+				end)
+				f:HookScript("OnShow", function(self)
+					if el.on and BS("rep").hideGame then
+						self:SetAlpha(0)
+						self:Hide()
+						noMouse(self)
+					end
+				end)
+			end
 		end
 	end
 end
@@ -984,7 +1014,11 @@ el = UI.Elements:Register({
 	Enable = function()
 		el:SetCVar("countdownForCooldowns", 1) -- chiffres des recharges (le jeu les écrit lui-même)
 		UI:AfterCombat(build) -- boutons protégés : jamais rangés en combat
-		UI:On("PLAYER_ENTERING_WORLD", el, function() UI:AfterCombat(layoutAll) end)
+		UI:On("PLAYER_ENTERING_WORLD", el, function()
+			UI:AfterCombat(layoutAll)
+			if built then UI:AfterCombat(hideGameRep) end -- barres du jeu créées entre-temps : sans souris
+		end)
+		UI:On("PLAYER_LEVEL_UP", el, function() if built then UI:AfterCombat(hideGameRep) end end)
 		-- postures apprises ou perdues : leur barre se refait (hors combat)
 		UI:On("UPDATE_FACTION", el, updateRep)
 		UI:On("UPDATE_SHAPESHIFT_FORMS", el, function()
