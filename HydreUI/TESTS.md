@@ -812,3 +812,20 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
 - [ ] « Canaux publics seulement » activé : en /dire, deux fois la même phrase d'un autre joueur : montrée ;
       coupé : masquée la 2e fois. Tes propres messages et les murmures : jamais masqués.
 - [ ] « Masquer les répétitions » coupé : tout s'affiche.
+
+## Jets de butin (0.37.0)
+
+- [ ] Redémarrage du jeu (nouveaux fichiers), puis « Éléments » : allumer « Jets de butin », /reload.
+- [ ] Mode édition, « Mode test » : trois faux jets (ouvert avec ses choix, choisi avec les comptes, fini avec
+      Brindille 87) ; survol du dernier : la liste de qui a choisi quoi, Brindille surligné d'or. Déplacer la liste,
+      changer sa largeur.
+- [ ] En donjon, en groupe : un objet à tirer » plus de fenêtre de jet du jeu ; notre ligne avec la barre qui
+      descend (turquoise, or, rouge). Survol de l'icône : l'infobulle de l'objet ; Maj-clic : son lien.
+- [ ] Besoin sur un objet « lié quand ramassé » : la confirmation du jeu ; acceptée, la ligne montre les comptes,
+      ton choix en turquoise. Passer : pareil, sans confirmation.
+- [ ] Fin du jet : le gagnant, son choix et son dé ; la ligne part après 8 s (survolée : elle reste).
+- [ ] « historique » : la fenêtre des derniers objets avec leur gagnant ; clic : le lien dans la saisie ; Échap
+      la ferme ; on la déplace.
+- [ ] Réglages : largeur, taille des icônes, opacité du fond, garder le résultat ; « Annoncer le gagnant » : une
+      ligne dans la discussion à la fin du jet.
+- [ ] /reload pendant un jet : la ligne revient. Aucune erreur (BugSack).

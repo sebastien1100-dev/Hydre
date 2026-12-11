@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.37.0 · 11/12/2026
+
+- Nouvel élément « Jets de butin » (docs/maquette-ui-butin.png) : une seule liste à la place des fenêtres de jet du
+  jeu. Une ligne par objet (liseré de sa qualité, niveau, « lié quand ramassé »), tes choix à droite (Besoin,
+  Cupidité, Désenchanter, Passer ; ceux que le jeu refuse : grisés) et une barre fine du temps restant ; après ton
+  choix, combien ont choisi quoi ; à la fin, le gagnant et son dé. Au survol : qui a choisi quoi et son dé, le
+  gagnant surligné d'or. Historique des derniers objets (clic : l'objet en lien dans la discussion). Réglages :
+  largeur, taille des icônes, résultat gardé, opacité du fond, objets gardés, annoncer le gagnant. Place : mode
+  édition, faux jets en mode test.
+
 ## 0.36.0 · 11/12/2026
 
 - Discussion, étape 6 : spam masqué. Le même message du même joueur, revu avant la fin du délai (60 s), n'apparaît

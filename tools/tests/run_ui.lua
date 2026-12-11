@@ -22,6 +22,7 @@ local FILES = {
 	"HydreUI/Elements/Bags/Logic.lua", -- calculs des sacs
 	"HydreUI/Elements/QuestTracker/Logic.lua", -- calculs du suivi des quêtes
 	"HydreUI/Elements/Chat/Logic.lua", -- calculs de la discussion (historique gardé)
+	"HydreUI/Elements/Loot/Logic.lua", -- calculs des jets de butin
 }
 
 -- CVars du faux jeu
@@ -677,6 +678,37 @@ test("discussion : spam masqué", function()
 	eq(CL.IsSpam(st, k, 3, 61, 60), false, "après le délai : montré")
 	eq(CL.IsSpam(st, CL.SpamKey("Autre", "WTS soie"), 4, 62, 60), false, "autre joueur : montré")
 	eq(CL.IsSpam(st, nil, 5, 62, 60), false, "sans clé : montré")
+end)
+
+test("jets de butin : choix, ordre, barre, historique", function()
+	local LL = load().LootLogic
+	local kinds = LL.StateKinds({ NeedMainSpec = 0, NeedOffSpec = 1, Transmog = 2, Greed = 3, NoRoll = 4, Pass = 5 })
+	eq(kinds[0], "need", "besoin")
+	eq(kinds[3], "greed", "cupidité")
+	eq(kinds[4], "wait", "pas encore choisi")
+	eq(kinds[5], "pass", "passé")
+	local rollers = { { name = "B", kind = "pass" }, { name = "A", kind = "need", roll = 41 },
+		{ name = "C", kind = "greed", roll = 93 }, { name = "D", kind = "need", roll = 87, won = true },
+		{ name = "E", kind = "wait" } }
+	local c = LL.Counts(rollers)
+	eq(c.need, 2, "deux besoins")
+	eq(c.pass, 1, "un passé")
+	LL.Sort(rollers)
+	eq(rollers[1].name, "D", "le gagnant d'abord")
+	eq(rollers[2].name, "A", "puis besoin")
+	eq(rollers[3].name, "C", "puis cupidité")
+	eq(rollers[5].name, "E", "pas encore choisi en dernier")
+	eq(LL.BarColor(0.8), "accent", "beaucoup de temps")
+	eq(LL.BarColor(0.4), "gold", "moins de la moitié")
+	eq(LL.BarColor(0.1), "loss", "presque fini")
+	local h = {}
+	for n = 1, 4 do LL.Push(h, { n = n }, 3) end
+	eq(#h, 3, "trois objets au plus")
+	eq(h[1].n, 4, "le plus récent en tête")
+	eq(LL.ItemID("|cff1eff00|Hitem:6087:0:0|h[Bottes]|h|r"), 6087, "n° d'objet du lien")
+	eq(LL.ItemID(nil), nil, "sans lien")
+	eq(LL.TYPE_OF_KIND.need, 1, "Besoin : 1")
+	eq(LL.KIND_OF_TYPE[0], "pass", "0 : passer")
 end)
 
 test("suivi des quêtes : avancée, couleurs, rangement", function()

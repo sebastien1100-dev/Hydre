@@ -10277,6 +10277,154 @@ def mockup_window_style():
     return cv.img
 
 
+def _loot_glyph(cv, kind, cx, cy, r=9, color=None):
+    """Choix d'un jet de butin, au trait : Besoin (dé), Cupidité (pièce), Désenchanter (éclat), Passer (croix)."""
+    if kind == "need":
+        c = rgb(color or "text")
+        cv.d.rounded_rectangle((cx - r, cy - r, cx + r, cy + r), radius=3, outline=c, width=2)
+        for dx, dy in ((-4, -4), (4, 4), (0, 0)):
+            cv.d.ellipse((cx + dx - 2, cy + dy - 2, cx + dx + 2, cy + dy + 2), fill=c)
+    elif kind == "greed":
+        c = rgb(color or "gold")
+        cv.d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=c, width=2)
+        cv.d.ellipse((cx - r + 5, cy - r + 5, cx + r - 5, cy + r - 5), outline=c, width=1)
+    elif kind == "de":
+        c = rgb(color or "Q4")
+        cv.d.polygon([(cx, cy - r), (cx + r - 2, cy), (cx, cy + r), (cx - r + 2, cy)], outline=c, width=2)
+    else:
+        c = rgb(color or "text2")
+        cv.d.line((cx - r + 3, cy - r + 3, cx + r - 3, cy + r - 3), fill=c, width=2)
+        cv.d.line((cx - r + 3, cy + r - 3, cx + r - 3, cy - r + 3), fill=c, width=2)
+
+
+def _loot_row(cv, x, y, w, name, q, ilvl, bop, state, frac=None, counts=None, mine=None, winner=None, n=0, s=44):
+    """Ligne d'un jet : case carrée (liseré de la qualité), nom et niveau, puis les choix ou le résultat ; barre du
+    temps restant dessous."""
+    cv.d.rectangle((x, y, x + w, y + s + 14), fill=rgb("bg"), outline=rgb("line2"), width=2)
+    _bag_slot(cv, x + 6, y + 6, s, q=q, n=n)
+    tx = x + s + 18
+    cv.text((tx, y + 24), name, 17, q)
+    sub = "niv. %s" % ilvl + ("  ·  lié quand ramassé" if bop else "")
+    cv.text((tx, y + 44), sub, 13, "text3")
+    if state == "open":
+        bx = x + w - 10
+        for kind in ("pass", "de", "greed", "need"):
+            cv.d.rectangle((bx - 32, y + 12, bx, y + 44), fill=rgb("tile"), outline=rgb("label" if kind != "need"
+                           else "text"), width=2)
+            _loot_glyph(cv, kind, bx - 16, y + 28)
+            bx -= 38
+    elif state == "wait":
+        bx = x + w - 12
+        for kind, k in (("pass", counts[3]), ("de", counts[2]), ("greed", counts[1]), ("need", counts[0])):
+            col = "white" if kind == mine else "text2"
+            cv.text((bx, y + 34), str(k), 16, col, weight="Medium", anchor="rs")
+            _loot_glyph(cv, kind, bx - 26, y + 28, r=8, color="accent" if kind == mine else None)
+            bx -= 58
+    elif state == "won":
+        cls, who, roll, kind = winner
+        _loot_glyph(cv, kind, x + w - 150, y + 28, r=8)
+        cv.text((x + w - 134, y + 34), who, 16, cls)
+        cv.text((x + w - 12, y + 34), roll, 16, "gold", weight="Medium", anchor="rs")
+    # barre du temps (fine, sous la ligne)
+    by = y + s + 8
+    cv.d.rectangle((x + 6, by, x + w - 6, by + 3), fill=rgb("#696b72"))
+    if frac is not None:
+        col = "accent" if frac > 0.5 else ("gold" if frac > 0.2 else "loss")
+        cv.d.rectangle((x + 6, by, x + 6 + int((w - 12) * frac), by + 3), fill=rgb(col))
+    elif state == "won":
+        cv.d.rectangle((x + 6, by, x + w - 6, by + 3), fill=rgb("gold"))
+
+
+def mockup_ui_loot():
+    """HydreUI : jets de butin en groupe (proposé, 11/12/2026, idée de CœurUI) : une liste à la place des fenêtres
+    du jeu, les choix de chacun, le gagnant, et l'historique des derniers objets."""
+    W2, H2 = 1900, 1360
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · jets de butin · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Une seule liste à la place des fenêtres de jet du jeu (cachées, jamais modifiées) ; le jeu tire "
+            "les dés, HydreUI montre qui a choisi quoi et qui gagne.", 17, "text2")
+    scene = (60, 170, W2 - 60, 170 + 760)
+    cv.img.paste(_terrain(scene[2] - scene[0], scene[3] - scene[1], seed=29), scene[:2])
+    # liste des jets
+    lx, ly, lw = 130, 220, 540
+    cv.d.rectangle((lx, ly, lx + lw, ly + 34), fill=rgb("bg"), outline=rgb("line2"), width=2)
+    cv.label((lx + 12, ly + 23), "Butin · 3 jets", 13)
+    cv.text((lx + lw - 14, ly + 24), "historique", 14, "accent", anchor="rs")
+    y = ly + 42
+    _loot_row(cv, lx, y, lw, "Bottes de la marée noire", "Q3", "24", True, "open", frac=0.72, n=1)
+    y += 70
+    _loot_row(cv, lx, y, lw, "Bâton de l'ancien", "Q3", "25", True, "wait", frac=0.35, counts=(2, 1, 0, 2),
+              mine="greed", n=4)
+    y += 70
+    _loot_row(cv, lx, y, lw, "Anneau de vigilance", "Q2", "22", False, "won",
+              winner=("MAGE", "Brindille", "87", "need"), n=2)
+    # infobulle des jets au survol
+    tx, ty, tw = lx + lw + 24, y - 30, 330
+    rolls = [("MAGE", "Brindille", "need", "87", True), ("PRIEST", "Prêt Asoigner", "need", "41", False),
+             ("WARRIOR", "Morne Plume", "greed", "93", False), ("ROGUE", "Arsène Lupink", "pass", "", False),
+             ("HUNTER", "Gros Sous", "pass", "", False)]
+    th = 52 + len(rolls) * 30
+    cv.d.rectangle((tx, ty, tx + tw, ty + th), fill=rgb("bg"), outline=rgb("label"), width=2)
+    cv.text((tx + 14, ty + 28), "Anneau de vigilance", 17, "Q2")
+    yy = ty + 62
+    for cls, who, kind, roll, win in rolls:
+        if win:
+            cv.d.rectangle((tx + 4, yy - 22, tx + tw - 4, yy + 6), fill=rgb("#3a3524"))
+        _loot_glyph(cv, kind, tx + 22, yy - 8, r=8)
+        cv.text((tx + 42, yy), who, 16, cls)
+        cv.text((tx + tw - 14, yy), roll or "-", 16, "gold" if win else "text2", weight="Medium" if win else "Regular",
+                anchor="rs")
+        yy += 30
+    # historique
+    hx, hy, hw = 1180, 220, 560
+    hist = [("Anneau de vigilance", "Q2", "MAGE", "Brindille", "need", "87"),
+            ("Gants du contremaître", "Q2", "WARRIOR", "Morne Plume", "greed", "64"),
+            ("Épée de Bébé Fléau", "Q3", "ROGUE", "Arsène Lupink", "need", "99"),
+            ("Robe du nécromant", "Q3", None, "tout le monde a passé", "pass", ""),
+            ("Collier du capitaine", "Q4", "PRIEST", "Prêt Asoigner", "need", "72")]
+    hh = 56 + len(hist) * 52
+    cv.d.rectangle((hx, hy, hx + hw, hy + hh), fill=rgb("bg"), outline=rgb("line2"), width=2)
+    cv.label((hx + 14, hy + 26), "Historique · Les Mortemines", 13)
+    cv.text((hx + hw - 14, hy + 27), "x", 16, "accent", anchor="rs")
+    cv.hline(hx + 10, hx + hw - 10, hy + 40, "line2")
+    yy = hy + 52
+    for i, (name, q, cls, who, kind, roll) in enumerate(hist):
+        _bag_slot(cv, hx + 12, yy, 36, q=q, n=i + 3)
+        cv.text((hx + 62, yy + 16), name, 16, q)
+        _loot_glyph(cv, kind, hx + 70, yy + 30, r=6)
+        cv.text((hx + 84, yy + 35), who, 14, cls or "text3")
+        cv.text((hx + hw - 14, yy + 24), roll, 16, "gold", weight="Medium", anchor="rs")
+        yy += 52
+    # légende
+    notes = [("Ligne", "objet (liseré de sa qualité), niveau, « lié quand ramassé »"),
+             ("Choix", "Besoin, Cupidité, Désenchanter, Passer ; ceux que le jeu refuse : grisés"),
+             ("Barre", "temps restant : turquoise, puis or, puis rouge"),
+             ("Après ton choix", "combien ont choisi quoi ; ton choix en turquoise"),
+             ("Fin", "le gagnant, son dé et son choix ; la ligne part après 8 s (survol : elle reste)"),
+             ("Survol", "qui a choisi quoi et son dé, le gagnant surligné d'or"),
+             ("Historique", "les derniers objets du donjon ; clic : l'objet en lien dans la discussion")]
+    ny = 620
+    for k, v in notes:
+        cv.d.rectangle((96, ny - 26, 96 + 980, ny + 12), fill=rgb("bg"))
+        cv.label((110, ny), k, 13)
+        cv.text((300, ny), v, 16, "text")
+        ny += 44
+    ry = 980
+    r = _Rows(cv, 60, 900, ry)
+    r.section("Liste", first=True)
+    r.row("Largeur", None, _ui_slider, 0.45, "540")
+    r.row("Taille des icônes", None, _ui_slider, 0.4, "44")
+    r.row("Garder le résultat", "après la fin du jet", _ui_slider, 0.25, "8 s")
+    r2 = _Rows(cv, 1000, W2 - 60, ry)
+    r2.section("Historique", first=True)
+    r2.row("Objets gardés", None, _ui_slider, 0.3, "30")
+    r2.row("Annoncer le gagnant", "une ligne dans la discussion (pour toi seul)", _ui_switch, False)
+    cv.text((60, H2 - 26), "Place : mode édition (« Jets de butin »), avec de faux jets en mode test. Les fenêtres du "
+            "jeu reviennent quand l'élément est coupé (/reload).", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -10379,7 +10527,8 @@ def main() -> int:
                      ("maquette-ui-sacs.png", mockup_ui_bags),
                      ("maquette-ui-discussion.png", mockup_ui_chat),
                      ("maquette-ui-discussion-suite.png", mockup_ui_chat_more),
-                     ("maquette-ui-suivi-quetes.png", mockup_ui_quest_tracker)):
+                     ("maquette-ui-suivi-quetes.png", mockup_ui_quest_tracker),
+                     ("maquette-ui-butin.png", mockup_ui_loot)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue
