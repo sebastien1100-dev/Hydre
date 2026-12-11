@@ -119,6 +119,7 @@ T.tex = {
 	raidMarks = "Interface\\TargetingFrame\\UI-RaidTargetingIcons", -- marques de raid du jeu (grille 4 x 4)
 	coin    = MEDIA .. "Textures\\Coin64",      -- pièce (comme Hydre), teintée or, argent, cuivre (sacs, 0.24.0)
 	grid    = MEDIA .. "Textures\\Grid32",      -- grille : sacs en vrac ou par catégories
+	tidy    = MEDIA .. "Textures\\MicroTidy32", -- trier les sacs (comme le Rangement d'Hydre, 0.24.1)
 	shadow  = MEDIA .. "Textures\\Shadow64",    -- ombre portée des cadres d'unité (0.9.12, découpée en 9)
 }
 

@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.24.1 · 11/12/2026
+
+- Sacs : bouton « Trier » dans la barre de titre (le tri du jeu, pas en combat).
+- Survol de l'argent : l'or de chaque perso du compte, du plus riche au moins riche, et le total. Un perso compte dès
+  qu'il s'est connecté avec les sacs d'HydreUI allumés. Un léger trait sépare le total des persos.
+
 ## 0.24.0 · 11/12/2026
 
 - Nouvel élément « Sacs » (docs/maquette-ui-sacs.png), première étape : une fenêtre pour tous tes sacs, à la place de

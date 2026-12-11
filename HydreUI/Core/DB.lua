@@ -13,6 +13,7 @@ local DEFAULTS = {
 	settings = {},  -- [clé] = réglages de l'élément
 	cvars = {},     -- [clé] = { [CVar] = valeur d'avant } : rendue quand l'élément est coupé (Core/Elements.lua)
 	window = {},    -- position de la fenêtre de réglages (Core/Window.lua)
+	money = {},     -- [« Nom - Royaume »] = { name, class, money, seen } : or de chaque perso (Sacs, 0.24.1)
 	scale = { on = false, value = "pixel" },
 	edit = { grid = true, gridSize = 16, snap = true }, -- mode édition (Core/EditMode.lua, 0.10.0) -- Scaling, rubrique Réglages (Core/Settings.lua) : « pixel » ou un nombre
 }

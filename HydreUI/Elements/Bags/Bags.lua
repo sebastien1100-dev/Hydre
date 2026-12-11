@@ -3,6 +3,8 @@
 -- Consommables, Artisanat, Quêtes, Divers, Camelote, Places libres) ou en vrac ; sacs spéciaux (carquois, herbes...)
 -- à part en bas ; recherche ; en bas les sacs équipés, les places libres et l'argent. Cases carrées comme les boutons
 -- d'action : liseré de la qualité, niveau d'objet, nombre, pastille d'un nouvel objet, objets de quête.
+-- Bouton « Trier » : la fonction de tri du jeu. Survol de l'argent : l'or de chaque perso du compte, noté par
+-- HydreUI (HydreUIDB.money) : HydreUI n'a pas besoin d'Hydre.
 -- La banque reste celle du jeu (étape 2). Vente de la camelote et tri : à Hydre (Marchand, Rangement).
 -- Idées reprises de CœurUI (module Sacs et banque, projet du joueur), simplifiées ; ses pièges évités :
 -- * les cases sont les boutons d'objet du jeu (ContainerFrameItemButtonTemplate) : clics, glisser, infobulle,
@@ -285,6 +287,66 @@ local function moneyString(copper)
 	return table.concat(out, "  ")
 end
 
+-- Or de chaque perso du compte (infobulle de l'argent) : noté par HydreUI à chaque changement, jamais à la
+-- déconnexion (le jeu y rend de fausses valeurs). Nom complet (« Prénom Nom ») : GetUnitName, jamais découpé.
+local function charKey()
+	local name = call(_G.GetUnitName, "player", true) or call(_G.UnitName, "player")
+	if type(name) ~= "string" or issecret(name) or name == "" then return nil end
+	local realm = call(_G.GetRealmName)
+	return (type(realm) == "string" and realm ~= "" and not issecret(realm)) and (name .. " - " .. realm) or name, name
+end
+
+local function noteMoney()
+	local key, name = charKey()
+	local money = call(_G.GetMoney)
+	if not key or type(money) ~= "number" or issecret(money) then return end
+	local _, class = call(_G.UnitClass, "player")
+	UI.db.money[key] = { name = name, class = (type(class) == "string" and not issecret(class)) and class or nil,
+		money = money, seen = _G.time() }
+end
+
+local moneySep -- trait de l'infobulle de l'argent (posé sur l'infobulle du jeu, une fois)
+local function moneyTooltip(owner)
+	noteMoney()
+	local list, total = {}, 0
+	for _, c in pairs(UI.db.money) do
+		if type(c) == "table" and type(c.money) == "number" then
+			list[#list + 1] = c
+			total = total + c.money
+		end
+	end
+	table.sort(list, function(a, b) return a.money > b.money end)
+	local tip = _G.GameTooltip
+	tip:SetOwner(owner, "ANCHOR_TOPRIGHT")
+	tip:AddDoubleLine(L.BG_MONEY_TITLE, moneyString(total), 1, 1, 1, 1, 1, 1)
+	-- léger trait entre le total et les persos : posé au milieu d'une ligne vide
+	tip:AddLine(" ")
+	local gapLine = tip:NumLines()
+	for _, c in ipairs(list) do
+		local r, g, b = T:RGB(c.class or "text")
+		tip:AddDoubleLine(c.name or "?", moneyString(c.money), r, g, b, 1, 1, 1)
+	end
+	tip:Show()
+	local sep = moneySep
+	if not sep then
+		sep = tip:CreateTexture(nil, "ARTWORK")
+		sep:SetHeight(1)
+		moneySep = sep
+		tip:HookScript("OnHide", function() sep:Hide() end)
+		if tip.HasScript and tip:HasScript("OnTooltipCleared") then
+			tip:HookScript("OnTooltipCleared", function() sep:Hide() end)
+		end
+	end
+	local fs = _G["GameTooltipTextLeft" .. gapLine]
+	if fs then
+		sep:SetColorTexture(T:RGB("label"))
+		sep:ClearAllPoints()
+		sep:SetPoint("LEFT", fs, "LEFT", 0, 0)
+		sep:SetWidth(math.max(20, tip:GetWidth() - 20))
+		sep:Show()
+	end
+end
+
 local function updateFooter()
 	local free = 0
 	for bag = 0, lastBag() do
@@ -505,6 +567,16 @@ local function build()
 		updateFooter()
 	end)
 	Widgets:SetTooltip(drawer, L.BG_SLOTS, L.BG_SLOTS_DESC)
+	-- trier : la fonction de tri du jeu (pas en combat)
+	local sort = headerButton(T.tex.tidy, 14)
+	sort:SetFrameLevel(drag:GetFrameLevel() + 2)
+	sort:SetPoint("RIGHT", drawer, "LEFT", -2, 0)
+	sort:SetScript("OnClick", function()
+		if _G.InCombatLockdown() then return UI:Print(L.BG_SORT_COMBAT) end
+		local CC = container()
+		if CC and CC.SortBags then pcall(CC.SortBags) elseif type(_G.SortBags) == "function" then pcall(_G.SortBags) end
+	end)
+	Widgets:SetTooltip(sort, L.BG_SORT, L.BG_SORT_DESC)
 	local hline = Widgets:Line(win, "line2")
 	hline:SetPoint("TOPLEFT", win, "TOPLEFT", 1, -HEADER)
 	hline:SetPoint("TOPRIGHT", win, "TOPRIGHT", -1, -HEADER)
@@ -594,6 +666,13 @@ local function build()
 	freeText = Widgets:Text(footer, "small", "text2", "")
 	moneyText = Widgets:Text(footer, "small", "text", "")
 	moneyText:SetPoint("RIGHT", footer, "RIGHT", -PAD, 0)
+	-- survol de l'argent : l'or de chaque perso du compte
+	local moneyHit = CreateFrame("Frame", nil, footer)
+	moneyHit:SetPoint("TOPLEFT", moneyText, "TOPLEFT", -4, 6)
+	moneyHit:SetPoint("BOTTOMRIGHT", moneyText, "BOTTOMRIGHT", 4, -6)
+	moneyHit:EnableMouse(true)
+	moneyHit:SetScript("OnEnter", moneyTooltip)
+	moneyHit:SetScript("OnLeave", function() _G.GameTooltip:Hide() end)
 
 	win:SetScript("OnShow", function()
 		refresh()
@@ -761,10 +840,15 @@ el = UI.Elements:Register({
 		hideGameBags()
 		hookToggles()
 		for _, event in ipairs({ "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "BAG_NEW_ITEMS_UPDATED",
-			"PLAYER_MONEY", "QUEST_ACCEPTED", "QUEST_REMOVED", "UNIT_QUEST_LOG_CHANGED", "PLAYER_EQUIPMENT_CHANGED",
+			"QUEST_ACCEPTED", "QUEST_REMOVED", "UNIT_QUEST_LOG_CHANGED", "PLAYER_EQUIPMENT_CHANGED",
 			"BAG_CONTAINER_UPDATE" }) do
 			pcall(UI.On, UI, event, el, requestRefresh)
 		end
+		noteMoney()
+		UI:On("PLAYER_MONEY", el, function()
+			noteMoney()
+			requestRefresh()
+		end)
 		registerEdit()
 		if dirty and win:IsShown() then refresh() end
 	end,

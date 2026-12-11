@@ -429,6 +429,13 @@ Avant : couper tout autre addon qui change la minicarte (EllesmereUIMinimap, Cœ
 - [ ] En combat, cible un monstre qui attaque un joueur (ou toi) : aucune erreur « secret string » ; le cadre de la
       cible de la cible suit (nom, vie) ; elle change : le cadre aussi.
 
+## Sacs : trier, or du compte (0.24.1, après redémarrage du jeu : nouvelle texture)
+
+- [ ] Barre de titre : icône « Trier » (infobulle) ; clic : les sacs se rangent (tri du jeu) ; en combat : message,
+      rien ne bouge.
+- [ ] Survol de l'argent : « Or du compte » et le total, puis chaque perso (nom complet, couleur de classe), du plus
+      riche au moins riche. Se connecter sur un autre perso : il s'ajoute ; dépenser de l'or : le montant suit.
+
 ## Sacs, étape 1 (0.24.0, après redémarrage du jeu, docs/maquette-ui-sacs.png)
 
 Avant : couper tout autre addon qui remplace les sacs (CœurUI, EllesmereUI...).
