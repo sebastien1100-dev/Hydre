@@ -763,3 +763,16 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
       moins le bouton.
 - [ ] Carte agrandie ou réduite (mode édition ou réglage), tiroir ouvert : il suit la largeur.
 - [ ] Bouton du tiroir déplacé au mode édition (dans la carte) : le tiroir se colle sous la carte.
+
+## Barres d'action : barre des sacs et micro-menu du jeu (0.33.0)
+
+- [ ] Après le /reload : plus de barre des sacs du jeu (sacs, sac à dos, trousseau) ni de micro-menu du jeu ; on
+      clique au travers à leur place.
+- [ ] Micro-menu d'Hydre : chaque raccourci (perso, grimoire, talents, quêtes, menu...) ouvre toujours sa fenêtre.
+- [ ] Touche B, touche du trousseau : nos sacs s'ouvrent.
+- [ ] Page « Boutons spéciaux », « Barre des sacs » sur « Au survol » : invisible ; la souris dessus, elle apparaît
+      (aussi en combat) sur un fond sombre à liseré fin, cases carrées à liseré gris (blanc au survol), trousseau et
+      flèche gardent leur image ; on clique un sac.
+- [ ] « Caché » : de nouveau invisible et on clique au travers ; pareil pour « Micro-menu » (fond sombre derrière
+      les boutons du jeu, qui gardent leur image et restent bien visibles devant).
+- [ ] Mode édition du jeu ouvert puis fermé : aucune erreur, les deux restent cachés.

@@ -693,6 +693,194 @@ local function updateAlpha()
 end
 
 -- Barres du jeu : rangées dans un cadre caché (leurs boutons sont dans les nôtres)
+-- Barre des sacs et micro-menu du jeu (demande du joueur, 0.33.0) : cachés (invisibles et sans souris), ou
+-- habillés et montrés au survol ; jamais déplacés ni cachés pour de bon (pièces du mode édition du jeu ; les
+-- raccourcis du micro-menu d'Hydre cliquent encore ses boutons).
+local GAME_BAGBAR = { "BagsBar", "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot",
+	"CharacterBag2Slot", "CharacterBag3Slot", "CharacterReagentBag0Slot", "KeyRingButton", "BagBarExpandToggle" }
+local GAME_MICRO = { "MicroMenuContainer", "MicroMenu", "MicroButtonAndBagsBar", "CharacterMicroButton",
+	"ProfessionMicroButton", "SpellbookMicroButton", "TalentMicroButton", "PlayerSpellsMicroButton",
+	"LegacyMicroButton", "QuestLogMicroButton", "GuildMicroButton", "SocialsMicroButton", "LFDMicroButton",
+	"LFGMicroButton", "CollectionsMicroButton", "StoreMicroButton", "MainMenuMicroButton", "HelpMicroButton",
+	"HousingMicroButton", "EJMicroButton", "AchievementMicroButton", "WorldMapMicroButton", "PVPMicroButton" }
+local GAME_KEYS = { "bagBar", "micro" }
+local mutedFrames = {}   -- cadre » clé du réglage (« bagBar », « micro »)
+local mouseTaken = {}    -- cadres dont on a coupé la souris (rendue quand la barre n'est plus cachée)
+local wantAlpha = {}     -- clé » opacité voulue pour ses cadres
+local gamePanels = {}    -- clé » fond à nous derrière ses boutons
+local skinnedGame = {}   -- boutons de sacs habillés (une fois pour toutes)
+
+local function gameMode(key)
+	return S()[key] == "hide" and "hide" or "hover" -- choix du joueur : caché, ou habillé et montré au survol
+end
+
+local function gameNames(key)
+	if key == "bagBar" then return GAME_BAGBAR end
+	local out = {}
+	for _, n in ipairs(GAME_MICRO) do out[#out + 1] = n end
+	for _, n in ipairs(type(_G.MICRO_BUTTONS) == "table" and _G.MICRO_BUTTONS or {}) do
+		if type(n) == "string" then out[#out + 1] = n end
+	end
+	return out
+end
+
+-- Boutons visibles de la barre (pas ses conteneurs) : ils donnent la place du fond
+local function gameButtons(key)
+	local out, seen = {}, {}
+	for _, name in ipairs(gameNames(key)) do
+		local f = _G[name]
+		local isButton = key == "bagBar" and name ~= "BagsBar" or name:find("MicroButton$")
+		if isButton and f and not seen[f] and f.IsShown and not (f.IsForbidden and f:IsForbidden()) then
+			seen[f] = true
+			out[#out + 1] = f
+		end
+	end
+	return out
+end
+
+local function takeMouse(f, depth)
+	if depth > 4 or not f or (f.IsForbidden and f:IsForbidden()) then return end
+	if f.IsMouseEnabled and f:IsMouseEnabled() and pcall(f.EnableMouse, f, false) then mouseTaken[f] = true end
+	for _, child in ipairs({ f:GetChildren() }) do takeMouse(child, depth + 1) end
+end
+
+local function giveMouse(root)
+	for f in pairs(mouseTaken) do
+		local p = f
+		for _ = 1, 5 do
+			if p == root then
+				pcall(f.EnableMouse, f, true)
+				mouseTaken[f] = nil
+				break
+			end
+			p = p and p.GetParent and p:GetParent()
+		end
+	end
+end
+
+-- Fond de barre à nous (celui des barres d'HydreUI), posé derrière les boutons du jeu sans s'y attacher : sa place
+-- est relue sur l'écran à chaque passage (pas protégé : aussi en combat).
+local function gamePanel(key)
+	local p = gamePanels[key]
+	if not p then
+		p = CreateFrame("Frame", nil, UIParent)
+		local bg = p:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints()
+		bg:SetColorTexture(T:RGB("bg"))
+		Widgets:Border(p, "line2")
+		gamePanels[key] = p
+	end
+	return p
+end
+
+local STRATAS = { "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP" }
+
+local function placeGamePanel(key)
+	local p = gamePanels[key]
+	if not p then return end
+	local scale = UIParent:GetEffectiveScale()
+	local l, b, r, t, first
+	for _, f in ipairs(gameButtons(key)) do
+		if f:IsVisible() then
+			local x, y, w, h = f:GetRect()
+			if x and not (issecret(x) or issecret(y) or issecret(w) or issecret(h)) then
+				local k = f:GetEffectiveScale() / scale
+				x, y, w, h = x * k, y * k, w * k, h * k
+				l, b = math.min(l or x, x), math.min(b or y, y)
+				r, t = math.max(r or x + w, x + w), math.max(t or y + h, y + h)
+				first = first or f
+			end
+		end
+	end
+	if not first or gameMode(key) == "hide" then return p:Hide() end
+	-- une strate sous celle des boutons : au même niveau, le fond passait devant les boutons du micro-menu
+	local strata = first:GetFrameStrata()
+	for i = 2, #STRATAS do
+		if STRATAS[i] == strata then strata = STRATAS[i - 1] break end
+	end
+	p:SetFrameStrata(strata)
+	p:SetFrameLevel(0)
+	p:ClearAllPoints()
+	p:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l - 4, b - 4)
+	p:SetSize(r - l + 8, t - b + 8)
+	p:Show()
+end
+
+-- Boutons de sacs : habit des boutons d'action (carré net, liseré fin, icône rognée). Les boutons sans icône à part
+-- (trousseau, flèche, micro-menu : l'image du jeu porte aussi l'icône) gardent leur image, sur notre fond.
+local function skinGameButtons(key)
+	if key ~= "bagBar" then return end
+	for _, f in ipairs(gameButtons(key)) do
+		if not skinnedGame[f] and (f.icon or f.Icon) and f.GetNormalTexture then
+			skinnedGame[f] = true
+			local ok, err = pcall(skin, f)
+			if not ok then _G.geterrorhandler()(err) end
+		end
+	end
+end
+
+local function setGameAlpha(key, a)
+	if wantAlpha[key] == a then return end
+	wantAlpha[key] = a
+	for f, k in pairs(mutedFrames) do
+		if k == key then f:SetAlpha(a) end
+	end
+	if gamePanels[key] then gamePanels[key]:SetAlpha(a) end
+end
+
+-- « Au survol » : pleine sous la souris, invisible sinon (pas protégée : aussi en combat)
+local function updateGameAlpha()
+	if not (el.on and built) then return end
+	for _, key in ipairs(GAME_KEYS) do
+		local mode = gameMode(key)
+		if mode ~= "hide" then placeGamePanel(key) end
+		if mode == "hover" then
+			local p = gamePanels[key]
+			setGameAlpha(key, (p and p:IsShown() and p:IsMouseOver()) and 1 or 0)
+		end
+	end
+end
+
+-- Hors combat seulement (souris de boutons du jeu) ; élément coupé : rendus tels quels.
+local function muteGame(key)
+	if _G.InCombatLockdown() then return UI:AfterCombat(function() muteGame(key) end) end
+	local mode = el.on and gameMode(key) or "off"
+	for _, name in ipairs(gameNames(key)) do
+		local f = _G[name]
+		if f and f.SetAlpha and not (f.IsForbidden and f:IsForbidden()) then
+			if not mutedFrames[f] then
+				mutedFrames[f] = key
+				_G.hooksecurefunc(f, "SetAlpha", function(self, a)
+					local w = wantAlpha[mutedFrames[self]]
+					if el.on and w and a ~= w then self:SetAlpha(w) end
+				end)
+				if f.HookScript then
+					f:HookScript("OnShow", function(self)
+						if el.on and gameMode(mutedFrames[self]) == "hide" then
+							UI:AfterCombat(function() takeMouse(self, 0) end)
+						end
+					end)
+				end
+			end
+			if mode == "hide" then takeMouse(f, 0) else giveMouse(f) end
+		end
+	end
+	wantAlpha[key] = nil
+	if mode == "off" then
+		for f, k in pairs(mutedFrames) do
+			if k == key then f:SetAlpha(1) end
+		end
+		if gamePanels[key] then gamePanels[key]:Hide() end
+		return
+	end
+	if mode ~= "hide" then
+		skinGameButtons(key)
+		gamePanel(key)
+	end
+	placeGamePanel(key)
+	setGameAlpha(key, 0) -- « au survol » : le passage suivant la montre si la souris est dessus
+end
+
 local GAME_BARS = { "MainMenuBar", "MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight",
 	"MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7" }
 
@@ -718,6 +906,7 @@ local function build()
 	hiddenParent = CreateFrame("Frame")
 	hiddenParent:Hide()
 	hideGameBars()
+	for _, key in ipairs(GAME_KEYS) do muteGame(key) end
 	for _, def in ipairs(ALL) do createBar(def) end
 	for _, fn in ipairs({ createExtra, createVehicle, createRep }) do
 		local ok, err = pcall(fn)
@@ -747,7 +936,10 @@ local function build()
 		end)
 	end
 	layoutAll()
-	_G.C_Timer.NewTicker(0.1, updateAlpha)
+	_G.C_Timer.NewTicker(0.1, function()
+		updateAlpha()
+		updateGameAlpha()
+	end)
 end
 
 ---------------------------------------------------------------------------
@@ -937,10 +1129,20 @@ local function pickPage(list, field, groups)
 	end
 end
 
--- Boutons spéciaux : leur taille
+-- Boutons spéciaux : leur taille ; barre des sacs et micro-menu du jeu
 local function specialsPage(frame)
 	local rows = Widgets:Rows(frame, 600, ROW_H, GAP_ROWS)
 	local c = {}
+	rows:Section(L.AB_SEC_GAME)
+	for _, key in ipairs(GAME_KEYS) do
+		c[key] = Widgets:Choice(frame, { { "hide", L.AB_GAME_HIDE }, { "hover", L.AB_GAME_HOVER } }, function(v)
+			S()[key] = v
+			if built then muteGame(key) end
+		end)
+	end
+	rows:Row(L.AB_BAGBAR, L.AB_BAGBAR_DESC, c.bagBar)
+	rows:Row(L.AB_MICRO, L.AB_MICRO_DESC, c.micro)
+	rows:Gap()
 	rows:Section(L.AB_SEC_LAYOUT)
 	for _, sp in ipairs(SPECIALS) do
 		local fn = sp.key == "extra" and layoutExtra or layoutVehicle
@@ -987,6 +1189,7 @@ local PAGES = {
 	{ key = "specials", label = L.AB_SUB_SPECIALS, desc = L.AB_SUB_SPECIALS_DESC, build = specialsPage,
 		onShow = function(frame)
 			for _, sp in ipairs(SPECIALS) do frame.controls[sp.key]:SetValue(BS(sp.key).size) end
+			for _, key in ipairs(GAME_KEYS) do frame.controls[key]:SetValue(gameMode(key)) end
 		end },
 	{ key = "rep", label = L.AB_SUB_REP, desc = L.AB_SUB_REP_DESC, build = repPage,
 		onShow = function(frame)
@@ -1009,14 +1212,17 @@ el = UI.Elements:Register({
 	order = 25,
 	default = false,
 	reload = true, -- les barres du jeu ne reviennent qu'après un /reload
-	settings = { pick = "b1", pickGroup = "pet" }, -- et pos = { [barre] = { point, x, y } }, b1..b8 = réglages changés de chaque barre
+	settings = { pick = "b1", pickGroup = "pet", bagBar = "hide", micro = "hide" }, -- et pos = { [barre] = { point, x, y } }, b1..b8 = réglages changés de chaque barre
 	pages = PAGES,
 	Enable = function()
 		el:SetCVar("countdownForCooldowns", 1) -- chiffres des recharges (le jeu les écrit lui-même)
 		UI:AfterCombat(build) -- boutons protégés : jamais rangés en combat
 		UI:On("PLAYER_ENTERING_WORLD", el, function()
 			UI:AfterCombat(layoutAll)
-			if built then UI:AfterCombat(hideGameRep) end -- barres du jeu créées entre-temps : sans souris
+			if built then
+				UI:AfterCombat(hideGameRep) -- barres du jeu créées entre-temps : sans souris
+				for _, key in ipairs(GAME_KEYS) do muteGame(key) end
+			end
 		end)
 		UI:On("PLAYER_LEVEL_UP", el, function() if built then UI:AfterCombat(hideGameRep) end end)
 		-- postures apprises ou perdues : leur barre se refait (hors combat)

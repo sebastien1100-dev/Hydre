@@ -2,6 +2,13 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.33.0 · 11/12/2026
+
+- Barres d'action : la barre des sacs du jeu (sacs, sac à dos, trousseau) et son micro-menu, au choix : cachés
+  (invisibles et sans souris, par défaut) ou montrés au survol, habillés (fond des barres d'HydreUI, cases de sacs
+  carrées) ; les raccourcis du micro-menu d'Hydre marchent toujours. Réglages dans la page « Boutons
+  spéciaux », section « Barres du jeu ».
+
 ## 0.32.1 · 11/12/2026
 
 - Minimap : le tiroir des addons est collé sous la carte, à côté de son bouton (toute la largeur si le bouton a été
