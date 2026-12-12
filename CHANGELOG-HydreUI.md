@@ -2,6 +2,17 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.43.0 · 12/12/2026
+
+- Cadres d'unité : Groupe, Raid, Débuffs et Soins réunis dans une seule sous-rubrique « Groupes », avec des onglets
+  5 joueurs, 20 joueurs et 40 joueurs ; chacun a ses barres (ou tuiles), ses débuffs, ses soins et défensifs ; la
+  page défile à la molette.
+- Raid : deux jeux de réglages, l'un jusqu'à 20 joueurs, l'autre au-delà ; le bon est pris selon la taille du raid
+  (hors combat). Chacun s'allume à part, les deux ensemble aussi : jusqu'à 20 joueurs la disposition 20, à
+  partir de 21 la 40 ; « 20 » seul : on s'arrête aux 20 premiers (groupes 1 à 4) ; « 40 » seul : tous les raids.
+  Les deux coupés : cadres du jeu (/reload). Tes réglages d'avant sont repris dans les deux. Mode test : le raid montré est celui de l'onglet
+  ouvert (20 ou 40 tuiles).
+
 ## 0.42.0 · 12/12/2026
 
 - Cadres de groupe et de raid : tes soins sur la durée et boucliers (rénovation, mot de pouvoir : bouclier,

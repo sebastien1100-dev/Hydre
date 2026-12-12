@@ -20,7 +20,6 @@ local InCombatLockdown = _G.InCombatLockdown
 local call, known, yes, issecret = GK.call, GK.known, GK.yes, GK.issecret
 
 local el
-local function S() return el:Settings() end
 
 local DEFAULT_POS = { "TOPLEFT", 24, -420, "TOPLEFT" }
 local GAP, EDGE, GROUPS = 6, 2, 8
@@ -31,6 +30,47 @@ local headers = {}
 local fakes = {}
 local testing = false
 local tiles = {} -- tuiles habillées (celles du jeu et les fausses)
+
+-- Deux jeux de réglages (docs/maquette-ui-groupes-onglets.png) : raid de 20 joueurs au plus (« p20 ») et au-delà
+-- (« p40 »), choisis selon la taille du raid ; changés hors combat seulement (en-têtes du jeu). Avant 0.43.0 : un
+-- seul jeu, repris dans les deux.
+local DEF = { on = true, width = 110, height = 46, text = "missing", layout = "columns", dispel = true, fade = true,
+	alpha = 90, heals = true, debuffs = true, debuffMode = "important", debuffMax = 2, debuffSize = 16,
+	debuffDur = false, debuffCount = true, hots = true, hotOthers = false, hotMax = 2, hotSize = 12, hotDur = false,
+	defensives = true }
+
+local function profile(key)
+	local s = el:Settings()
+	if type(s.p20) ~= "table" or type(s.p40) ~= "table" then
+		for _, k2 in ipairs({ "p20", "p40" }) do
+			local p = {}
+			for k in pairs(DEF) do p[k] = s[k] end
+			s[k2] = p
+		end
+		for k in pairs(DEF) do s[k] = nil end
+	end
+	local p = s[key]
+	for k, v in pairs(DEF) do
+		if p[k] == nil then p[k] = v end
+	end
+	return p
+end
+
+-- Jeu en place : jusqu'à 20 joueurs « p20 », au-delà « p40 » ; une taille coupée, l'autre la remplace (« p20 »
+-- seul : on s'arrête aux 20 premiers, groupes 1 à 4 ; « p40 » seul : tous les raids). Choix du joueur, 12/12/2026.
+local cur, preview = "p20", "p20" -- jeu en place ; onglet ouvert (montré en mode test)
+local function wanted()
+	if testing then return preview end
+	local on20, on40 = profile("p20").on ~= false, profile("p40").on ~= false
+	local n = call(_G.GetNumGroupMembers)
+	local big = known(n) and n > 20
+	if big then return on40 and "p40" or "p20" end
+	return on20 and "p20" or "p40"
+end
+
+local function S() return profile(cur) end
+-- groupes du raid montrés : 4 avec la disposition 20, 8 avec la 40
+local function shownGroups() return cur == "p40" and GROUPS or 4 end
 
 local function W() return S().width or 110 end
 local function H() return S().height or 46 end
@@ -356,7 +396,7 @@ local function configString()
 end
 
 local function holderSize()
-	holder:SetSize(GL.RaidSize(GROUPS, W(), H(), GAP, rows()))
+	holder:SetSize(GL.RaidSize(shownGroups(), W(), H(), GAP, rows()))
 end
 
 local function place()
@@ -368,7 +408,9 @@ end
 
 local function layoutFakes()
 	local w, h = W(), H()
+	local count = cur == "p40" and 40 or 20
 	for i, f in ipairs(fakes) do
+		f:SetShown(testing and i <= count)
 		local g, n = math.floor((i - 1) / 5) + 1, (i - 1) % 5
 		local gx, gy = GL.RaidGroupOffset(g, w, h, GAP, rows())
 		f:SetSize(w, h)
@@ -388,6 +430,8 @@ end
 local function apply()
 	if not built then return end
 	if InCombatLockdown() then return UI:AfterCombat(apply) end
+	cur = wanted()
+	for i, h in ipairs(headers) do h:SetShown(i <= shownGroups()) end
 	holderSize()
 	local point, x, y = GL.Flow(rows(), GAP) -- une colonne par groupe : tuiles l'une sous l'autre
 	for i, h in ipairs(headers) do
@@ -437,7 +481,7 @@ local function build()
 		headers[i] = h
 	end
 	apply()
-	for _, h in ipairs(headers) do h:Show() end
+	for i, h in ipairs(headers) do h:SetShown(i <= shownGroups()) end
 	muteGame()
 	_G.C_Timer.NewTicker(0.2, rangeTick)
 end
@@ -531,7 +575,7 @@ local function fakeMode(on)
 	end
 	for _, f in ipairs(fakes) do f:SetShown(on) end
 	for _, h in ipairs(headers) do h:SetAlpha(on and 0 or 1) end
-	if on then layoutFakes() end
+	apply() -- le jeu de l'onglet ouvert en mode test, celui de la taille du raid ensuite
 end
 
 ---------------------------------------------------------------------------
@@ -551,7 +595,7 @@ local function registerEdit()
 			S().pos = point and { point, x, y, "CENTER" } or nil
 			place()
 		end,
-		settings = function() UI.Window:Open("el:cadres:raid") end,
+		settings = function() GK.openTab(cur) end,
 	})
 	E:OnTest("group.raid", function(on) if built then fakeMode(on) end end)
 end
@@ -561,166 +605,82 @@ end
 ---------------------------------------------------------------------------
 local COL_W, COL_GAP, ROW_H, GAP_ROWS, SLIDER_W = 350, 40, 44, 22, 120
 
-local function buildPage(frame)
+-- Onglets « 20 joueurs » et « 40 joueurs » de la page « Groupes » (Group.lua) : l'élément s'allume en tête ; à
+-- gauche les tuiles, à droite débuffs et soins ; chaque onglet règle son jeu (key : « p20 » ou « p40 »).
+local function buildTab(frame, key)
 	local c = {}
-	local page = frame
-	-- rangé sous « Cadres d'unité » : l'élément s'allume ici
+	local function P() return profile(key) end
 	local top = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
+	-- chaque taille s'allume seule ; l'élément « raid » est allumé tant que l'une l'est (les deux coupées : /reload)
 	c.on = Widgets:Switch(frame, function(v)
-		if UI.Elements:Set("raid", v) then UI:Print(L.RELOAD_NEEDED) end
+		local other = profile(key == "p20" and "p40" or "p20")
+		if v and not UI.db.elements.raid then other.on = false end -- seule celle-ci, la première fois
+		P().on = v
+		local any = P().on or other.on
+		if any ~= (UI.db.elements.raid == true) then
+			if UI.Elements:Set("raid", any) then UI:Print(L.RELOAD_NEEDED) end
+		elseif built then
+			apply()
+		end
 	end)
-	top:Row(L.UF_SHOW, L.RF_SHOW_DESC, c.on)
+	top:Row(L.UF_SHOW, key == "p20" and L.RF_SHOW20_DESC or L.RF_SHOW40_DESC, c.on)
 	local body = CreateFrame("Frame", nil, frame)
 	body:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -(ROW_H + GAP_ROWS))
 	body:SetSize(COL_W * 2 + COL_GAP, 10)
-	frame = body
-	local rows1 = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
-	local right = CreateFrame("Frame", nil, frame)
-	right:SetPoint("TOPLEFT", frame, "TOPLEFT", COL_W + COL_GAP, 0)
+	local rows1 = Widgets:Rows(body, COL_W, ROW_H, GAP_ROWS)
+	local right = CreateFrame("Frame", nil, body)
+	right:SetPoint("TOPLEFT", body, "TOPLEFT", COL_W + COL_GAP, 0)
 	right:SetSize(COL_W, 10)
 	local rows2 = Widgets:Rows(right, COL_W, ROW_H, GAP_ROWS)
-	local function set(key)
+	local function set(k)
 		return function(v)
-			S()[key] = v
+			P()[k] = v
 			apply()
 		end
 	end
-	local function slider(key, min, max, step, fmt)
-		c[key] = Widgets:Slider(frame, { min = min, max = max, step = step, width = SLIDER_W, value = S()[key],
-			format = fmt, onChange = set(key) })
-		return c[key]
+	local function slider(k, min, max, step, fmt)
+		c[k] = Widgets:Slider(body, { min = min, max = max, step = step, width = SLIDER_W, value = P()[k],
+			format = fmt, onChange = set(k) })
+		return c[k]
 	end
-	local function switch(key)
-		c[key] = Widgets:Switch(frame, set(key))
-		return c[key]
+	local function switch(k)
+		c[k] = Widgets:Switch(body, set(k))
+		return c[k]
 	end
 	rows1:Section(L.RF_SEC)
 	rows1:Row(L.GF_WIDTH, L.GF_WIDTH_DESC, slider("width", 60, 200, 2))
 	rows1:Row(L.GF_HEIGHT, nil, slider("height", 24, 80, 1))
-	c.text = Widgets:Choice(frame, { { "missing", L.RF_TEXT_MISSING }, { "pct", "%" }, { "none", L.GF_TEXT_NONE } },
+	c.text = Widgets:Choice(body, { { "missing", L.RF_TEXT_MISSING }, { "pct", "%" }, { "none", L.GF_TEXT_NONE } },
 		set("text"))
 	rows1:Row(L.RF_TEXT, nil, c.text)
-	c.layout = Widgets:Choice(frame, { { "columns", L.RF_COLUMNS }, { "rows", L.RF_ROWS } }, set("layout"))
+	c.layout = Widgets:Choice(body, { { "columns", L.RF_COLUMNS }, { "rows", L.RF_ROWS } }, set("layout"))
 	rows1:Row(L.GF_LAYOUT, L.RF_LAYOUT_DESC, c.layout)
-	rows2:Section(L.GF_SEC_SHOW)
-	rows2:Row(L.UF_HEALS, L.UF_HEALS_DESC, switch("heals"))
-	rows2:Row(L.GF_DISPEL, L.GF_DISPEL_DESC, switch("dispel"))
-	rows2:Row(L.GF_FADE, nil, switch("fade"))
-	rows2:Row(L.GF_ALPHA, nil, slider("alpha", 30, 100, 5, function(v) return ("%d %%"):format(v) end))
-	page.controls = c
-end
-
-local function showPage(frame)
-	local c = frame.controls
-	c.on:SetChecked(UI.db.elements.raid == true)
-	for _, key in ipairs({ "width", "height", "alpha" }) do c[key]:SetValue(S()[key]) end
-	for _, key in ipairs({ "heals", "dispel", "fade" }) do c[key]:SetChecked(S()[key] ~= false) end
-	c.text:SetValue(S().text)
-	c.layout:SetValue(S().layout)
-end
-
--- Sous-rubrique « Débuffs » (docs/maquette-ui-groupe-debuffs.png) : à gauche le groupe, à droite le raid
-local function buildDebuffs(frame)
-	local c = {}
-	local function column(x, title, settings, applyFn, maxMax, sizeMax)
-		local host = CreateFrame("Frame", nil, frame)
-		host:SetPoint("TOPLEFT", frame, "TOPLEFT", x, 0)
-		host:SetSize(COL_W, 10)
-		local rows = Widgets:Rows(host, COL_W, ROW_H, GAP_ROWS)
-		local k = {}
-		local function set(key)
-			return function(v)
-				settings()[key] = v
-				applyFn()
-			end
-		end
-		local function slider(key, min, max)
-			k[key] = Widgets:Slider(frame, { min = min, max = max, step = 1, width = SLIDER_W, value = settings()[key],
-				onChange = set(key) })
-			return k[key]
-		end
-		local function switch(key)
-			k[key] = Widgets:Switch(frame, set(key))
-			return k[key]
-		end
-		rows:Section(title)
-		rows:Row(L.DB_SHOW, nil, switch("debuffs"))
-		k.debuffMode = Widgets:Choice(frame, { { "important", L.DB_IMPORTANT }, { "all", L.DB_ALL } }, set("debuffMode"))
-		rows:Row(L.DB_MODE, L.DB_MODE_DESC, k.debuffMode)
-		rows:Row(L.DB_MAX, nil, slider("debuffMax", 1, maxMax))
-		rows:Row(L.DB_SIZE, L.DB_SIZE_DESC, slider("debuffSize", 8, sizeMax))
-		rows:Row(L.DB_DUR, L.DB_DUR_DESC, switch("debuffDur"))
-		rows:Row(L.DB_COUNT, L.DB_COUNT_DESC, switch("debuffCount"))
-		k.settings = settings
-		return k
-	end
-	c.group = column(0, L.GF_SUB, GK.groupSettings, GK.applyGroup, 5, 40)
-	c.raid = column(COL_W + COL_GAP, L.RF_SUB, S, apply, 4, 30)
-	frame.controls = c
-end
-
-local function showDebuffs(frame)
-	for _, k in pairs(frame.controls) do
-		local s = k.settings()
-		k.debuffs:SetChecked(s.debuffs ~= false)
-		k.debuffMode:SetValue(s.debuffMode or "important")
-		k.debuffMax:SetValue(s.debuffMax)
-		k.debuffSize:SetValue(s.debuffSize)
-		k.debuffDur:SetChecked(s.debuffDur and true or false)
-		k.debuffCount:SetChecked(s.debuffCount ~= false)
+	rows1:Gap()
+	rows1:Section(L.GF_SEC_SHOW)
+	rows1:Row(L.UF_HEALS, L.UF_HEALS_DESC, switch("heals"))
+	rows1:Row(L.GF_DISPEL, L.GF_DISPEL_DESC, switch("dispel"))
+	rows1:Row(L.GF_FADE, nil, switch("fade"))
+	rows1:Row(L.GF_ALPHA, nil, slider("alpha", 30, 100, 5, function(v) return ("%d %%"):format(v) end))
+	c.effects = GK.effectRows(rows2, body, P, apply, { 4, 30, 4, 30 })
+	frame.height = ROW_H + GAP_ROWS + math.max(rows1.y, rows2.y) + 8
+	frame.Refresh = function()
+		c.on:SetChecked(UI.db.elements.raid == true and P().on ~= false)
+		for _, k in ipairs({ "width", "height", "alpha" }) do c[k]:SetValue(P()[k]) end
+		for _, k in ipairs({ "heals", "dispel", "fade" }) do c[k]:SetChecked(P()[k] ~= false) end
+		c.text:SetValue(P().text)
+		c.layout:SetValue(P().layout)
+		c.effects()
 	end
 end
 
--- Sous-rubrique « Soins » (docs/maquette-ui-groupe-soins.png) : à gauche le groupe, à droite le raid
-local function buildHots(frame)
-	local c = {}
-	local function column(x, title, settings, applyFn, maxMax, sizeMax)
-		local host = CreateFrame("Frame", nil, frame)
-		host:SetPoint("TOPLEFT", frame, "TOPLEFT", x, 0)
-		host:SetSize(COL_W, 10)
-		local rows = Widgets:Rows(host, COL_W, ROW_H, GAP_ROWS)
-		local k = {}
-		local function set(key)
-			return function(v)
-				settings()[key] = v
-				applyFn()
-			end
-		end
-		local function slider(key, min, max)
-			k[key] = Widgets:Slider(frame, { min = min, max = max, step = 1, width = SLIDER_W, value = settings()[key],
-				onChange = set(key) })
-			return k[key]
-		end
-		local function switch(key)
-			k[key] = Widgets:Switch(frame, set(key))
-			return k[key]
-		end
-		rows:Section(title)
-		rows:Row(L.HT_SHOW, L.HT_SHOW_DESC, switch("hots"))
-		rows:Row(L.HT_OTHERS, nil, switch("hotOthers"))
-		rows:Row(L.DB_MAX, nil, slider("hotMax", 1, maxMax))
-		rows:Row(L.HT_DEF, L.HT_DEF_DESC, switch("defensives"))
-		rows:Row(L.DB_SIZE, L.HT_SIZE_DESC, slider("hotSize", 8, sizeMax))
-		rows:Row(L.DB_DUR, L.DB_DUR_DESC, switch("hotDur"))
-		k.settings = settings
-		return k
-	end
-	c.group = column(0, L.GF_SUB, GK.groupSettings, GK.applyGroup, 5, 40)
-	c.raid = column(COL_W + COL_GAP, L.RF_SUB, S, apply, 4, 30)
-	frame.controls = c
+-- Onglet ouvert : en mode test, le raid montre ce jeu-là
+local function setPreview(key)
+	if key ~= "p20" and key ~= "p40" then return end
+	preview = key
+	if built and testing then apply() end
 end
 
-local function showHots(frame)
-	for _, k in pairs(frame.controls) do
-		local s = k.settings()
-		k.hots:SetChecked(s.hots ~= false)
-		k.hotOthers:SetChecked(s.hotOthers == true)
-		k.hotMax:SetValue(s.hotMax)
-		k.hotSize:SetValue(s.hotSize)
-		k.defensives:SetChecked(s.defensives ~= false)
-		k.hotDur:SetChecked(s.hotDur and true or false)
-	end
-end
+UI.RaidKit = { build = buildTab, preview = setPreview }
 
 ---------------------------------------------------------------------------
 -- Déclaration
@@ -738,20 +698,19 @@ el = UI.Elements:Register({
 	order = 23,
 	default = false,
 	reload = true, -- cadres de raid du jeu rendus après un /reload
-	settings = { width = 110, height = 46, text = "missing", layout = "columns", dispel = true, fade = true,
-		alpha = 90, heals = true, debuffs = true, debuffMode = "important", debuffMax = 2, debuffSize = 16,
-		debuffDur = false, debuffCount = true, hots = true, hotOthers = false, hotMax = 2, hotSize = 12, hotDur = false,
-		defensives = true }, -- et pos = { point, x, y, relPoint }
-	page = { build = buildPage, onShow = showPage },
-	extraPages = { { key = "debuffs", label = L.DB_SUB, desc = L.DB_DESC, build = buildDebuffs, onShow = showDebuffs },
-		{ key = "hots", label = L.HT_SUB, desc = L.HT_DESC, build = buildHots, onShow = showHots } },
+	settings = {}, -- p20, p40 (jeux de réglages, voir DEF) et pos = { point, x, y, relPoint } ; réglé dans la page
+	-- « Groupes » des cadres de groupe (Group.lua), onglets 20 et 40 joueurs
 	Enable = function()
 		UI:AfterCombat(build)
 		for _, event in ipairs(UNIT_EVENTS) do
 			pcall(UI.On, UI, event, el, function(unit) if built and not testing then refreshUnit(unit) end end)
 		end
+		-- le raid passe de 20 à plus (ou l'inverse) : l'autre jeu de réglages, hors combat
 		for _, event in ipairs(ALL_EVENTS) do
-			pcall(UI.On, UI, event, el, function() if built then refreshAll() end end)
+			pcall(UI.On, UI, event, el, function()
+				if not built then return end
+				if wanted() ~= cur then apply() else refreshAll() end
+			end)
 		end
 		UI:On("PLAYER_ENTERING_WORLD", el, function() if built then muteGame() end end)
 		registerEdit()

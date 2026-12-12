@@ -645,6 +645,106 @@ function Widgets:Rows(frame, rowWidth, rowH, gap)
 end
 
 ---------------------------------------------------------------------------
+-- Onglets (0.43.0, docs/maquette-ui-groupes-onglets.png) : textes côte à côte, l'actif en blanc souligné de
+-- turquoise, survol turquoise, trait fin dessous sur toute la largeur.
+-- local t = Widgets:Tabs(parent, width, { { value, text }, ... }, function(value) end) ; t:SetValue(value)
+---------------------------------------------------------------------------
+local TAB_H, TAB_PAD = 30, 12
+
+function Widgets:Tabs(parent, width, items, onSelect)
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetSize(width, TAB_H)
+	local line = Widgets:Line(f, "line2")
+	line:SetPoint("BOTTOMLEFT")
+	line:SetPoint("BOTTOMRIGHT")
+	f.buttons = {}
+	local x = 0
+	for i, it in ipairs(items) do
+		local b = CreateFrame("Button", nil, f)
+		b.value = it[1]
+		b.text = Widgets:Text(b, "menu", "text2", it[2])
+		b.text:SetPoint("CENTER", 0, 1)
+		local w = math.ceil(b.text:GetStringWidth()) + TAB_PAD * 2
+		b:SetSize(w, TAB_H)
+		b:SetPoint("BOTTOMLEFT", x, 0)
+		b.bar = b:CreateTexture(nil, "OVERLAY")
+		b.bar:SetColorTexture(T:RGB("accent"))
+		b.bar:SetHeight(2)
+		b.bar:SetPoint("BOTTOMLEFT", TAB_PAD - 4, 0)
+		b.bar:SetPoint("BOTTOMRIGHT", -(TAB_PAD - 4), 0)
+		x = x + w + 4
+		b:SetScript("OnClick", function(self)
+			f:SetValue(self.value)
+			if onSelect then onSelect(self.value) end
+		end)
+		b:SetScript("OnEnter", function(self)
+			if self.value ~= f.value then self.text:SetTextColor(T:RGB("accent")) end
+		end)
+		b:SetScript("OnLeave", function() f:SetValue(f.value) end)
+		f.buttons[i] = b
+	end
+
+	function f:SetValue(v)
+		self.value = v
+		for _, b in ipairs(self.buttons) do
+			local on = b.value == v
+			b.bar:SetShown(on)
+			b.text:SetTextColor(T:RGB(on and "white" or "text2"))
+		end
+	end
+	return f
+end
+
+---------------------------------------------------------------------------
+-- Zone qui défile à la molette (0.43.0) : pour une page plus haute que la fenêtre. Un fin trait gris à droite
+-- montre où l'on est (seulement s'il y a à défiler). local s = Widgets:Scroll(parent) ; s.child : y construire,
+-- puis s:SetContentHeight(h).
+---------------------------------------------------------------------------
+function Widgets:Scroll(parent)
+	local s = CreateFrame("ScrollFrame", nil, parent)
+	local child = CreateFrame("Frame", nil, s)
+	s:SetScrollChild(child)
+	s.child = child
+	s:EnableMouseWheel(true)
+	local track = s:CreateTexture(nil, "OVERLAY")
+	track:SetColorTexture(T:RGB("line"))
+	track:SetWidth(2)
+	track:SetPoint("TOPRIGHT", 6, 0)
+	track:SetPoint("BOTTOMRIGHT", 6, 0)
+	local thumb = s:CreateTexture(nil, "OVERLAY", nil, 1)
+	thumb:SetColorTexture(T:RGB("label"))
+	thumb:SetWidth(2)
+	local function sync()
+		local range = s:GetVerticalScrollRange() or 0
+		local h = s:GetHeight() or 1
+		track:SetShown(range > 1)
+		thumb:SetShown(range > 1)
+		if range > 1 and h > 0 then
+			local th = math.max(20, h * h / (h + range))
+			thumb:SetHeight(th)
+			thumb:ClearAllPoints()
+			thumb:SetPoint("TOPRIGHT", 6, -(h - th) * (s:GetVerticalScroll() / range))
+		end
+	end
+	s:SetScript("OnMouseWheel", function(self, delta)
+		local v = self:GetVerticalScroll() - delta * 44
+		self:SetVerticalScroll(math.max(0, math.min(v, self:GetVerticalScrollRange())))
+		sync()
+	end)
+	s:SetScript("OnSizeChanged", function(self, w)
+		child:SetWidth(w)
+		sync()
+	end)
+	function s:SetContentHeight(h)
+		child:SetHeight(h)
+		self:SetVerticalScroll(math.max(0, math.min(self:GetVerticalScroll(), self:GetVerticalScrollRange())))
+		sync()
+	end
+	s.Sync = sync
+	return s
+end
+
+---------------------------------------------------------------------------
 -- Fenêtre « à copier » (discussion 0.26.0, commune depuis 0.28.0) : un texte tout sélectionné, prêt pour Ctrl+C ;
 -- big : grande (plusieurs lignes, la fin visible), sinon petite (une adresse). Lecture seule, Échap la ferme.
 -- Widgets:ShowCopy(titre, texte, big)

@@ -835,6 +835,22 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
       ligne dans la discussion à la fin du jet.
 - [ ] /reload pendant un jet : la ligne revient. Aucune erreur (BugSack).
 
+## Cadres de groupe et de raid : page « Groupes » à onglets (0.43.0)
+
+- [ ] « Cadres d'unité » : une seule sous-rubrique « Groupes » (plus de Groupe, Raid, Débuffs, Soins) ; onglets
+      5 joueurs, 20 joueurs, 40 joueurs ; l'actif en blanc souligné de turquoise.
+- [ ] Chaque onglet : interrupteur en tête, à gauche les barres ou tuiles, à droite débuffs puis soins et
+      défensifs ; la molette fait défiler, un fin trait gris à droite montre où l'on est ; rien ne dépasse.
+- [ ] Tes réglages d'avant (groupe, raid, débuffs, soins) sont toujours là ; ceux du raid dans 20 et dans 40.
+- [ ] Mode test : onglet 20 joueurs ouvert, 20 tuiles avec ses réglages ; onglet 40, 40 tuiles avec les siens ;
+      changer un réglage : suivi aussitôt sur le bon raid.
+- [ ] Mode édition, roue dentée du groupe : la page s'ouvre sur « 5 joueurs » ; celle du raid : sur l'onglet de
+      la taille montrée.
+- [ ] En raid : moins de 21 joueurs, les réglages « 20 » ; plus, ceux de « 40 » (hors combat) ; aucune erreur.
+- [ ] Les deux allumés : jusqu'à 20 joueurs la disposition 20, dès 21 la 40 (hors combat). « 20 » seul : au-delà
+      de 20, toujours la disposition 20, groupes 1 à 4 seulement. « 40 » seul : la disposition 40 pour tous les
+      raids. Couper les deux : message /reload.
+
 ## Cadres de groupe et de raid : soins sur la durée et défensifs (0.42.0)
 
 - [ ] « Cadres d'unité » : sous-rubrique « Soins » après « Débuffs » ; deux colonnes (Groupe, Raid) ; la page

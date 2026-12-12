@@ -10873,6 +10873,204 @@ def mockup_ui_group_hots():
     return cv.img
 
 
+def mockup_ui_group_filters():
+    """HydreUI : filtre à la main des effets des cadres de groupe et de raid (proposé, 12/12/2026, demande du joueur) :
+    ajouter ou retirer des soins, défensifs, débuffs, par nom de sort ; tous les rangs gardés (les tiens : ceux que
+    ton perso a appris ; les autres : cherchés une fois dans le jeu, hors combat)."""
+    W2, H2 = 1900, 1560
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · filtres des effets (groupe et raid) · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Ajouter un effet que la liste de base n'a pas, ou en retirer un qu'on ne veut pas voir. Par nom "
+            "de sort : tous ses rangs suivent.", 17, "text2")
+    wx, wy, ww, wh = 60, 170, 1780, 1060
+    subs = ["Général", "Joueur", "Cible", "Cible de la cible", "Familier", "Focalisation", "Incantation", "Groupe",
+            "Raid", "Débuffs", "Soins", "Filtres"]
+    cx = _ui_window(cv, wx, wy, ww, wh, "Filtres", "effets ajoutés ou retirés, pour le groupe et le raid",
+                    "Cadres d'unité", subs_in_menu=subs, sub_active="Filtres")
+    xr = wx + ww - 56
+    # onglets : une liste par sorte d'effet
+    tabs = ["Soins sur la durée", "Défensifs", "Débuffs"]
+    tw = sum(cv.width(s, 18) + 44 for s in tabs) + 2
+    _ui_choice(cv, cx + tw, wy + 172, tabs, "Soins sur la durée")
+    by = wy + 236
+    cv.label((cx, by), "De base", 15)
+    cv.text((cx + 110, by + 1), "Rénovation, Mot de pouvoir : Bouclier, Prière de guérison, Récupération, Rétablissement, "
+            "Fleur de vie, Bouclier de terre", 16, "text2")
+
+    def column(x0, x1, y, title, desc, items, placeholder):
+        cv.label((x0, y + 16), title, 15)
+        cv.text((x0 + cv.width(title.upper(), 15) * 1.32 + 18, y + 16), desc, 15, "text3")
+        y += 26
+        cv.hline(x0, x1, y)
+        y += 18
+        # saisie et bouton
+        bw = 130
+        cv.d.rectangle((x0, y, x1 - bw - 12, y + 40), fill=rgb("tile"), outline=rgb("line2"), width=2)
+        cv.text((x0 + 14, y + 26), placeholder, 17, "text3")
+        cv.rrect((x1 - bw, y, x1, y + 40), 6, "accent")
+        cv.text((x1 - bw / 2, y + 27), "Ajouter", 17, "#101113", anchor="ms")
+        y += 62
+        for edge, name, sub, state in items:
+            cy = y + 30
+            s = 34
+            if edge in AURA_TYPES:
+                _gf_debuff(cv, x0, cy - s / 2, s, edge)
+            else:
+                _gf_buff(cv, x0, cy - s / 2, s, edge=edge if edge.startswith("#") else "#696b72",
+                         gold=edge == "gold")
+            cv.text((x0 + s + 16, cy - 3), name, 19, "text")
+            cv.text((x0 + s + 16, cy + 19), sub, 14, "accent" if state == "busy" else "text2")
+            if state == "busy":
+                cv.rrect((x1 - 170, cy - 2, x1 - 40, cy + 3), 2, "label")
+                cv.rrect((x1 - 170, cy - 2, x1 - 170 + 52, cy + 3), 2, "accent")
+            # croix pour retirer de la liste
+            cv.d.line((x1 - 14, cy - 7, x1, cy + 7), fill=rgb("text2"), width=2)
+            cv.d.line((x1 - 14, cy + 7, x1, cy - 7), fill=rgb("text2"), width=2)
+            y += 64
+            cv.hline(x0, x1, y)
+        return y
+
+    ly = wy + 290
+    mid = cx + (xr - cx) // 2
+    column(cx, mid - 30, ly, "Ajoutés", "montrés en plus", [
+        ("#696b72", "Bouclier de mana", "tes sorts · 6 rangs appris", None),
+        ("#696b72", "Vague de soins", "autres soigneurs · 7 rangs trouvés", None),
+        ("#696b72", "Régénération", "recherche des rangs... 40 %", "busy"),
+    ], "nom du sort")
+    column(mid + 30, xr, ly, "Retirés", "jamais montrés", [
+        ("#696b72", "Bouclier de terre", "de base · 3 rangs", None),
+    ], "nom du sort")
+
+    # même page, onglet Débuffs (aperçu)
+    ry = wy + 700
+    cv.d.rectangle((cx - 16, ry - 10, xr + 16, ry + 330), fill=rgb("#16171a"), outline=rgb("line2"), width=2)
+    cv.label((cx, ry + 20), "Onglet « Débuffs »", 15)
+    tabs2 = tabs
+    _ui_choice(cv, cx + tw, ry + 66, tabs2, "Débuffs")
+    column(cx, mid - 30, ry + 116, "Ajoutés", "toujours, même « importants »", [
+        ("magic", "Marque du chasseur", "trouvé dans le jeu · 4 rangs", None),
+    ], "nom du sort")
+    column(mid + 30, xr, ry + 116, "Retirés", "jamais montrés", [
+        ("none", "Affaiblissement", "trouvé dans le jeu · 1 n°", None),
+    ], "nom du sort")
+
+    notes = [("Rangs", "tous gardés : tes sorts, ceux que ton perso a appris (suivis quand il en apprend) ; les autres, "
+              "cherchés une fois dans le jeu"),
+             ("Recherche", "hors combat, en fond, quelques secondes ; gardée dans la sauvegarde (pas refaite)"),
+             ("Nom inconnu", "rien trouvé : la ligne le dit en rouge, rien n'est ajouté"),
+             ("Retirés", "gagnent toujours : un sort ajouté et retiré n'est pas montré"),
+             ("Réglage", "hors combat ; commun au groupe et au raid (les deux suivent aussitôt)")]
+    ny = wy + wh + 56
+    for kk, v in notes:
+        cv.label((60, ny), kk, 13)
+        cv.text((230, ny), v, 16, "text")
+        ny += 38
+    return cv.img
+
+
+def mockup_ui_group_tabs():
+    """HydreUI : rangement des réglages des cadres de groupe (proposé, 12/12/2026, demande du joueur : trop de
+    sous-rubriques ; « Groupes » avec des onglets 5, 20, 40 joueurs, filtres, soins, débuffs). Trois propositions."""
+    W2, H2 = 1900, 1960
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · réglages des cadres de groupe · trois propositions")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Aujourd'hui : Groupe, Raid, Débuffs, Soins (et Filtres) en sous-rubriques des cadres d'unité. "
+            "Une seule entrée « Groupes » à la place, avec des onglets.", 17, "text2")
+
+    def panel(y, letter, title, desc, menu, tabs, active, draw, h=500):
+        cv.text((60, y), letter, 30, "accent", weight="Light")
+        cv.text((100, y), title, 26, "text", weight="Light")
+        cv.text((100, y + 30), desc, 16, "text2")
+        y0 = y + 56
+        x0, x1 = 60, W2 - 60
+        cv.d.rectangle((x0, y0, x1, y0 + h), fill=rgb("bg"), outline=rgb("line2"), width=2)
+        side = 290
+        cv.d.line((x0 + side, y0, x0 + side, y0 + h), fill=rgb("line2"), width=2)
+        my = y0 + 50
+        for item, kind in menu:
+            if kind == "sub" or kind == "subon":
+                cv.text((x0 + 54, my), item, 17, "white" if kind == "subon" else "text3")
+                if kind == "subon":
+                    cv.dot(int(x0 + 62 + cv.width(item, 17)), my - 5, 3, "accent")
+                my += 34
+            else:
+                cv.text((x0 + 32, my), item, 20, "white" if kind == "on" else ("text" if kind == "open" else "text2"))
+                if kind == "on":
+                    cv.dot(int(x0 + 40 + cv.width(item, 20)), my - 6, 3, "accent")
+                my += 44
+        cx = x0 + side + 50
+        cv.text((cx, y0 + 64), "Groupes", 30, "text", weight="Light")
+        tx = cx
+        ty = y0 + 92
+        for t in tabs:
+            on = t == active
+            w = cv.width(t, 18) + 40
+            cv.text((tx + 20, ty + 26), t, 18, "white" if on else "text2")
+            if on:
+                cv.d.rectangle((tx + 12, ty + 38, tx + w - 12, ty + 41), fill=rgb("accent"))
+            tx += w
+        cv.hline(cx, x1 - 40, ty + 42, "line2")
+        draw(cx, ty + 62, x1 - 40)
+
+    def stub(x0, x1, y, title, rows):
+        r = _Rows(cv, x0, x1, y)
+        r.section(title, first=True)
+        for row in rows:
+            r.row(*row)
+        return r.y
+
+    menu_base = [("Éléments", None), ("Cadres d'unité", "open"), ("Général", "sub"), ("Joueur", "sub"),
+                 ("Cible", "sub"), ("Groupes", "subon"), ("Barres d'action", None), ("Minicarte", None)]
+
+    # A : un onglet par taille de groupe, et dedans tout (cadre, débuffs, soins) ; filtres à part
+    def draw_a(cx, y, xr):
+        cw = (xr - cx - 80) // 3
+        stub(cx, cx + cw, y, "Barres", [("Largeur", None, _ui_slider, 0.5, "260"), ("Hauteur", None, _ui_slider, 0.4, "38"),
+                                        ("Disposition", None, _ui_choice, ["Colonne", "Ligne"], "Colonne")])
+        stub(cx + cw + 40, cx + 2 * cw + 40, y, "Débuffs", [("Montrer", None, _ui_switch, True),
+                                                           ("Lesquels", None, _ui_choice, ["Importants", "Tous"], "Importants"),
+                                                           ("Nombre", None, _ui_slider, 0.5, "3")])
+        stub(cx + 2 * cw + 80, xr, y, "Soins et défensifs", [("Soins sur la durée", None, _ui_switch, True),
+                                                            ("Défensifs", None, _ui_switch, True),
+                                                            ("Nombre", None, _ui_slider, 0.5, "3")])
+    panel(190, "A", "Un onglet par taille de groupe (recommandé)",
+          "chaque taille a tous ses réglages sur une page : barres, débuffs, soins côte à côte ; les filtres, communs, "
+          "dans leur onglet", menu_base, ["5 joueurs", "20 joueurs", "40 joueurs", "Filtres"], "5 joueurs", draw_a)
+
+    # B : onglets par sujet, colonnes par taille
+    def draw_b(cx, y, xr):
+        cw = (xr - cx - 80) // 3
+        for i, t in enumerate(["5 joueurs", "20 joueurs", "40 joueurs"]):
+            x = cx + i * (cw + 40)
+            stub(x, x + cw, y, t, [("Montrer", None, _ui_switch, True),
+                                   ("Lesquels", None, _ui_choice, ["Importants", "Tous"], "Importants"),
+                                   ("Nombre", None, _ui_slider, [0.5, 0.3, 0.3][i], ["3", "2", "2"][i])])
+    panel(810, "B", "Un onglet par sujet",
+          "onglets Barres, Débuffs, Soins, Filtres ; dans chacun, une colonne par taille de groupe (comme la page "
+          "Débuffs d'aujourd'hui)", menu_base, ["Barres", "Débuffs", "Soins", "Filtres"], "Débuffs", draw_b)
+
+    # C : deux niveaux
+    def draw_c(cx, y, xr):
+        sx = cx
+        for t in ["Barres", "Débuffs", "Soins"]:
+            on = t == "Débuffs"
+            w = cv.width(t, 16) + 34
+            cv.d.rectangle((sx, y - 6, sx + w, y + 28), fill=rgb("tile" if on else "bg"), outline=rgb("line2"), width=2)
+            cv.text((sx + w / 2, y + 17), t, 16, "white" if on else "text2", anchor="ms")
+            sx += w + 6
+        cw = (xr - cx - 40) // 2
+        stub(cx, cx + cw, y + 50, "Débuffs · 20 joueurs", [("Montrer", None, _ui_switch, True),
+                                                            ("Lesquels", None, _ui_choice, ["Importants", "Tous"], "Importants")])
+        stub(cx + cw + 40, xr, y + 50, "Icônes", [("Nombre", None, _ui_slider, 0.3, "2"),
+                                                  ("Taille", None, _ui_slider, 0.4, "16")])
+    panel(1430, "C", "Deux niveaux",
+          "onglets 5, 20, 40 joueurs, Filtres ; sous l'onglet d'une taille, de petits boutons Barres, Débuffs, Soins",
+          menu_base, ["5 joueurs", "20 joueurs", "40 joueurs", "Filtres"], "20 joueurs", draw_c, h=440)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -10979,7 +11177,9 @@ def main() -> int:
                      ("maquette-ui-butin.png", mockup_ui_loot),
                      ("maquette-ui-groupe.png", mockup_ui_group),
                      ("maquette-ui-groupe-debuffs.png", mockup_ui_group_debuffs),
-                     ("maquette-ui-groupe-soins.png", mockup_ui_group_hots)):
+                     ("maquette-ui-groupe-soins.png", mockup_ui_group_hots),
+                     ("maquette-ui-groupe-filtres.png", mockup_ui_group_filters),
+                     ("maquette-ui-groupes-onglets.png", mockup_ui_group_tabs)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

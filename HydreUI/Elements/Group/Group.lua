@@ -855,6 +855,8 @@ end
 ---------------------------------------------------------------------------
 -- Mode édition
 ---------------------------------------------------------------------------
+local openTab -- page « Groupes » ouverte sur un onglet (plus bas)
+
 local function registerEdit()
 	local E = UI.Edit
 	if not E then return end
@@ -869,7 +871,7 @@ local function registerEdit()
 			S().pos = point and { point, x, y, "CENTER" } or nil
 			place()
 		end,
-		settings = function() UI.Window:Open("el:cadres:groupe") end,
+		settings = function() openTab("p5") end,
 	})
 	E:OnTest("group.party", function(on) if built then fakeMode(on) end end)
 end
@@ -879,9 +881,62 @@ end
 ---------------------------------------------------------------------------
 local COL_W, COL_GAP, ROW_H, GAP_ROWS, SLIDER_W = 350, 40, 44, 22, 120
 
-local function buildPage(frame)
+-- Débuffs, puis soins et défensifs : un bloc de réglages, le même pour les trois tailles (onglets 5, 20, 40
+-- joueurs). settings : fonction qui rend la table des réglages ; applyFn : à appeler après un changement ; lim :
+-- { debMax, debSize, hotMax, hotSize } (bornes des curseurs). Rend les réglages et la fonction qui les remet à jour.
+local function effectRows(rows, frame, settings, applyFn, lim)
+	local k = {}
+	local function set(key)
+		return function(v)
+			settings()[key] = v
+			applyFn()
+		end
+	end
+	local function slider(key, min, max)
+		k[key] = Widgets:Slider(frame, { min = min, max = max, step = 1, width = SLIDER_W, value = settings()[key],
+			onChange = set(key) })
+		return k[key]
+	end
+	local function switch(key)
+		k[key] = Widgets:Switch(frame, set(key))
+		return k[key]
+	end
+	rows:Section(L.DB_SUB)
+	rows:Row(L.DB_SHOW, nil, switch("debuffs"))
+	k.debuffMode = Widgets:Choice(frame, { { "important", L.DB_IMPORTANT }, { "all", L.DB_ALL } }, set("debuffMode"))
+	rows:Row(L.DB_MODE, L.DB_MODE_DESC, k.debuffMode)
+	rows:Row(L.DB_MAX, nil, slider("debuffMax", 1, lim[1]))
+	rows:Row(L.DB_SIZE, L.DB_SIZE_DESC, slider("debuffSize", 8, lim[2]))
+	rows:Row(L.DB_DUR, L.DB_DUR_DESC, switch("debuffDur"))
+	rows:Row(L.DB_COUNT, L.DB_COUNT_DESC, switch("debuffCount"))
+	rows:Gap()
+	rows:Section(L.HT_SEC)
+	rows:Row(L.HT_SHOW, L.HT_SHOW_DESC, switch("hots"))
+	rows:Row(L.HT_OTHERS, nil, switch("hotOthers"))
+	rows:Row(L.DB_MAX, nil, slider("hotMax", 1, lim[3]))
+	rows:Row(L.HT_DEF, L.HT_DEF_DESC, switch("defensives"))
+	rows:Row(L.DB_SIZE, L.HT_SIZE_DESC, slider("hotSize", 8, lim[4]))
+	rows:Row(L.DB_DUR, L.DB_DUR_DESC, switch("hotDur"))
+	return function()
+		local s = settings()
+		k.debuffs:SetChecked(s.debuffs ~= false)
+		k.debuffMode:SetValue(s.debuffMode or "important")
+		k.debuffMax:SetValue(s.debuffMax)
+		k.debuffSize:SetValue(s.debuffSize)
+		k.debuffDur:SetChecked(s.debuffDur and true or false)
+		k.debuffCount:SetChecked(s.debuffCount ~= false)
+		k.hots:SetChecked(s.hots ~= false)
+		k.hotOthers:SetChecked(s.hotOthers == true)
+		k.hotMax:SetValue(s.hotMax)
+		k.hotSize:SetValue(s.hotSize)
+		k.defensives:SetChecked(s.defensives ~= false)
+		k.hotDur:SetChecked(s.hotDur and true or false)
+	end
+end
+
+-- Onglet « 5 joueurs » : l'élément s'allume en tête ; à gauche les barres, à droite débuffs et soins
+local function buildTab(frame)
 	local c = {}
-	-- rangé sous « Cadres d'unité » : l'élément s'allume ici
 	local top = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
 	c.on = Widgets:Switch(frame, function(v)
 		if UI.Elements:Set("groupe", v) then UI:Print(L.RELOAD_NEEDED) end
@@ -890,11 +945,9 @@ local function buildPage(frame)
 	local body = CreateFrame("Frame", nil, frame)
 	body:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -(ROW_H + GAP_ROWS))
 	body:SetSize(COL_W * 2 + COL_GAP, 10)
-	local page = frame
-	frame = body
-	local rows1 = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
-	local right = CreateFrame("Frame", nil, frame)
-	right:SetPoint("TOPLEFT", frame, "TOPLEFT", COL_W + COL_GAP, 0)
+	local rows1 = Widgets:Rows(body, COL_W, ROW_H, GAP_ROWS)
+	local right = CreateFrame("Frame", nil, body)
+	right:SetPoint("TOPLEFT", body, "TOPLEFT", COL_W + COL_GAP, 0)
 	right:SetSize(COL_W, 10)
 	local rows2 = Widgets:Rows(right, COL_W, ROW_H, GAP_ROWS)
 	local function set(key)
@@ -904,47 +957,97 @@ local function buildPage(frame)
 		end
 	end
 	local function slider(key, min, max, step, fmt)
-		c[key] = Widgets:Slider(frame, { min = min, max = max, step = step, width = SLIDER_W, value = S()[key],
+		c[key] = Widgets:Slider(body, { min = min, max = max, step = step, width = SLIDER_W, value = S()[key],
 			format = fmt, onChange = set(key) })
 		return c[key]
 	end
 	local function switch(key)
-		c[key] = Widgets:Switch(frame, set(key))
+		c[key] = Widgets:Switch(body, set(key))
 		return c[key]
 	end
 	rows1:Section(L.GF_SEC_GROUP)
 	rows1:Row(L.GF_WIDTH, L.GF_WIDTH_DESC, slider("width", 120, 400, 2))
 	rows1:Row(L.GF_HEIGHT, nil, slider("height", 20, 60, 1))
-	c.text = Widgets:Choice(frame, { { "none", L.GF_TEXT_NONE }, { "pct", "%" } }, set("text"))
+	c.text = Widgets:Choice(body, { { "none", L.GF_TEXT_NONE }, { "pct", "%" } }, set("text"))
 	rows1:Row(L.GF_TEXT, nil, c.text)
-	c.layout = Widgets:Choice(frame, { { "column", L.GF_COLUMN }, { "row", L.GF_ROW } }, set("layout"))
+	c.layout = Widgets:Choice(body, { { "column", L.GF_COLUMN }, { "row", L.GF_ROW } }, set("layout"))
 	rows1:Row(L.GF_LAYOUT, nil, c.layout)
 	rows1:Row(L.GF_SHOW_ME, L.GF_SHOW_ME_DESC, switch("showMe"))
 	rows1:Row(L.GF_PETS, L.GF_PETS_DESC, switch("pets"))
-	rows2:Section(L.GF_SEC_SHOW)
-	rows2:Row(L.GF_POWER, L.GF_POWER_DESC, switch("power"))
-	rows2:Row(L.UF_HEALS, L.UF_HEALS_DESC, switch("heals"))
-	rows2:Row(L.GF_DISPEL, L.GF_DISPEL_DESC, switch("dispel"))
-	rows2:Row(L.GF_FADE, nil, switch("fade"))
-	rows2:Row(L.GF_ALPHA, nil, slider("alpha", 30, 100, 5, function(v) return ("%d %%"):format(v) end))
-	page.controls = c
+	rows1:Gap()
+	rows1:Section(L.GF_SEC_SHOW)
+	rows1:Row(L.GF_POWER, L.GF_POWER_DESC, switch("power"))
+	rows1:Row(L.UF_HEALS, L.UF_HEALS_DESC, switch("heals"))
+	rows1:Row(L.GF_DISPEL, L.GF_DISPEL_DESC, switch("dispel"))
+	rows1:Row(L.GF_FADE, nil, switch("fade"))
+	rows1:Row(L.GF_ALPHA, nil, slider("alpha", 30, 100, 5, function(v) return ("%d %%"):format(v) end))
+	c.effects = effectRows(rows2, body, S, apply, { 5, 40, 5, 40 })
+	frame.height = ROW_H + GAP_ROWS + math.max(rows1.y, rows2.y) + 8
+	frame.Refresh = function()
+		for _, key in ipairs({ "width", "height", "alpha" }) do c[key]:SetValue(S()[key]) end
+		c.on:SetChecked(UI.db.elements.groupe == true)
+		for _, key in ipairs({ "showMe", "pets", "power", "heals", "dispel", "fade" }) do
+			c[key]:SetChecked(S()[key] ~= false)
+		end
+		c.text:SetValue(S().text)
+		c.layout:SetValue(S().layout)
+		c.effects()
+	end
+end
+
+-- Page « Groupes » (docs/maquette-ui-groupes-onglets.png, A) : onglets 5 joueurs (le groupe), 20 et 40 joueurs (le
+-- raid, Raid.lua : UI.RaidKit) ; chaque onglet défile à la molette.
+local pendingTab
+local TAB_KEYS = { "p5", "p20", "p40" }
+
+local function buildPage(frame)
+	local width = COL_W * 2 + COL_GAP
+	local bodies = {}
+	local tabs
+	local function show(key)
+		for k2, b in pairs(bodies) do b:SetShown(k2 == key) end
+		local b = bodies[key]
+		if b and b.child.Refresh then b.child.Refresh() end
+		if b then _G.C_Timer.After(0, b.Sync) end
+		if UI.RaidKit then UI.RaidKit.preview(key) end
+		frame.tab = key
+	end
+	tabs = Widgets:Tabs(frame, width, { { "p5", L.GS_TAB5 }, { "p20", L.GS_TAB20 }, { "p40", L.GS_TAB40 } }, show)
+	tabs:SetPoint("TOPLEFT", 0, 6)
+	for _, key in ipairs(TAB_KEYS) do
+		local s = Widgets:Scroll(frame)
+		s:SetPoint("TOPLEFT", 0, -36)
+		s:SetPoint("BOTTOMRIGHT", 0, 0)
+		if key == "p5" then
+			buildTab(s.child)
+		elseif UI.RaidKit then
+			UI.RaidKit.build(s.child, key)
+		end
+		s:SetContentHeight(s.child.height or 10)
+		s:Hide()
+		bodies[key] = s
+	end
+	frame.tabs, frame.show = tabs, show
 end
 
 local function showPage(frame)
-	local c = frame.controls
-	for _, key in ipairs({ "width", "height", "alpha" }) do c[key]:SetValue(S()[key]) end
-	c.on:SetChecked(UI.db.elements.groupe == true)
-	for _, key in ipairs({ "showMe", "pets", "power", "heals", "dispel", "fade" }) do c[key]:SetChecked(S()[key] ~= false) end
-	c.text:SetValue(S().text)
-	c.layout:SetValue(S().layout)
+	local key = pendingTab or frame.tab or "p5"
+	pendingTab = nil
+	frame.tabs:SetValue(key)
+	frame.show(key)
 end
 
+-- Ouvre la page sur un onglet (mode édition : le groupe, ou le raid de sa taille)
+openTab = function(key)
+	pendingTab = key
+	UI.Window:Open("el:cadres:groupe")
+end
 -- Pièces partagées avec les cadres de raid (Raid.lua, chargé après)
 UI.GroupKit = {
 	call = call, known = known, yes = yes, issecret = issecret,
 	dispelLook = dispelLook, dispelBoxFor = dispelBoxFor, noMouse = noMouse, wave = wave,
 	debuffBoxFor = debuffBoxFor, fakeDebuffs = fakeDebuffs, buffBoxFor = buffBoxFor, fakeIcons = fakeIcons,
-	applyGroup = function() apply() end, groupSettings = function() return S() end,
+	effectRows = effectRows, openTab = openTab,
 }
 
 ---------------------------------------------------------------------------
@@ -958,9 +1061,9 @@ local ALL_EVENTS = { "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "PARTY_LEAD
 el = UI.Elements:Register({
 	key = "groupe",
 	name = L.GF_NAME,
-	desc = L.GF_DESC,
-	parent = "cadres", -- sous-rubrique « Groupe » des cadres d'unité (demande du joueur)
-	subLabel = L.GF_SUB,
+	desc = L.GS_DESC,
+	parent = "cadres", -- sous-rubrique « Groupes » des cadres d'unité (demande du joueur), avec le raid en onglets
+	subLabel = L.GS_SUB,
 	order = 22,
 	default = false,
 	reload = true, -- cadres de groupe du jeu rendus après un /reload

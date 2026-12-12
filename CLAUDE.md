@@ -51,7 +51,10 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
   petites icônes dans la barre avant le %, 3 au plus ; 2 en bas à droite de la tuile de raid ; « importants » par
   défaut ; validée le 11/12/2026), `docs/maquette-ui-groupe-soins.png` (soins sur la durée et défensif : groupe,
   défensif collé à gauche de la barre et soins collés à droite ; raid, soins en bas à gauche et défensif en haut à
-  gauche ; validée le 12/12/2026) (dessinées par `tools/make_mockups.py`,
+  gauche ; validée le 12/12/2026), `docs/maquette-ui-groupes-onglets.png` (A : une sous-rubrique « Groupes », onglets
+  5 joueurs, 20 joueurs, 40 joueurs, Filtres ; chaque taille a ses barres, débuffs, soins ; validée le 12/12/2026),
+  `docs/maquette-ui-groupe-filtres.png` (filtres : par sorte d'effet, ajoutés et retirés par nom de sort, tous les
+  rangs ; dans l'onglet « Filtres » de « Groupes » ; validée le 12/12/2026) (dessinées par `tools/make_mockups.py`,
   à réutiliser pour les maquettes suivantes).
 - **Coin haut droit de la fenêtre** : icône mode édition (quatre flèches, 0.7.28), icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
   turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.

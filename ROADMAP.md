@@ -140,7 +140,10 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     docs/maquette-ui-groupe-debuffs.png validée le 11/12/2026, relevé /hui debuffs) : 0.40.0.
     4) soins sur la durée et défensifs (maquette docs/maquette-ui-groupe-soins.png validée le 12/12/2026, relevé
     /hui defensifs : notre propre liste de sorts) : 0.42.0.
-    Plus tard (demande du joueur, 12/12/2026) : filtre à la main, ajouter ou retirer des buffs et débuffs (soins,
+    5) réglages réunis dans « Groupes », onglets 5, 20, 40 joueurs (maquette docs/maquette-ui-groupes-onglets.png,
+    A, validée le 12/12/2026) : 0.43.0 ; 6) onglet « Filtres » (docs/maquette-ui-groupe-filtres.png, validée le
+    12/12/2026) : à faire.
+    Idée d'origine (demande du joueur, 12/12/2026) : filtre à la main, ajouter ou retirer des buffs et débuffs (soins,
     défensifs, débuffs) ; le conteneur du jeu accepte includeSpellIDs et excludeSpellIDs (vus dans EllesmereUI) ;
     réglé hors combat ; un nom de sort a un n° par rang : tous les garder (rangs bas lancés par les autres et pour
     le mana) ; on tape le nom (gardé tel quel) ; tes sorts : tous les rangs que ton perso a appris, suivis quand il
