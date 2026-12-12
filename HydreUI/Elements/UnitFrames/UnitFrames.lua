@@ -1555,6 +1555,23 @@ local function setMirror(f, m)
 	f.name:SetJustifyH(m and "RIGHT" or "LEFT")
 end
 
+-- Contour des affaiblissements que tu peux dissiper, sur ton cadre et celui de la cible (0.41.0, comme les cadres de
+-- groupe : contour, voile léger, pulsation ; dessiné par le conteneur d'effets du jeu, aussi en combat)
+local DISPEL_KEY = { player = "playerDispel", target = "targetDispel" }
+local function dispelFrame(f)
+	local key = DISPEL_KEY[f.unit]
+	local GK = UI.GroupKit
+	if f.preview or not key or not GK then return end
+	if not f.dispelHost then
+		f.dispelHost = CreateFrame("Frame", nil, f.block)
+		f.dispelHost:SetAllPoints(f.block)
+		f.dispelHost:SetFrameLevel(f.health:GetFrameLevel() + 6)
+	end
+	local w, h = f.block:GetWidth(), f.block:GetHeight()
+	if not (w and h and w > 0 and h > 0) then return end
+	GK.dispelBoxFor(f, S()[key] ~= false, math.floor(w + 0.5), math.floor(h + 0.5), f.block, f.dispelHost)
+end
+
 local function refreshAll()
 	applyDims()
 	for _, f in ipairs(all) do
@@ -1562,6 +1579,7 @@ local function refreshAll()
 		resize(f)
 		layout(f)
 		updateAll(f)
+		dispelFrame(f)
 	end
 	if applyShownRef then applyShownRef() end
 	if placeCastsRef then placeCastsRef() end
@@ -2036,6 +2054,7 @@ local function register()
 	end)
 	on("PLAYER_TARGET_CHANGED", function()
 		forUnit("target", updateAll)
+		forUnit("target", dispelFrame)
 		forUnit("player", updateCombo)
 		forUnit("targettarget", updateAll)
 		startCast("target")
@@ -2293,6 +2312,8 @@ local function buildTarget(frame)
 	rows:Row(L.UF_THRESHOLD, L.UF_THRESHOLD_DESC, c.threshold)
 	c.targetRank = Widgets:Switch(frame, setter(frame, "targetRank"))
 	rows:Row(L.UF_RANK, L.UF_RANK_DESC, c.targetRank)
+	c.targetDispel = Widgets:Switch(frame, setter(frame, "targetDispel"))
+	rows:Row(L.GF_DISPEL, L.GF_DISPEL_DESC, c.targetDispel)
 	c.targetMirror = Widgets:Switch(frame, setter(frame, "targetMirror"))
 	rows:Row(L.UF_MIRROR, L.UF_MIRROR_DESC, c.targetMirror)
 	-- copier ton cadre (0.9.2) : largeur, hauteur, icône (classe » auto) et textes ; le reste de la cible ne bouge pas
@@ -2322,6 +2343,7 @@ local function showTarget(frame)
 	c.targetIcon:SetValue(s.targetIcon)
 	c.threshold:SetValue(s.threshold)
 	c.targetRank:SetChecked(s.targetRank)
+	c.targetDispel:SetChecked(s.targetDispel ~= false)
 	c.targetMirror:SetChecked(s.targetMirror)
 	showPreview(frame)
 end
@@ -2713,6 +2735,8 @@ local function buildPlayer(frame)
 	rows:Row(L.UF_ICON, nil, c.playerIcon)
 	c.playerStatus = Widgets:Switch(frame, setter(frame, "playerStatus"))
 	rows:Row(L.UF_STATUS, L.UF_STATUS_DESC, c.playerStatus)
+	c.playerDispel = Widgets:Switch(frame, setter(frame, "playerDispel"))
+	rows:Row(L.GF_DISPEL, L.GF_DISPEL_DESC, c.playerDispel)
 
 	rows:Gap()
 	rows:Section(L.UF_SEC_PET)
@@ -2732,6 +2756,7 @@ local function showPlayer(frame)
 	c.playerHeight:SetValue(s.playerHeight)
 	c.playerIcon:SetValue(s.playerIcon)
 	c.playerStatus:SetChecked(s.playerStatus)
+	c.playerDispel:SetChecked(s.playerDispel ~= false)
 	c.petShow:SetChecked(s.petShow)
 	c.petWidth:SetValue(s.petWidth)
 	showPreview(frame)
@@ -3042,6 +3067,8 @@ el = UI.Elements:Register({
 		castPlace = "center", -- la tienne : frame (sous ton cadre) ou center (centre de l'écran)
 		castWidth = 240,      -- largeur de la tienne
 		castLatency = true,   -- fin de la barre en rouge : tu peux déjà relancer
+		playerDispel = true,  -- contour des affaiblissements que tu peux dissiper (0.41.0)
+		targetDispel = true,
 	},
 	pages = PAGES,
 	Enable = function()

@@ -835,6 +835,38 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
       ligne dans la discussion à la fin du jet.
 - [ ] /reload pendant un jet : la ligne revient. Aucune erreur (BugSack).
 
+## Cadres d'unité : contour des affaiblissements (0.41.0)
+
+- [ ] Un affaiblissement que tu peux dissiper sur toi (prêtre : magie, maladie ; mage : malédiction ; druide :
+      malédiction, poison...) : contour et voile de sa couleur autour de tes barres, qui pulsent ; parti : plus rien.
+- [ ] Un allié ciblé qui a un affaiblissement que tu peux dissiper : pareil sur le cadre de la cible ; changer de
+      cible : le contour suit ; un monstre : rien.
+- [ ] Un affaiblissement que tu ne peux pas dissiper (poison pour un prêtre) : aucun contour, ni ici ni sur les
+      cadres de groupe.
+- [ ] « Joueur » et « Cible » : ligne « Contour des affaiblissements » ; coupée : plus de contour ; en combat
+      aussi ; aucune erreur.
+
+## Cadres de groupe et de raid : débuffs (0.40.0)
+
+- [ ] « Cadres d'unité » : sous-rubrique « Débuffs » après « Raid » ; deux colonnes (Groupe, Raid) qui se règlent
+      chacune ; la page tient dans la fenêtre.
+- [ ] Mode test : débuffs de Nestor (2, avec charges), Prêt Asoigner (malédiction violette), Arsène (3) dans les
+      barres avant le % ; dans le raid : Nestor, Arsène, Ombre, Givre en bas à droite. Réglages suivis aussitôt
+      (nombre, taille, durée, charges, montrer).
+- [ ] Seul (toi dans le groupe ou cadre « Me montrer ») ou en groupe, réglage « Tous » : un débuff d'un monstre
+      ordinaire (poison...) apparaît dans ta barre, liseré de sa couleur, durée qui défile, en combat aussi.
+- [ ] Réglage « Importants » : ce débuff ordinaire n'apparaît plus ; un étourdissement, une peur, un débuff de boss
+      (donjon) apparaissent.
+- [ ] Plus de débuffs que la place : ceux en trop sont coupés au bord de la barre, rien ne dépasse ; aucune erreur.
+
+## Cadres de groupe et de raid : soins prévisionnels (0.39.1)
+
+- [ ] Mode test : vert pâle au bout de la vie de Prêt Asoigner et Brindille (groupe), d'Arsène, Céleste et Ombre
+      (raid), qui suit la vie ; coupé ce qui dépasserait la barre.
+- [ ] En groupe ou en raid, un soin en cours d'incantation sur un membre : le vert pâle apparaît, puis disparaît à
+      l'arrivée du soin ; en combat aussi ; aucune erreur.
+- [ ] Réglage « Soins prévisionnels » coupé (Groupe, Raid) : plus de vert pâle.
+
 ## Cadres de groupe, étape 2 : le raid (0.39.0)
 
 - [ ] Redémarrage du jeu (nouveau fichier). « Cadres d'unité », sous-rubrique « Raid » (sous « Groupe ») :

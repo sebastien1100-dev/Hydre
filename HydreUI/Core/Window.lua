@@ -86,6 +86,18 @@ local function menuPages()
 					W.pages[sp.key] = sp
 					p.subs[#p.subs + 1] = sp
 				end
+				-- ses autres sous-rubriques (extraPages), juste après
+				for _, sub in ipairs(ch.extraPages or {}) do
+					local sp = {
+						key = key .. ":" .. ch.key .. ":" .. sub.key, parent = key, group = 1, el = ch,
+						label = sub.label, tooltip = sub.desc, title = sub.label,
+						subtitle = (el.name or el.key) .. (sub.desc and ("  ·  " .. sub.desc) or ""),
+						build = function(frame) sub.build(frame, ch) end,
+						onShow = sub.onShow and function(frame) sub.onShow(frame, ch) end,
+					}
+					W.pages[sp.key] = sp
+					p.subs[#p.subs + 1] = sp
+				end
 			end
 			W.pages[key] = p
 		elseif not p then

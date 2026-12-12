@@ -2,6 +2,27 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.41.0 · 12/12/2026
+
+- Cadres d'unité : ton cadre et celui de la cible ont aussi le contour des affaiblissements que tu peux dissiper
+  (contour, voile léger de sa couleur, pulsation), aussi en combat ; réglage dans « Joueur » et dans « Cible ».
+- Cadres de groupe et de raid : contour seulement pour ce que toi tu peux dissiper (avant : ce que quelqu'un
+  pouvait dissiper).
+
+## 0.40.0 · 12/12/2026
+
+- Cadres de groupe et de raid : débuffs des membres (docs/maquette-ui-groupe-debuffs.png), en petites icônes
+  carrées au liseré de la couleur du type, aussi en combat : dans la barre avant le % (groupe, 3 au plus), en bas à
+  droite de la tuile (raid, 2 au plus) ; durée en bas de l'icône, charges en haut à droite. « Importants » par
+  défaut (contrôles, débuffs de boss, ceux que le jeu met en avant ; un débuff ordinaire n'y est pas), ou « Tous ».
+  Nouvelle sous-rubrique « Débuffs » dans « Cadres d'unité » : le groupe à gauche, le raid à droite (montrer,
+  lesquels, nombre, taille, durée, charges). Mode test : faux débuffs. Relevé /hui debuffs (filtres du jeu).
+
+## 0.39.1 · 11/12/2026
+
+- Cadres de groupe et de raid : soins prévisionnels, en vert pâle au bout de la vie (comme les cadres d'unité),
+  aussi en combat ; réglage « Soins prévisionnels » dans « Groupe » et dans « Raid ».
+
 ## 0.39.0 · 11/12/2026
 
 - Cadres de groupe, étape 2 : le raid (docs/maquette-ui-groupe.png, partie 2), rangé dans « Cadres d'unité »,

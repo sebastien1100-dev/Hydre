@@ -19,7 +19,8 @@
 --     parent = "cadres",          -- facultatif : rangé sous un autre élément (HydreUI 0.38) : pas de ligne à lui
 --                                 -- dans l'écran « Éléments » ni dans le menu ; sa page devient une sous-rubrique
 --                                 -- de l'élément parent (label = subLabel), avec son interrupteur en tête ;
---                                 -- allumé seulement si le parent l'est aussi
+--                                 -- allumé seulement si le parent l'est aussi ; extraPages = { { key, label, desc,
+--                                 -- build, onShow } } : d'autres sous-rubriques à lui, juste après la sienne
 --     Enable = function(el) end,  -- retouche l'interface du jeu
 --     Disable = function(el) end, -- rend au jeu tout ce qui a été changé
 --   })

@@ -136,7 +136,11 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     Sacs (maquette docs/maquette-ui-sacs.png validée le 11/12/2026, idées et pièges de CœurUI ; vente et tri restent
     à Hydre) : 1) sacs (0.24.0) ; 2) banque (0.25.0).
     Cadres de groupe (maquette docs/maquette-ui-groupe.png validée le 11/12/2026, 2e essai) : 1) groupe en barres
-    simples (0.38.0) ; 2) raid en tuiles (0.39.0).
+    simples (0.38.0) ; 2) raid en tuiles (0.39.0) ; soins prévisionnels (0.39.1) ; 3) débuffs (maquette
+    docs/maquette-ui-groupe-debuffs.png validée le 11/12/2026, relevé /hui debuffs) : 0.40.0.
+    Plus tard (demande du joueur, 11/12/2026) : soins sur la durée (tes HoT : récupération, rénovation...) et
+    temps de recharge défensifs (bouclier divin, mur protecteur...) sur les barres de groupe et les tuiles de raid ;
+    même conteneur d'effets du jeu (buffs, filtres du jeu : tes effets, défensifs) ; maquette à faire.
 
 ## Plus tard
 

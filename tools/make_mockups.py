@@ -10612,6 +10612,133 @@ def mockup_ui_group():
     return cv.img
 
 
+def _gf_debuff(cv, x, y, s, kind, dur=None, count=None):
+    """Débuff dans une barre de groupe ou une tuile de raid (proposé) : carré net (comme les icônes d'effets des
+    barres d'action), liseré de la couleur du type ; carré vide = icône du jeu ; durée en bas, charges en haut."""
+    col = AURA_TYPES[kind]
+    cv.d.rectangle((x, y, x + s, y + s), fill=rgb(col))
+    cv.d.rectangle((x + 2, y + 2, x + s - 2, y + s - 2), fill=rgb("tile"))
+    if count:
+        cv.text((x + s - 2, y + max(9, s * 0.42)), count, max(9, int(s * 0.4)), "white", weight="Medium", anchor="rs")
+    if dur:
+        cv.text((x + s / 2, y + s - 3), dur, max(8, int(s * 0.34)), "white", weight="Medium", anchor="ms")
+
+
+def mockup_ui_group_debuffs():
+    """HydreUI : débuffs du groupe et du raid (proposé, 11/12/2026, choix du joueur : A, « importants » par
+    défaut). Petites icônes dans la barre, avant le % (groupe, 3 au plus) ; en bas à droite de la tuile (raid, 2 au
+    plus). Dessinés par le conteneur d'effets du jeu (aussi en combat), seulement habillés et placés par HydreUI."""
+    W2, H2 = 1900, 1480
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · débuffs du groupe et du raid · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Les débuffs de chaque membre en petites icônes dans sa barre (A). Le jeu les choisit et les "
+            "dessine, même en combat ; HydreUI les habille et les place.", 17, "text2")
+    scene = (60, 170, W2 - 60, 170 + 880)
+    cv.img.paste(_terrain(scene[2] - scene[0], scene[3] - scene[1], seed=37), scene[:2])
+
+    # 1. groupe
+    cv.d.rectangle((96, 196, 96 + 420, 230), fill=rgb("bg"))
+    cv.text((110, 222), "1  Groupe", 22, "text", weight="Light")
+    gx, gy, gw, gh = 110, 262, 300, 38
+    members = [
+        (dict(cls="PALADIN", name="Nestor", hp=0.92, role="tank", leader=True, pw=0.6, pw_col="#3d6fe0"),
+         [("none", "12", "3"), ("none", "4", None)]),
+        (dict(cls="PRIEST", name="Prêt Asoigner", hp=0.71, role="heal", dispel="#c6b8f5", pw=0.35, pw_col="#3d6fe0"),
+         [("curse", "28", None)]),
+        (dict(cls="MAGE", name="Brindille", hp=0.38, role="dps", mark="star", target=True, pw=0.8, pw_col="#3d6fe0"),
+         []),
+        (dict(cls="ROGUE", name="Arsène", hp=0.64, role="dps", pw=0.9, pw_col="#f6e7a1"),
+         [("poison", "9", "2"), ("disease", "1m", None), ("none", "6", None)]),
+        (dict(cls="WARRIOR", name="Morne Plume", hp=0, role="dps", state="dead"), []),
+    ]
+    s = gh - 12
+    for i, (m, debuffs) in enumerate(members):
+        y = gy + i * (gh + 6)
+        mm = dict(m)
+        if debuffs:
+            mm.pop("mark", None)
+        _gf_bar(cv, gx, y, gw, gh, **mm)
+        x = gx + gw - 58 - s
+        for kind, dur, cnt in reversed(debuffs):
+            _gf_debuff(cv, x, y + 6, s, kind, dur, cnt)
+            x -= s + 3
+    # zoom
+    cv.d.rectangle((96, 510, 96 + 300, 536), fill=rgb("bg"))
+    cv.text((110, 530), "de près (×2)", 16, "text2")
+    zx, zy, zw, zh = 110, 548, 600, 76
+    _gf_bar(cv, zx, zy, zw, zh, cls="ROGUE", name="Arsène", hp=0.64, role="dps", pw=0.9, pw_col="#f6e7a1", size=26)
+    zs = zh - 24
+    x = zx + zw - 108 - zs
+    for kind, dur, cnt in reversed([("poison", "9", "2"), ("disease", "1m", None), ("none", "6", None)]):
+        _gf_debuff(cv, x, zy + 12, zs, kind, dur, cnt)
+        x -= zs + 6
+
+    notes = [("Place", "dans la barre, avant le % de vie ; 3 au plus (réglage), le plus récent à droite"),
+             ("Lesquels", "Importants (par défaut) : ceux que le jeu marque (boss, contrôles...) ; ou Tous"),
+             ("Icône", "carré net, liseré du type : magie, malédiction, poison, maladie ; rouge : autres"),
+             ("Texte", "durée en bas de l'icône (réglage) ; charges en haut à droite"),
+             ("Contour", "inchangé : un débuff que tu peux dissiper, contour et voile de sa couleur"),
+             ("Nom", "coupé avant les icônes ; la marque de raid laisse la place aux débuffs")]
+    ny = 290
+    for k, v in notes:
+        cv.d.rectangle((760, ny - 26, 760 + 1000, ny + 12), fill=rgb("bg"))
+        cv.label((774, ny), k, 13)
+        cv.text((900, ny), v, 16, "text")
+        ny += 42
+
+    # 2. raid
+    rx, ry = 110, 700
+    cv.d.rectangle((96, ry - 30, 96 + 1300, ry + 4), fill=rgb("bg"))
+    cv.text((110, ry - 4), "2  Raid", 22, "text", weight="Light")
+    cv.text((230, ry - 6), "2 au plus, en bas à droite de la tuile ; la vie manquante reste au milieu", 15, "text2")
+    names = [["Nestor", "Prêt A.", "Brindille", "Arsène", "Morne"],
+             ["Gros Sous", "Ronce", "Céleste", "Pic-Vert", "Lame"],
+             ["Ombre", "Valérien", "Tisane", "Écorce", "Givre"]]
+    clss = ["PALADIN", "PRIEST", "MAGE", "ROGUE", "WARRIOR", "HUNTER", "DRUID", "SHAMAN", "WARLOCK"]
+    deb = {(0, 0): [("none", "12", "3")], (0, 3): [("poison", "9", None), ("disease", None, None)],
+           (1, 1): [("magic", "5", None)], (2, 0): [("none", "20", None), ("curse", None, None)],
+           (2, 4): [("none", "3", None)]}
+    tw, th = 112, 46
+    ts = 16
+    for gi, col in enumerate(names):
+        for mi, nm in enumerate(col):
+            cls = clss[(gi * 5 + mi) % len(clss)]
+            st = "dead" if (gi, mi) == (1, 3) else None
+            hp = [1.0, 0.84, 0.52, 0.27, 0.95][(gi + mi) % 5]
+            x0, y0 = rx + gi * (tw + 8), ry + 22 + mi * (th + 6)
+            _gf_tile(cv, x0, y0, tw, th, cls, nm, hp,
+                     role="tank" if mi == 0 and gi == 0 else ("heal" if mi == 1 else None), state=st,
+                     debuff="#9cc8f5" if (gi, mi) == (1, 1) else None)
+            x = x0 + tw - 3 - ts
+            for kind, dur, cnt in reversed(deb.get((gi, mi), [])):
+                _gf_debuff(cv, x, y0 + th - 3 - ts, ts, kind, None, cnt)
+                x -= ts + 2
+    # tuile de près
+    cv.d.rectangle((560, ry + 22, 560 + 250, ry + 48), fill=rgb("bg"))
+    cv.text((574, ry + 42), "de près (×2)", 16, "text2")
+    zx, zy, zw, zh = 574, ry + 62, 224, 92
+    _gf_tile(cv, zx, zy, zw, zh, "ROGUE", "Arsène", 0.27)
+    zs = 32
+    x = zx + zw - 5 - zs
+    for kind, dur, cnt in reversed([("poison", "9", "2"), ("disease", "1m", None)]):
+        _gf_debuff(cv, x, zy + zh - 5 - zs, zs, kind, dur, cnt)
+        x -= zs + 4
+
+    ry2 = 1110
+    r = _Rows(cv, 60, 900, ry2)
+    r.section("Débuffs (Groupe, et pareil dans Raid)", first=True)
+    r.row("Montrer les débuffs", None, _ui_switch, True)
+    r.row("Lesquels", "importants : ceux que le jeu marque", _ui_choice, ["Importants", "Tous"], "Importants")
+    r.row("Nombre", "groupe : 3 ; raid : 2", _ui_slider, 0.5, "3")
+    r2 = _Rows(cv, 1000, W2 - 60, ry2)
+    r2.section("Icônes", first=True)
+    r2.row("Taille", "suit la hauteur de la barre", _ui_slider, 0.6, "26")
+    r2.row("Durée", "en bas de l'icône", _ui_switch, True)
+    r2.row("Charges", "en haut à droite", _ui_switch, True)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -10716,7 +10843,8 @@ def main() -> int:
                      ("maquette-ui-discussion-suite.png", mockup_ui_chat_more),
                      ("maquette-ui-suivi-quetes.png", mockup_ui_quest_tracker),
                      ("maquette-ui-butin.png", mockup_ui_loot),
-                     ("maquette-ui-groupe.png", mockup_ui_group)):
+                     ("maquette-ui-groupe.png", mockup_ui_group),
+                     ("maquette-ui-groupe-debuffs.png", mockup_ui_group_debuffs)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

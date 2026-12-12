@@ -862,6 +862,82 @@ local function probeContainer()
 	UI:Print(L.PROBE_CONTAINER_WATCH)
 end
 
+-- Relevé des débuffs « importants » (0.40.0, débuffs du groupe) : quatre rangées sur ta cible (un allié qui a des
+-- débuffs, ou un monstre) : tous, prioritaires (isPriorityAura), de boss (isBossAura), filtre RAID du jeu ; et,
+-- hors combat, ce que le jeu dit de chacun. Gardé dans la sauvegarde (HydreUIDB.probe.debuffs).
+local debuffTry
+local function probeDebuffs()
+	if debuffTry then
+		for _, c in ipairs(debuffTry) do c:Hide() end
+		debuffTry = nil
+		UI:Print(L.PROBE_CONTAINER_OFF)
+		return
+	end
+	local lines = {}
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.debuffs = lines
+	local function out(line)
+		lines[#lines + 1] = line
+		UI:Print(line)
+	end
+	local C = _G.C_AddOns
+	if C and not C.IsAddOnLoaded("Blizzard_AuraContainer") then pcall(C.LoadAddOn, "Blizzard_AuraContainer") end
+	out(("relevé débuffs · version %s · en combat %s · cible %s"):format(UI.version,
+		show(_G.InCombatLockdown() and true or false), show(try(_G.UnitName, "target"))))
+	local F = _G.AuraUtil and _G.AuraUtil.AuraFilters or {}
+	local names = {}
+	for k, v in pairs(F) do names[#names + 1] = tostring(k) .. "=" .. tostring(v) end
+	table.sort(names)
+	out("   AuraUtil.AuraFilters : " .. (#names > 0 and table.concat(names, " ") or "absent"))
+	-- hors combat : chaque débuff de la cible, champs lus
+	local A = _G.C_UnitAuras or {}
+	for i = 1, 10 do
+		local ok, a = pcall(A.GetAuraDataByIndex, "target", i, "HARMFUL")
+		if not ok or a == nil then break end
+		if isSecret(a) or type(a) ~= "table" then
+			out(("   débuff %d : %s"):format(i, isSecret(a) and "SECRET" or show(a)))
+		else
+			local keys = {}
+			for k, v in pairs(a) do
+				if type(v) == "boolean" and v then keys[#keys + 1] = tostring(k) end
+			end
+			table.sort(keys)
+			out(("   débuff %d : %s · type %s · vrai : %s"):format(i, show(a.name), show(a.dispelName),
+				table.concat(keys, " ")))
+		end
+	end
+	debuffTry = {}
+	local function init(button)
+		button:SetSize(26, 26)
+		local icon = button:CreateTexture(nil, "ARTWORK")
+		icon:SetAllPoints()
+		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		pcall(button.SetIcon, button, icon)
+	end
+	local function make(label, filter, cand, y)
+		local ok, c = pcall(_G.CreateFrame, "AuraContainer", nil, _G.UIParent, "CustomAuraContainerTemplate")
+		if not ok then return out(("   %s : création refusée"):format(label)) end
+		c:SetPoint("TOP", _G.UIParent, "TOP", 0, y)
+		c:SetSize(1, 1)
+		local t = c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		t:SetPoint("RIGHT", c, "LEFT", -8, -13)
+		t:SetText(label)
+		local opts = { maxFrameCount = 10, initializeFrame = init,
+			layout = { elementWidth = 26, elementHeight = 26, elementSpacing = 4 } }
+		if cand then opts.candidateFilters = cand end
+		local okA, err = pcall(c.AddAuraGroup, c, label, filter, opts)
+		pcall(c.SetUnit, c, "target")
+		pcall(c.UpdateAllAuras, c)
+		out(("   rangée %s : %s"):format(label, okA and "oui" or ("refusée " .. tostring(err):sub(1, 100))))
+		debuffTry[#debuffTry + 1] = c
+	end
+	make("1 tous", "HARMFUL", nil, -150)
+	make("2 prioritaires", "HARMFUL", { isPriorityAura = true }, -190)
+	make("3 boss", "HARMFUL", { isBossAura = true }, -230)
+	make("4 RAID", "HARMFUL|RAID", nil, -270)
+	UI:Print(L.PROBE_DEBUFFS_WATCH)
+end
+
 -- Relevé des rangées de buffs et débuffs (0.15.0 : débuffs invisibles chez le joueur) ; à lancer mode test allumé
 -- ou non. Gardé dans la sauvegarde (HydreUIDB.probe.rangees).
 local function probeRows()
@@ -907,6 +983,7 @@ local COMMANDS = {
 	etat = probeState,
 	effets = probeAuras,
 	conteneur = probeContainer,
+	debuffs = probeDebuffs,
 	rangees = probeRows,
 	rows = probeRows,
 	container = probeContainer,

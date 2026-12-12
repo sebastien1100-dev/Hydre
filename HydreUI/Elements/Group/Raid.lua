@@ -54,6 +54,18 @@ local function style(f)
 	f.hp:SetStatusBarTexture(T.tex.plain)
 	f.hp:SetMinMaxValues(0, 1)
 	f.hp:SetValue(1)
+	-- soins prévisionnels : barre vert pâle au bout de la vie, longueur calculée par le jeu (soins en route sur la
+	-- vie maximale, secrets en combat) ; ce qui dépasse la barre de vie est coupé
+	f.heal = CreateFrame("StatusBar", nil, f.hp)
+	f.heal:SetStatusBarTexture(T.tex.plain)
+	f.heal:GetStatusBarTexture():SetVertexColor(T:RGB("gain"))
+	f.heal:GetStatusBarTexture():SetAlpha(0.6)
+	f.heal:SetPoint("TOPLEFT", f.hp:GetStatusBarTexture(), "TOPRIGHT")
+	f.heal:SetPoint("BOTTOMLEFT", f.hp:GetStatusBarTexture(), "BOTTOMRIGHT")
+	f.heal:SetMinMaxValues(0, 1)
+	f.heal:SetValue(0)
+	if f.hp.SetClipsChildren then f.hp:SetClipsChildren(true) end
+	f.hp:SetScript("OnSizeChanged", function(_, w) f.heal:SetWidth(math.max(1, w)) end)
 	local over = CreateFrame("Frame", nil, f)
 	over:SetAllPoints()
 	over:SetFrameLevel(f.hp:GetFrameLevel() + 2)
@@ -91,8 +103,18 @@ local function style(f)
 	end
 end
 
+-- Réglages des débuffs d'une tuile (en bas à droite)
+local function debuffOpts()
+	local s = S()
+	local size = math.max(8, math.min(s.debuffSize or 16, math.floor(H() / 2)))
+	return { want = s.debuffs ~= false, mode = s.debuffMode or "important", max = s.debuffMax or 2, size = size,
+		dur = s.debuffDur == true, count = s.debuffCount ~= false, point = "BOTTOMRIGHT", x = -3, y = 3,
+		growX = "Left", growY = "Up" }
+end
+
 dispelBox = function(f)
 	GK.dispelBoxFor(f, S().dispel ~= false, W(), H())
+	GK.debuffBoxFor(f, debuffOpts())
 end
 
 ---------------------------------------------------------------------------
@@ -163,6 +185,20 @@ local function refresh(f, d)
 		if hpMax ~= nil then pcall(f.hp.SetMinMaxValues, f.hp, 0, hpMax) end
 		local hp = call(_G.UnitHealth, unit)
 		if hp ~= nil then pcall(f.hp.SetValue, f.hp, hp) end
+	end
+	-- soins prévisionnels
+	local healOn = S().heals ~= false and not gone
+	f.heal:SetShown(healOn)
+	if healOn then
+		if d then
+			f.heal:SetMinMaxValues(0, 100)
+			f.heal:SetValue(d.inc or 0)
+		else
+			local hm = call(_G.UnitHealthMax, unit)
+			if hm ~= nil then pcall(f.heal.SetMinMaxValues, f.heal, 0, hm) end
+			local inc = call(_G.UnitGetIncomingHeals, unit)
+			if not pcall(f.heal.SetValue, f.heal, inc or 0) then f.heal:SetValue(0) end
+		end
 	end
 	-- nom (au milieu ; un peu plus haut quand il y a un texte dessous)
 	local mode = S().text or "missing"
@@ -325,6 +361,7 @@ local function layoutFakes()
 			f:SetPoint("TOPLEFT", holder, "TOPLEFT", gx, gy - n * (h + GAP))
 		end
 		refresh(f, f.data)
+		GK.fakeDebuffs(f, f.data.debuffs, debuffOpts())
 	end
 end
 
@@ -389,21 +426,21 @@ end
 -- Mode test : les quatre groupes de la maquette, plus quatre (un raid de 40), animés
 ---------------------------------------------------------------------------
 local FAKE = {
-	{ class = "PALADIN", name = "Nestor", hp = 100, role = "TANK" },
+	{ class = "PALADIN", name = "Nestor", hp = 100, role = "TANK", debuffs = { { nil, "12", "3" } } },
 	{ class = "PRIEST", name = "Prêt A.", hp = 84, role = "HEALER" },
 	{ class = "MAGE", name = "Brindille", hp = 52, target = true, mark = 1 },
-	{ class = "ROGUE", name = "Arsène", hp = 27 },
+	{ class = "ROGUE", name = "Arsène", hp = 27, inc = 18, debuffs = { { "poison", "9", "2" }, { "disease", "1m" } } },
 	{ class = "WARRIOR", name = "Morne", hp = 95 },
 	{ class = "HUNTER", name = "Gros Sous", hp = 84 },
 	{ class = "DRUID", name = "Ronce", hp = 52, role = "HEALER" },
-	{ class = "SHAMAN", name = "Céleste", hp = 27 },
+	{ class = "SHAMAN", name = "Céleste", hp = 27, inc = 10 },
 	{ class = "HUNTER", name = "Pic-Vert", hp = 0, dead = true },
 	{ class = "PALADIN", name = "Lame", hp = 100 },
-	{ class = "PRIEST", name = "Ombre", hp = 52 },
+	{ class = "PRIEST", name = "Ombre", hp = 52, inc = 25, debuffs = { { nil, "20" }, { "curse" } } },
 	{ class = "SHAMAN", name = "Valérien", hp = 27, role = "HEALER" },
 	{ class = "ROGUE", name = "Tisane", hp = 95, far = true },
 	{ class = "WARRIOR", name = "Écorce", hp = 100 },
-	{ class = "HUNTER", name = "Givre", hp = 84 },
+	{ class = "HUNTER", name = "Givre", hp = 84, debuffs = { { nil, "3" } } },
 	{ class = "DRUID", name = "Fendoir", hp = 27 },
 	{ class = "SHAMAN", name = "Lys", hp = 95, role = "HEALER" },
 	{ class = "WARLOCK", name = "Braise", hp = 100, mark = 2 },
@@ -544,6 +581,7 @@ local function buildPage(frame)
 	c.layout = Widgets:Choice(frame, { { "columns", L.RF_COLUMNS }, { "rows", L.RF_ROWS } }, set("layout"))
 	rows1:Row(L.GF_LAYOUT, L.RF_LAYOUT_DESC, c.layout)
 	rows2:Section(L.GF_SEC_SHOW)
+	rows2:Row(L.UF_HEALS, L.UF_HEALS_DESC, switch("heals"))
 	rows2:Row(L.GF_DISPEL, L.GF_DISPEL_DESC, switch("dispel"))
 	rows2:Row(L.GF_FADE, nil, switch("fade"))
 	rows2:Row(L.GF_ALPHA, nil, slider("alpha", 30, 100, 5, function(v) return ("%d %%"):format(v) end))
@@ -554,15 +592,68 @@ local function showPage(frame)
 	local c = frame.controls
 	c.on:SetChecked(UI.db.elements.raid == true)
 	for _, key in ipairs({ "width", "height", "alpha" }) do c[key]:SetValue(S()[key]) end
-	for _, key in ipairs({ "dispel", "fade" }) do c[key]:SetChecked(S()[key] ~= false) end
+	for _, key in ipairs({ "heals", "dispel", "fade" }) do c[key]:SetChecked(S()[key] ~= false) end
 	c.text:SetValue(S().text)
 	c.layout:SetValue(S().layout)
+end
+
+-- Sous-rubrique « Débuffs » (docs/maquette-ui-groupe-debuffs.png) : à gauche le groupe, à droite le raid
+local function buildDebuffs(frame)
+	local c = {}
+	local function column(x, title, settings, applyFn, maxMax, sizeMax)
+		local host = CreateFrame("Frame", nil, frame)
+		host:SetPoint("TOPLEFT", frame, "TOPLEFT", x, 0)
+		host:SetSize(COL_W, 10)
+		local rows = Widgets:Rows(host, COL_W, ROW_H, GAP_ROWS)
+		local k = {}
+		local function set(key)
+			return function(v)
+				settings()[key] = v
+				applyFn()
+			end
+		end
+		local function slider(key, min, max)
+			k[key] = Widgets:Slider(frame, { min = min, max = max, step = 1, width = SLIDER_W, value = settings()[key],
+				onChange = set(key) })
+			return k[key]
+		end
+		local function switch(key)
+			k[key] = Widgets:Switch(frame, set(key))
+			return k[key]
+		end
+		rows:Section(title)
+		rows:Row(L.DB_SHOW, nil, switch("debuffs"))
+		k.debuffMode = Widgets:Choice(frame, { { "important", L.DB_IMPORTANT }, { "all", L.DB_ALL } }, set("debuffMode"))
+		rows:Row(L.DB_MODE, L.DB_MODE_DESC, k.debuffMode)
+		rows:Row(L.DB_MAX, nil, slider("debuffMax", 1, maxMax))
+		rows:Row(L.DB_SIZE, L.DB_SIZE_DESC, slider("debuffSize", 8, sizeMax))
+		rows:Row(L.DB_DUR, L.DB_DUR_DESC, switch("debuffDur"))
+		rows:Row(L.DB_COUNT, L.DB_COUNT_DESC, switch("debuffCount"))
+		k.settings = settings
+		return k
+	end
+	c.group = column(0, L.GF_SUB, GK.groupSettings, GK.applyGroup, 5, 40)
+	c.raid = column(COL_W + COL_GAP, L.RF_SUB, S, apply, 4, 30)
+	frame.controls = c
+end
+
+local function showDebuffs(frame)
+	for _, k in pairs(frame.controls) do
+		local s = k.settings()
+		k.debuffs:SetChecked(s.debuffs ~= false)
+		k.debuffMode:SetValue(s.debuffMode or "important")
+		k.debuffMax:SetValue(s.debuffMax)
+		k.debuffSize:SetValue(s.debuffSize)
+		k.debuffDur:SetChecked(s.debuffDur and true or false)
+		k.debuffCount:SetChecked(s.debuffCount ~= false)
+	end
 end
 
 ---------------------------------------------------------------------------
 -- Déclaration
 ---------------------------------------------------------------------------
-local UNIT_EVENTS = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_NAME_UPDATE", "UNIT_CONNECTION", "UNIT_FLAGS" }
+local UNIT_EVENTS = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_NAME_UPDATE", "UNIT_CONNECTION", "UNIT_FLAGS",
+	"UNIT_HEAL_PREDICTION" }
 local ALL_EVENTS = { "GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "RAID_TARGET_UPDATE", "PLAYER_TARGET_CHANGED" }
 
 el = UI.Elements:Register({
@@ -575,8 +666,10 @@ el = UI.Elements:Register({
 	default = false,
 	reload = true, -- cadres de raid du jeu rendus après un /reload
 	settings = { width = 110, height = 46, text = "missing", layout = "columns", dispel = true, fade = true,
-		alpha = 90 }, -- et pos = { point, x, y, relPoint }
+		alpha = 90, heals = true, debuffs = true, debuffMode = "important", debuffMax = 2, debuffSize = 16,
+		debuffDur = false, debuffCount = true }, -- et pos = { point, x, y, relPoint }
 	page = { build = buildPage, onShow = showPage },
+	extraPages = { { key = "debuffs", label = L.DB_SUB, desc = L.DB_DESC, build = buildDebuffs, onShow = showDebuffs } },
 	Enable = function()
 		UI:AfterCombat(build)
 		for _, event in ipairs(UNIT_EVENTS) do

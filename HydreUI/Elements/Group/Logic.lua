@@ -63,3 +63,21 @@ function GL.MissingText(missing)
 	if type(missing) ~= "number" or missing <= 0 then return "" end
 	return "-" .. math.floor(missing + 0.5)
 end
+
+-- Débuffs d'un membre : groupes du conteneur d'effets du jeu. « important » : contrôles, puis de boss, puis
+-- prioritaires (ceux que le jeu met en avant sur ses cadres de raid ; idée vue dans EllesmereUI), chacun sans les
+-- précédents (jamais deux fois le même) ; « all » : tous. F : AuraUtil.AuraFilters du jeu (mots des filtres).
+function GL.DebuffGroups(mode, F)
+	F = F or {}
+	local harm, cc = F.Harmful or "HARMFUL", F.CrowdControl
+	if mode == "all" then return { { key = "all", filter = harm } } end
+	local list = {}
+	local notCC = ""
+	if cc then
+		list[#list + 1] = { key = "cc", filter = harm .. "|" .. cc }
+		notCC = "|!" .. cc
+	end
+	list[#list + 1] = { key = "boss", filter = harm .. notCC, cand = { isBossAura = true } }
+	list[#list + 1] = { key = "prio", filter = harm .. notCC, cand = { isBossAura = false, isPriorityAura = true } }
+	return list
+end
