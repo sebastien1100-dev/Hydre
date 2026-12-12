@@ -938,6 +938,100 @@ local function probeDebuffs()
 	UI:Print(L.PROBE_DEBUFFS_WATCH)
 end
 
+-- Relevé des défensifs et soins sur la durée (0.41.2, maquette maquette-ui-groupe-soins) : six rangées sur ta cible
+-- (toi sans cible) : tous ses buffs, gros défensifs, défensifs reçus d'un autre, importants, filtre RAID, les tiens ;
+-- et, hors combat, les noms que chaque filtre garde. Gardé dans la sauvegarde (HydreUIDB.probe.defensifs).
+local defTry, defUnit, defOut
+local function defensiveRows()
+	local F = _G.AuraUtil and _G.AuraUtil.AuraFilters or {}
+	return {
+		{ "1 tous", "HELPFUL" },
+		{ "2 gros défensifs", "HELPFUL|" .. tostring(F.BigDefensive or "BIG_DEFENSIVE") },
+		{ "3 défensifs reçus", "HELPFUL|" .. tostring(F.ExternalDefensive or "EXTERNAL_DEFENSIVE") },
+		{ "4 importants", "HELPFUL|" .. tostring(F.Important or "IMPORTANT") },
+		{ "5 RAID", "HELPFUL|" .. tostring(F.Raid or "RAID") },
+		{ "6 les tiens", "HELPFUL|" .. tostring(F.Player or "PLAYER") },
+	}
+end
+-- ce que chaque filtre garde, par nom, avec la durée (rien de lisible en combat) ; à l'ouverture et à la fermeture
+local function defensiveDump(when)
+	defOut(("%s · version %s · en combat %s · unité %s · %s"):format(when, UI.version,
+		show(_G.InCombatLockdown() and true or false), defUnit, show(try(_G.UnitName, defUnit))))
+	local A = _G.C_UnitAuras or {}
+	for _, r in ipairs(defensiveRows()) do
+		local found = {}
+		for i = 1, 40 do
+			local ok, a = pcall(A.GetAuraDataByIndex, defUnit, i, r[2])
+			if not ok or a == nil then break end
+			if isSecret(a) or type(a) ~= "table" then
+				found[#found + 1] = "SECRET"
+				break
+			end
+			found[#found + 1] = ("%s (%s s, n° %s)"):format(show(a.name), show(a.duration), show(a.spellId))
+		end
+		defOut(("   %s [%s] : %s"):format(r[1], r[2], #found > 0 and table.concat(found, ", ") or "rien"))
+	end
+end
+local function probeDefensives()
+	if defTry then
+		defensiveDump("relevé défensifs, à la fermeture")
+		for _, c in ipairs(defTry) do c:Hide() end
+		defTry = nil
+		UI:Print(L.PROBE_CONTAINER_OFF)
+		return
+	end
+	local lines = {}
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.defensifs = lines
+	defOut = function(line)
+		lines[#lines + 1] = line
+		UI:Print(line)
+	end
+	local C = _G.C_AddOns
+	if C and not C.IsAddOnLoaded("Blizzard_AuraContainer") then pcall(C.LoadAddOn, "Blizzard_AuraContainer") end
+	defUnit = _G.UnitExists("target") and "target" or "player"
+	defensiveDump("relevé défensifs, à l'ouverture")
+	local rows, out = defensiveRows(), defOut
+	-- 7 : notre propre liste (le jeu ne marque aucun défensif sur Forever) : bouclier divin, protection divine,
+	-- bénédiction de protection, mot de pouvoir : bouclier, rénovation, récupération, rétablissement (tous rangs)
+	local ids = {}
+	for _, id in ipairs({ 642, 1020, 498, 5573, 1022, 5599, 10278, 17, 592, 600, 3747, 6065, 6066, 10898, 10899,
+		10900, 10901, 139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315, 774, 1058, 1430, 2090, 2091,
+		3627, 8910, 9839, 9840, 9841, 25299, 8936, 8938, 8939, 8940, 8941, 9750, 9856, 9857, 9858 }) do
+		ids[id] = true
+	end
+	rows[#rows + 1] = { "7 notre liste", "HELPFUL", ids }
+	defTry = {}
+	local function init(button)
+		button:SetSize(26, 26)
+		local icon = button:CreateTexture(nil, "ARTWORK")
+		icon:SetAllPoints()
+		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		pcall(button.SetIcon, button, icon)
+	end
+	for n, r in ipairs(rows) do
+		local ok, c = pcall(_G.CreateFrame, "AuraContainer", nil, _G.UIParent, "CustomAuraContainerTemplate")
+		if not ok then
+			out(("   %s : création refusée"):format(r[1]))
+		else
+			c:SetPoint("TOP", _G.UIParent, "TOP", 0, -110 - n * 40)
+			c:SetSize(1, 1)
+			local t = c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+			t:SetPoint("RIGHT", c, "LEFT", -8, -13)
+			t:SetText(r[1])
+			local opts = { maxFrameCount = 12, initializeFrame = init,
+				layout = { elementWidth = 26, elementHeight = 26, elementSpacing = 4 } }
+			if r[3] then opts.candidateFilters = { includeSpellIDs = r[3] } end
+			local okA, err = pcall(c.AddAuraGroup, c, r[1], r[2], opts)
+			pcall(c.SetUnit, c, defUnit)
+			pcall(c.UpdateAllAuras, c)
+			if not okA then out(("   rangée %s : refusée %s"):format(r[1], tostring(err):sub(1, 100))) end
+			defTry[#defTry + 1] = c
+		end
+	end
+	UI:Print(L.PROBE_DEFENSIVES_WATCH)
+end
+
 -- Relevé des rangées de buffs et débuffs (0.15.0 : débuffs invisibles chez le joueur) ; à lancer mode test allumé
 -- ou non. Gardé dans la sauvegarde (HydreUIDB.probe.rangees).
 local function probeRows()
@@ -984,6 +1078,8 @@ local COMMANDS = {
 	effets = probeAuras,
 	conteneur = probeContainer,
 	debuffs = probeDebuffs,
+	defensifs = probeDefensives,
+	defensives = probeDefensives,
 	rangees = probeRows,
 	rows = probeRows,
 	container = probeContainer,

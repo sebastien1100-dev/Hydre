@@ -2,6 +2,22 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.42.0 · 12/12/2026
+
+- Cadres de groupe et de raid : tes soins sur la durée et boucliers (rénovation, mot de pouvoir : bouclier,
+  récupération, rétablissement...) en petites icônes à liseré gris ; le défensif d'un membre (bouclier divin,
+  bénédiction de protection, mur protecteur, évasion...) en icône à liseré d'or. Groupe : défensif collé à gauche
+  de la barre, soins collés à droite ; raid : soins en bas à gauche, défensif en haut à gauche. En combat aussi.
+- Nouvelle sous-rubrique « Soins » (Groupe et Raid) : montrer, ceux des autres soigneurs, nombre, défensifs,
+  taille, durée. Mode test : de faux soins et défensifs.
+
+## 0.41.2 · 12/12/2026
+
+- Suivi des quêtes, réglages : textes raccourcis (« Objets », « Dedans », « au-delà : molette »), qui passaient sous
+  les curseurs et les boutons.
+- Relevé `/hui defensifs` : ce que le jeu reconnaît comme défensifs et soins sur la durée, avant leur affichage dans
+  les cadres de groupe et de raid.
+
 ## 0.41.1 · 12/12/2026
 
 - Réglages : textes d'aide raccourcis sous « Empilement » (jets de butin) et « Lesquels » (débuffs), qui passaient

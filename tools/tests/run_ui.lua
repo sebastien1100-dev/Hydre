@@ -764,6 +764,18 @@ test("cadres de groupe : couleurs, rôle, place", function()
 	eq(imp[3].cand.isBossAura, false, "prioritaires : sans ceux de boss")
 	eq(imp[3].cand.isPriorityAura, true, "prioritaires")
 	eq(#GL.DebuffGroups("important", { Harmful = "HARMFUL" }), 2, "sans mot des contrôles : boss et prioritaires")
+	local mine = GL.BuffGroups("hots", false, { Helpful = "HELPFUL", Player = "PLAYER" })
+	eq(mine[1].filter, "HELPFUL|PLAYER", "soins : les tiens seulement")
+	eq(mine[1].cand.includeSpellIDs[139], true, "soins : rénovation dans la liste")
+	eq(mine[1].cand.includeSpellIDs[642], nil, "soins : pas le bouclier divin")
+	eq(GL.BuffGroups("hots", true, {})[1].filter, "HELPFUL", "soins des autres soigneurs aussi")
+	local def = GL.BuffGroups("def", false, {})
+	eq(def[1].filter, "HELPFUL", "défensifs : de tous")
+	eq(def[1].cand.includeSpellIDs[5599], true, "défensifs : bénédiction de protection (relevée en jeu)")
+	eq(def[1].cand.includeSpellIDs[139], nil, "défensifs : pas la rénovation")
+	local seen = {}
+	for _, id in ipairs(GL.HOTS) do seen[id] = true end
+	for _, id in ipairs(GL.DEFENSIVES) do eq(seen[id], nil, "aucun sort dans les deux listes : " .. id) end
 end)
 
 test("suivi des quêtes : avancée, couleurs, rangement", function()

@@ -835,6 +835,22 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
       ligne dans la discussion à la fin du jet.
 - [ ] /reload pendant un jet : la ligne revient. Aucune erreur (BugSack).
 
+## Cadres de groupe et de raid : soins sur la durée et défensifs (0.42.0)
+
+- [ ] « Cadres d'unité » : sous-rubrique « Soins » après « Débuffs » ; deux colonnes (Groupe, Raid) ; la page
+      tient dans la fenêtre.
+- [ ] Mode test, groupe : défensif à liseré d'or collé à gauche de la barre (Nestor, Arsène), de sa hauteur ;
+      soins à liseré gris collés à droite (Nestor 2, Prêt 1, Brindille 3), avec la durée ; le cadre du mode
+      édition les englobe. Disposition « en ligne » : rien ne se chevauche.
+- [ ] Mode test, raid : soins en bas à gauche (Nestor, Brindille, Arsène, Céleste, Valérien), défensif en haut à
+      gauche par-dessus le rôle (Nestor, Lame) ; débuffs toujours en bas à droite.
+- [ ] Prêtre : Rénovation et Mot de pouvoir : Bouclier sur un membre (ou toi, « Me montrer ») : deux icônes à
+      droite de sa barre, durée qui défile, en combat aussi ; parties : plus rien. Celles d'un autre prêtre :
+      seulement avec « Ceux des autres soigneurs ».
+- [ ] Paladin : Bouclier divin ou Bénédiction de protection : icône à liseré d'or à gauche, en combat aussi.
+- [ ] Réglages suivis aussitôt (montrer, nombre, taille, durée) ; coupés : plus rien, ni place prise ; aucune
+      erreur.
+
 ## Cadres d'unité : contour des affaiblissements (0.41.0)
 
 - [ ] Un affaiblissement que tu peux dissiper sur toi (prêtre : magie, maladie ; mage : malédiction ; druide :

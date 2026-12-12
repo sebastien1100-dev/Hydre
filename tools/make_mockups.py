@@ -10739,6 +10739,140 @@ def mockup_ui_group_debuffs():
     return cv.img
 
 
+def _gf_buff(cv, x, y, s, edge="#696b72", dur=None, gold=False):
+    """Effet utile sur une barre de groupe (proposé) : carré net, liseré gris (tes soins sur la durée) ou or
+    (défensif) ; carré vide = icône du jeu ; durée en bas."""
+    cv.d.rectangle((x, y, x + s, y + s), fill=rgb("gold" if gold else edge))
+    cv.d.rectangle((x + 2, y + 2, x + s - 2, y + s - 2), fill=rgb("tile"))
+    if dur:
+        cv.text((x + s / 2, y + s - 3), dur, max(8, int(s * 0.36)), "white", weight="Medium", anchor="ms")
+
+
+def mockup_ui_group_hots():
+    """HydreUI : soins sur la durée et défensifs du groupe et du raid (proposé, 12/12/2026, demande du joueur).
+    Places fixes (en combat, on ne sait pas si un effet est montré : rien ne peut se décaler)."""
+    W2, H2 = 1900, 1500
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · soins sur la durée et défensifs · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "Tes soins sur la durée (et boucliers) en petite rangée, le défensif d'un membre en icône à "
+            "liseré d'or. Le jeu les choisit et les dessine, même en combat.", 17, "text2")
+    scene = (60, 170, W2 - 60, 170 + 900)
+    cv.img.paste(_terrain(scene[2] - scene[0], scene[3] - scene[1], seed=41), scene[:2])
+
+    # 1. groupe
+    cv.d.rectangle((96, 196, 96 + 420, 230), fill=rgb("bg"))
+    cv.text((110, 222), "1  Groupe", 22, "text", weight="Light")
+    gx, gy, gw, gh = 156, 262, 300, 38
+    members = [
+        (dict(cls="PALADIN", name="Nestor", hp=0.62, role="tank", leader=True, pw=0.6, pw_col="#3d6fe0"),
+         [("12",), ("8",)], "6", [("none", "12", "3")]),
+        (dict(cls="PRIEST", name="Prêt Asoigner", hp=0.71, role="heal", pw=0.35, pw_col="#3d6fe0"),
+         [("15",)], None, [("curse", "28", None)]),
+        (dict(cls="MAGE", name="Brindille", hp=0.38, role="dps", mark="star", target=True, pw=0.8, pw_col="#3d6fe0"),
+         [("9",), ("3",), ("21",)], None, []),
+        (dict(cls="ROGUE", name="Arsène", hp=0.44, role="dps", pw=0.9, pw_col="#f6e7a1"),
+         [], "4", [("poison", "9", "2")]),
+        (dict(cls="WARRIOR", name="Morne Plume", hp=0.95, role="dps", pw=0.2, pw_col="#f19a9a"),
+         [], None, []),
+    ]
+
+    def group_bar(x, y, w, h, m, hots, defn, debuffs, k=1.0):
+        mm = dict(m)
+        if debuffs:
+            mm.pop("mark", None)
+        size = int(15 * k)
+        _gf_bar(cv, x, y, w, h, size=size, **mm)
+        # hors de la barre : défensif collé à gauche, soins sur la durée collés à droite (choix du joueur)
+        gap = int(4 * k)
+        if defn:
+            _gf_buff(cv, x - gap - h, y, h, gold=True, dur=defn)
+        hs = h - int(10 * k)
+        hx = x + w + gap
+        for (dur,) in hots:
+            _gf_buff(cv, hx, y + (h - hs) / 2, hs, dur=dur)
+            hx += hs + int(2 * k)
+        s = h - int(12 * k)
+        dx = x + w - int(58 * k) - s
+        for kind, dur, cnt in reversed(debuffs):
+            _gf_debuff(cv, dx, y + int(6 * k), s, kind, dur, cnt)
+            dx -= s + 3
+
+    for i, (m, hots, defn, deb) in enumerate(members):
+        group_bar(gx, gy + i * (gh + 8), gw, gh, m, hots, defn, deb)
+    # de près
+    cv.d.rectangle((96, 520, 96 + 300, 546), fill=rgb("bg"))
+    cv.text((110, 540), "de près (×2)", 16, "text2")
+    group_bar(196, 560, 440, 76, members[0][0], members[0][1], members[0][2], members[0][3], k=2.0)
+
+    notes = [("Soins", "tes soins sur la durée et boucliers (moins d'une minute) : collés à droite de la barre"),
+             ("Liseré", "gris ; ceux des autres soigneurs : au choix (réglage, coupé par défaut)"),
+             ("Défensif", "un seul, le plus fort (bouclier divin, mur protecteur...) : liseré d'or, collé à gauche"),
+             ("Barre", "inchangée : rôle, nom, débuffs, % ; le bloc s'élargit des deux côtés (mode édition)"),
+             ("Débuffs", "inchangés : avant le %, à droite"),
+             ("À vérifier", "quels défensifs le jeu reconnaît sur Forever (relevé en jeu avant le code)")]
+    ny = 290
+    for kk, v in notes:
+        cv.d.rectangle((760, ny - 26, 760 + 1020, ny + 12), fill=rgb("bg"))
+        cv.label((774, ny), kk, 13)
+        cv.text((900, ny), v, 16, "text")
+        ny += 42
+
+    # 2. raid
+    rx, ry = 110, 720
+    cv.d.rectangle((96, ry - 30, 96 + 1300, ry + 4), fill=rgb("bg"))
+    cv.text((110, ry - 4), "2  Raid", 22, "text", weight="Light")
+    cv.text((230, ry - 6), "soins en bas à gauche (2 au plus), débuffs en bas à droite, défensif en haut à gauche",
+            15, "text2")
+    names = [["Nestor", "Prêt A.", "Brindille", "Arsène", "Morne"],
+             ["Gros Sous", "Ronce", "Céleste", "Pic-Vert", "Lame"],
+             ["Ombre", "Valérien", "Tisane", "Écorce", "Givre"]]
+    clss = ["PALADIN", "PRIEST", "MAGE", "ROGUE", "WARRIOR", "HUNTER", "DRUID", "SHAMAN", "WARLOCK"]
+    hot = {(0, 0): 2, (0, 2): 1, (1, 2): 2, (2, 1): 1, (0, 3): 1}
+    deb = {(0, 0): [("none", None, "3")], (0, 3): [("poison", None, None)], (2, 0): [("curse", None, None)]}
+    dfn = {(0, 0), (1, 4)}
+    tw, th = 112, 46
+    for gi, col in enumerate(names):
+        for mi, nm in enumerate(col):
+            cls = clss[(gi * 5 + mi) % len(clss)]
+            st = "dead" if (gi, mi) == (1, 3) else None
+            hp = [0.62, 0.84, 0.52, 0.27, 0.95][(gi + mi) % 5]
+            x0, y0 = rx + gi * (tw + 8), ry + 22 + mi * (th + 6)
+            has_def = (gi, mi) in dfn
+            _gf_tile(cv, x0, y0, tw, th, cls, nm, hp,
+                     role=None if has_def else ("tank" if mi == 0 and gi == 0 else ("heal" if mi == 1 else None)),
+                     state=st)
+            for j in range(hot.get((gi, mi), 0)):
+                _gf_buff(cv, x0 + 3 + j * 13, y0 + th - 3 - 11, 11)
+            x = x0 + tw - 3 - 16
+            for kind, dur, cnt in reversed(deb.get((gi, mi), [])):
+                _gf_debuff(cv, x, y0 + th - 3 - 16, 16, kind, None, cnt)
+                x -= 18
+            if has_def:
+                _gf_buff(cv, x0 + 3, y0 + 3, 16, gold=True)
+    cv.d.rectangle((560, ry + 22, 560 + 250, ry + 48), fill=rgb("bg"))
+    cv.text((574, ry + 42), "de près (×2)", 16, "text2")
+    zx, zy, zw, zh = 574, ry + 62, 224, 92
+    _gf_tile(cv, zx, zy, zw, zh, "PALADIN", "Nestor", 0.62)
+    for j in range(2):
+        _gf_buff(cv, zx + 5 + j * 26, zy + zh - 5 - 22, 22, dur=["12", "8"][j])
+    _gf_debuff(cv, zx + zw - 5 - 32, zy + zh - 5 - 32, 32, "none", "12", "3")
+    _gf_buff(cv, zx + 5, zy + 5, 30, gold=True, dur="6")
+
+    ry2 = 1140
+    r = _Rows(cv, 60, 900, ry2)
+    r.section("Soins et défensifs (Groupe, et pareil dans Raid)", first=True)
+    r.row("Soins sur la durée", "tes soins et boucliers de moins d'une minute", _ui_switch, True)
+    r.row("Ceux des autres soigneurs", None, _ui_switch, False)
+    r.row("Nombre", "groupe : 3 ; raid : 2", _ui_slider, 0.5, "3")
+    r2 = _Rows(cv, 1000, W2 - 60, ry2)
+    r2.section("Défensifs", first=True)
+    r2.row("Défensifs", "le plus fort, à gauche (groupe)", _ui_switch, True)
+    r2.row("Taille des icônes", None, _ui_slider, 0.4, "14")
+    r2.row("Durée", "en bas de l'icône", _ui_switch, True)
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -10844,7 +10978,8 @@ def main() -> int:
                      ("maquette-ui-suivi-quetes.png", mockup_ui_quest_tracker),
                      ("maquette-ui-butin.png", mockup_ui_loot),
                      ("maquette-ui-groupe.png", mockup_ui_group),
-                     ("maquette-ui-groupe-debuffs.png", mockup_ui_group_debuffs)):
+                     ("maquette-ui-groupe-debuffs.png", mockup_ui_group_debuffs),
+                     ("maquette-ui-groupe-soins.png", mockup_ui_group_hots)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

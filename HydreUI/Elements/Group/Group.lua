@@ -243,7 +243,7 @@ local function debuffDress(b, size, o)
 	d.edge = b:CreateTexture(nil, "BACKGROUND")
 	d.edge:SetAllPoints()
 	d.edge:SetColorTexture(1, 1, 1)
-	d.edge:SetVertexColor(T:RGB("loss")) -- sans type (physique) : rouge ; le jeu met la couleur des autres
+	d.edge:SetVertexColor(T:RGB(o.edge or "loss")) -- débuff sans type (physique) : rouge ; le jeu met celle des autres
 	d.icon = b:CreateTexture(nil, "ARTWORK")
 	d.icon:SetPoint("TOPLEFT", 2, -2)
 	d.icon:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -270,7 +270,7 @@ local function debuffInit(size, o)
 		if o.dur ~= false and not pcall(button.SetDurationText, button, d.dur, opts) then
 			pcall(button.SetDurationText, button, d.dur, {})
 		end
-		if button.AddDispelTypeTexture then pcall(button.AddDispelTypeTexture, button, d.edge) end
+		if button.AddDispelTypeTexture and not o.edge then pcall(button.AddDispelTypeTexture, button, d.edge) end
 		if button.SetMouseClickEnabled then pcall(button.SetMouseClickEnabled, button, false) end
 		if button.SetMouseMotionEnabled then pcall(button.SetMouseMotionEnabled, button, false) end
 		pcall(button.EnableMouse, button, false)
@@ -282,8 +282,10 @@ local function flowDir(token)
 	return F and F[token]
 end
 
--- Cadre qui porte les icônes : de la taille de la barre, coupe ce qui dépasse, au-dessus du nom
-local function debuffHost(f)
+-- Cadre qui porte les icônes : de la taille de la barre, coupe ce qui dépasse, au-dessus du nom ; o.free : hors de
+-- la barre (soins et défensif du groupe, de chaque côté), rien de coupé
+local function debuffHost(f, o)
+	if o and o.free then return f.over end
 	if not f.debHost then
 		f.debHost = CreateFrame("Frame", nil, f.over)
 		f.debHost:SetAllPoints(f)
@@ -294,24 +296,26 @@ end
 
 local function debuffSig(o)
 	return table.concat({ tostring(o.mode), o.max, o.size, tostring(o.dur), tostring(o.count), o.point, o.x, o.y,
-		o.growX, o.growY }, ":")
+		o.growX, o.growY, tostring(o.rel), tostring(o.edge), tostring(o.free) }, ":")
 end
 
-local function debuffBoxFor(f, o)
+-- Conteneur d'effets d'une barre, rangé dans f[slot] : « debuffs », « hots » ou « def » ; groups : ceux du conteneur
+local function auraBoxFor(f, slot, o, groups)
 	if f.fake or not f.unit then return end
 	local sig = debuffSig(o)
-	if f.debuffs and f.debuffSig ~= sig and not InCombatLockdown() then
-		pcall(f.debuffs.SetUnit, f.debuffs, nil)
-		f.debuffs:Hide()
-		f.debuffs = nil
+	local box = f[slot]
+	if box and f[slot .. "Sig"] ~= sig and not InCombatLockdown() then
+		pcall(box.SetUnit, box, nil)
+		box:Hide()
+		box, f[slot] = nil, nil
 	end
-	if not f.debuffs and o.want then
+	if not box and o.want then
 		local C = _G.C_AddOns
 		if C and not C.IsAddOnLoaded("Blizzard_AuraContainer") then pcall(C.LoadAddOn, "Blizzard_AuraContainer") end
-		local ok, c = pcall(CreateFrame, "AuraContainer", nil, debuffHost(f), "CustomAuraContainerTemplate")
+		local ok, c = pcall(CreateFrame, "AuraContainer", nil, debuffHost(f, o), "CustomAuraContainerTemplate")
 		if not ok or not c then return end
 		c:SetSize(1, 1)
-		c:SetPoint(o.point, f, o.point, o.x, o.y)
+		c:SetPoint(o.point, f, o.rel or o.point, o.x, o.y)
 		local function try(names, ...)
 			for _, n in ipairs(names) do
 				if c[n] then return pcall(c[n], c, ...) end
@@ -323,49 +327,63 @@ local function debuffBoxFor(f, o)
 		try({ "SetFlowLayoutMaximumLineSize", "SetAuraLayoutRowWidth" }, o.max * (o.size + gap))
 		local layout = { elementWidth = o.size, elementHeight = o.size, elementSpacing = gap, lineSpacing = gap,
 			groupSpacing = gap, groupLineSpacing = gap }
-		local F = _G.AuraUtil and _G.AuraUtil.AuraFilters
-		for _, g in ipairs(GL.DebuffGroups(o.mode, F)) do
+		for _, g in ipairs(groups) do
 			local opts = { maxFrameCount = o.max, initializeFrame = debuffInit(o.size, o), layout = layout }
 			if g.cand then opts.candidateFilters = g.cand end
 			pcall(c.AddAuraGroup, c, g.key, g.filter, opts)
 		end
-		f.debuffs, f.debuffSig = c, sig
+		box, f[slot], f[slot .. "Sig"] = c, c, sig
 	end
-	if f.debuffs then
-		f.debuffs:SetShown(o.want)
-		pcall(f.debuffs.SetUnit, f.debuffs, f.unit)
-		pcall(f.debuffs.UpdateAllAuras, f.debuffs)
+	if box then
+		box:SetShown(o.want)
+		pcall(box.SetUnit, box, f.unit)
+		pcall(box.UpdateAllAuras, box)
 	end
 end
 
--- Mode test : fausses icônes (list = { { type, durée, charges }... }), placées comme les vraies
+local function debuffBoxFor(f, o)
+	auraBoxFor(f, "debuffs", o, GL.DebuffGroups(o.mode, _G.AuraUtil and _G.AuraUtil.AuraFilters))
+end
+
+-- Soins sur la durée (kind « hots ») ou défensif (« def ») d'une barre : notre liste de sorts (GL.BuffGroups)
+local function buffBoxFor(f, kind, o)
+	auraBoxFor(f, kind, o, GL.BuffGroups(kind, o.others, _G.AuraUtil and _G.AuraUtil.AuraFilters))
+end
+
+-- Mode test : fausses icônes (list = { { type, durée, charges }... }), placées comme les vraies ; slot : rangée
+-- (« deb », « hots », « def ») ; o.fakeSpell : icône d'un sort du jeu (soins, défensif), sinon case vide
 local TYPE_COLOR = { magic = { 0.2, 0.6, 1 }, curse = { 0.6, 0, 1 }, poison = { 0, 0.6, 0 }, disease = { 0.6, 0.4, 0 } }
-local function fakeDebuffs(f, list, o)
-	f.fakeDeb = f.fakeDeb or {}
-	for _, b in ipairs(f.fakeDeb) do b:Hide() end
+local function fakeIcons(f, slot, list, o)
+	f.fakeIco = f.fakeIco or {}
+	f.fakeIco[slot] = f.fakeIco[slot] or {}
+	local mine = f.fakeIco[slot]
+	for _, b in ipairs(mine) do b:Hide() end
 	if not (o.want and list) then return end
-	local host = debuffHost(f)
+	local host = debuffHost(f, o)
 	local dx = o.growX == "Left" and -1 or 1
 	for i = 1, math.min(#list, o.max) do
 		local e = list[i]
-		local b = f.fakeDeb[i]
+		local b = mine[i]
 		if not b or b.size ~= o.size or b.sig ~= debuffSig(o) then
 			if b then b:Hide() end
 			b = CreateFrame("Frame", nil, host)
 			b.d = debuffDress(b, o.size, o)
-			b.d.icon:SetColorTexture(T:RGB("tile"))
+			local tex = o.fakeSpell and call(_G.C_Spell and _G.C_Spell.GetSpellTexture, o.fakeSpell)
+			if tex then b.d.icon:SetTexture(tex) else b.d.icon:SetColorTexture(T:RGB("tile")) end
 			b.size, b.sig = o.size, debuffSig(o)
-			f.fakeDeb[i] = b
+			mine[i] = b
 		end
 		local c = TYPE_COLOR[e[1]]
-		if c then b.d.edge:SetVertexColor(c[1], c[2], c[3]) else b.d.edge:SetVertexColor(T:RGB("loss")) end
+		if c then b.d.edge:SetVertexColor(c[1], c[2], c[3]) else b.d.edge:SetVertexColor(T:RGB(o.edge or "loss")) end
 		b.d.dur:SetText(e[2] or "")
 		b.d.count:SetText(e[3] or "")
 		b:ClearAllPoints()
-		b:SetPoint(o.point, f, o.point, o.x + dx * (i - 1) * (o.size + 2), o.y)
+		b:SetPoint(o.point, f, o.rel or o.point, o.x + dx * (i - 1) * (o.size + 2), o.y)
 		b:Show()
 	end
 end
+
+local function fakeDebuffs(f, list, o) fakeIcons(f, "deb", list, o) end
 
 -- Réglages des débuffs d'une barre (dans la barre, avant le %)
 local function debuffOpts(f)
@@ -378,9 +396,40 @@ local function debuffOpts(f)
 		y = -math.floor((h - size) / 2), growX = "Left", growY = "Down" }
 end
 
+-- Soins sur la durée et défensif (docs/maquette-ui-groupe-soins.png) : hors de la barre, les soins collés à
+-- droite (rangée vers la droite), le défensif collé à gauche, de la hauteur de la barre
+local SIDE = 4
+local function hotOpts(f)
+	local s = S()
+	local h = f.pet and petHeight() or (s.height or 38)
+	local size = math.max(8, math.min(s.hotSize or 28, h))
+	return { want = s.hots ~= false, others = s.hotOthers == true, max = s.hotMax or 3, size = size,
+		dur = s.hotDur ~= false, count = true, point = "TOPLEFT", rel = "TOPRIGHT", x = SIDE,
+		y = -math.floor((h - size) / 2), growX = "Right", growY = "Down", free = true, edge = "label", fakeSpell = 139 }
+end
+
+local function defOpts(f)
+	local s = S()
+	local h = f.pet and petHeight() or (s.height or 38)
+	return { want = s.defensives ~= false, max = 1, size = h, dur = s.hotDur ~= false, count = false,
+		point = "TOPRIGHT", rel = "TOPLEFT", x = -SIDE, y = 0, growX = "Left", growY = "Down", free = true,
+		edge = "gold", fakeSpell = 642 }
+end
+
+-- Place prise de chaque côté de la barre (bloc du mode édition, écart entre barres en ligne)
+local function sidePads()
+	local s, h = S(), S().height or 38
+	local left = s.defensives ~= false and (h + SIDE) or 0
+	local size = math.max(8, math.min(s.hotSize or 28, h))
+	local right = s.hots ~= false and (SIDE + (s.hotMax or 3) * (size + 2)) or 0
+	return left, right
+end
+
 dispelBox = function(f)
 	dispelBoxFor(f, S().dispel ~= false, S().width or 260, f.pet and petHeight() or (S().height or 38))
 	debuffBoxFor(f, debuffOpts(f))
+	buffBoxFor(f, "hots", hotOpts(f))
+	buffBoxFor(f, "def", defOpts(f))
 end
 
 ---------------------------------------------------------------------------
@@ -604,11 +653,19 @@ local function configString(pet)
 	]]):format(S().width or 260, pet and petHeight() or (S().height or 38))
 end
 
+-- Écart entre deux barres : en ligne, la place des soins et du défensif s'y ajoute
+local function step()
+	if S().layout ~= "row" then return GAP end
+	local left, right = sidePads()
+	return GAP + left + right
+end
+
 local function holderSize()
 	local n = 5
-	local w, h = GL.Size(n, S().width or 260, S().height or 38, GAP, S().layout == "row")
+	local left, right = sidePads()
+	local w, h = GL.Size(n, S().width or 260, S().height or 38, step(), S().layout == "row")
 	if S().pets ~= false then h = h + GAP + petHeight() end -- un familier sous les joueurs, au mode édition
-	holder:SetSize(w, h)
+	holder:SetSize(w + left + right, h)
 end
 
 local function place()
@@ -621,6 +678,8 @@ end
 local function layoutFakes()
 	local row = S().layout == "row"
 	local w, h = S().width or 260, S().height or 38
+	local left = sidePads()
+	local gapX = step()
 	local players = 0
 	for _, f in ipairs(fakes) do
 		if not f.pet then players = players + 1 end
@@ -632,16 +691,18 @@ local function layoutFakes()
 			f:SetSize(w, petHeight())
 			f:SetShown(testing and S().pets ~= false)
 			local below = row and h or players * (h + GAP) - GAP
-			f:SetPoint("TOPLEFT", holder, "TOPLEFT", (i - players - 1) * (w + GAP), -(below + GAP))
+			f:SetPoint("TOPLEFT", holder, "TOPLEFT", left + (i - players - 1) * (w + gapX), -(below + GAP))
 		elseif row then
 			f:SetSize(w, h)
-			f:SetPoint("TOPLEFT", holder, "TOPLEFT", (i - 1) * (w + GAP), 0)
+			f:SetPoint("TOPLEFT", holder, "TOPLEFT", left + (i - 1) * (w + gapX), 0)
 		else
 			f:SetSize(w, h)
-			f:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -(i - 1) * (h + GAP))
+			f:SetPoint("TOPLEFT", holder, "TOPLEFT", left, -(i - 1) * (h + GAP))
 		end
 		refresh(f, f.data)
 		fakeDebuffs(f, f.data.debuffs, debuffOpts(f))
+		fakeIcons(f, "hots", f.data.hots, hotOpts(f))
+		fakeIcons(f, "def", f.data.def, defOpts(f))
 	end
 end
 
@@ -649,14 +710,14 @@ local function apply()
 	if not built then return end
 	if InCombatLockdown() then return UI:AfterCombat(apply) end
 	holderSize()
-	local point, x, y = GL.Flow(S().layout == "row", GAP)
+	local point, x, y = GL.Flow(S().layout == "row", step())
 	header:SetAttribute("initialConfigFunction", configString())
 	header:SetAttribute("point", point)
 	header:SetAttribute("xOffset", x)
 	header:SetAttribute("yOffset", y)
 	header:SetAttribute("showPlayer", S().showMe ~= false)
 	header:ClearAllPoints()
-	header:SetPoint("TOPLEFT", holder, "TOPLEFT")
+	header:SetPoint("TOPLEFT", holder, "TOPLEFT", (sidePads()), 0)
 	-- familiers : sous tous les joueurs (l'en-tête du jeu prend la taille de ses barres)
 	petHeader:SetAttribute("initialConfigFunction", configString(true))
 	petHeader:SetAttribute("point", point)
@@ -721,12 +782,13 @@ end
 ---------------------------------------------------------------------------
 local FAKE = {
 	{ class = "PALADIN", name = "Nestor", hp = 92, pw = 60, pType = 0, role = "TANK", leader = true,
-		debuffs = { { nil, "12", "3" }, { nil, "4" } } },
+		debuffs = { { nil, "12", "3" }, { nil, "4" } }, hots = { { nil, "12" }, { nil, "8" } }, def = { { nil, "6" } } },
 	{ class = "PRIEST", name = "Prêt Asoigner", hp = 71, pw = 35, pType = 0, role = "HEALER", inc = 12,
-		debuffs = { { "curse", "28" } } },
-	{ class = "MAGE", name = "Brindille", hp = 38, inc = 20, pw = 80, pType = 0, role = "DAMAGER", mark = 1, target = true },
+		debuffs = { { "curse", "28" } }, hots = { { nil, "15" } } },
+	{ class = "MAGE", name = "Brindille", hp = 38, inc = 20, pw = 80, pType = 0, role = "DAMAGER", mark = 1, target = true,
+		hots = { { nil, "9" }, { nil, "3" }, { nil, "21" } } },
 	{ class = "ROGUE", name = "Arsène Lupink", hp = 100, pw = 90, pType = 3, role = "DAMAGER", far = true,
-		debuffs = { { "poison", "9", "2" }, { "disease", "1m" }, { nil, "6" } } },
+		debuffs = { { "poison", "9", "2" }, { "disease", "1m" }, { nil, "6" } }, def = { { nil, "4" } } },
 	{ class = "WARRIOR", name = "Morne Plume", hp = 0, role = "DAMAGER", dead = true },
 	{ class = "PALADIN", name = "Croc", hp = 84, pw = 70, pType = 2, pet = true },
 }
@@ -881,7 +943,7 @@ end
 UI.GroupKit = {
 	call = call, known = known, yes = yes, issecret = issecret,
 	dispelLook = dispelLook, dispelBoxFor = dispelBoxFor, noMouse = noMouse, wave = wave,
-	debuffBoxFor = debuffBoxFor, fakeDebuffs = fakeDebuffs,
+	debuffBoxFor = debuffBoxFor, fakeDebuffs = fakeDebuffs, buffBoxFor = buffBoxFor, fakeIcons = fakeIcons,
 	applyGroup = function() apply() end, groupSettings = function() return S() end,
 }
 
@@ -904,7 +966,8 @@ el = UI.Elements:Register({
 	reload = true, -- cadres de groupe du jeu rendus après un /reload
 	settings = { width = 260, height = 38, text = "pct", layout = "column", showMe = true, power = true,
 		dispel = true, fade = true, alpha = 90, pets = true, heals = true,
-		debuffs = true, debuffMode = "important", debuffMax = 3, debuffSize = 26, debuffDur = true, debuffCount = true }, -- et pos = { point, x, y, relPoint }
+		debuffs = true, debuffMode = "important", debuffMax = 3, debuffSize = 26, debuffDur = true, debuffCount = true,
+		hots = true, hotOthers = false, hotMax = 3, hotSize = 28, hotDur = true, defensives = true }, -- et pos = { point, x, y, relPoint }
 	page = { build = buildPage, onShow = showPage },
 	Enable = function()
 		UI:AfterCombat(build)

@@ -138,9 +138,14 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     Cadres de groupe (maquette docs/maquette-ui-groupe.png validée le 11/12/2026, 2e essai) : 1) groupe en barres
     simples (0.38.0) ; 2) raid en tuiles (0.39.0) ; soins prévisionnels (0.39.1) ; 3) débuffs (maquette
     docs/maquette-ui-groupe-debuffs.png validée le 11/12/2026, relevé /hui debuffs) : 0.40.0.
-    Plus tard (demande du joueur, 11/12/2026) : soins sur la durée (tes HoT : récupération, rénovation...) et
-    temps de recharge défensifs (bouclier divin, mur protecteur...) sur les barres de groupe et les tuiles de raid ;
-    même conteneur d'effets du jeu (buffs, filtres du jeu : tes effets, défensifs) ; maquette à faire.
+    4) soins sur la durée et défensifs (maquette docs/maquette-ui-groupe-soins.png validée le 12/12/2026, relevé
+    /hui defensifs : notre propre liste de sorts) : 0.42.0.
+    Plus tard (demande du joueur, 12/12/2026) : filtre à la main, ajouter ou retirer des buffs et débuffs (soins,
+    défensifs, débuffs) ; le conteneur du jeu accepte includeSpellIDs et excludeSpellIDs (vus dans EllesmereUI) ;
+    réglé hors combat ; un nom de sort a un n° par rang : tous les garder (rangs bas lancés par les autres et pour
+    le mana) ; on tape le nom (gardé tel quel) ; tes sorts : tous les rangs que ton perso a appris, suivis quand il
+    en apprend (idée du joueur) ; sorts des autres et des monstres : HydreUI parcourt une fois les n° du jeu hors
+    combat, en fond, et garde le résultat ; maquette à faire.
 
 ## Plus tard
 

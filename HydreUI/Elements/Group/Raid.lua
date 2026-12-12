@@ -112,9 +112,27 @@ local function debuffOpts()
 		growX = "Left", growY = "Up" }
 end
 
+-- Soins sur la durée en bas à gauche, défensif en haut à gauche, par-dessus le rôle (docs/maquette-ui-groupe-soins.png)
+local function hotSize() return math.max(8, math.min(S().hotSize or 12, math.floor(H() / 2))) end
+local function hotOpts()
+	local s = S()
+	return { want = s.hots ~= false, others = s.hotOthers == true, max = s.hotMax or 2, size = hotSize(),
+		dur = s.hotDur == true, count = false, point = "BOTTOMLEFT", x = 3, y = 3, growX = "Right", growY = "Up",
+		edge = "label", fakeSpell = 139 }
+end
+
+local function defOpts()
+	local s = S()
+	return { want = s.defensives ~= false, max = 1, size = math.min(hotSize() + 4, math.floor(H() / 2)),
+		dur = s.hotDur == true, count = false, point = "TOPLEFT", x = 3, y = -3, growX = "Right", growY = "Down",
+		edge = "gold", fakeSpell = 642 }
+end
+
 dispelBox = function(f)
 	GK.dispelBoxFor(f, S().dispel ~= false, W(), H())
 	GK.debuffBoxFor(f, debuffOpts())
+	GK.buffBoxFor(f, "hots", hotOpts())
+	GK.buffBoxFor(f, "def", defOpts())
 end
 
 ---------------------------------------------------------------------------
@@ -362,6 +380,8 @@ local function layoutFakes()
 		end
 		refresh(f, f.data)
 		GK.fakeDebuffs(f, f.data.debuffs, debuffOpts())
+		GK.fakeIcons(f, "hots", f.data.hots, hotOpts())
+		GK.fakeIcons(f, "def", f.data.def, defOpts())
 	end
 end
 
@@ -426,18 +446,20 @@ end
 -- Mode test : les quatre groupes de la maquette, plus quatre (un raid de 40), animés
 ---------------------------------------------------------------------------
 local FAKE = {
-	{ class = "PALADIN", name = "Nestor", hp = 100, role = "TANK", debuffs = { { nil, "12", "3" } } },
+	{ class = "PALADIN", name = "Nestor", hp = 100, role = "TANK", debuffs = { { nil, "12", "3" } },
+		hots = { { nil, "12" }, { nil, "8" } }, def = { { nil, "6" } } },
 	{ class = "PRIEST", name = "Prêt A.", hp = 84, role = "HEALER" },
-	{ class = "MAGE", name = "Brindille", hp = 52, target = true, mark = 1 },
-	{ class = "ROGUE", name = "Arsène", hp = 27, inc = 18, debuffs = { { "poison", "9", "2" }, { "disease", "1m" } } },
+	{ class = "MAGE", name = "Brindille", hp = 52, target = true, mark = 1, hots = { { nil, "9" } } },
+	{ class = "ROGUE", name = "Arsène", hp = 27, inc = 18, debuffs = { { "poison", "9", "2" }, { "disease", "1m" } },
+		hots = { { nil, "4" } } },
 	{ class = "WARRIOR", name = "Morne", hp = 95 },
 	{ class = "HUNTER", name = "Gros Sous", hp = 84 },
 	{ class = "DRUID", name = "Ronce", hp = 52, role = "HEALER" },
-	{ class = "SHAMAN", name = "Céleste", hp = 27, inc = 10 },
+	{ class = "SHAMAN", name = "Céleste", hp = 27, inc = 10, hots = { { nil, "7" }, { nil, "11" } } },
 	{ class = "HUNTER", name = "Pic-Vert", hp = 0, dead = true },
-	{ class = "PALADIN", name = "Lame", hp = 100 },
+	{ class = "PALADIN", name = "Lame", hp = 100, def = { { nil, "9" } } },
 	{ class = "PRIEST", name = "Ombre", hp = 52, inc = 25, debuffs = { { nil, "20" }, { "curse" } } },
-	{ class = "SHAMAN", name = "Valérien", hp = 27, role = "HEALER" },
+	{ class = "SHAMAN", name = "Valérien", hp = 27, role = "HEALER", hots = { { nil, "14" } } },
 	{ class = "ROGUE", name = "Tisane", hp = 95, far = true },
 	{ class = "WARRIOR", name = "Écorce", hp = 100 },
 	{ class = "HUNTER", name = "Givre", hp = 84, debuffs = { { nil, "3" } } },
@@ -649,6 +671,57 @@ local function showDebuffs(frame)
 	end
 end
 
+-- Sous-rubrique « Soins » (docs/maquette-ui-groupe-soins.png) : à gauche le groupe, à droite le raid
+local function buildHots(frame)
+	local c = {}
+	local function column(x, title, settings, applyFn, maxMax, sizeMax)
+		local host = CreateFrame("Frame", nil, frame)
+		host:SetPoint("TOPLEFT", frame, "TOPLEFT", x, 0)
+		host:SetSize(COL_W, 10)
+		local rows = Widgets:Rows(host, COL_W, ROW_H, GAP_ROWS)
+		local k = {}
+		local function set(key)
+			return function(v)
+				settings()[key] = v
+				applyFn()
+			end
+		end
+		local function slider(key, min, max)
+			k[key] = Widgets:Slider(frame, { min = min, max = max, step = 1, width = SLIDER_W, value = settings()[key],
+				onChange = set(key) })
+			return k[key]
+		end
+		local function switch(key)
+			k[key] = Widgets:Switch(frame, set(key))
+			return k[key]
+		end
+		rows:Section(title)
+		rows:Row(L.HT_SHOW, L.HT_SHOW_DESC, switch("hots"))
+		rows:Row(L.HT_OTHERS, nil, switch("hotOthers"))
+		rows:Row(L.DB_MAX, nil, slider("hotMax", 1, maxMax))
+		rows:Row(L.HT_DEF, L.HT_DEF_DESC, switch("defensives"))
+		rows:Row(L.DB_SIZE, L.HT_SIZE_DESC, slider("hotSize", 8, sizeMax))
+		rows:Row(L.DB_DUR, L.DB_DUR_DESC, switch("hotDur"))
+		k.settings = settings
+		return k
+	end
+	c.group = column(0, L.GF_SUB, GK.groupSettings, GK.applyGroup, 5, 40)
+	c.raid = column(COL_W + COL_GAP, L.RF_SUB, S, apply, 4, 30)
+	frame.controls = c
+end
+
+local function showHots(frame)
+	for _, k in pairs(frame.controls) do
+		local s = k.settings()
+		k.hots:SetChecked(s.hots ~= false)
+		k.hotOthers:SetChecked(s.hotOthers == true)
+		k.hotMax:SetValue(s.hotMax)
+		k.hotSize:SetValue(s.hotSize)
+		k.defensives:SetChecked(s.defensives ~= false)
+		k.hotDur:SetChecked(s.hotDur and true or false)
+	end
+end
+
 ---------------------------------------------------------------------------
 -- Déclaration
 ---------------------------------------------------------------------------
@@ -667,9 +740,11 @@ el = UI.Elements:Register({
 	reload = true, -- cadres de raid du jeu rendus après un /reload
 	settings = { width = 110, height = 46, text = "missing", layout = "columns", dispel = true, fade = true,
 		alpha = 90, heals = true, debuffs = true, debuffMode = "important", debuffMax = 2, debuffSize = 16,
-		debuffDur = false, debuffCount = true }, -- et pos = { point, x, y, relPoint }
+		debuffDur = false, debuffCount = true, hots = true, hotOthers = false, hotMax = 2, hotSize = 12, hotDur = false,
+		defensives = true }, -- et pos = { point, x, y, relPoint }
 	page = { build = buildPage, onShow = showPage },
-	extraPages = { { key = "debuffs", label = L.DB_SUB, desc = L.DB_DESC, build = buildDebuffs, onShow = showDebuffs } },
+	extraPages = { { key = "debuffs", label = L.DB_SUB, desc = L.DB_DESC, build = buildDebuffs, onShow = showDebuffs },
+		{ key = "hots", label = L.HT_SUB, desc = L.HT_DESC, build = buildHots, onShow = showHots } },
 	Enable = function()
 		UI:AfterCombat(build)
 		for _, event in ipairs(UNIT_EVENTS) do

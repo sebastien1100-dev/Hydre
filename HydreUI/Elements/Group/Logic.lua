@@ -81,3 +81,47 @@ function GL.DebuffGroups(mode, F)
 	list[#list + 1] = { key = "prio", filter = harm .. notCC, cand = { isBossAura = false, isPriorityAura = true } }
 	return list
 end
+
+-- Soins sur la durée et défensifs (docs/maquette-ui-groupe-soins.png) : le jeu ne marque aucun défensif sur Forever
+-- (relevé /hui defensifs, 0.41.2) ; notre propre liste de n° de sorts, tous rangs, passée au conteneur d'effets du
+-- jeu (includeSpellIDs), qui la suit aussi en combat. N° vérifiés en jeu : bénédiction de protection 5599.
+GL.HOTS = {
+	139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315, 25221, 25222, -- rénovation
+	17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901, 25217, 25218, -- mot de pouvoir : bouclier
+	41635, -- prière de guérison
+	774, 1058, 1430, 2090, 2091, 3627, 8910, 9839, 9840, 9841, 25299, 26981, 26982, -- récupération
+	8936, 8938, 8939, 8940, 8941, 9750, 9856, 9857, 9858, 26980, -- rétablissement
+	33763, -- fleur de vie
+	974, 32593, 32594, -- bouclier de terre
+}
+GL.DEFENSIVES = {
+	642, 1020, -- bouclier divin
+	498, 5573, -- protection divine
+	1022, 5599, 10278, -- bénédiction de protection
+	871, -- mur protecteur
+	12976, -- dernier rempart
+	5277, 26669, -- évasion
+	31224, -- cape d'ombre
+	11958, 45438, -- bloc de glace
+	22812, -- écorce
+	19263, -- dissuasion
+	33206, -- suppression de la douleur
+}
+
+-- Liste » ensemble { [n°] = true } (forme attendue par includeSpellIDs)
+function GL.SpellSet(list)
+	local set = {}
+	for _, id in ipairs(list) do set[id] = true end
+	return set
+end
+
+-- Groupe du conteneur : « hots » (tes soins ; ceux des autres soigneurs aussi si others), « def » (défensifs)
+function GL.BuffGroups(kind, others, F)
+	F = F or {}
+	local help = F.Helpful or "HELPFUL"
+	if kind == "def" then
+		return { { key = "def", filter = help, cand = { includeSpellIDs = GL.SpellSet(GL.DEFENSIVES) } } }
+	end
+	local filter = others and help or (help .. "|" .. (F.Player or "PLAYER"))
+	return { { key = "hots", filter = filter, cand = { includeSpellIDs = GL.SpellSet(GL.HOTS) } } }
+end
