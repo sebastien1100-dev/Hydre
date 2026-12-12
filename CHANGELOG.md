@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.113 · 12/12/2026
+
+- Modules : un module qui tombe en erreur au démarrage rend ce qu'il avait déjà mis en place (avant, des morceaux
+  pouvaient rester actifs alors que le module était marqué en erreur).
+
 ## 0.7.112 · 12/12/2026
 
 - Réglages : après un changement de « Couleur d'Hydre », le point « /reload en attente » reste sur la flèche même si

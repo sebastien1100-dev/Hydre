@@ -111,6 +111,9 @@ function Modules:Enable(m)
 	if m.OnEnable then
 		local ok, err = pcall(m.OnEnable, m)
 		if not ok then
+			-- 0.7.113 : ce qui a été posé avant l'erreur est rendu (OnDisable, ses propres erreurs tues :
+			-- le module n'est qu'à moitié prêt)
+			if m.OnDisable then pcall(m.OnDisable, m) end
 			Hydre:OffAll(m)
 			m.failed = true
 			Hydre:Print(L.MODULE_ERROR, m.name, tostring(err))
