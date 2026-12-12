@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.41.1 · 12/12/2026
+
+- Réglages : textes d'aide raccourcis sous « Empilement » (jets de butin) et « Lesquels » (débuffs), qui passaient
+  sous les boutons.
+
 ## 0.41.0 · 12/12/2026
 
 - Cadres d'unité : ton cadre et celui de la cible ont aussi le contour des affaiblissements que tu peux dissiper
