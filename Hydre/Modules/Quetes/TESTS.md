@@ -34,3 +34,8 @@
 1. Taper une recherche : la liste des résultats s'affiche. Cliquer « Zones » : la recherche est vidée, la liste des
    zones s'affiche ; choisir une zone : ses quêtes.
 2. Sans recherche, les onglets marchent comme avant. Aucune erreur Lua.
+
+## Perso oublié (0.7.111)
+
+1. Dans Quêtes, choisir un autre perso que celui en jeu, puis l'oublier (Personnages) et revenir dans Quêtes : la
+   page montre le perso en jeu, dans la zone où l'on est. Aucune erreur Lua.

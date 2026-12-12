@@ -646,6 +646,12 @@ function Hydre.Quetes.Refresh()
 	for _, f in ipairs({ page.who, page.summary, page.search, page.mapTitle, page.map, page.right }) do f:SetShown(ok) end
 	if not ok then return end
 	local key, c = charSel()
+	-- perso choisi oublié entre-temps : retour au perso en jeu (0.7.111 : avant, la page restait figée)
+	if not c and key ~= Data:Key() then
+		key = Data:Key()
+		c = Data:Get(key)
+		state.zone, state.offset = nil, 0
+	end
 	state.sel = key
 	if not c then return end
 	page.level = c.level or 1

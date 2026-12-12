@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.111 · 12/12/2026
+
+- Quêtes : si le perso choisi dans la page a été oublié entre-temps, la page revient au perso en jeu (avant, elle
+  restait figée sur l'ancien affichage).
+
 ## 0.7.110 · 11/12/2026
 
 - Quêtes : pendant une recherche, un clic sur l'onglet « Zones » efface la recherche et montre les zones (avant,
