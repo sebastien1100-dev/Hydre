@@ -682,6 +682,9 @@ end
 
 UI.RaidKit = { build = buildTab, preview = setPreview }
 
+-- Filtre du joueur changé (onglet « Filtres ») : conteneurs refaits (hors combat)
+UI.GroupFilters.OnChange(function() if built and el.on then apply() end end)
+
 ---------------------------------------------------------------------------
 -- Déclaration
 ---------------------------------------------------------------------------
@@ -713,6 +716,7 @@ el = UI.Elements:Register({
 			end)
 		end
 		UI:On("PLAYER_ENTERING_WORLD", el, function() if built then muteGame() end end)
+		UI.GroupFilters.Resume()
 		registerEdit()
 	end,
 	Disable = function()

@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.44.0 · 12/12/2026
+
+- « Groupes » : nouvel onglet « Filtres ». Pour les soins sur la durée, les défensifs et les débuffs : des sorts
+  ajoutés (montrés en plus ; débuffs : toujours, même « importants ») et retirés (jamais montrés), tapés par leur nom ou leur n°
+  (le n° donne le nom, puis tous ses rangs). Un sort n'est que dans une colonne : ajouté d'un côté, il quitte
+  l'autre. Chaque ligne a un interrupteur pour couper le sort sans l'enlever (ligne estompée).
+- Tous les rangs d'un sort sont gardés : HydreUI les cherche une fois dans le jeu, hors combat, en quelques
+  secondes (barre de progression), et s'en souvient. Nom introuvable : écrit en rouge. Groupe et raid suivent
+  aussitôt.
+
 ## 0.43.0 · 12/12/2026
 
 - Cadres d'unité : Groupe, Raid, Débuffs et Soins réunis dans une seule sous-rubrique « Groupes », avec des onglets

@@ -773,6 +773,26 @@ test("cadres de groupe : couleurs, rôle, place", function()
 	eq(def[1].filter, "HELPFUL", "défensifs : de tous")
 	eq(def[1].cand.includeSpellIDs[5599], true, "défensifs : bénédiction de protection (relevée en jeu)")
 	eq(def[1].cand.includeSpellIDs[139], nil, "défensifs : pas la rénovation")
+	local flt = { add = { [11] = true, [12] = true }, del = { [12] = true, [139] = true } }
+	local h = GL.BuffGroups("hots", false, {}, flt)[1].cand.includeSpellIDs
+	eq(h[11], true, "filtre : ajouté")
+	eq(h[12], nil, "filtre : ajouté puis retiré, pas montré")
+	eq(h[139], nil, "filtre : sort de base retiré")
+	eq(h[774], true, "filtre : le reste de la base gardé")
+	local dg = GL.DebuffGroups("important", { Harmful = "HARMFUL", CrowdControl = "CC" }, flt)
+	eq(dg[1].key, "added", "débuffs : les ajoutés d'abord")
+	eq(dg[1].cand.includeSpellIDs[11], true, "débuffs : ajouté dans son groupe")
+	eq(dg[1].cand.includeSpellIDs[12], nil, "débuffs : retiré pas dans les ajoutés")
+	eq(dg[3].cand.isBossAura, true, "débuffs : boss garde son filtre")
+	eq(dg[3].cand.excludeSpellIDs[11], true, "débuffs : ajouté pas deux fois")
+	eq(dg[3].cand.excludeSpellIDs[12], true, "débuffs : retiré écarté")
+	local da = GL.DebuffGroups("all", {}, { del = { [5] = true } })
+	eq(#da, 1, "tous, sans ajouté : un groupe")
+	eq(da[1].cand.excludeSpellIDs[5], true, "tous : retiré écarté")
+	eq(GL.DebuffGroups("all", {})[1].cand, nil, "sans filtre : rien d'écarté")
+	eq(GL.NormName("  Écorce  "), "écorce", "nom : majuscule accentuée")
+	eq(GL.NormName("Mot de  pouvoir : Bouclier"), "mot de pouvoir : bouclier", "nom : espaces et minuscules")
+	eq(GL.NormName("Mot de pouvoir\194\160: Bouclier"), "mot de pouvoir : bouclier", "nom : espace insécable")
 	local seen = {}
 	for _, id in ipairs(GL.HOTS) do seen[id] = true end
 	for _, id in ipairs(GL.DEFENSIVES) do eq(seen[id], nil, "aucun sort dans les deux listes : " .. id) end

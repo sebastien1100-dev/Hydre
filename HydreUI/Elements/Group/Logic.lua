@@ -67,18 +67,50 @@ end
 -- Débuffs d'un membre : groupes du conteneur d'effets du jeu. « important » : contrôles, puis de boss, puis
 -- prioritaires (ceux que le jeu met en avant sur ses cadres de raid ; idée vue dans EllesmereUI), chacun sans les
 -- précédents (jamais deux fois le même) ; « all » : tous. F : AuraUtil.AuraFilters du jeu (mots des filtres).
-function GL.DebuffGroups(mode, F)
+-- flt (filtre du joueur, 0.44.0) : { add = { [n°] = true }, del = { [n°] = true } } : les ajoutés d'abord (toujours
+-- montrés), puis les autres groupes sans les ajoutés ni les retirés (excludeSpellIDs).
+local function empty(set) return next(set or {}) == nil end
+
+local function minus(a, b)
+	local out = {}
+	for id in pairs(a or {}) do
+		if not (b and b[id]) then out[id] = true end
+	end
+	return out
+end
+
+local function union(a, b)
+	local out = {}
+	for id in pairs(a or {}) do out[id] = true end
+	for id in pairs(b or {}) do out[id] = true end
+	return out
+end
+
+function GL.DebuffGroups(mode, F, flt)
 	F = F or {}
+	flt = flt or {}
 	local harm, cc = F.Harmful or "HARMFUL", F.CrowdControl
-	if mode == "all" then return { { key = "all", filter = harm } } end
 	local list = {}
+	local added = minus(flt.add, flt.del)
+	if not empty(added) then list[#list + 1] = { key = "added", filter = harm, cand = { includeSpellIDs = added } } end
+	local out = union(flt.add, flt.del)
+	local function cand(c)
+		if empty(out) then return c end
+		c = c or {}
+		c.excludeSpellIDs = out
+		return c
+	end
+	if mode == "all" then
+		list[#list + 1] = { key = "all", filter = harm, cand = cand(nil) }
+		return list
+	end
 	local notCC = ""
 	if cc then
-		list[#list + 1] = { key = "cc", filter = harm .. "|" .. cc }
+		list[#list + 1] = { key = "cc", filter = harm .. "|" .. cc, cand = cand(nil) }
 		notCC = "|!" .. cc
 	end
-	list[#list + 1] = { key = "boss", filter = harm .. notCC, cand = { isBossAura = true } }
-	list[#list + 1] = { key = "prio", filter = harm .. notCC, cand = { isBossAura = false, isPriorityAura = true } }
+	list[#list + 1] = { key = "boss", filter = harm .. notCC, cand = cand({ isBossAura = true }) }
+	list[#list + 1] = { key = "prio", filter = harm .. notCC, cand = cand({ isBossAura = false, isPriorityAura = true }) }
 	return list
 end
 
@@ -116,12 +148,27 @@ function GL.SpellSet(list)
 end
 
 -- Groupe du conteneur : « hots » (tes soins ; ceux des autres soigneurs aussi si others), « def » (défensifs)
-function GL.BuffGroups(kind, others, F)
+-- flt : filtre du joueur (voir DebuffGroups) : ses ajoutés en plus de la liste de base, ses retirés en moins
+function GL.BuffGroups(kind, others, F, flt)
 	F = F or {}
+	flt = flt or {}
 	local help = F.Helpful or "HELPFUL"
+	local ids = minus(union(GL.SpellSet(kind == "def" and GL.DEFENSIVES or GL.HOTS), flt.add), flt.del)
 	if kind == "def" then
-		return { { key = "def", filter = help, cand = { includeSpellIDs = GL.SpellSet(GL.DEFENSIVES) } } }
+		return { { key = "def", filter = help, cand = { includeSpellIDs = ids } } }
 	end
 	local filter = others and help or (help .. "|" .. (F.Player or "PLAYER"))
-	return { { key = "hots", filter = filter, cand = { includeSpellIDs = GL.SpellSet(GL.HOTS) } } }
+	return { { key = "hots", filter = filter, cand = { includeSpellIDs = ids } } }
+end
+
+-- Nom de sort tapé par le joueur » clé de comparaison : espaces du bout retirés, minuscules (majuscules accentuées
+-- du français comprises : « Écorce » = « écorce »)
+local ACCENT = { ["É"] = "é", ["È"] = "è", ["Ê"] = "ê", ["À"] = "à", ["Â"] = "â", ["Î"] = "î", ["Ô"] = "ô",
+	["Û"] = "û", ["Ç"] = "ç", ["Ë"] = "ë", ["Ï"] = "ï" }
+function GL.NormName(s)
+	if type(s) ~= "string" then return "" end
+	s = s:gsub("\194\160", " ") -- espace insécable (« Mot de pouvoir : Bouclier »)
+	s = s:gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " "):lower()
+	for up, low in pairs(ACCENT) do s = s:gsub(up, low) end
+	return s
 end

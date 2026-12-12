@@ -835,6 +835,27 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
       ligne dans la discussion à la fin du jet.
 - [ ] /reload pendant un jet : la ligne revient. Aucune erreur (BugSack).
 
+## Cadres de groupe et de raid : filtres (0.44.0)
+
+- [ ] Redémarrage complet du jeu (nouveau fichier). « Groupes » : 4e onglet « Filtres » ; boutons Soins sur la
+      durée, Défensifs, Débuffs ; ligne « De base » (noms des sorts dans la langue du jeu) ; colonnes Ajoutés et
+      Retirés, une case « nom ou n° du sort » et « Ajouter » chacune.
+- [ ] Taper « Régénération » (ou un sort de ta classe) puis Entrée : la ligne apparaît, « recherche des rangs... »
+      avec la barre qui avance, quelques secondes, sans saccade gênante ; puis l'icône et « rangs : N ».
+- [ ] Taper un n° (ex. 774) : la ligne prend le nom du sort (« Récupération ») et tous ses rangs.
+- [ ] Un sort dans « Ajoutés » puis tapé dans « Retirés » : il passe dans « Retirés » et quitte « Ajoutés ».
+- [ ] L'interrupteur d'une ligne coupé : la ligne s'estompe, le sort ne compte plus (sur les barres aussi) ;
+      rallumé : il revient. Gardé après /reload.
+- [ ] Un nom inventé : « introuvable dans le jeu » en rouge. La croix enlève une ligne.
+- [ ] Soins, « Retirés » : « Rénovation » ; prêtre : ta Rénovation ne s'affiche plus sur les barres (en combat
+      aussi) ; enlevée de la liste : elle revient.
+- [ ] Défensifs, « Ajoutés » : un buff de ta classe (ex. « Bouclier de mana ») : il s'affiche à gauche de la barre,
+      liseré d'or.
+- [ ] Débuffs, « Retirés » : un débuff ordinaire avec le réglage « Tous » : il ne s'affiche plus ; « Ajoutés » avec
+      « Importants » : il s'affiche.
+- [ ] Combat pendant une recherche : « recherche en pause (combat) », reprend après. /reload : listes gardées, pas
+      de nouvelle recherche. Aucune erreur.
+
 ## Cadres de groupe et de raid : page « Groupes » à onglets (0.43.0)
 
 - [ ] « Cadres d'unité » : une seule sous-rubrique « Groupes » (plus de Groupe, Raid, Débuffs, Soins) ; onglets

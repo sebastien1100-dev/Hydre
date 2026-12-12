@@ -13,6 +13,7 @@ local L = UI.L
 local T = UI.Theme
 local Widgets = UI.Widgets
 local GL = UI.GroupLogic
+local FL = UI.GroupFilters
 
 local CreateFrame = _G.CreateFrame
 local UIParent = _G.UIParent
@@ -302,7 +303,7 @@ end
 -- Conteneur d'effets d'une barre, rangé dans f[slot] : « debuffs », « hots » ou « def » ; groups : ceux du conteneur
 local function auraBoxFor(f, slot, o, groups)
 	if f.fake or not f.unit then return end
-	local sig = debuffSig(o)
+	local sig = debuffSig(o) .. ":" .. FL.version -- filtre du joueur changé : conteneur refait
 	local box = f[slot]
 	if box and f[slot .. "Sig"] ~= sig and not InCombatLockdown() then
 		pcall(box.SetUnit, box, nil)
@@ -342,12 +343,12 @@ local function auraBoxFor(f, slot, o, groups)
 end
 
 local function debuffBoxFor(f, o)
-	auraBoxFor(f, "debuffs", o, GL.DebuffGroups(o.mode, _G.AuraUtil and _G.AuraUtil.AuraFilters))
+	auraBoxFor(f, "debuffs", o, GL.DebuffGroups(o.mode, _G.AuraUtil and _G.AuraUtil.AuraFilters, FL.Sets("deb")))
 end
 
 -- Soins sur la durée (kind « hots ») ou défensif (« def ») d'une barre : notre liste de sorts (GL.BuffGroups)
 local function buffBoxFor(f, kind, o)
-	auraBoxFor(f, kind, o, GL.BuffGroups(kind, o.others, _G.AuraUtil and _G.AuraUtil.AuraFilters))
+	auraBoxFor(f, kind, o, GL.BuffGroups(kind, o.others, _G.AuraUtil and _G.AuraUtil.AuraFilters, FL.Sets(kind)))
 end
 
 -- Mode test : fausses icônes (list = { { type, durée, charges }... }), placées comme les vraies ; slot : rangée
@@ -998,7 +999,7 @@ end
 -- Page « Groupes » (docs/maquette-ui-groupes-onglets.png, A) : onglets 5 joueurs (le groupe), 20 et 40 joueurs (le
 -- raid, Raid.lua : UI.RaidKit) ; chaque onglet défile à la molette.
 local pendingTab
-local TAB_KEYS = { "p5", "p20", "p40" }
+local TAB_KEYS = { "p5", "p20", "p40", "flt" }
 
 local function buildPage(frame)
 	local width = COL_W * 2 + COL_GAP
@@ -1008,11 +1009,13 @@ local function buildPage(frame)
 		for k2, b in pairs(bodies) do b:SetShown(k2 == key) end
 		local b = bodies[key]
 		if b and b.child.Refresh then b.child.Refresh() end
+		if b then b:SetContentHeight(b.child.height or 10) end
 		if b then _G.C_Timer.After(0, b.Sync) end
 		if UI.RaidKit then UI.RaidKit.preview(key) end
 		frame.tab = key
 	end
-	tabs = Widgets:Tabs(frame, width, { { "p5", L.GS_TAB5 }, { "p20", L.GS_TAB20 }, { "p40", L.GS_TAB40 } }, show)
+	tabs = Widgets:Tabs(frame, width, { { "p5", L.GS_TAB5 }, { "p20", L.GS_TAB20 }, { "p40", L.GS_TAB40 },
+		{ "flt", L.GS_TABF } }, show)
 	tabs:SetPoint("TOPLEFT", 0, 6)
 	for _, key in ipairs(TAB_KEYS) do
 		local s = Widgets:Scroll(frame)
@@ -1020,6 +1023,9 @@ local function buildPage(frame)
 		s:SetPoint("BOTTOMRIGHT", 0, 0)
 		if key == "p5" then
 			buildTab(s.child)
+		elseif key == "flt" then
+			s.child.onHeight = function(h) s:SetContentHeight(h) end
+			FL.Build(s.child)
 		elseif UI.RaidKit then
 			UI.RaidKit.build(s.child, key)
 		end
@@ -1042,6 +1048,9 @@ openTab = function(key)
 	pendingTab = key
 	UI.Window:Open("el:cadres:groupe")
 end
+-- Filtre du joueur changé : conteneurs refaits (hors combat)
+FL.OnChange(function() if built and el.on then apply() end end)
+
 -- Pièces partagées avec les cadres de raid (Raid.lua, chargé après)
 UI.GroupKit = {
 	call = call, known = known, yes = yes, issecret = issecret,
@@ -1081,6 +1090,7 @@ el = UI.Elements:Register({
 			pcall(UI.On, UI, event, el, function() if built then refreshAll() end end)
 		end
 		UI:On("PLAYER_ENTERING_WORLD", el, function() if built then muteGame() end end)
+		FL.Resume()
 		registerEdit()
 	end,
 	Disable = function()

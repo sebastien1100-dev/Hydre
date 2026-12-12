@@ -142,7 +142,7 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     /hui defensifs : notre propre liste de sorts) : 0.42.0.
     5) réglages réunis dans « Groupes », onglets 5, 20, 40 joueurs (maquette docs/maquette-ui-groupes-onglets.png,
     A, validée le 12/12/2026) : 0.43.0 ; 6) onglet « Filtres » (docs/maquette-ui-groupe-filtres.png, validée le
-    12/12/2026) : à faire.
+    12/12/2026) : 0.44.0.
     Idée d'origine (demande du joueur, 12/12/2026) : filtre à la main, ajouter ou retirer des buffs et débuffs (soins,
     défensifs, débuffs) ; le conteneur du jeu accepte includeSpellIDs et excludeSpellIDs (vus dans EllesmereUI) ;
     réglé hors combat ; un nom de sort a un n° par rang : tous les garder (rangs bas lancés par les autres et pour
