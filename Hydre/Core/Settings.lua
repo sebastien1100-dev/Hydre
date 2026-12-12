@@ -67,9 +67,12 @@ local function build(frame)
 	row(L.SET_SCALE, L.SET_SCALE_DESC, scale)
 
 	-- couleur d'Hydre (0.7.46) : turquoise ou couleur de classe ; prise en compte après un /reload
+	-- 0.7.112 : le point « /reload en attente » est noté à part, pour qu'un module coupé ou activé ne l'efface pas
+	local accentLoaded = s.accentClass and true or false
 	local accent = Widgets:Switch(frame, function(checked)
 		s.accentClass = checked
-		Hydre.Window:SetReloadPending(true)
+		Hydre.Window.accentPending = (checked and true or false) ~= accentLoaded
+		Hydre.Modules:UpdatePending()
 	end)
 	accent:SetChecked(s.accentClass)
 	row(L.SET_ACCENT, L.SET_ACCENT_DESC, accent)

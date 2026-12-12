@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.112 · 12/12/2026
+
+- Réglages : après un changement de « Couleur d'Hydre », le point « /reload en attente » reste sur la flèche même si
+  l'on active ou coupe ensuite un module (avant, il disparaissait) ; il s'en va si l'on remet le réglage comme avant.
+
 ## 0.7.111 · 12/12/2026
 
 - Quêtes : si le perso choisi dans la page a été oublié entre-temps, la page revient au perso en jeu (avant, elle

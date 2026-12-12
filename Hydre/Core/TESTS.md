@@ -218,3 +218,9 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
    couleur de classe du perso en jeu ; le logo reste turquoise.
 3. Se connecter avec un perso d'une autre classe : sa couleur à lui.
 4. Couper le réglage, /reload : tout redevient turquoise. Aucune erreur Lua.
+
+## Point « /reload en attente » et couleur d'Hydre (0.7.112)
+
+1. Changer « Couleur d'Hydre » : point sur la flèche. Dans Modules, couper puis réactiver un module qui n'a pas besoin
+   d'un /reload : le point reste.
+2. Remettre « Couleur d'Hydre » comme avant : le point s'en va (si aucun module n'attend de /reload). Aucune erreur Lua.

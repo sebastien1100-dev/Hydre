@@ -139,7 +139,7 @@ function Modules:Start(m)
 end
 
 function Modules:UpdatePending()
-	local any = false
+	local any = Hydre.Window.accentPending and true or false
 	for _, m in ipairs(list) do
 		if self:IsPending(m) then any = true break end
 	end
