@@ -220,20 +220,20 @@ local function copyIcon(b)
 	tile.icon:SetVertexColor(src:GetVertexColor())
 end
 
--- Une case du tiroir : coins arrondis, liseré gris (clair au survol), copie de l'image de l'addon ; le bouton de
+-- Une case du tiroir : carré net, liseré gris (clair au survol), copie de l'image de l'addon ; le bouton de
 -- l'addon, invisible, reste posé dessus (son clic, son infobulle).
 local function tileFor(b)
 	local tile = CreateFrame("Frame", nil, drawer)
 	tile:SetSize(CELL, CELL)
 	local mask = tile:CreateMaskTexture()
-	mask:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetTexture(T.tex.iconMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	mask:SetAllPoints()
 	tile.edge = tile:CreateTexture(nil, "BACKGROUND")
 	tile.edge:SetAllPoints()
 	tile.edge:SetColorTexture(T:RGB("line2"))
 	tile.edge:AddMaskTexture(mask)
 	local inner = tile:CreateMaskTexture()
-	inner:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	inner:SetTexture(T.tex.iconMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	inner:SetPoint("TOPLEFT", 1, -1)
 	inner:SetPoint("BOTTOMRIGHT", -1, 1)
 	local bg = tile:CreateTexture(nil, "BACKGROUND", nil, 1)

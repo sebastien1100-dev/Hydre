@@ -4,7 +4,7 @@
 -- En combat, le jeu ne laisse lire aucun effet aux addons (relevé /hui effets) : HydreUI se sert du conteneur d'effets
 -- du jeu (cadre « AuraContainer », idée vue dans EllesmereUI, rien de copié ; essai /hui conteneur) : on le lie à une
 -- unité, le jeu y dessine lui-même les effets ; HydreUI ne fait que préparer chaque bouton à sa création (icône
--- arrondie, liseré, durée, charges). Après sa création, un bouton n'accepte plus rien en combat : un réglage changé
+-- carrée, liseré, durée, charges). Après sa création, un bouton n'accepte plus rien en combat : un réglage changé
 -- refait les conteneurs, hors combat. Les buffs et débuffs du jeu sont cachés, puis rendus quand l'élément est coupé.
 -- Mode test (tête « Mode test » du mode édition, docs/maquette-ui-mode-test.png) : de faux effets, tenus par
 -- HydreUI, à la place des vrais, pour voir les réglages ; coupé à la fin du mode édition (un combat le ferme).
@@ -218,10 +218,10 @@ end
 local function dress(button, kind)
 	local d = {}
 	d.outer = button:CreateMaskTexture()
-	d.outer:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	d.outer:SetTexture(T.tex.iconMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	d.outer:SetAllPoints()
 	local inner = button:CreateMaskTexture()
-	inner:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	inner:SetTexture(T.tex.iconMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	inner:SetPoint("TOPLEFT", 1, -1)
 	inner:SetPoint("BOTTOMRIGHT", -1, 1)
 
@@ -235,12 +235,6 @@ local function dress(button, kind)
 	d.icon:SetPoint("BOTTOMRIGHT", -1, 1)
 	d.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	d.icon:AddMaskTexture(inner)
-	-- voile sombre sur l'icône quand la durée est écrite dessus (plus lisible)
-	d.veil = button:CreateTexture(nil, "ARTWORK", nil, 1)
-	d.veil:SetAllPoints(d.icon)
-	d.veil:SetColorTexture(0, 0, 0, 0.4)
-	d.veil:AddMaskTexture(inner)
-	d.veil:Hide()
 
 	d.count = button:CreateFontString(nil, "OVERLAY")
 	T:Apply(d.count, "unitValue", "white")
@@ -257,13 +251,13 @@ local function fit(button, d, size, t)
 	button:SetSize(size, size)
 	T:SetFontSize(d.count, "unitValue", countSize(size), nil, "OUTLINE")
 	local inside = t.pos == "inside"
-	-- sur l'icône : contour épais, ombre et voile (demande du joueur : on lisait mal le chiffre sur l'image)
+	-- sur l'icône : contour épais et ombre (demande du joueur : on lisait mal le chiffre sur l'image) ; plus de voile
+	-- sombre sur l'image (HydreUI 0.46.2 : on aurait dit un voile devant les icônes)
 	-- sur l'icône, la durée y tient toujours (« 24m » : trois signes) : sa taille plafonnée à celle de l'icône
 	local fs = inside and A.InsideSize(t.size, size) or t.size
 	T:SetFontSize(d.dur, "unitInfo", fs, nil, inside and "THICKOUTLINE" or "OUTLINE")
 	d.dur:SetShadowOffset(inside and 1 or 0, inside and -1 or 0)
 	d.dur:SetShadowColor(0, 0, 0, inside and 1 or 0)
-	d.veil:SetShown(inside)
 	d.dur:ClearAllPoints()
 	if inside then
 		d.dur:SetPoint("CENTER", button, "CENTER", 1, 1) -- (les chiffres de la police tombent un peu bas)

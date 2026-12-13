@@ -24,6 +24,9 @@ local FILES = {
 	"HydreUI/Elements/Chat/Logic.lua", -- calculs de la discussion (historique gardé)
 	"HydreUI/Elements/Loot/Logic.lua", -- calculs des jets de butin
 	"HydreUI/Elements/Group/Logic.lua", -- calculs des cadres de groupe
+	"HydreUI/Elements/Durability/Logic.lua", -- calculs de la durabilité
+	"HydreUI/Elements/LootWindow/Logic.lua", -- calculs de la fenêtre de butin
+	"HydreUI/Elements/Merchant/Logic.lua", -- calculs de la fenêtre des marchands
 }
 
 -- CVars du faux jeu
@@ -832,6 +835,63 @@ test("suivi des quêtes : avancée, couleurs, rangement", function()
 	eq(zones[2].quests[1].id, 2, "à rendre en premier")
 	eq(zones[2].quests[2].id, 1, "puis l'ordre du journal")
 	eq(QL.Arrange({ { id = 5 } }, nil, true)[1].zone, nil, "sans titre de zone")
+end)
+
+test("durabilité : états, pire pièce, moyenne, tri", function()
+	local UI = load()
+	local DL = UI.DurabilityLogic
+	eq(DL.State(nil, nil, 25), nil, "rien de porté")
+	eq(DL.State(0, 100, 25), "broken", "cassée")
+	eq(DL.State(25, 100, 25), "worn", "au seuil : abîmée")
+	eq(DL.State(26, 100, 25), "ok", "au-dessus : bonne")
+	local slots = { [1] = { 88, 100 }, [5] = { 14, 100 }, [10] = { 0, 50 }, [16] = { 24, 100 } }
+	local d = DL.Compute(function(s) local v = slots[s]; if v then return v[1], v[2] end end, 25)
+	eq(d.alert, true, "alerte")
+	eq(d.worst, 0, "pire pièce")
+	eq(d.average, math.floor(126 / 350 * 100), "moyenne des points")
+	eq(d.list[1].key, "hands", "la pire en premier")
+	eq(d.list[4].key, "head", "la meilleure en dernier")
+	eq(d.parts.chest, "worn", "torse abîmé")
+	eq(d.parts.legs, nil, "jambes : rien")
+	local fine = DL.Compute(function(s) if s == 1 then return 90, 100 end end, 25)
+	eq(fine.alert, false, "tout va bien")
+	eq(DL.Compute(function() end, 25).worst, nil, "rien de porté : pas de %")
+end)
+
+test("fenêtre de butin : argent, ordre, grille", function()
+	local UI = load()
+	local LW = UI.LootWindowLogic
+	eq(LW.ParseMoney("2 Or\n37 Argent\n14 Cuivre", "%d Or", "%d Argent", "%d Cuivre"), 23714, "or, argent, cuivre")
+	eq(LW.ParseMoney("45 Copper", "%d Gold", "%d Silver", "%d Copper"), 45, "cuivre seul")
+	eq(LW.ParseMoney("1 Silver\n", "%d Gold", "%d Silver", "%d Copper"), 100, "ligne vide en fin")
+	eq(LW.ParseMoney("beaucoup d'or", "%d Gold", "%d Silver", "%d Copper"), nil, "texte illisible")
+	eq(LW.ParseMoney(nil, "%d Gold"), nil, "rien")
+	local o = LW.Order({ { slot = 1, quality = 0 }, { slot = 2, quality = 3 }, { slot = 3, quality = 1 } }, true)
+	eq(o[1].slot, 2, "gris en dernier : 1er")
+	eq(o[3].slot, 1, "gris en dernier : dernier")
+	eq(LW.Order({ { slot = 1, quality = 0 }, { slot = 2, quality = 3 } }, false)[1].slot, 1, "ordre du jeu")
+	local c, r = LW.Grid(6, 5)
+	eq(c, 5, "colonnes")
+	eq(r, 2, "lignes")
+	eq(select(1, LW.Grid(0, 5)), 0, "vide")
+end)
+
+test("fenêtre des marchands : lot, stock, trop cher, cases", function()
+	local UI = load()
+	local ML = UI.MerchantLogic
+	eq(ML.Extra(5, -1, "%d en stock"), "x5", "par lot")
+	eq(ML.Extra(1, 3, "%d en stock"), "3 en stock", "stock limité")
+	eq(ML.Extra(5, 2, "%d en stock"), "x5  2 en stock", "les deux")
+	eq(ML.Extra(1, nil, "%d en stock"), "", "rien")
+	eq(ML.TooExpensive(500, 400), true, "trop cher")
+	eq(ML.TooExpensive(400, 400), false, "juste assez")
+	eq(ML.TooExpensive(0, 0), false, "payé en jetons")
+	local r, c = ML.Cell(1, 2)
+	eq(r, 0, "1re rangée")
+	eq(c, 0, "1re colonne")
+	r, c = ML.Cell(4, 2)
+	eq(r, 1, "2e rangée")
+	eq(c, 1, "2e colonne")
 end)
 
 ---------------------------------------------------------------------------

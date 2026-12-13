@@ -54,7 +54,11 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
   gauche ; validée le 12/12/2026), `docs/maquette-ui-groupes-onglets.png` (A : une sous-rubrique « Groupes », onglets
   5 joueurs, 20 joueurs, 40 joueurs, Filtres ; chaque taille a ses barres, débuffs, soins ; validée le 12/12/2026),
   `docs/maquette-ui-groupe-filtres.png` (filtres : par sorte d'effet, ajoutés et retirés par nom de sort, tous les
-  rangs ; dans l'onglet « Filtres » de « Groupes » ; validée le 12/12/2026) (dessinées par `tools/make_mockups.py`,
+  rangs ; dans l'onglet « Filtres » de « Groupes » ; validée le 12/12/2026), `docs/maquette-ui-durabilite.png` (A :
+  silhouette à plat à la place du bonhomme de durabilité du jeu ; validée le 12/12/2026),
+  `docs/maquette-ui-fenetre-butin.png` (B : fenêtre de butin en grille de cases carrées, nom au survol, argent en
+  tête, « Tout prendre » ; validée le 13/12/2026), `docs/maquette-ui-marchand.png` (A : fenêtre des marchands en
+  liste à deux colonnes qui défile, à la place et à la taille de celle du jeu ; validée le 13/12/2026) (dessinées par `tools/make_mockups.py`,
   à réutiliser pour les maquettes suivantes).
 - **Coin haut droit de la fenêtre** : icône mode édition (quatre flèches, 0.7.28), icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
   turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.

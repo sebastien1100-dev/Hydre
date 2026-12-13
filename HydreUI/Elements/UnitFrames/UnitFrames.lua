@@ -193,10 +193,10 @@ local function decorate(owner, region)
 	return sh
 end
 
--- Même chose autour d'une icône aux coins arrondis : liseré noir arrondi, ombre douce dessous.
+-- Même chose autour d'une icône (carré net) : liseré noir, ombre douce dessous.
 local function decorateIcon(box)
 	local edge = box:CreateTexture(nil, "BACKGROUND", nil, 1)
-	edge:SetTexture(T.tex.roundMask)
+	edge:SetTexture(T.tex.iconMask)
 	edge:SetVertexColor(0, 0, 0, 0.85)
 	edge:SetPoint("TOPLEFT", -1, 1)
 	edge:SetPoint("BOTTOMRIGHT", 1, -1)
@@ -235,10 +235,10 @@ local function makeIcon(f, d, mirror)
 
 	-- liseré : tuile pleine de la couleur, l'icône posée dessus, rentrée de 1 px (comme l'icône de classe d'Hydre)
 	local outer = box:CreateMaskTexture()
-	outer:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	outer:SetTexture(T.tex.iconMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	outer:SetAllPoints()
 	local mask = box:CreateMaskTexture()
-	mask:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetTexture(T.tex.iconMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	mask:SetPoint("TOPLEFT", 1, -1)
 	mask:SetPoint("BOTTOMRIGHT", -1, 1)
 
@@ -1684,16 +1684,16 @@ local isSecret = Logic.IsSecret
 local function makeCast(parent)
 	local c = CreateFrame("Frame", nil, parent)
 	c:SetHeight(CAST_ICON)
-	-- icône habillée : liseré de la couleur de la barre, coins arrondis
+	-- icône habillée : liseré de la couleur de la barre, carré net
 	local box = CreateFrame("Frame", nil, c)
 	box:SetSize(CAST_ICON, CAST_ICON)
 	box:SetPoint("BOTTOMLEFT")
 	c.box = box
 	local outer = box:CreateMaskTexture()
-	outer:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	outer:SetTexture(T.tex.iconMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	outer:SetAllPoints()
 	local mask = box:CreateMaskTexture()
-	mask:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetTexture(T.tex.iconMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	mask:SetPoint("TOPLEFT", 1, -1)
 	mask:SetPoint("BOTTOMRIGHT", -1, 1)
 	c.border = box:CreateTexture(nil, "BORDER")

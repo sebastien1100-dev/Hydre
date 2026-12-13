@@ -11071,6 +11071,339 @@ def mockup_ui_group_tabs():
     return cv.img
 
 
+def _dur_doll(cv, x, y, k, state, legend=False):
+    """Silhouette de durabilité d'HydreUI (proposée) : pièces à plat, coins arrondis ; grise si bonne, or si abîmée,
+    rouge si cassée. state : { pièce: "ok" | "worn" | "broken" }. k : échelle."""
+    col = {"ok": "#3a3c42", "worn": "gold", "broken": "loss"}
+    def p(name, box, r=3):
+        x0, y0, x1, y1 = box
+        cv.rrect((x + x0 * k, y + y0 * k, x + x1 * k, y + y1 * k), r * k, col[state.get(name, "ok")])
+    p("head", (26, 0, 42, 16), 5)
+    p("shoulder", (12, 18, 24, 28), 4)
+    p("shoulder", (44, 18, 56, 28), 4)
+    p("chest", (25, 18, 43, 44), 3)
+    p("wrist", (12, 30, 22, 44), 3)
+    p("wrist", (46, 30, 56, 44), 3)
+    p("hands", (11, 46, 22, 56), 4)
+    p("hands", (46, 46, 57, 56), 4)
+    p("waist", (25, 46, 43, 51), 2)
+    p("legs", (25, 53, 33, 78), 3)
+    p("legs", (35, 53, 43, 78), 3)
+    p("feet", (22, 80, 33, 88), 3)
+    p("feet", (35, 80, 46, 88), 3)
+    p("main", (0, 8, 7, 58), 3)
+    p("off", (61, 22, 72, 50), 4)
+    p("ranged", (62, 56, 70, 84), 3)
+
+
+def mockup_ui_durability():
+    """HydreUI : durabilité (demande du joueur, 12/12/2026) : à la place du bonhomme du jeu (pièces jaunes ou
+    rouges sous la minicarte), une version à nous, au style d'HydreUI."""
+    W2, H2 = 1900, 1300
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · durabilité · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "À la place du bonhomme du jeu : montrée quand une pièce s'abîme, cachée quand tout va bien. "
+            "Survol : chaque pièce et son %.", 17, "text2")
+    state = {"chest": "worn", "hands": "broken", "legs": "worn", "main": "worn"}
+
+    # A : silhouette à plat
+    ax, ay = 80, 200
+    cv.text((ax, ay), "A  silhouette à plat, à nos couleurs", 22, "text")
+    bx, by = ax + 40, ay + 60
+    cv.d.rectangle((bx, by, bx + 330, by + 360), fill=rgb("#111214"), outline=rgb("line2"), width=2)
+    _dur_doll(cv, bx + 90, by + 40, 2.1, state)
+    cv.text((bx + 165, by + 270), "12 %", 30, "loss", weight="Medium", anchor="ms")
+    cv.text((bx + 165, by + 300), "pire pièce", 14, "text3", anchor="ms")
+    # légende
+    ly = by + 400
+    for c, t in (("#3a3c42", "bonne"), ("gold", "abîmée (25 % ou moins)"), ("loss", "cassée (0 %)")):
+        cv.rrect((ax + 40, ly - 14, ax + 58, ly + 2), 3, c)
+        cv.text((ax + 70, ly), t, 16, "text2")
+        ly += 30
+
+    # B : liste compacte
+    bx2, by2 = 620, 200
+    cv.text((bx2, by2), "B  liste compacte : les pièces abîmées seulement", 22, "text")
+    wx, wy, ww = bx2 + 40, by2 + 60, 360
+    cv.d.rectangle((wx, wy, wx + ww, wy + 300), fill=rgb("#111214"), outline=rgb("line2"), width=2)
+    cv.label((wx + 18, wy + 34), "Durabilité", 14)
+    cv.text((wx + ww - 18, wy + 36), "12 %", 22, "loss", weight="Medium", anchor="rs")
+    cv.rrect((wx + 18, wy + 52, wx + ww - 18, wy + 56), 2, "label")
+    cv.rrect((wx + 18, wy + 52, wx + 18 + (ww - 36) * 0.64, wy + 56), 2, "gold")
+    items = (("Gantelets de l'aube", "Q3", 0, "loss"), ("Plastron runique", "Q3", 14, "gold"),
+             ("Jambières de fer noir", "Q2", 21, "gold"), ("Épée du veilleur", "Q4", 24, "gold"))
+    iy = wy + 76
+    for i, (name, q, pct, c) in enumerate(items):
+        _bag_slot(cv, wx + 18, iy, 40, q=q, n=i + 2)
+        cv.text((wx + 72, iy + 27), name, 17, "Q" + q[1] if False else "text")
+        cv.text((wx + ww - 18, iy + 27), "%d %%" % pct, 18, c, weight="Medium", anchor="rs")
+        iy += 54
+    cv.text((wx, wy + 330), "en haut : la moyenne de l'équipement (barre) et la pire pièce", 15, "text3")
+
+    # où : sous la minicarte (comme le jeu)
+    mx = 1240
+    cv.text((mx, by2), "Où : sous la minicarte, comme le jeu", 22, "text")
+    _minimap(cv, mx + 60, by2 + 70, 300, "above", mail=False, queue=False)
+    _dur_doll(cv, mx + 60, by2 + 70 + 300 + 30, 1.05, state)
+    cv.text((mx + 150, by2 + 70 + 300 + 60), "A ici, petite (taille réglable) ;", 15, "text3")
+    cv.text((mx + 150, by2 + 70 + 300 + 84), "se place au mode édition", 15, "text3")
+
+    # réglages
+    y = 790
+    cv.hline(60, W2 - 60, y - 30, "line")
+    r = _Rows(cv, 80, 900, y)
+    r.section("Durabilité", first=True)
+    r.row("Style", None, _ui_choice, ["Silhouette", "Liste"], "Silhouette")
+    r.row("Montrer", None, _ui_choice, ["Pièce abîmée", "Toujours"], "Pièce abîmée")
+    r.row("Abîmée à partir de", "pièce en or en dessous", _ui_slider, 0.25, "25 %")
+    r.row("Taille", None, _ui_slider, 0.4, "100 %")
+    r.row("Pourcentage", "la pire pièce, sous la silhouette", _ui_switch, True)
+
+    # infobulle au survol
+    tx, ty = 1000, y + 10
+    cv.label((tx, ty), "Survol", 15)
+    tw = 420
+    cv.d.rectangle((tx, ty + 20, tx + tw, ty + 300), fill=rgb("#111214"), outline=rgb("label"), width=2)
+    cv.text((tx + 18, ty + 56), "Durabilité · 64 %", 19, "text")
+    rows = (("Mains", "Gantelets de l'aube", "0 %", "loss"), ("Torse", "Plastron runique", "14 %", "gold"),
+            ("Jambes", "Jambières de fer noir", "21 %", "gold"), ("Main droite", "Épée du veilleur", "24 %", "gold"),
+            ("Tête", "Heaume de fer noir", "88 %", "text2"))
+    yy = ty + 92
+    for slot, name, pct, c in rows:
+        cv.text((tx + 18, yy), slot, 15, "text3")
+        cv.text((tx + 130, yy), name, 16, "text")
+        cv.text((tx + tw - 18, yy), pct, 16, c, anchor="rs")
+        yy += 34
+    cv.text((tx + 18, yy + 4), "Réparer chez un marchand qui répare", 14, "text3")
+
+    cv.text((60, H2 - 30), "Couper l'élément : le bonhomme du jeu revient tel quel. Pièce cassée : ne compte plus pour "
+            "les caractéristiques (règle du jeu, rappelée au survol).", 16, "text3")
+    return cv.img
+
+
+def mockup_ui_loot_window():
+    """HydreUI : fenêtre de butin (demande du joueur, 13/12/2026) : à la place de celle du jeu (LootFrame), une
+    fenêtre au style des sacs d'HydreUI ; clic sur une ligne : le jeu ramasse (LootSlot), comme sa fenêtre."""
+    W2, H2 = 1900, 1330
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · fenêtre de butin · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "À la place de la fenêtre de butin du jeu, au style des sacs. Clic : ramasser ; Maj + clic : "
+            "lien dans la discussion ; survol : l'infobulle de l'objet.", 17, "text2")
+    loot = [("Q4", "Lame du gardien d'os", None, "lié quand ramassé"), ("Q3", "Anneau de la crypte", None, None),
+            ("Q2", "Brassards de soie noire", None, None), ("Q1", "Tissu de soie", "7", None),
+            ("Q0", "Os jauni", "3", None), ("quest", "Crâne de nécromancien", None, "objet de quête")]
+    QCOL = {"Q4": "q4", "Q3": "q3", "Q2": "q2", "Q1": "q1", "Q0": "q0", "quest": "gold"}
+    QHEX = {"q4": "#c6b8f5", "q3": "#9cc8f5", "q2": "#b9e4a0", "q1": "#d9dbe0", "q0": "#8e9097", "gold": "#f3d98b"}
+
+    # A : liste
+    ax, ay = 80, 200
+    cv.text((ax, ay), "A  liste : icône, nom de la couleur de qualité, nombre", 22, "text")
+    wx, wy, ww = ax + 20, ay + 50, 460
+    rows_h = 52
+    wh = 68 + 54 + len(loot) * rows_h + 70
+    top = _ws_frame(cv, wx, wy, ww, wh, "Squelette rôdeur", "a", right_icons=(("Close32", 18),))
+    # argent en tête
+    y = top + 14
+    cv.text((wx + 24, y + 26), "2", 19, "text")
+    cv.coin(wx + 49, y + 20, 7, "gold")
+    cv.text((wx + 66, y + 26), "37", 19, "text")
+    cv.coin(wx + 100, y + 20, 7, "silver")
+    cv.text((wx + 117, y + 26), "14", 19, "text")
+    cv.coin(wx + 151, y + 20, 7, "copper")
+    y += 46
+    cv.hline(wx + 24, wx + ww - 24, y, "line")
+    for i, (q, name, count, sub) in enumerate(loot):
+        ry = y + 8 + i * rows_h
+        if i == 1:
+            cv.d.rectangle((wx + 2, ry - 4, wx + ww - 2, ry + rows_h - 8), fill=rgb("#222326"))
+        _bag_slot(cv, wx + 24, ry, 40, q=q if q != "quest" else None, quest=q == "quest", count=count, n=i)
+        col = QHEX[QCOL[q]]
+        if sub:
+            cv.text((wx + 80, ry + 18), name, 18, col)
+            cv.text((wx + 80, ry + 38), sub, 14, "text3")
+        else:
+            cv.text((wx + 80, ry + 27), name, 18, col)
+    by = wy + wh - 52
+    cv.hline(wx + 2, wx + ww - 2, by - 14, "line2")
+    cv.rrect((wx + ww - 170, by, wx + ww - 24, by + 36), 6, "accent")
+    cv.text((wx + ww - 97, by + 25), "Tout prendre", 17, "#101113", anchor="ms")
+    cv.text((wx + 24, by + 25), "6 objets", 16, "text3")
+    cv.text((wx, wy + wh + 30), "ligne survolée : fond plus clair ; pleine largeur cliquable", 15, "text3")
+
+    # B : grille compacte
+    bx, byy = 700, 200
+    cv.text((bx, byy), "B  grille : cases seules, nom au survol", 22, "text")
+    gx, gy, gw = bx + 20, byy + 50, 400
+    gh = 68 + 46 + 2 * 60 + 70
+    top = _ws_frame(cv, gx, gy, gw, gh, "Squelette rôdeur", "a", right_icons=(("Close32", 18),))
+    y = top + 14
+    cv.text((gx + 24, y + 26), "2", 19, "text")
+    cv.coin(gx + 49, y + 20, 7, "gold")
+    cv.text((gx + 66, y + 26), "37", 19, "text")
+    cv.coin(gx + 100, y + 20, 7, "silver")
+    cv.text((gx + 117, y + 26), "14", 19, "text")
+    cv.coin(gx + 151, y + 20, 7, "copper")
+    y += 46
+    for i, (q, name, count, sub) in enumerate(loot):
+        cx_ = gx + 24 + (i % 5) * 56
+        cy_ = y + 10 + (i // 5) * 56
+        _bag_slot(cv, cx_, cy_, 48, q=q if q != "quest" else None, quest=q == "quest", count=count, n=i)
+    by = gy + gh - 52
+    cv.hline(gx + 2, gx + gw - 2, by - 14, "line2")
+    cv.rrect((gx + gw - 170, by, gx + gw - 24, by + 36), 6, "accent")
+    cv.text((gx + gw - 97, by + 25), "Tout prendre", 17, "#101113", anchor="ms")
+
+    # où
+    ox = 1260
+    cv.text((ox, 200), "Où", 22, "text")
+    cv.text((ox, 250), "Au curseur : la fenêtre s'ouvre sous la souris", 18, "text")
+    cv.text((ox, 276), "(le premier objet sous le pointeur, comme le jeu)", 15, "text3")
+    cv.text((ox, 326), "ou à une place fixe, réglée au mode édition", 18, "text")
+    cv.text((ox, 400), "Ramassage automatique du jeu : inchangé", 18, "text")
+    cv.text((ox, 426), "(la fenêtre ne s'ouvre pas, ou se ferme aussitôt)", 15, "text3")
+    cv.text((ox, 476), "Sac plein : la ligne reste, rouge un instant", 18, "text")
+    cv.text((ox, 526), "Butin de groupe (seuil) : la ligne garde son nom ;", 18, "text")
+    cv.text((ox, 552), "le jet se fait dans la liste des jets de butin", 15, "text3")
+
+    # réglages
+    y = 900
+    cv.hline(60, W2 - 60, y - 30, "line")
+    r = _Rows(cv, 80, 900, y)
+    r.section("Fenêtre de butin", first=True)
+    r.row("Style", None, _ui_choice, ["Liste", "Grille"], "Liste")
+    r.row("Place", None, _ui_choice, ["Au curseur", "Fixe"], "Au curseur")
+    r.row("Taille des icônes", None, _ui_slider, 0.4, "40")
+    r.row("Fond", "opacité", _ui_slider, 0.9, "95 %")
+    r2 = _Rows(cv, 1000, W2 - 80, y)
+    r2.section("Ramasser", first=True)
+    r2.row("Bouton « Tout prendre »", None, _ui_switch, True)
+    r2.row("Objets gris", "en dernier, plus pâles", _ui_switch, True)
+
+    cv.text((60, H2 - 30), "Couper l'élément : la fenêtre du jeu revient telle quelle. Rien n'est ramassé sans ton clic.",
+            16, "text3")
+    return cv.img
+
+
+def _coins(cv, x, y, parts, size=16, color="text"):
+    """Montant en pièces : parts = [(valeur, "gold"|"silver"|"copper"), ...] ; rend la largeur."""
+    x0 = x
+    for v, kind in parts:
+        cv.text((x, y), str(v), size, color)
+        x += cv.width(str(v), size) + 4
+        cv.coin(x + 6, y - size * 0.35, int(size * 0.38), kind)
+        x += 18
+    return x - x0
+
+
+def mockup_ui_merchant():
+    """HydreUI : fenêtre des marchands (demande du joueur, 13/12/2026) : à la place de celle du jeu (MerchantFrame),
+    au style des sacs ; même place et même largeur, pour que les panneaux d'Hydre restent collés à côté."""
+    W2, H2 = 1900, 1300
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · fenêtre des marchands · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "À la place de celle du jeu, au même endroit et de la même largeur (le panneau Marchand d'Hydre "
+            "reste collé à droite). Clic droit : acheter ; Maj + clic droit : combien ; survol : l'infobulle.", 17,
+            "text2")
+    goods = [("Q1", "Pain de seigle", [(4, "silver")], "x5", None), ("Q1", "Eau de source", [(4, "silver")], "x5", None),
+             ("Q1", "Flèche aiguisée", [(1, "copper")], "x200", None),
+             ("Q2", "Cape du veilleur", [(1, "gold"), (25, "silver")], None, None),
+             ("Q1", "Fil grossier", [(10, "copper")], None, None),
+             ("Q1", "Fiole vide", [(4, "copper")], None, None),
+             ("Q2", "Bâton de l'apprenti", [(3, "gold"), (10, "silver")], None, "cher"),
+             ("Q1", "Bottes en cuir", [(52, "silver")], None, "unusable"),
+             ("Q1", "Pierre à aiguiser", [(8, "silver")], "3 en stock", None),
+             ("Q1", "Sel de mer", [(1, "silver")], None, None)]
+    QHEX = {"Q2": "#b9e4a0", "Q1": "#d9dbe0"}
+
+    def window(x, y, w, h, tab):
+        top = _ws_frame(cv, x, y, w, h, "Vieux Gerold · fournitures", "a", right_icons=(("Close32", 18),))
+        # onglets
+        tx = x + 24
+        for t in ("Acheter", "Racheter"):
+            on = t == tab
+            cv.text((tx, top + 34), t, 18, "white" if on else "text2")
+            if on:
+                cv.d.rectangle((tx, top + 44, tx + cv.width(t, 18), top + 46), fill=rgb("accent"))
+            tx += cv.width(t, 18) + 34
+        cv.hline(x + 2, x + w - 2, top + 54, "line2")
+        return top + 54
+
+    def footer(x, y, w, h):
+        fy = y + h - 60
+        cv.hline(x + 2, x + w - 2, fy, "line2")
+        _coins(cv, x + 24, fy + 38, [(12, "gold"), (48, "silver"), (6, "copper")], 17)
+        # réparer : icône fine + coût
+        bx = x + w - 24
+        cv.d.rectangle((bx - 200, fy + 14, bx, fy + 48), outline=rgb("accent"), width=2)
+        cv.text((bx - 100, fy + 38), "Réparer · 1", 16, "accent", anchor="ms")
+        cv.coin(bx - 38, fy + 32, 6, "gold")
+
+    def item_box(x, y, s, q, n, red=False):
+        _bag_slot(cv, x, y, s, q=q if q != "Q1" else None, n=n)
+        if red:
+            cv.rrect((x + 2, y + 2, x + s - 2, y + s - 2), 0, "#f19a9a", alpha=90)
+
+    # A : liste en deux colonnes
+    ax, ay, aw = 80, 200, 700
+    cv.text((ax, ay), "A  liste en deux colonnes (comme le jeu), qui défile", 22, "text")
+    wy, wh = ay + 40, 740
+    top = window(ax, wy, aw, wh, "Acheter")
+    colw = (aw - 48 - 20) // 2
+    for i, (q, name, price, extra, state) in enumerate(goods):
+        cx_ = ax + 24 + (i % 2) * (colw + 20)
+        cy_ = top + 18 + (i // 2) * 104
+        item_box(cx_, cy_, 48, q, i, red=state == "unusable")
+        ncol = "loss" if state == "unusable" else QHEX[q]
+        cv.text((cx_ + 62, cy_ + 18), name, 17, ncol)
+        pc = "loss" if state == "cher" else "text"
+        w_ = _coins(cv, cx_ + 62, cy_ + 44, price, 16, pc)
+        if extra:
+            cv.text((cx_ + 62 + w_ + 8, cy_ + 44), extra, 14, "text3")
+        cv.hline(cx_, cx_ + colw, cy_ + 82, "line")
+    # barre de défilement fine
+    cv.rrect((ax + aw - 10, top + 14, ax + aw - 7, top + 300), 2, "label")
+    footer(ax, wy, aw, wh)
+
+    # B : grille de cases, prix dessous
+    bx, by = 900, 200
+    cv.text((bx, by), "B  grille : cases carrées, prix dessous, nom au survol", 22, "text")
+    bw = 700
+    bh = 68 + 54 + 20 + 2 * 116 + 80
+    top = window(bx, wy, bw, bh, "Acheter")
+    per, s, cw, ch = 6, 64, 108, 116
+    for i, (q, name, price, extra, state) in enumerate(goods):
+        cx_ = bx + 24 + (i % per) * cw
+        cy_ = top + 20 + (i // per) * ch
+        item_box(cx_ + (cw - 20 - s) // 2, cy_, s, q, i, red=state == "unusable")
+        if extra and extra.startswith("x"):
+            cv.text((cx_ + (cw - 20 - s) // 2 + s - 5, cy_ + s - 6), extra[1:], 15, "white", weight="Medium",
+                    anchor="rs")
+        pc = "loss" if state == "cher" else "text"
+        pw = sum(cv.width(str(v), 14) + 22 for v, _ in price)
+        _coins(cv, cx_ + (cw - 20 - pw) // 2, cy_ + s + 26, price, 14, pc)
+    footer(bx, wy, bw, bh)
+    cv.text((bx, wy + bh + 30), "la fenêtre prend la hauteur des objets du marchand (défile au-delà)", 15, "text3")
+
+    # légende
+    ly = wy + wh + 50
+    leg = [("Prix", "en pièces ; trop cher : en rouge"), ("Inutilisable", "case et nom en rouge pâle (comme le jeu)"),
+           ("Par lot", "x5 : vendu par 5 ; « 3 en stock » : quantité limitée"),
+           ("Racheter", "second onglet : tes ventes récentes, même présentation"),
+           ("Bas", "ton or, « Réparer » (coût de tout l'équipement ; survol : le détail)")]
+    for k, v in leg:
+        cv.label((80, ly), k, 13)
+        cv.text((260, ly), v, 16, "text")
+        ly += 36
+
+    cv.text((60, H2 - 30), "Rien de neuf : tout ce que fait la fenêtre du jeu, à nos couleurs. La vente et le "
+            "réassort restent au module Marchand d'Hydre. Couper l'élément : /reload, la fenêtre du jeu revient.", 16,
+            "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -11179,7 +11512,10 @@ def main() -> int:
                      ("maquette-ui-groupe-debuffs.png", mockup_ui_group_debuffs),
                      ("maquette-ui-groupe-soins.png", mockup_ui_group_hots),
                      ("maquette-ui-groupe-filtres.png", mockup_ui_group_filters),
-                     ("maquette-ui-groupes-onglets.png", mockup_ui_group_tabs)):
+                     ("maquette-ui-groupes-onglets.png", mockup_ui_group_tabs),
+                     ("maquette-ui-durabilite.png", mockup_ui_durability),
+                     ("maquette-ui-fenetre-butin.png", mockup_ui_loot_window),
+                     ("maquette-ui-marchand.png", mockup_ui_merchant)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

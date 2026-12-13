@@ -477,9 +477,9 @@ local function createVehicle()
 	h.bg:SetColorTexture(T:RGB("bg"))
 	Widgets:Border(h, "label")
 	h.icon = h:CreateTexture(nil, "ARTWORK")
-	-- flèche « sortir » du jeu, lue dans le client (bord rogné)
-	h.icon:SetTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
-	h.icon:SetTexCoord(0.14, 0.86, 0.14, 0.86)
+	-- icône fine à nous : flèche qui descend sur un trait (descendre du véhicule, arrêter le vol ; celle du jeu,
+	-- rouge sur bois, ne collait pas au style : demande du joueur, HydreUI 0.46.1)
+	h.icon:SetTexture(T.tex.bottom)
 	h.icon:SetPoint("CENTER")
 	h.icon:SetVertexColor(T:RGB("text"))
 	holders.vehicle = h

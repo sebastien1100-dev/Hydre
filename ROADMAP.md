@@ -143,6 +143,11 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     5) réglages réunis dans « Groupes », onglets 5, 20, 40 joueurs (maquette docs/maquette-ui-groupes-onglets.png,
     A, validée le 12/12/2026) : 0.43.0 ; 6) onglet « Filtres » (docs/maquette-ui-groupe-filtres.png, validée le
     12/12/2026) : 0.44.0.
+    Durabilité (demande du joueur, 12/12/2026 ; maquette docs/maquette-ui-durabilite.png, A, validée le
+    12/12/2026) : silhouette à plat à la place du bonhomme du jeu : 0.45.0. Icônes carrées partout (demande du
+    joueur, 13/12/2026) : 0.45.1. Fenêtre de butin (demande du joueur ; maquette docs/maquette-ui-fenetre-butin.png,
+    B, validée le 13/12/2026) : 0.46.0. Fenêtre des marchands (demande du joueur ; maquette
+    docs/maquette-ui-marchand.png, A, validée le 13/12/2026) : 0.47.0.
     Idée d'origine (demande du joueur, 12/12/2026) : filtre à la main, ajouter ou retirer des buffs et débuffs (soins,
     défensifs, débuffs) ; le conteneur du jeu accepte includeSpellIDs et excludeSpellIDs (vus dans EllesmereUI) ;
     réglé hors combat ; un nom de sort a un n° par rang : tous les garder (rangs bas lancés par les autres et pour

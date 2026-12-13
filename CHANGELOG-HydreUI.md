@@ -2,6 +2,66 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.47.3 · 13/12/2026
+
+- Fenêtre de butin : celle du jeu se voyait encore ; elle est maintenant mise hors de l'écran (toujours ouverte pour
+  le jeu), la nôtre prend la place qu'elle aurait eue.
+
+## 0.47.2 · 13/12/2026
+
+- Fenêtre de butin : plus de fenêtre qui s'ouvre et se ferme. Avec le ramassage automatique du jeu, elle ne s'ouvre
+  que si quelque chose reste (sac plein : aussitôt ; objet en jet de groupe).
+- Nouveau réglage « Ramasser tout de suite » (allumé) : dès que le butin est prêt, tout est pris en un instant ;
+  Maj : la fenêtre, pour choisir.
+- Nouvelle place « Comme le jeu » (par défaut) : là où le jeu aurait mis sa fenêtre (il suit ton réglage « butin
+  sous la souris »).
+
+## 0.47.1 · 13/12/2026
+
+- Fenêtre de butin : celle du jeu se voyait encore derrière la nôtre (son fondu d'ouverture la faisait réapparaître) ;
+  elle reste maintenant invisible et ne prend plus la souris.
+
+## 0.47.0 · 13/12/2026
+
+- Nouvel élément « Fenêtre des marchands » : à la place de celle du jeu, à la même place et de la même taille (les
+  panneaux d'Hydre restent collés à côté), au style des sacs. Onglets Acheter et Racheter ; liste en deux colonnes
+  qui défile : case carrée au liseré de qualité, nom, prix en pièces (trop cher : en rouge ; inutilisable : en rouge
+  pâle), « x5 » pour un lot, stock limité.
+- Clic droit : acheter ; Maj + clic droit : combien ; clic gauche : prendre l'objet ; objet des sacs posé sur la
+  fenêtre : vendu. En bas : ton or et « Réparer » avec son coût. Achat payé en jetons : confirmation. La couper
+  demande un /reload.
+
+## 0.46.2 · 13/12/2026
+
+- Effets sur les plaques de nom, et tes buffs et débuffs quand la durée est écrite sur l'icône : plus de voile sombre
+  sur l'image ; la durée garde son contour épais.
+
+## 0.46.1 · 13/12/2026
+
+- Barres d'action : le bouton pour descendre d'un véhicule ou arrêter le vol a une icône fine à nous (flèche qui
+  descend sur un trait) à la place de celle du jeu, rouge sur bois.
+
+## 0.46.0 · 13/12/2026
+
+- Nouvel élément « Fenêtre de butin » : à la place de celle du jeu, une fenêtre au style des sacs ; l'argent en tête
+  (clic : ramassé), les objets en cases carrées au liseré de leur qualité (or : quête), le nom au survol. Clic :
+  ramasser ; Maj + clic : lien ; bouton « Tout prendre ».
+- S'ouvre sous la souris (la première case sous le pointeur) ou à une place fixe (mode édition). Objets gris en
+  dernier, plus pâles ; taille des icônes et opacité du fond réglables. Sac plein : la case rougit un instant.
+  Ramassage automatique du jeu inchangé. La couper demande un /reload.
+
+## 0.45.1 · 13/12/2026
+
+- Icônes en carrés nets partout : buffs et débuffs, portraits des cadres d'unité, icône d'incantation, boutons du
+  tiroir de la minicarte (comme les barres d'action, les sacs et les groupes).
+
+## 0.45.0 · 12/12/2026
+
+- Nouvel élément « Durabilité » : à la place du bonhomme du jeu, une silhouette à plat à nos couleurs, armes
+  comprises ; pièce grise si bonne, or si abîmée, rouge si cassée ; le % de la pire pièce dessous.
+- Montrée quand une pièce s'abîme (ou toujours) ; seuil « abîmée » réglable (25 % par défaut), taille réglable ;
+  survol : chaque pièce, son objet et son %. Se place au mode édition ; coupée, le bonhomme du jeu revient.
+
 ## 0.44.0 · 12/12/2026
 
 - « Groupes » : nouvel onglet « Filtres ». Pour les soins sur la durée, les défensifs et les débuffs : des sorts

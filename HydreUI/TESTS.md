@@ -835,6 +835,70 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
       ligne dans la discussion à la fin du jet.
 - [ ] /reload pendant un jet : la ligne revient. Aucune erreur (BugSack).
 
+## Fenêtre de butin : ouverture (0.47.1 et 0.47.2)
+
+- [ ] /reload. Fouiller un corps : la fenêtre du jeu ne se voit plus du tout (ni en fondu) ; tout est ramassé en un
+      instant, aucune fenêtre ne s'ouvre ni ne clignote.
+- [ ] Maj en fouillant : notre fenêtre s'ouvre, là où le jeu met la sienne ; clic : ramassé.
+- [ ] Sac plein : notre fenêtre s'ouvre avec ce qui reste. Corps vide (rien à prendre) : rien ne reste ouvert.
+- [ ] « Ramasser tout de suite » coupé : la fenêtre s'ouvre à chaque corps. Place « Au curseur », « Fixe » : suivent.
+
+## Fenêtre des marchands (0.47.0)
+
+- [ ] Redémarrage complet du jeu (nouveaux fichiers). « Éléments » : « Fenêtre des marchands », allumée.
+- [ ] Parler à un marchand : la fenêtre du jeu ne se voit plus ; la nôtre à sa place, nom du marchand en tête ;
+      onglets Acheter / Racheter ; liste en deux colonnes, la molette la fait défiler (trait fin à droite).
+- [ ] Prix en pièces ; trop cher : en rouge ; objet inutilisable : case et nom rouge pâle ; « x5 », « 3 en stock ».
+- [ ] Survol : l'infobulle de l'objet. Clic droit : acheté (or retiré). Maj + clic droit : la fenêtre « combien »
+      du jeu, puis acheté. Clic gauche : l'objet suit la souris, posé dans un sac : acheté. Maj + clic : lien.
+- [ ] Vendre : clic droit sur un objet des sacs (comme avant) ; objet glissé sur notre fenêtre : vendu.
+      Racheter : la vente y apparaît ; clic : rachetée.
+- [ ] Équipement abîmé chez un marchand qui répare : « Réparer · coût » en bas ; clic : réparé, le bouton disparaît.
+- [ ] Panneau Marchand d'Hydre (réassort, vente) : toujours collé à droite. Croix ou Échap : tout se ferme.
+- [ ] Coupée puis /reload : la fenêtre du jeu revient. Aucune erreur.
+
+## Icônes sans voile (0.46.2)
+
+- [ ] /reload. Débuffs au-dessus des plaques de nom : icônes aux couleurs franches, sans voile ; la durée se lit
+      encore (contour épais). Pareil pour tes buffs et débuffs, durée « sur l'icône ».
+
+## Icône « arrêter le vol » (0.46.1)
+
+- [ ] /reload. En vol (maître de vol) : le bouton pour arrêter le vol montre une flèche fine qui descend sur un
+      trait, gris clair (blanche au survol), dans sa case carrée ; clic : le vol s'arrête. Pareil dans un véhicule.
+
+## Fenêtre de butin (0.46.0)
+
+- [ ] Redémarrage complet du jeu (nouveaux fichiers). « Éléments » : « Fenêtre de butin », allumée.
+- [ ] Fouiller un corps : la fenêtre du jeu ne se voit plus ; la nôtre s'ouvre, la première case sous la souris ;
+      en-tête au nom du monstre, croix ; l'argent en tête avec ses pièces ; cases au liseré de qualité, quête en or.
+- [ ] Survol d'une case : l'infobulle de l'objet. Clic : ramassé, la case disparaît. Clic sur l'argent : ramassé.
+      Maj + clic : lien dans la discussion.
+- [ ] « Tout prendre » : tout ramassé, la fenêtre se ferme. Croix ou Échap : fermée, le corps reste à fouiller.
+- [ ] Sac plein : la case rougit un instant. Objet « lié quand ramassé » : la confirmation du jeu.
+- [ ] Ramassage automatique (Maj ou réglage du jeu) : rien ne s'ouvre, ou seulement ce qui reste (sac plein).
+- [ ] Réglages : place « Fixe » » mode édition, la case « Fenêtre de butin » se déplace ; mode test : fenêtre
+      remplie d'exemples. Taille des icônes, fond, « Tout prendre », objets gris : suivent aussitôt.
+- [ ] Coupée puis /reload : la fenêtre du jeu revient. Aucune erreur.
+
+## Icônes carrées (0.45.1)
+
+- [ ] /reload. Buffs et débuffs en haut de l'écran, effets au-dessus des cadres, portraits du joueur et de la cible,
+      icône d'incantation, tiroir de la minicarte : carrés nets, liseré fin, sans coins arrondis. Aucune erreur.
+
+## Durabilité (0.45.0)
+
+- [ ] Redémarrage complet du jeu (nouveaux fichiers). « Éléments » : « Durabilité » ; allumée : le bonhomme du jeu
+      ne se voit plus.
+- [ ] Équipement en bon état : rien ne s'affiche ; réglage « Toujours » : la silhouette grise, le % dessous.
+- [ ] Une pièce à 25 % ou moins (mourir quelques fois, ou seuil monté à 75 %) : la silhouette apparaît sous la
+      minicarte, la pièce en or ; pièce à 0 % : en rouge, le % en rouge. Armes : à gauche et à droite.
+- [ ] Survol : « Durabilité · N % », chaque pièce (nom de l'emplacement, objet, %), de la pire à la meilleure.
+- [ ] Réparer chez un marchand : la silhouette disparaît (réglage « Pièce abîmée »).
+- [ ] Taille et « Pourcentage » suivent aussitôt. Mode édition : la case « Durabilité » se déplace ; mode test :
+      silhouette remplie (mains cassées, torse, jambes, arme abîmés).
+- [ ] Élément coupé : la silhouette disparaît, le bonhomme du jeu revient (sans /reload). Aucune erreur.
+
 ## Cadres de groupe et de raid : filtres (0.44.0)
 
 - [ ] Redémarrage complet du jeu (nouveau fichier). « Groupes » : 4e onglet « Filtres » ; boutons Soins sur la
