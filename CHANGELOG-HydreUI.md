@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.47.4 · 13/12/2026
+
+- Fenêtre d'HydreUI : la liste « Éléments » dépassait sous la fenêtre ; elle défile maintenant à la molette. Le menu
+  de gauche ne passe plus sur les icônes du bas : la fenêtre s'allonge quand il est trop long.
+
 ## 0.47.3 · 13/12/2026
 
 - Fenêtre de butin : celle du jeu se voyait encore ; elle est maintenant mise hors de l'écran (toujours ouverte pour

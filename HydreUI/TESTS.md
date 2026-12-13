@@ -835,6 +835,13 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
       ligne dans la discussion à la fin du jet.
 - [ ] /reload pendant un jet : la ligne revient. Aucune erreur (BugSack).
 
+## Fenêtre d'HydreUI : Éléments et menu (0.47.4)
+
+- [ ] /reload, /hui. « Éléments » : la liste s'arrête au bas de la fenêtre, la molette la fait défiler (trait fin à
+      droite) ; le dernier élément et « /reload en attente » se voient en bas. Interrupteurs : marchent.
+- [ ] Ouvrir « Cadres d'unité » dans le menu : la fenêtre s'allonge, « Suivi des quêtes » reste au-dessus des
+      icônes ; refermé : la fenêtre reprend sa taille.
+
 ## Fenêtre de butin : ouverture (0.47.1 et 0.47.2)
 
 - [ ] /reload. Fouiller un corps : la fenêtre du jeu ne se voit plus du tout (ni en fondu) ; tout est ramassé en un

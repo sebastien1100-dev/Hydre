@@ -308,6 +308,9 @@ function W:BuildMenu()
 			y = y + 8
 		end
 	end
+	-- menu trop long (tiroir ouvert, beaucoup d'éléments) : la fenêtre s'allonge, les icônes du bas restent dessous
+	-- (0.47.4 : « Suivi des quêtes » passait sur les icônes)
+	self.frame:SetHeight(math.max(HEIGHT, y + 44))
 	self:RefreshMenu()
 end
 

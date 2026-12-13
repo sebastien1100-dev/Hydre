@@ -1,5 +1,6 @@
 -- HydreUI : rubrique « Éléments » de la fenêtre : chaque partie de l'interface du jeu retouchée, avec son
--- interrupteur (même écran que « Modules » dans Hydre, docs/maquette-modules.png).
+-- interrupteur (même écran que « Modules » dans Hydre, docs/maquette-modules.png). La liste défile à la molette
+-- sous l'en-tête des colonnes (0.47.4 : elle dépassait sous la fenêtre).
 local UI = _G.HydreUI
 local L = UI.L
 local T = UI.Theme
@@ -50,15 +51,16 @@ local function refresh()
 	for _, el in ipairs(all) do
 		if not el.parent then list[#list + 1] = el end
 	end
+	local holder = screen.scroll.child
 	for _, row in ipairs(screen.rows) do row:Hide() end
 	for _, ln in ipairs(screen.pending) do ln:Hide() end
 
 	screen.empty:SetShown(#list == 0)
-	local y = LIST_TOP
+	local y = 0
 	for i, el in ipairs(list) do
 		local row = screen.rows[i]
 		if not row then
-			row = makeRow(screen)
+			row = makeRow(holder)
 			screen.rows[i] = row
 		end
 		row.key = el.key
@@ -84,7 +86,7 @@ local function refresh()
 			n = n + 1
 			local ln = screen.pending[n]
 			if not ln then
-				ln = CreateFrame("Frame", nil, screen)
+				ln = CreateFrame("Frame", nil, holder)
 				ln:SetSize(10, 16)
 				ln.dot = ln:CreateTexture(nil, "OVERLAY")
 				ln.dot:SetTexture(T.tex.dot)
@@ -102,6 +104,7 @@ local function refresh()
 			y = y + 20
 		end
 	end
+	screen.scroll:SetContentHeight(y + 10)
 end
 
 local function build(frame)
@@ -118,6 +121,10 @@ local function build(frame)
 
 	frame.empty = Widgets:Text(frame, "small", "text3", L.ELEMENTS_EMPTY)
 	frame.empty:SetPoint("TOPLEFT", 0, -(LIST_TOP + 20))
+
+	frame.scroll = Widgets:Scroll(frame)
+	frame.scroll:SetPoint("TOPLEFT", 0, -(LIST_TOP + 1))
+	frame.scroll:SetPoint("BOTTOMRIGHT", 0, 18)
 end
 
 UI.Window:AddPage({
