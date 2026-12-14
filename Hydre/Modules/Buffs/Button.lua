@@ -263,47 +263,10 @@ end
 ---------------------------------------------------------------------------
 -- Bouton flottant
 ---------------------------------------------------------------------------
--- Icône du bouton aux bords rongés, posée sur une ombre noire rongée un peu plus grande, touche en bleu en haut à
--- droite (docs/maquette-buffs-bouton-style.png, A, validée le 14/12/2026 ; idée vue dans AishCore, rien repris : les
--- masques sont dessinés par tools/make_textures.py). icon:SetItem(texture) ; icon.key:SetText("S3").
-local KEY_RGB = { 0.435, 0.659, 1 } -- #6fa8ff
+-- Icône du bouton aux bords rongés, touche en bleu en haut à droite (docs/maquette-buffs-bouton-style.png, A,
+-- 0.7.115) : pièce du noyau depuis 0.7.119 (Widgets:GrungeIcon, aussi pour les fenêtres en parchemin).
 function B.GrungeIcon(parent, s)
-	local f = CreateFrame("Frame", nil, parent)
-	f:SetSize(s, s)
-	local shadow = f:CreateTexture(nil, "BACKGROUND", nil, 1)
-	shadow:SetTexture(T.tex.grungeShadow)
-	shadow:SetVertexColor(0, 0, 0, 0.85)
-	local mask = f:CreateMaskTexture()
-	mask:SetTexture(T.tex.grungeMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	mask:SetAllPoints()
-	local icon = f:CreateTexture(nil, "ARTWORK")
-	icon:SetAllPoints()
-	icon:SetTexCoord(0.06, 0.94, 0.06, 0.94) -- bord du dessin du jeu rogné
-	icon:AddMaskTexture(mask)
-	local key = f:CreateFontString(nil, "OVERLAY")
-	key:SetJustifyH("RIGHT")
-	key:SetWordWrap(false)
-	f.key = key
-	local function fit(w)
-		w = math.max(8, w or s)
-		local e = math.floor(w * 0.10 + 0.5)
-		shadow:ClearAllPoints()
-		shadow:SetPoint("TOPLEFT", -e, e)
-		shadow:SetPoint("BOTTOMRIGHT", e, -e)
-		local fs = math.max(10, math.floor(w * 0.24 + 0.5))
-		if not key:SetFont(T.fonts.medium, fs, "OUTLINE") then key:SetFont(_G.STANDARD_TEXT_FONT, fs, "OUTLINE") end
-		key:SetTextColor(KEY_RGB[1], KEY_RGB[2], KEY_RGB[3])
-		key:ClearAllPoints()
-		key:SetPoint("TOPRIGHT", f, "TOPRIGHT", -math.floor(w * 0.06 + 0.5), -math.floor(w * 0.05 + 0.5))
-	end
-	f:SetScript("OnSizeChanged", function(_, w) fit(w) end)
-	fit(s)
-	-- même appel que l'icône habillée du noyau (la couleur, liseré de qui reçoit le buff, n'a plus de place ici)
-	function f:SetItem(texture, _) -- 2e valeur (couleur du liseré) ignorée
-		icon:SetTexture(texture)
-		icon:SetShown(texture ~= nil)
-	end
-	return f
+	return Widgets:GrungeIcon(parent, s)
 end
 
 local function size() return module.db.size or 48 end

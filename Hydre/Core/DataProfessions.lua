@@ -35,7 +35,8 @@ local function readModern()
 	local ok, p1, p2, arch, fish, cook = pcall(GetProfessions)
 	if not ok then return nil end
 	-- aucun métier rendu : sur certains clients la fonction existe mais reste vide, la liste classique est essayée
-	if not (safe(p1) or safe(p2) or safe(arch) or safe(fish) or safe(cook)) then return nil end
+	-- (« empty » : sans liste classique, cette liste vide est la bonne, 0.7.118)
+	if not (safe(p1) or safe(p2) or safe(arch) or safe(fish) or safe(cook)) then return nil, false, true end
 	local list = {}
 	local slots = { { p1, true }, { p2, true }, { arch, false }, { fish, false }, { cook, false } }
 	for _, s in ipairs(slots) do
@@ -59,11 +60,13 @@ local function sectionKind(name)
 	return nil
 end
 
--- Client classique : rend la liste lue et « partielle » (section repliée : des métiers n'ont pas pu être lus).
+-- Client classique : rend la liste lue et les sections repliées (leurs métiers n'ont pas pu être lus) :
+-- folded = { [true] = principaux repliés, [false] = secondaires repliés }, ou false.
 local function readClassic()
 	local GetNumSkillLines, GetSkillLineInfo = _G.GetNumSkillLines, _G.GetSkillLineInfo
 	if not (GetNumSkillLines and GetSkillLineInfo) then return nil end
-	local list, partial = {}, false
+	local list = {}
+	local partial = false ---@type table|false
 	local kind = nil -- nil : hors des sections métiers ; true : principaux ; false : secondaires
 	for i = 1, safe(GetNumSkillLines()) or 0 do
 		local ok, rawName, isHeader, isExpanded, rank, _, _, max = pcall(GetSkillLineInfo, i)
@@ -71,7 +74,10 @@ local function readClassic()
 		if name then
 			if isHeader then
 				kind = sectionKind(name)
-				if kind ~= nil and isExpanded == false then partial = true end
+				if kind ~= nil and isExpanded == false then
+					partial = partial or {}
+					partial[kind] = true
+				end
 			elseif kind ~= nil then
 				list[name] = { rank = safe(rank) or 0, max = safe(max) or 0, primary = kind }
 			end
@@ -86,16 +92,18 @@ local readyAt
 function Prof:Scan(trusted)
 	local c = Data:Current()
 	if not c then return end
-	local list, partial = readModern()
+	local list, partial, empty = readModern() ---@type table|nil, table|false|nil, boolean|nil
 	if not list then list, partial = readClassic() end
+	if not list and empty then list, partial = {}, false end -- lecture moderne vide, pas de liste classique
 	if not list then return end
 	local old = c.professions or {}
 	-- lecture vide alors qu'on connaît des métiers : le jeu n'a pas encore ses données, on garde l'ancien relevé
 	if next(list) == nil and next(old) ~= nil and not (trusted and readyAt and time() - readyAt > 10) then return end
-	-- lecture partielle : les métiers pas lus sont gardés (au lieu de disparaître de la fiche)
+	-- lecture partielle : les métiers des sections repliées sont gardés (au lieu de disparaître de la fiche) ; un
+	-- métier d'une section dépliée qui n'y est plus a été oublié (0.7.118 : avant, il revenait)
 	if partial then
 		for name, p in pairs(old) do
-			if list[name] == nil then list[name] = p end
+			if list[name] == nil and partial[p.primary and true or false] then list[name] = p end
 		end
 	end
 	c.professions = list

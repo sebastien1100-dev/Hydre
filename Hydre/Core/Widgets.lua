@@ -300,7 +300,11 @@ end
 ---------------------------------------------------------------------------
 Widgets.HEADER_H = 38
 
-function Widgets:Header(frame, title)
+-- look = "parchment" (fenêtres en parchemin, docs/maquette-fenetres-parchemin.png, B, 0.7.119) : logo, point et titre
+-- en couleur de classe, titre en capitales, trait fin de la couleur de classe après le titre (h.line, à finir par
+-- h.line:SetPoint("RIGHT", ...) ; jusqu'aux boutons sinon), pas de trait sous l'en-tête.
+function Widgets:Header(frame, title, look)
+	if look == "parchment" then return self:ParchmentHeader(frame, title) end
 	local h = { buttons = {} }
 	h.logo = frame:CreateTexture(nil, "ARTWORK")
 	h.logo:SetTexture(T.tex.microHydre)
@@ -342,6 +346,172 @@ function Widgets:Header(frame, title)
 		else self.right:SetPoint("RIGHT", frame, "TOPRIGHT", -12, -Widgets.HEADER_H / 2) end
 	end
 	return h
+end
+
+---------------------------------------------------------------------------
+-- Fenêtres en « vieux parchemin foncé » (docs/maquette-fenetres-parchemin.png, B, validée le 14/12/2026 ; idée vue
+-- dans AishUI, rien repris : la texture est dessinée par tools/make_textures.py). Couleur : celle de la classe du
+-- perso en jeu (« pclass »), logo compris ; or pour les liens « à vendre » et les cases cochées.
+---------------------------------------------------------------------------
+-- Fond : la texture, un peu plus grande que le cadre (son contour usé dépasse à peine).
+function Widgets:Parchment(frame)
+	local t = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+	t:SetTexture(T.tex.parchment)
+	t:SetPoint("TOPLEFT", -5, 5)
+	t:SetPoint("BOTTOMRIGHT", 5, -5)
+	return t
+end
+
+function Widgets:ParchmentHeader(frame, title)
+	local h = { buttons = {} }
+	h.logo = frame:CreateTexture(nil, "ARTWORK")
+	h.logo:SetTexture(T.tex.microHydre)
+	h.logo:SetVertexColor(T:RGB("pclass"))
+	h.logo:SetSize(16, 16)
+	h.logo:SetPoint("LEFT", frame, "TOPLEFT", 12, -self.HEADER_H / 2)
+	h.dot = frame:CreateTexture(nil, "ARTWORK")
+	h.dot:SetTexture(T.tex.dot)
+	h.dot:SetVertexColor(T:RGB("pclass"))
+	h.dot:SetSize(6, 6)
+	h.dot:SetPoint("LEFT", h.logo, "RIGHT", 8, 0)
+	h.title = self:Text(frame, "text", "pclass")
+	h.title:SetPoint("LEFT", h.dot, "RIGHT", 7, 0)
+	h.right = CreateFrame("Frame", nil, frame)
+	h.right:SetSize(1, 1)
+	h.right:SetPoint("RIGHT", frame, "TOPRIGHT", -6, -self.HEADER_H / 2)
+	h.line = frame:CreateTexture(nil, "ARTWORK")
+	h.line:SetHeight(1)
+	h.line:SetColorTexture(T:RGB("pclass"))
+	h.line:SetAlpha(0.6)
+	h.line:SetPoint("LEFT", h.title, "RIGHT", 10, 0)
+	h.line:SetPoint("RIGHT", h.right, "LEFT", -10, 0)
+	function h:SetTitle(text) self.title:SetText(T:Upper(text or "")) end
+	function h:AddButton(texture, size, onClick, tipTitle, tip)
+		local b = Widgets:IconButton(frame, texture, size or 12, "pclass")
+		b.hoverColor = "white"
+		b:SetScript("OnClick", onClick)
+		if tipTitle then Widgets:SetTooltip(b, tipTitle, tip) end
+		self.buttons[#self.buttons + 1] = b
+		self:Layout()
+		return b
+	end
+	function h:Layout()
+		local prev
+		for _, b in ipairs(self.buttons) do
+			if b:IsShown() then
+				b:ClearAllPoints()
+				if prev then b:SetPoint("RIGHT", prev, "LEFT", -2, 0) else b:SetPoint("RIGHT", frame, "TOPRIGHT", -6, -Widgets.HEADER_H / 2) end
+				prev = b
+			end
+		end
+		self.right:ClearAllPoints()
+		if prev then self.right:SetPoint("RIGHT", prev, "LEFT", -4, 0)
+		else self.right:SetPoint("RIGHT", frame, "TOPRIGHT", -12, -Widgets.HEADER_H / 2) end
+	end
+	h:SetTitle(title)
+	return h
+end
+
+-- Bouton sur parchemin : fond sombre, liseré fin de la couleur de classe, texte clair (le bouton reste celui de
+-- Widgets:Button : b:SetEnabled, b.label...).
+function Widgets:ParchmentButton(parent, text, onClick)
+	local b = self:Button(parent, text, true, onClick)
+	local fill = b:CreateTexture(nil, "BACKGROUND", nil, -1)
+	fill:SetAllPoints()
+	fill:SetColorTexture(0.06, 0.055, 0.047, 0.9)
+	b:SetBorderColor("pclass")
+	b.label:SetTextColor(T:RGB("text"))
+	b.hover:SetColorTexture(T:RGB("pclass"))
+	return b
+end
+
+-- Case à cocher dorée (sur parchemin, à la place de l'interrupteur) : même usage que Widgets:Switch
+-- (SetChecked, GetChecked, onChange(checked)).
+function Widgets:Check(parent, onChange)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(16, 16)
+	b.onChange = onChange
+	b.box = b:CreateTexture(nil, "ARTWORK")
+	b.box:SetAllPoints()
+	b.mark = b:CreateTexture(nil, "OVERLAY")
+	b.mark:SetTexture(T.tex.check)
+	b.mark:SetPoint("CENTER")
+	b.mark:SetSize(11, 11)
+	b.mark:SetVertexColor(0.08, 0.07, 0.06)
+	Widgets:Border(b, "gold")
+	function b:SetChecked(checked)
+		self.checked = checked and true or false
+		if self.checked then
+			self.box:SetColorTexture(T:RGB("gold"))
+		else
+			self.box:SetColorTexture(0.06, 0.055, 0.047, 0.9)
+		end
+		self.mark:SetShown(self.checked)
+	end
+	function b:GetChecked() return self.checked end
+	b:SetScript("OnClick", function(self)
+		self:SetChecked(not self.checked)
+		local PlaySound, SOUNDKIT = _G.PlaySound, _G.SOUNDKIT
+		if PlaySound and SOUNDKIT then
+			pcall(PlaySound, self.checked and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON
+				or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
+		end
+		if self.onChange then self.onChange(self.checked) end
+	end)
+	b:SetChecked(false)
+	return b
+end
+
+-- Icône aux bords rongés sur une ombre noire rongée un peu plus grande (bouton des buffs, 0.7.115 ; cases des fenêtres
+-- en parchemin, 0.7.119). icon:SetItem(texture, couleur) : la couleur (qualité...) va au petit trait sous l'icône
+-- quand icon.under existe ; icon.key : texte en haut à droite (touche), en bleu.
+local KEY_RGB = { 0.435, 0.659, 1 } -- #6fa8ff
+function Widgets:GrungeIcon(parent, s, withUnderline)
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetSize(s, s)
+	local shadow = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+	shadow:SetTexture(T.tex.grungeShadow)
+	shadow:SetVertexColor(0, 0, 0, 0.85)
+	local mask = f:CreateMaskTexture()
+	mask:SetTexture(T.tex.grungeMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetAllPoints()
+	local icon = f:CreateTexture(nil, "ARTWORK")
+	icon:SetAllPoints()
+	icon:SetTexCoord(0.06, 0.94, 0.06, 0.94) -- bord du dessin du jeu rogné
+	icon:AddMaskTexture(mask)
+	if withUnderline then
+		f.under = f:CreateTexture(nil, "ARTWORK")
+		f.under:SetHeight(2)
+		f.under:SetPoint("TOPLEFT", f, "BOTTOMLEFT", math.floor(s * 0.1), -4)
+		f.under:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -math.floor(s * 0.1), -4)
+	end
+	local key = f:CreateFontString(nil, "OVERLAY")
+	key:SetJustifyH("RIGHT")
+	key:SetWordWrap(false)
+	f.key = key
+	local function fit(w)
+		w = math.max(8, w or s)
+		local e = math.floor(w * 0.10 + 0.5)
+		shadow:ClearAllPoints()
+		shadow:SetPoint("TOPLEFT", -e, e)
+		shadow:SetPoint("BOTTOMRIGHT", e, -e)
+		local fs = math.max(10, math.floor(w * 0.24 + 0.5))
+		if not key:SetFont(T.fonts.medium, fs, "OUTLINE") then key:SetFont(_G.STANDARD_TEXT_FONT, fs, "OUTLINE") end
+		key:SetTextColor(KEY_RGB[1], KEY_RGB[2], KEY_RGB[3])
+		key:ClearAllPoints()
+		key:SetPoint("TOPRIGHT", f, "TOPRIGHT", -math.floor(w * 0.06 + 0.5), -math.floor(w * 0.05 + 0.5))
+	end
+	f:SetScript("OnSizeChanged", function(_, w) fit(w) end)
+	fit(s)
+	function f:SetItem(texture, colorName)
+		icon:SetTexture(texture)
+		icon:SetShown(texture ~= nil)
+		if self.under then
+			self.under:SetColorTexture(T:RGB(colorName or "q1"))
+			self.under:SetShown(texture ~= nil)
+		end
+	end
+	return f
 end
 
 ---------------------------------------------------------------------------

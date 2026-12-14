@@ -616,6 +616,29 @@ test("métiers : section repliée ou lecture vide gardent l'ancien relevé", fun
 	eq(H.Data:Current().professions["Minage"].rank, 61, "relevé gardé")
 end)
 
+test("métiers : métier oublié retiré, même avec une section repliée (0.7.118)", function()
+	W.skillLines = {
+		{ "Métiers", true, true },
+		{ "Minage", false, nil, 60, 75 },
+		{ "Herboristerie", false, nil, 40, 75 },
+		{ "Compétences secondaires", true, true },
+		{ "Pêche", false, nil, 30, 75 },
+	}
+	local H = load()
+	W.Flush()
+	-- herboristerie oubliée, secondaires repliés : la pêche reste, l'herboristerie part
+	W.skillLines = {
+		{ "Métiers", true, true },
+		{ "Minage", false, nil, 60, 75 },
+		{ "Compétences secondaires", true, false },
+	}
+	W.Fire("SKILL_LINES_CHANGED")
+	W.Flush()
+	local p = H.Data:Current().professions
+	eq(p["Herboristerie"], nil, "métier oublié retiré")
+	eq(p["Pêche"].rank, 30, "pêche (section repliée) gardée")
+end)
+
 ---------------------------------------------------------------------------
 -- 2.1 Personnages : calculs
 ---------------------------------------------------------------------------

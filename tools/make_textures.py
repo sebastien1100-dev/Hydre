@@ -254,6 +254,53 @@ def grunge_mask(n=256, seed=7):
     return m.filter(ImageFilter.GaussianBlur(n / 400))
 
 
+def parchment(w, h, seed=5, base=(18, 16, 14)):
+    """Parchemin foncé dessiné ici (fenêtres d'Hydre, 0.7.119 ; idée vue dans AishUI, rien repris) : bruit à plusieurs échelles, taches, fibres,
+    bords assombris, contour rongé. Rend une image RGBA (transparente hors du contour)."""
+    from PIL import ImageChops
+    rnd = random.Random(seed)
+    img = Image.new("RGB", (w, h), base)
+    for scale, amp in ((60, 9), (14, 5), (3, 4)):
+        sw, sh = max(2, w // scale), max(2, h // scale)
+        n = Image.new("L", (sw, sh))
+        n.putdata([int(128 + rnd.gauss(0, 40)) for _ in range(sw * sh)])
+        n = n.resize((w, h), Image.BICUBIC).filter(ImageFilter.GaussianBlur(scale / 3))
+        lay = Image.merge("RGB", [n.point(lambda v, k=k: max(0, min(255, int((v - 128) * amp / 40 * k + 128))))
+                                  for k in (1.0, 0.9, 0.75)])
+        img = ImageChops.add(img, lay, 1, -128)
+    d = ImageDraw.Draw(img)
+    for _ in range(int(w * h / 30000)):  # quelques taches plus sombres, fondues
+        x, y, r = rnd.uniform(0, w), rnd.uniform(0, h), rnd.uniform(10, 50)
+        d.ellipse((x - r, y - r * 0.7, x + r, y + r * 0.7), fill=tuple(max(0, c - 4) for c in base))
+    for _ in range(int(w * h / 2500)):  # fibres
+        x, y = rnd.uniform(0, w), rnd.uniform(0, h)
+        ln = rnd.uniform(6, 30)
+        c = tuple(min(255, b + rnd.randint(6, 14)) for b in base)
+        d.line((x, y, x + ln, y + rnd.uniform(-3, 3)), fill=c, width=1)
+    img = img.filter(ImageFilter.GaussianBlur(2.2))
+    # bords assombris
+    v = Image.new("L", (w, h), 0)
+    vd = ImageDraw.Draw(v)
+    m = min(w, h) // 8
+    for i in range(m):
+        vd.rectangle((i, i, w - 1 - i, h - 1 - i), outline=int(120 * (1 - i / m) ** 2))
+    img.paste(Image.new("RGB", (w, h), (6, 5, 4)), (0, 0), v)
+    # contour à peine irrégulier (comme la fenêtre de réglages d'AishCore : bord presque droit, un peu usé)
+    a = Image.new("L", (w, h), 0)
+    ad = ImageDraw.Draw(a)
+    ins = 6
+
+    def wob():
+        return abs(rnd.gauss(0, 1.4)) + (rnd.random() < 0.07) * rnd.uniform(2, 7)
+    pts = ([(x, ins + wob()) for x in range(0, w + 1, 2)] + [(w - ins - wob(), y) for y in range(0, h + 1, 2)]
+           + [(x, h - ins - wob()) for x in range(w, -1, -2)] + [(ins + wob(), y) for y in range(h, -1, -2)])
+    ad.polygon(pts, fill=255)
+    a = a.filter(ImageFilter.GaussianBlur(0.7))
+    out = img.convert("RGBA")
+    out.putalpha(a)
+    return out
+
+
 def grunge_tex(size, seed):
     """Masque « bords rongés » en blanc sur transparent (bouton des buffs à la volée, 0.7.115) : dessiné en 256 px
     puis réduit. Idée vue dans AishCore, rien repris (ni code ni image)."""
@@ -1077,6 +1124,8 @@ def textures():
         # bouton des buffs à la volée : icône aux bords rongés et son ombre (0.7.115)
         "GrungeMask128": grunge_tex(128, 7),
         "GrungeShadow128": grunge_tex(128, 11),
+        # fond des fenêtres « vieux parchemin foncé » (docs/maquette-fenetres-parchemin.png, B, 0.7.119)
+        "Parchment512": parchment(512, 512, 3),
         # point (pièces, rubrique active) et lueur (perso en jeu)
         "Dot32": dot(32),
         # pièce (or, argent, cuivre : teintée par le jeu), à côté des montants

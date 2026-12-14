@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.119 · 14/12/2026
+
+- Désenchanter : nouvelle allure « vieux parchemin foncé » (maquette B) : fond sombre texturé au contour à peine usé,
+  logo, titre et trait en couleur de classe du perso en jeu, cases des objets aux bords rongés avec un petit trait de
+  leur qualité, bouton au liseré de couleur de classe, liens « à vendre » en or, case à cocher dorée à la place de
+  l'interrupteur ; la ligne des persos non enchanteurs aussi. Redémarrer le jeu (nouvelle texture).
+
+## 0.7.118 · 14/12/2026
+
+- Métiers relevés : un métier oublié disparaît bien de la fiche du perso, même quand une section de la liste des
+  compétences est repliée (avant, il revenait) ; le dernier métier oublié aussi.
+
 ## 0.7.117 · 14/12/2026
 
 - Avec Baganator : la ligne et le panneau Désenchanter apparaissent bien à l'ouverture de ses sacs, enchanteur ou

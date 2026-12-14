@@ -25,6 +25,7 @@ local PALETTE = {
 	text3   = "7a7c83",
 	label   = "696b72", -- étiquettes en petites capitales
 	accent  = "8fdcd2", -- turquoise d'eau
+	pclass  = "8fdcd2", -- remplacé par la couleur de classe du perso en jeu (T:ApplyAccent, 0.7.119)
 	hydre   = "8fdcd2", -- le même, jamais remplacé par la couleur de classe (pastille « Hydre » du curseur)
 	gold    = "f3d98b",
 	silver  = "d5d9df",
@@ -75,12 +76,12 @@ for class, hex in pairs(CLASS) do T.classColors[class] = toColor(hex) end
 -- Couleur d'Hydre : turquoise, ou couleur de classe du perso en jeu (Réglages, demande du joueur, 0.7.46). Appliquée
 -- au chargement, avant que les cadres soient créés (changer le réglage demande un /reload).
 function T:ApplyAccent(byClass)
-	local c
-	if byClass then
-		local ok, _, cls = pcall(_G.UnitClass, "player")
-		c = ok and type(cls) == "string" and self.classColors[cls]
-	end
+	local ok, _, cls = pcall(_G.UnitClass, "player")
+	local own = ok and type(cls) == "string" and self.classColors[cls] or nil
+	local c = byClass and own or nil
 	self.colors.accent = toColor(c and c.hex or PALETTE.accent)
+	-- « pclass » : couleur de classe du perso en jeu, toujours (fenêtres en parchemin, 0.7.119)
+	self.colors.pclass = toColor(own and own.hex or PALETTE.accent)
 end
 
 -- Couleur par nom de la palette ou nom de classe ; texte normal si inconnue.
@@ -96,9 +97,9 @@ end
 -- Logo à la couleur d'Hydre (turquoise, ou couleur de classe : demande du joueur, 0.7.49) :
 -- T:SetLogo(texture, "logo64") ; noms : logo128, logo64, logo32, necks.
 local LOGO_TINT = { logo128 = "logoTint128", logo64 = "logoTint64", logo32 = "logoTint32", necks = "necksTint" }
-function T:SetLogo(tex, name)
+function T:SetLogo(tex, name, color)
 	tex:SetTexture(self.tex[LOGO_TINT[name] or "logoTint64"])
-	tex:SetVertexColor(self:RGB("accent"))
+	tex:SetVertexColor(self:RGB(color or "accent"))
 end
 
 -- Texte coloré pour le chat ou une chaîne : T:Wrap("Hydre", "accent")
@@ -122,6 +123,7 @@ T.tex = {
 	roundMask   = MEDIA .. "Textures\\RoundMask64",
 	grungeMask  = MEDIA .. "Textures\\GrungeMask128", -- bouton des buffs : bords rongés (0.7.115)
 	grungeShadow = MEDIA .. "Textures\\GrungeShadow128",
+	parchment   = MEDIA .. "Textures\\Parchment512", -- fenêtres « vieux parchemin foncé » (0.7.119)
 	roundBorder = MEDIA .. "Textures\\RoundBorder64",
 	dot         = MEDIA .. "Textures\\Dot32",
 	coin        = MEDIA .. "Textures\\Coin64",  -- pièce en gris, teintée or / argent / cuivre

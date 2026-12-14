@@ -229,3 +229,10 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 
 1. Avec un sac de composants équipé : `/hydre objet <nom du sac>` le trouve « 1 porté(s) » chez le perso en jeu.
    Aucune erreur Lua.
+
+## Métier oublié (0.7.118)
+
+1. Avec un perso qui a un métier dont il peut se passer : l'oublier (livre des sorts, onglet du métier), attendre
+   quelques secondes : `/hydre donnees` ne le cite plus ; Personnages et Métiers non plus.
+2. Même essai avec la section « Compétences secondaires » repliée dans la fenêtre des compétences : le métier oublié
+   part, la cuisine ou la pêche restent. Aucune erreur Lua.

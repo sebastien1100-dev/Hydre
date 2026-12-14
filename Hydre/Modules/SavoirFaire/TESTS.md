@@ -231,3 +231,14 @@
 2. Fermer les sacs (touche ou croix de Baganator) : le panneau se ferme aussi. Aucune erreur Lua.
 3. (0.7.117) Perso non enchanteur, une arme verte en sac : ouvrir les sacs de Baganator juste après la connexion
    comme plus tard : la ligne « n objets à désenchanter » apparaît sous la fenêtre.
+
+## Parchemin (0.7.119, redémarrer le jeu)
+
+1. Ouvrir les sacs avec un objet désenchantable : panneau (ou ligne) sur fond de parchemin foncé, contour à peine
+   usé ; logo, point, titre en capitales et trait fin dans la couleur de classe du perso en jeu.
+2. Cases des objets aux bords rongés, petit trait de la couleur de qualité dessous ; l'objet suivant légèrement
+   éclairé. Survol, clic, clic droit (à garder), Maj + clic droit (à vendre) : comme avant.
+3. Bouton « Désenchanter » au liseré de couleur de classe ; « Tout mettre à vendre » en or ; case dorée « Proposer
+   aussi les bleus et violets » : la cocher, la décocher.
+4. Perso non enchanteur : la ligne sous les sacs a le même fond, son logo et « ouvrir » en couleur de classe.
+5. Le bouton des buffs à la volée est inchangé. Aucune erreur Lua.

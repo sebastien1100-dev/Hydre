@@ -7788,6 +7788,90 @@ def mockup_micro_hydreui():
     return cv.img
 
 
+def parchment(w, h, seed=5):
+    """Parchemin foncé : le même dessin que la texture du jeu (make_textures.parchment)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from make_textures import parchment as _p
+    return _p(w, h, seed)
+
+
+def mockup_window_parchment():
+    """Fenêtres d'Hydre en « vieux parchemin foncé » (maquette, 14/12/2026 ; idée vue dans AishUI, rien repris : la
+    texture est dessinée ici) : panneau Désenchanter, l'actuel puis deux variantes."""
+    W2, H2 = 1800, 900
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), (74, 62, 54))
+    cv.d = ImageDraw.Draw(cv.img)
+    for k in range(40):  # sol du jeu
+        cv.d.line(((k * 97) % W2, (k * 53) % H2, (k * 97) % W2 + 60, (k * 53) % H2 + 30), fill=(86, 72, 62), width=6)
+    cv.text((80, 64), "Désenchanter · vieux parchemin foncé", 22, "#d9c7a8")
+    PW, PH = 480, 330
+
+    def panel(x0, y0, style):
+        x1, y1 = x0 + PW, y0 + PH
+        acc = {"now": "accent", "a": "accent", "b": "#6fa8ff"}[style]
+        if style == "now":
+            cv.d.rectangle((x0, y0, x1, y1), fill=rgb("bg"), outline=rgb("line2"), width=2)
+        else:
+            pad = 18
+            pp = parchment(PW + 2 * pad, PH + 2 * pad, seed=3 if style == "a" else 9)
+            cv.img.paste(pp, (x0 - pad, y0 - pad), pp)
+        tcol = "text" if style == "now" else "#e4dccd"
+        t2 = "text2" if style == "now" else "#a89c88"
+        cv.logo(x0 + 18, y0 + 18, 26)
+        if style == "now":
+            cv.label((x0 + 58, y0 + 38), "Désenchanter · 1", 15)
+            cv.text((x1 - 18, y0 + 38), "Ench. 76", 16, "text3", anchor="rs")
+            cv.hline(x0 + 18, x1 - 18, y0 + 60)
+        else:
+            # titre de section : point, titre en capitales, trait fin de la couleur d'accent
+            cv.d.ellipse((x0 + 58, y0 + 27, x0 + 66, y0 + 35), fill=rgb(acc))
+            cv.text((x0 + 76, y0 + 38), "DÉSENCHANTER · 1", 17, acc if style == "b" else tcol, weight="Medium")
+            cv.d.line((x0 + 270, y0 + 31, x1 - 110, y0 + 31), fill=rgb(acc), width=1)
+            cv.text((x1 - 22, y0 + 38), "Ench. 76", 16, t2, anchor="rs")
+        # objet
+        ix, iy, S = x0 + 40, y0 + 80, 58
+        if style == "now":
+            cv.rrect((ix, iy, ix + S, iy + S), 9, "tile")
+            cv.rrect((ix, iy, ix + S, iy + S), 9, "Q2", width=3)
+        else:  # comme le bouton des buffs : bords rongés sur une ombre noire, liseré de qualité en dessous
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from make_textures import grunge_mask
+            e = 7
+            sh = grunge_mask(256, 11).resize((S + 2 * e, S + 2 * e), Image.LANCZOS)
+            cv.img.paste(Image.new("RGB", sh.size, (0, 0, 0)), (ix - e, iy - e), sh.point(lambda v: v * 0.85))
+            cv.img.paste(Image.new("RGB", (S, S), (70, 56, 40)), (ix, iy), grunge_mask(256, 7).resize((S, S), Image.LANCZOS))
+            cv.d.line((ix + 6, iy + S + 6, ix + S - 6, iy + S + 6), fill=rgb("Q2"), width=2)
+        cv.d.line((ix + 14, iy + 44, ix + 44, iy + 14), fill=(190, 160, 120), width=6)
+        # bouton
+        by = y0 + 190
+        if style == "now":
+            cv.d.rectangle((x0 + 18, by - 22, x1 - 18, by + 22), outline=rgb(acc), width=2)
+            cv.text(((x0 + x1) / 2, by + 7), "Désenchanter", 19, acc, anchor="ms")
+        else:
+            cv.d.rectangle((x0 + 18, by - 22, x1 - 18, by + 22), fill=(16, 14, 12), outline=rgb(acc), width=1)
+            cv.text(((x0 + x1) / 2, by + 7), "Désenchanter", 19, tcol, weight="Medium", anchor="ms")
+        cv.text((x1 - 20, by + 52), "Tout mettre à vendre", 16, acc if style != "b" else "#f3d98b", anchor="rs")
+        # réglage
+        ry = y1 - 40
+        cv.text((x0 + 18, ry), "Proposer aussi les bleus et violets", 16, t2)
+        if style == "now":
+            cv.switch(x1 - 18, ry - 8, True, state_text=False)
+        else:  # case à cocher, comme les réglages d'AishUI
+            cx = x1 - 40
+            cv.d.rectangle((cx, ry - 18, cx + 20, ry + 2), fill=rgb(acc) if style == "a" else (214, 170, 80))
+            cv.d.line((cx + 4, ry - 8, cx + 9, ry - 3, cx + 16, ry - 14), fill=(20, 18, 14), width=3)
+
+    for i, (title, st) in enumerate((("Actuel", "now"), ("A · parchemin, accents turquoise d'Hydre", "a"),
+                                     ("B · parchemin, accents bleu et or (comme AishUI)", "b"))):
+        x0 = 80 + i * 570
+        cv.text((x0, 150), title, 18, "#d9c7a8")
+        panel(x0, 200, st)
+    cv.text((80, 620), "A et B : texture dessinée pour Hydre (bruit, fibres, bords assombris, contour à peine usé), rien repris d'AishUI.", 17, "#a89c88")
+    cv.text((80, 650), "Si tu valides : d'abord Désenchanter, puis les autres fenêtres d'Hydre (fenêtre principale, panneaux collés).", 17, "#a89c88")
+    return cv.img
+
+
 def mockup_buff_button_style():
     """Bouton des buffs à la volée, nouvel habillage (maquette, 14/12/2026, 2e essai, idée vue dans AishCore : rien
     repris, masque dessiné ici) : icône aux bords rongés, posée sur une ombre noire rongée un peu plus grande, touche
@@ -11579,6 +11663,8 @@ def main() -> int:
                      ("maquette-micro-menu.png", mockup_micro_menu),
                      ("maquette-micro-menu-reglages.png", mockup_micro_menu_settings),
                      ("maquette-micro-menu-hydreui.png", mockup_micro_hydreui),
+                     ("maquette-buffs-bouton-style.png", mockup_buff_button_style),
+                     ("maquette-fenetres-parchemin.png", mockup_window_parchment),
                      ("maquette-fenetres-style.png", mockup_window_style),
                      ("maquette-rangement-or.png", mockup_gold),
                      ("maquette-rangement-or-courrier.png", mockup_gold_mail),
@@ -11653,4 +11739,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-                     ("maquette-buffs-bouton-style.png", mockup_buff_button_style),
