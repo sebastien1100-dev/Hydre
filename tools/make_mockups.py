@@ -7788,6 +7788,133 @@ def mockup_micro_hydreui():
     return cv.img
 
 
+def mockup_buff_button_style():
+    """Bouton des buffs à la volée, nouvel habillage (maquette, 14/12/2026, 2e essai, idée vue dans AishCore : rien
+    repris, masque dessiné ici) : icône aux bords rongés, posée sur une ombre noire rongée un peu plus grande, touche
+    en petit en haut à droite, contour noir. En grand, puis à la taille du jeu à côté de boutons d'action."""
+    import random
+    from PIL import ImageFilter
+    def _walk(rnd, n, amp):
+        """Profil d'un bord : marche au hasard lissée, une valeur par pixel."""
+        v, out = 0.0, []
+        for _ in range(n):
+            v = v * 0.92 + rnd.gauss(0, amp)
+            out.append(v)
+        return out
+
+    def grunge_mask(n=256, seed=7):
+        """Masque « bords rongés » dessiné ici (rien repris d'un autre addon) : carré blanc aux bords irréguliers, de
+        courts coups de pinceau et quelques taches près des bords."""
+        rnd = random.Random(seed)
+        m = Image.new("L", (n, n), 0)
+        px = m.load()
+        inset = n * 0.08
+        prof = [_walk(rnd, n, n * 0.006) for _ in range(4)]
+        fine = [[rnd.gauss(0, n * 0.006) for _ in range(n)] for _ in range(4)]
+        for y in range(n):
+            for x in range(n):
+                l = inset + prof[0][y] + fine[0][y]
+                r = n - inset - prof[1][y] - fine[1][y]
+                t = inset + prof[2][x] + fine[2][x]
+                b = n - inset - prof[3][x] - fine[3][x]
+                if l < x < r and t < y < b:
+                    px[x, y] = 255
+        d = ImageDraw.Draw(m)
+        # courts coups de pinceau : des bouts de bord qui dépassent ou rentrent
+        for _ in range(int(n * 0.12)):
+            side, s = rnd.randrange(4), rnd.uniform(inset, n - inset)
+            ln, w = rnd.uniform(n * 0.02, n * 0.07), max(1, int(rnd.uniform(1, n * 0.01)))
+            col = 255 if rnd.random() < 0.5 else 0
+            e = inset + (rnd.uniform(-ln, 0) if col == 255 else rnd.uniform(0, n * 0.01))
+            if side == 0: d.line((e, s, e + ln, s), fill=col, width=w)
+            elif side == 1: d.line((n - e, s, n - e - ln, s), fill=col, width=w)
+            elif side == 2: d.line((s, e, s, e + ln), fill=col, width=w)
+            else: d.line((s, n - e, s, n - e - ln), fill=col, width=w)
+        for _ in range(int(n * 0.03)):  # petites taches près des bords
+            r = abs(rnd.gauss(0, n * 0.01)) + 1
+            a, b2 = rnd.uniform(inset, inset + n * 0.12), rnd.uniform(inset, n - inset)
+            x, y = rnd.choice(((a, b2), (n - a, b2), (b2, a), (b2, n - a)))
+            d.ellipse((x - r, y - r, x + r, y + r), fill=0)
+        return m.filter(ImageFilter.GaussianBlur(n / 400))
+
+    W2, H2 = 1800, 1060
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.label((80, 64), "Buffs à la volée · habillage du bouton · bords rongés")
+    cv.hline(80, W2 - 80, 82)
+    MASK, SHADOW = grunge_mask(256, 7), grunge_mask(256, 11)
+
+    def shield(n):
+        im = Image.new("RGB", (n, n), (38, 40, 92))
+        d = ImageDraw.Draw(im)
+        for i in range(12):
+            k = i / 12
+            d.ellipse((n * (0.05 + k * 0.2), n * (0.05 + k * 0.2), n * (0.95 - k * 0.2), n * (0.95 - k * 0.2)),
+                      fill=(int(70 + 90 * k), int(60 + 40 * k), int(150 + 80 * k)))
+        pts = [(n * 0.5, n * 0.14), (n * 0.8, n * 0.26), (n * 0.76, n * 0.58), (n * 0.5, n * 0.88),
+               (n * 0.24, n * 0.58), (n * 0.2, n * 0.26)]
+        d.polygon(pts, fill=(20, 22, 30), outline=(150, 170, 230), width=max(1, n // 40))
+        return im
+
+    def outlined(x, y, key, fs, col):
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)):
+            k = max(1, fs // 14)
+            cv.text((x + dx * k, y + dy * k), key, fs, "#000000", weight="Medium", anchor="rs")
+        cv.text((x, y), key, fs, col, weight="Medium", anchor="rs")
+
+    def button(x, y, n, key, keycol, style):
+        x, y, n = int(x), int(y), int(n)
+        if style == "now":
+            b = max(2, n // 28)
+            cv.d.rectangle((x, y, x + n, y + n), fill=rgb("#9cc8f5"))
+            cv.img.paste(shield(n - 2 * b), (x + b, y + b))
+            fs = max(12, int(n * 0.24))
+            tw = cv.width(key, fs) + fs * 0.6
+            px, py = x + n - tw / 2, y + n - fs * 0.2
+            cv.d.rectangle((px - tw / 2, py - fs * 0.7, px + tw / 2, py + fs * 0.7), fill=rgb("#111214"),
+                           outline=rgb("label"), width=1)
+            cv.text((px, py + fs * 0.36), key, fs, "text", anchor="ms")
+            return
+        if style == "slot":  # case vide (pour comparer : l'ombre seule)
+            m = SHADOW.resize((n, n), Image.LANCZOS).point(lambda v: v * 0.55)
+            cv.img.paste(Image.new("RGB", (n, n), (0, 0, 0)), (x, y), m)
+            return
+        # ombre noire rongée, un peu plus grande, puis l'icône aux bords rongés
+        e = int(n * 0.10)
+        sm = SHADOW.resize((n + 2 * e, n + 2 * e), Image.LANCZOS).filter(ImageFilter.GaussianBlur(max(1, n / 60)))
+        cv.img.paste(Image.new("RGB", sm.size, (0, 0, 0)), (x - e, y - e), sm.point(lambda v: v * 0.85))
+        cv.img.paste(shield(n), (x, y), MASK.resize((n, n), Image.LANCZOS))
+        fs = max(11, int(n * 0.24))
+        outlined(x + n - n * 0.06, y + fs + n * 0.04, key, fs, keycol)
+
+    cols = [("Actuel", None, "now"), ("A · touche bleue", "#6fa8ff", "new"), ("B · touche gris clair", "#d9dbe0", "new")]
+    for i, (title, kc, st) in enumerate(cols):
+        x0 = 90 + i * 560
+        cv.text((x0, 150), title, 17, "text")
+        cv.d.rectangle((x0, 170, x0 + 500, 470), fill=(92, 50, 24))
+        button(x0 + 150, 210, 200, "S3", kc, st)
+
+    GY = 540
+    cv.d.rectangle((0, GY, W2, H2), fill=(92, 50, 24))
+    rnd = random.Random(3)
+    for k in range(70):
+        xx, yy = rnd.uniform(0, W2), rnd.uniform(GY, H2)
+        cv.d.line((xx, yy, xx + 30, yy - 18), fill=(120, 70, 34), width=3)
+    cv.text((W2 / 2, H2 - 40), "(le jeu · taille réelle)", 22, "#c9a27a", anchor="ms")
+    for i, (title, kc, st) in enumerate(cols):
+        x0 = 140 + i * 560
+        cv.text((x0, GY + 70), title.split(" · ")[0], 18, "#f0dcc0")
+        button(x0 + 40, GY + 120, 44, "S3", kc, st)
+        button(x0 + 40, GY + 250, 60, "S3", kc, st)
+        cv.text((x0 + 120, GY + 150), "44 px", 15, "#e0c8a8")
+        cv.text((x0 + 120, GY + 286), "60 px", 15, "#e0c8a8")
+        if st == "new":  # case vide à côté, pour voir l'ombre seule
+            button(x0 + 210, GY + 250, 60, "", kc, "slot")
+            cv.text((x0 + 290, GY + 286), "case vide", 15, "#e0c8a8")
+    return cv.img
+
+
 # --------------------------------------------------------------------------- HydreUI : sous-rubriques des cadres
 UI_MENU = ["Cadres d'unité", "Groupe et raid", "Barres d'action", "Minicarte", "Infobulles"]
 UF_SUBS = ["Général", "Joueur", "Cible", "Cible de la cible", "Ressources", "Focalisation", "Barre d'incantation"]
@@ -11526,3 +11653,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+                     ("maquette-buffs-bouton-style.png", mockup_buff_button_style),

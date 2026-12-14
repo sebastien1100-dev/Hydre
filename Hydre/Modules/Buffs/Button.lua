@@ -263,26 +263,47 @@ end
 ---------------------------------------------------------------------------
 -- Bouton flottant
 ---------------------------------------------------------------------------
--- Pastille de la touche, posée à cheval sur le coin bas droit de l'icône (fond sombre, liseré gris) :
--- pill:SetText("S3") ; cachée quand il n'y a pas de touche.
-function B.KeyPill(icon)
-	local pill = CreateFrame("Frame", nil, icon)
-	pill:SetFrameLevel(icon:GetFrameLevel() + 3)
-	pill:SetPoint("CENTER", icon, "BOTTOMRIGHT", -3, 3)
-	pill:SetHeight(14)
-	local bg = pill:CreateTexture(nil, "BACKGROUND")
-	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("outer"))
-	Widgets:Border(pill, "label")
-	local text = Widgets:Text(pill, "small", "white")
-	text:SetPoint("CENTER", 0, 0)
-	function pill:SetText(v)
-		text:SetText(v or "")
-		pill:SetWidth(math.max(14, math.ceil(text:GetStringWidth()) + 8))
-		pill:SetShown(v ~= nil and v ~= "")
+-- Icône du bouton aux bords rongés, posée sur une ombre noire rongée un peu plus grande, touche en bleu en haut à
+-- droite (docs/maquette-buffs-bouton-style.png, A, validée le 14/12/2026 ; idée vue dans AishCore, rien repris : les
+-- masques sont dessinés par tools/make_textures.py). icon:SetItem(texture) ; icon.key:SetText("S3").
+local KEY_RGB = { 0.435, 0.659, 1 } -- #6fa8ff
+function B.GrungeIcon(parent, s)
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetSize(s, s)
+	local shadow = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+	shadow:SetTexture(T.tex.grungeShadow)
+	shadow:SetVertexColor(0, 0, 0, 0.85)
+	local mask = f:CreateMaskTexture()
+	mask:SetTexture(T.tex.grungeMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetAllPoints()
+	local icon = f:CreateTexture(nil, "ARTWORK")
+	icon:SetAllPoints()
+	icon:SetTexCoord(0.06, 0.94, 0.06, 0.94) -- bord du dessin du jeu rogné
+	icon:AddMaskTexture(mask)
+	local key = f:CreateFontString(nil, "OVERLAY")
+	key:SetJustifyH("RIGHT")
+	key:SetWordWrap(false)
+	f.key = key
+	local function fit(w)
+		w = math.max(8, w or s)
+		local e = math.floor(w * 0.10 + 0.5)
+		shadow:ClearAllPoints()
+		shadow:SetPoint("TOPLEFT", -e, e)
+		shadow:SetPoint("BOTTOMRIGHT", e, -e)
+		local fs = math.max(10, math.floor(w * 0.24 + 0.5))
+		if not key:SetFont(T.fonts.medium, fs, "OUTLINE") then key:SetFont(_G.STANDARD_TEXT_FONT, fs, "OUTLINE") end
+		key:SetTextColor(KEY_RGB[1], KEY_RGB[2], KEY_RGB[3])
+		key:ClearAllPoints()
+		key:SetPoint("TOPRIGHT", f, "TOPRIGHT", -math.floor(w * 0.06 + 0.5), -math.floor(w * 0.05 + 0.5))
 	end
-	pill:Hide()
-	return pill
+	f:SetScript("OnSizeChanged", function(_, w) fit(w) end)
+	fit(s)
+	-- même appel que l'icône habillée du noyau (la couleur, liseré de qui reçoit le buff, n'a plus de place ici)
+	function f:SetItem(texture, _) -- 2e valeur (couleur du liseré) ignorée
+		icon:SetTexture(texture)
+		icon:SetShown(texture ~= nil)
+	end
+	return f
 end
 
 local function size() return module.db.size or 48 end
@@ -314,9 +335,9 @@ local function build()
 	btn.bg:SetAllPoints()
 	btn.bg:SetColorTexture(T:RGB("bg"))
 	Widgets:Border(btn, "line2")
-	btn.icon = Widgets:ClassIcon(btn, size())
+	btn.icon = B.GrungeIcon(btn, size())
 	btn.icon:SetPoint("LEFT", PAD, 0)
-	btn.key = B.KeyPill(btn.icon)
+	btn.key = btn.icon.key
 	btn.name = Widgets:Text(btn, "text", "text")
 	btn.name:SetPoint("TOPLEFT", btn.icon, "TOPRIGHT", PAD, 2)
 	btn.name:SetWidth(TEXT_W)

@@ -159,6 +159,9 @@ function Inv:ScanWorn()
 		end
 	end
 	for bag = BACKPACK + 1, BACKPACK + NUM_BAGS do readBagItem(bag, counts) end
+	-- sac de composants équipé, compté comme les autres sacs portés (0.7.114 : avant, il était oublié)
+	local rb = BagIndex.ReagentBag
+	if rb and (rb < BACKPACK + 1 or rb > BACKPACK + NUM_BAGS) then readBagItem(rb, counts) end
 	c.inv.worn = counts
 	changed("worn")
 end

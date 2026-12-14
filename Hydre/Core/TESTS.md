@@ -224,3 +224,8 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 1. Changer « Couleur d'Hydre » : point sur la flèche. Dans Modules, couper puis réactiver un module qui n'a pas besoin
    d'un /reload : le point reste.
 2. Remettre « Couleur d'Hydre » comme avant : le point s'en va (si aucun module n'attend de /reload). Aucune erreur Lua.
+
+## Sac de composants porté (0.7.114)
+
+1. Avec un sac de composants équipé : `/hydre objet <nom du sac>` le trouve « 1 porté(s) » chez le perso en jeu.
+   Aucune erreur Lua.

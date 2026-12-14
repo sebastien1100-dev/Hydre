@@ -116,3 +116,10 @@ PNJ alliés (0.7.55)
 2. Le couper : à l'écran, plus de fond sombre ni de liseré autour du bouton (mode réduit ou non) ; l'aperçu pareil.
    Le clic lance toujours le buff ; le survol éclaire toujours la place du bouton.
 3. Le rallumer : le cadre revient. /reload : le réglage est gardé. Aucune erreur Lua.
+
+## Bords rongés (0.7.115, redémarrer le jeu)
+
+1. Le bouton des buffs à la volée et l'aperçu de Buffs et auras : icône aux bords rongés sur une ombre noire un peu
+   plus grande, touche en bleu avec un contour noir en haut à droite (plus de pastille).
+2. Changer la taille du bouton : ombre et touche suivent. Mode réduit et mode complet : rien ne se chevauche.
+3. Clic : le buff part comme avant. Aucune erreur Lua.

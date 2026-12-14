@@ -2,6 +2,17 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.115 · 14/12/2026
+
+- Buffs à la volée : nouvel habillage du bouton (maquette A) : icône aux bords rongés sur une ombre noire, touche en
+  bleu en haut à droite (avant : icône à coins arrondis, liseré de couleur, pastille de la touche en bas à droite) ;
+  dans l'aperçu des réglages aussi. Redémarrer le jeu (nouvelles textures).
+
+## 0.7.114 · 12/12/2026
+
+- Inventaire : le sac de composants équipé compte parmi les objets portés, comme les autres sacs (avant, il
+  n'apparaissait nulle part).
+
 ## 0.7.113 · 12/12/2026
 
 - Modules : un module qui tombe en erreur au démarrage rend ce qu'il avait déjà mis en place (avant, des morceaux

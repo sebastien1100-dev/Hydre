@@ -435,6 +435,18 @@ test("banque à onglets : le sac de composants n'est pas compté en banque", fun
 	eq(c.slots.bank.total, 58, "48 + 10 cases : les onglets seulement (pas le -1), lus une fois")
 end)
 
+test("sac de composants équipé compté dans le porté (0.7.114)", function()
+	_G.Enum = { BagIndex = { ReagentBag = 5 } }
+	W.worn[21] = { 4496, "Petit sac en soie" } -- sac 2
+	W.worn[24] = { 30000, "Sac de composants" } -- sac de composants (5)
+	local H = load()
+	W.Flush()
+	local c = H.Data:Current()
+	_G.Enum = nil
+	eq(c.inv.worn[4496], 1, "sac ordinaire porté")
+	eq(c.inv.worn[30000], 1, "sac de composants porté")
+end)
+
 ---------------------------------------------------------------------------
 -- 1.3 Courrier
 ---------------------------------------------------------------------------

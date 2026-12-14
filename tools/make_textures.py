@@ -9,13 +9,14 @@ stroke-linecap round. Dépend seulement de Pillow.
 """
 import argparse
 import math
+import random
 import re
 import struct
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 REPO = Path(__file__).resolve().parent.parent
 DOCS = REPO / "docs"
@@ -207,6 +208,59 @@ ICON_RADIUS = 0.19  # rayon des coins (part du côté), comme les icônes de la 
 
 def round_mask(size):
     return white_shape(size, lambda d, b: d.rounded_rectangle((0, 0, b - 1, b - 1), b * ICON_RADIUS, fill=255))
+
+
+def _walk(rnd, n, amp):
+    """Profil d'un bord : marche au hasard lissée, une valeur par pixel."""
+    v, out = 0.0, []
+    for _ in range(n):
+        v = v * 0.92 + rnd.gauss(0, amp)
+        out.append(v)
+    return out
+
+def grunge_mask(n=256, seed=7):
+    """Masque « bords rongés » dessiné ici (rien repris d'un autre addon) : carré blanc aux bords irréguliers, de
+    courts coups de pinceau et quelques taches près des bords."""
+    rnd = random.Random(seed)
+    m = Image.new("L", (n, n), 0)
+    px = m.load()
+    inset = n * 0.08
+    prof = [_walk(rnd, n, n * 0.006) for _ in range(4)]
+    fine = [[rnd.gauss(0, n * 0.006) for _ in range(n)] for _ in range(4)]
+    for y in range(n):
+        for x in range(n):
+            l = inset + prof[0][y] + fine[0][y]
+            r = n - inset - prof[1][y] - fine[1][y]
+            t = inset + prof[2][x] + fine[2][x]
+            b = n - inset - prof[3][x] - fine[3][x]
+            if l < x < r and t < y < b:
+                px[x, y] = 255
+    d = ImageDraw.Draw(m)
+    # courts coups de pinceau : des bouts de bord qui dépassent ou rentrent
+    for _ in range(int(n * 0.12)):
+        side, s = rnd.randrange(4), rnd.uniform(inset, n - inset)
+        ln, w = rnd.uniform(n * 0.02, n * 0.07), max(1, int(rnd.uniform(1, n * 0.01)))
+        col = 255 if rnd.random() < 0.5 else 0
+        e = inset + (rnd.uniform(-ln, 0) if col == 255 else rnd.uniform(0, n * 0.01))
+        if side == 0: d.line((e, s, e + ln, s), fill=col, width=w)
+        elif side == 1: d.line((n - e, s, n - e - ln, s), fill=col, width=w)
+        elif side == 2: d.line((s, e, s, e + ln), fill=col, width=w)
+        else: d.line((s, n - e, s, n - e - ln), fill=col, width=w)
+    for _ in range(int(n * 0.03)):  # petites taches près des bords
+        r = abs(rnd.gauss(0, n * 0.01)) + 1
+        a, b2 = rnd.uniform(inset, inset + n * 0.12), rnd.uniform(inset, n - inset)
+        x, y = rnd.choice(((a, b2), (n - a, b2), (b2, a), (b2, n - a)))
+        d.ellipse((x - r, y - r, x + r, y + r), fill=0)
+    return m.filter(ImageFilter.GaussianBlur(n / 400))
+
+
+def grunge_tex(size, seed):
+    """Masque « bords rongés » en blanc sur transparent (bouton des buffs à la volée, 0.7.115) : dessiné en 256 px
+    puis réduit. Idée vue dans AishCore, rien repris (ni code ni image)."""
+    m = grunge_mask(256, seed)
+    img = Image.new("RGBA", (256, 256), (255, 255, 255, 255))
+    img.putalpha(m)
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def round_border(size, width_px=2):
@@ -1020,6 +1074,9 @@ def textures():
         # icônes de classe : masque à coins arrondis + liseré
         "RoundMask64": round_mask(64),
         "RoundBorder64": round_border(64),
+        # bouton des buffs à la volée : icône aux bords rongés et son ombre (0.7.115)
+        "GrungeMask128": grunge_tex(128, 7),
+        "GrungeShadow128": grunge_tex(128, 11),
         # point (pièces, rubrique active) et lueur (perso en jeu)
         "Dot32": dot(32),
         # pièce (or, argent, cuivre : teintée par le jeu), à côté des montants
