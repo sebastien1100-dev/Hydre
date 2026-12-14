@@ -61,6 +61,9 @@ local BAG_FRAMES = { "EUI_MainBagFrame", "HydreUIBags", "ContainerFrameCombinedB
 
 -- Avec EllesmereUI, la fenêtre de sacs du jeu reste « affichée » en coulisses : seule la sienne compte alors.
 local function bagFrame()
+	-- sacs de Baganator (0.7.116) : la fenêtre que le joueur voit
+	local bg = Widgets:BaganatorFrame("Backpack")
+	if bg then return bg end
 	local eui = _G.EUI_MainBagFrame
 	if eui and eui.IsShown then return eui:IsShown() and eui or nil end
 	for _, name in ipairs(BAG_FRAMES) do
@@ -615,9 +618,12 @@ function UI:HookBags()
 			if type(_G[fn]) == "function" then _G.hooksecurefunc(fn, bagsMoved) end
 		end
 	end
-	for _, name in ipairs(BAG_FRAMES) do
-		local f = _G[name]
-		if f and not f.hydreDE then
+	local frames = {}
+	for _, name in ipairs(BAG_FRAMES) do frames[#frames + 1] = _G[name] end
+	-- sacs de Baganator (0.7.117) : il remplace l'ouverture des sacs du jeu, on suit donc ses fenêtres
+	for _, f in ipairs(Widgets:BaganatorFrames("Backpack")) do frames[#frames + 1] = f end
+	for _, f in ipairs(frames) do
+		if f.HookScript and not f.hydreDE then
 			f.hydreDE = true
 			f:HookScript("OnShow", bagsMoved)
 			f:HookScript("OnHide", bagsMoved)
@@ -644,6 +650,7 @@ end
 
 -- Sacs changés : le panneau peut apparaître (un objet désenchantable arrive) ou disparaître (plus rien).
 function UI:BagsChanged()
+	self:HookBags() -- fenêtres d'un addon de sacs créées après notre chargement (Baganator, 0.7.117)
 	if bagFrame() then self:Show() end
 end
 

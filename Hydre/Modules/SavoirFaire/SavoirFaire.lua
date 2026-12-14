@@ -1018,6 +1018,8 @@ module = Hydre:RegisterModule({
 		-- désenchantement : panneau collé aux sacs (ouverts et fermés par le jeu)
 		P.DisenchantUI:SetModule(self)
 		P.DisenchantUI:HookBags()
+		-- un addon de sacs (Baganator) crée ses fenêtres après nous : on les suit un peu plus tard (0.7.117)
+		Hydre:After(5, function() if self.running then P.DisenchantUI:HookBags() end end)
 		on(self, "BAG_UPDATE_DELAYED", function() P.DisenchantUI:BagsChanged() end)
 		on(self, "MERCHANT_UPDATE", function() P.ShopUI:MerchantUpdated() end)
 		on(self, "MERCHANT_CLOSED", function() P.ShopUI:MerchantClosed() end)

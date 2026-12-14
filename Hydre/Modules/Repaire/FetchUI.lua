@@ -54,6 +54,9 @@ local function itemColor(id)
 end
 
 local function bankFrame()
+	-- banque de Baganator (0.7.116) : la fenêtre que le joueur voit
+	local bg = Widgets:BaganatorFrame("Bank")
+	if bg then return bg end
 	local eui = _G.EUI_BankFrame
 	if eui and eui.IsShown and eui:IsShown() then return eui end
 	-- banque d'HydreUI (0.7.107) : celle du jeu reste alors ouverte, mais invisible et hors de l'écran

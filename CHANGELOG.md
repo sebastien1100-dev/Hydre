@@ -2,6 +2,19 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.117 · 14/12/2026
+
+- Avec Baganator : la ligne et le panneau Désenchanter apparaissent bien à l'ouverture de ses sacs, enchanteur ou
+  non (avant, rien : Baganator ouvre les sacs à sa façon, Hydre ne voyait pas l'ouverture, et prenait un petit
+  élément de sa fenêtre pour la fenêtre elle-même).
+- Rangement, onglet Or : « aucun besoin... » passe à la ligne au lieu de sortir de la fenêtre, et le sous-titre de
+  « Réserve de chaque perso » ne glisse plus sous le curseur.
+
+## 0.7.116 · 14/12/2026
+
+- Avec Baganator : le panneau Désenchanter se colle à sa fenêtre des sacs, et les panneaux Ranger et Récupérer à sa
+  fenêtre de banque (avant, ils cherchaient les fenêtres du jeu, cachées par Baganator).
+
 ## 0.7.115 · 14/12/2026
 
 - Buffs à la volée : nouvel habillage du bouton (maquette A) : icône aux bords rongés sur une ombre noire, touche en

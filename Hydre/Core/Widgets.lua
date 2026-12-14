@@ -33,6 +33,51 @@ function Widgets:Label(parent, text, color)
 	return self:Text(parent, "label", color or "text2", T:SmallCaps(text))
 end
 
+-- Fenêtre de Baganator affichée (addon de sacs du joueur, 0.7.116), kind : "Backpack" (sacs) ou "Bank" (banque).
+-- Ses fenêtres s'appellent « Baganator_SingleViewBackpackViewFrame » ou « Baganator_CategoryView... » suivi du nom
+-- de son thème : relevées dans _G (de nouveau, si aucune n'est affichée, au plus toutes les 5 s tant qu'aucune n'est
+-- connue, puis toutes les 60 s : nouveau thème choisi).
+local baga = { list = {}, scanned = {} }
+local function bagaScan(kind, force)
+	local CA = _G.C_AddOns
+	if not (CA and CA.IsAddOnLoaded and CA.IsAddOnLoaded("Baganator")) then return {} end
+	local now = _G.GetTime()
+	local wait = #(baga.list[kind] or {}) > 0 and 60 or 5
+	if force or not (baga.scanned[kind] and now - baga.scanned[kind] < wait) then
+		baga.scanned[kind] = now
+		local list, pattern = {}, "^Baganator_%a+View" .. kind .. "ViewFrame"
+		for name, v in pairs(_G) do
+			-- la fenêtre elle-même : un cadre posé sur l'écran (ses éléments intérieurs portent aussi son nom au
+			-- début, « ...ViewFrameellesmereuiIconQuestTexture » : relevé en jeu, 0.7.117)
+			if type(name) == "string" and type(v) == "table" and name:find(pattern) and v.GetParent and v.IsObjectType then
+				local ok, top = pcall(function()
+					return not (v.IsForbidden and v:IsForbidden()) and v:IsObjectType("Frame") and v:GetParent() == _G.UIParent
+				end)
+				if ok and top then list[#list + 1] = v end
+			end
+		end
+		baga.list[kind] = list
+	end
+	return baga.list[kind]
+end
+local function bagaShown(kind)
+	for _, f in ipairs(baga.list[kind] or {}) do
+		if f.IsShown and not (f.IsForbidden and f:IsForbidden()) and f:IsShown() then return f end
+	end
+end
+function Widgets:BaganatorFrame(kind)
+	local f = bagaShown(kind)
+	if f then return f end
+	bagaScan(kind)
+	return bagaShown(kind)
+end
+-- Toutes ses fenêtres connues (affichées ou non), pour suivre leur ouverture (OnShow) : Baganator remplace la
+-- fonction d'ouverture des sacs du jeu (ToggleAllBags), qu'on ne peut donc pas suivre (0.7.117).
+function Widgets:BaganatorFrames(kind)
+	-- aucune connue : relevé sans attendre (appelé rarement : activation, changement dans les sacs)
+	return bagaScan(kind, #(baga.list[kind] or {}) == 0)
+end
+
 -- Panneau collé à une fenêtre du jeu : il se ferme dès qu'elle n'est plus affichée, quelle que soit la façon de la
 -- fermer (règle du joueur, 01/12/2026). getTarget() » la fenêtre si elle est affichée, sinon nil ; onLost() : fermer.
 -- Widgets:Follow(panel, function() return _G.MailFrame:IsShown() and _G.MailFrame end, function() UI:Hide() end)

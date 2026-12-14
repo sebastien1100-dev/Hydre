@@ -207,11 +207,16 @@ local function row(i)
 	return r
 end
 
-local function setting(parent, y, name, sub)
+-- width : largeur du sous-titre (passe à la ligne au-delà), pour ne pas glisser sous le réglage à droite (0.7.117)
+local function setting(parent, y, name, sub, width)
 	local n = Widgets:Text(parent, "text", "text", name)
 	n:SetPoint("TOPLEFT", 0, -y)
 	local s = Widgets:Text(parent, "small", "text3", sub)
 	s:SetPoint("TOPLEFT", n, "BOTTOMLEFT", 0, -3)
+	if width then
+		s:SetWidth(width)
+		s:SetWordWrap(true)
+	end
 end
 
 function UI:Build(root)
@@ -247,7 +252,7 @@ function UI:Build(root)
 	end)
 	v.dd:SetPoint("TOPRIGHT", v, "TOPLEFT", LEFT_W, -10)
 	-- réserve de chaque perso
-	setting(v, 56, L.REP_GOLD_RESERVE, L.REP_GOLD_RESERVE_SUB)
+	setting(v, 56, L.REP_GOLD_RESERVE, L.REP_GOLD_RESERVE_SUB, LEFT_W - 290)
 	v.reserve = Widgets:Slider(v, { min = 0, max = 50, step = 1, width = 170,
 		format = function(n) return L.REP_GOLD_PO:format(n) end,
 		onChange = function(n, final)
@@ -298,6 +303,8 @@ function UI:Build(root)
 	end)
 	v.needNone = Widgets:Text(right, "small", "text3")
 	v.needNone:SetPoint("TOPLEFT", 0, -NEEDS_Y)
+	v.needNone:SetPoint("RIGHT", right, "RIGHT", 0, 0) -- passe à la ligne dans la colonne (0.7.117 : sortait de la fenêtre)
+	v.needNone:SetWordWrap(true)
 	v.setLine = Widgets:Line(right, "line")
 	v.sets = CreateFrame("Frame", nil, right)
 	v.sets:SetPoint("RIGHT")
@@ -464,7 +471,7 @@ local function refreshNeeds(rows, lists, central)
 		r:Show()
 		y = y + h
 	end
-	if #lines == 0 then y = NEEDS_Y + 20 end
+	if #lines == 0 then y = NEEDS_Y + math.max(20, math.ceil(v.needNone:GetStringHeight() or 0) + 6) end
 	v.setLine:ClearAllPoints()
 	v.setLine:SetPoint("TOPLEFT", 0, -(y + 18))
 	v.setLine:SetPoint("TOPRIGHT", 0, -(y + 18))

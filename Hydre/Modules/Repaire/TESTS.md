@@ -273,3 +273,9 @@ Redémarrer le jeu (nouveau fichier).
    banque d'HydreUI, visible à l'écran ; récupération en cours : son panneau aussi.
 2. Fermer la banque (croix d'HydreUI ou en s'éloignant) : les panneaux se ferment.
 3. Banque d'HydreUI coupée : les panneaux se collent à la banque du jeu, comme avant. Aucune erreur Lua.
+
+## Avec Baganator (0.7.116)
+
+1. Baganator activé : ouvrir la banque : les panneaux Ranger et Récupérer se collent à la fenêtre de banque de
+   Baganator.
+2. Fermer la banque : les panneaux se ferment aussi. Aucune erreur Lua.

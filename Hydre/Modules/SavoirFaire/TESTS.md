@@ -223,3 +223,11 @@
    à gauche de la fenêtre des sacs d'HydreUI (barre réduite : dessous, de sa largeur).
 2. Déplacer la fenêtre des sacs : le panneau suit. Fermer les sacs (touche ou croix) : le panneau se ferme aussi.
 3. Sacs d'HydreUI coupés : le panneau se colle de nouveau aux sacs du jeu, comme avant. Aucune erreur Lua.
+
+## Avec Baganator (0.7.116)
+
+1. Baganator activé, un objet désenchantable en sac : ouvrir les sacs : le panneau (ou la ligne) Désenchanter se
+   colle sous la fenêtre de Baganator, vue par catégories comme vue unique.
+2. Fermer les sacs (touche ou croix de Baganator) : le panneau se ferme aussi. Aucune erreur Lua.
+3. (0.7.117) Perso non enchanteur, une arme verte en sac : ouvrir les sacs de Baganator juste après la connexion
+   comme plus tard : la ligne « n objets à désenchanter » apparaît sous la fenêtre.
