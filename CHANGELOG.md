@@ -2,6 +2,13 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.120 · 14/12/2026
+
+- Toutes les fenêtres collées d'Hydre passent en « vieux parchemin foncé », comme Désenchanter : fond texturé,
+  logo, titre en capitales et trait fin en couleur de classe du perso en jeu (maître de classe, talents, réassort,
+  liste d'achat et montée des métiers, banque : ranger et récupérer, courrier, hôtel des ventes, trier, trajet de
+  récupération, messages du LFG).
+
 ## 0.7.119 · 14/12/2026
 
 - Désenchanter : nouvelle allure « vieux parchemin foncé » (maquette B) : fond sombre texturé au contour à peine usé,

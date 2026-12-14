@@ -236,3 +236,12 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
    quelques secondes : `/hydre donnees` ne le cite plus ; Personnages et Métiers non plus.
 2. Même essai avec la section « Compétences secondaires » repliée dans la fenêtre des compétences : le métier oublié
    part, la cuisine ou la pêche restent. Aucune erreur Lua.
+
+## Fenêtres collées en parchemin (0.7.120)
+
+1. Ouvrir chacune : maître de classe (panneau à apprendre), talents, marchand (réassort, liste d'achat des métiers),
+   montée d'un métier, banque (Ranger, Récupérer), boîte aux lettres (courrier), hôtel des ventes, Trier, trajet de
+   récupération, messages du LFG : fond de parchemin foncé au contour à peine usé ; logo, point, titre en capitales
+   et trait fin dans la couleur de classe du perso en jeu ; boutons du coin (fermer...) dans cette couleur.
+2. Le titre ne chevauche rien ; dans les messages du LFG, le trait s'arrête avant l'état à droite.
+3. Chaque fenêtre marche comme avant. Aucune erreur Lua.

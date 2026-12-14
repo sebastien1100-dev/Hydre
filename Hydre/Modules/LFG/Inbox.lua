@@ -38,15 +38,14 @@ local function build()
 		self:StopMovingOrSizing()
 		Hydre.Edit:Save("lfgmsg")
 	end)
-	local bg = win:CreateTexture(nil, "BACKGROUND")
-	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("bg"))
-	Widgets:Border(win, "line2")
+	Widgets:Parchment(win) -- vieux parchemin foncé, couleur de classe (0.7.120)
 	-- en-tête commun (docs/maquette-fenetres-style.png, B, 0.7.106)
-	local head = Widgets:Header(win, L.LFG_MSG_TITLE_N:format(0))
+	local head = Widgets:Header(win, L.LFG_MSG_TITLE_N:format(0), "parchment")
 	win.title = head.title
+	win.head = head
 	win.state = Widgets:Text(win, "small", "accent")
 	win.state:SetPoint("RIGHT", head.right, "RIGHT", 0, 0)
+	head.line:SetPoint("RIGHT", win.state, "LEFT", -10, 0)
 	win.state:SetJustifyH("RIGHT")
 	win.party = Widgets:Text(win, "small", "text2")
 	win.party:SetPoint("TOPLEFT", PAD, -46)
@@ -190,7 +189,7 @@ local function refresh()
 	local state = since and since >= 60 and L.LFG_ON_LINE_FOR:format(Hydre:FormatDuration(since)) or L.LFG_ON_LINE
 	win.state:SetText((a and (a.name .. " · ") or "") .. state)
 	fit(win.state, W - PAD * 2 - 170)
-	win.title:SetText(L.LFG_MSG_TITLE_N:format(#list))
+	win.head:SetTitle(L.LFG_MSG_TITLE_N:format(#list))
 	local party = Hydre.LFG.PartyOrMe and Hydre.LFG.PartyOrMe() or nil
 	if party then
 		local need = {}
