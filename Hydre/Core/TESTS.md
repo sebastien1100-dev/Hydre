@@ -237,6 +237,13 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 2. Même essai avec la section « Compétences secondaires » repliée dans la fenêtre des compétences : le métier oublié
    part, la cuisine ou la pêche restent. Aucune erreur Lua.
 
+## Couleur de classe pour tout (0.7.132)
+
+1. Sur un perso de chaque classe : rubrique active, curseurs, boutons principaux, « Repos plein », logo, micro-menu :
+   tout dans la couleur de classe du perso en jeu ; plus aucun turquoise.
+2. Réglages : la ligne « Couleur d'Hydre : couleur de classe » n'existe plus ; rien d'autre ne bouge.
+3. Aucune erreur Lua au chargement ni en ouvrant Réglages.
+
 ## Qualité des objets dans les fenêtres collées (0.7.126)
 
 1. Boîte aux lettres » Envoyer aux persos : chaque objet a son nom et son liseré à la couleur de sa qualité
@@ -270,3 +277,10 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
    et trait fin dans la couleur de classe du perso en jeu ; boutons du coin (fermer...) dans cette couleur.
 2. Le titre ne chevauche rien ; dans les messages du LFG, le trait s'arrête avant l'état à droite.
 3. Chaque fenêtre marche comme avant. Aucune erreur Lua.
+
+## Infobulles en parchemin (0.7.133)
+
+1. Survoler une rubrique du menu, un bouton, un réglage : petite infobulle sur le parchemin foncé au contour usé.
+2. Survoler un perso (Personnages) : fiche détaillée sur le même parchemin, nom dans la couleur de sa classe, rien
+   ne dépasse.
+3. Survoler une icône du micro-menu : titre dans la couleur de classe du perso en jeu. Aucune erreur Lua.

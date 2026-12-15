@@ -25,8 +25,10 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
   seuls. Vectoriel (`docs/logo.svg`), textures du jeu en TGA 128 / 64 / 32 générées par un script de `tools/`.
 - **Couleur d'accent : turquoise d'eau `#8fdcd2`**, réservée au logo, à la rubrique active, aux états « prêt / plein »
   et aux boutons principaux. Jamais ailleurs, pour qu'on la repère tout de suite (exception voulue par le joueur, 0.7.45 : couleur au choix du
-  cercle autour du curseur ; icône survolée du micro-menu ; HydreUI 0.8.1 : barres de vie « Hydre », au choix). Réglage « Couleur d'Hydre : couleur de classe » (0.7.46) :
-  l'accent devient la couleur de classe du perso en jeu (`T:ApplyAccent`, au chargement), le logo aussi (0.7.49, demande du joueur : `T:SetLogo`, textures `LogoTint*` blanches teintées).
+  cercle autour du curseur ; icône survolée du micro-menu ; HydreUI 0.8.1 : barres de vie « Hydre », au choix). Depuis 0.7.132 (demande du joueur), l'accent est
+  **la couleur de classe du perso en jeu, pour tous** (`T:ApplyAccent`, au chargement ; turquoise si la classe n'est pas
+  connue ; l'ancien réglage « Couleur d'Hydre » est retiré), le logo aussi (`T:SetLogo`, textures `LogoTint*` blanches
+  teintées). Fenêtres en « vieux parchemin foncé » (`Widgets:Parchment`, 0.7.119 à 0.7.131).
 - **Palette pastel** : fond `#1a1b1d` (fenêtre ; la maquette de référence, plus sombre, avait `#0e0f11`, éclairci de
   5 % à la demande du joueur, avec tous les gris) et `#060607` (autour), traits `#242427` / `#292a2e`, fond d'icône
   `#252629`, texte `#d9dbe0`, texte secondaire `#8e9097` / `#7a7c83`, gris `#696b72` (liseré des infobulles, piste de l'interrupteur coupé et du curseur) (éclaircis en 0.2.6 à la demande du joueur : on les distinguait mal) ; or `#f3d98b`, argent `#d5d9df`, gains `#a8e0b4`, pertes `#f19a9a`,
@@ -62,8 +64,8 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
   à réutiliser pour les maquettes suivantes).
 - **Coin haut droit de la fenêtre** : icône mode édition (quatre flèches, 0.7.28), icône recharger puis icône fermer, en turquoise (blanches au survol) ; un point
   turquoise sur la flèche quand un changement attend un /reload ; la flèche est grisée en combat.
-- **Interrupteur** : piste pleine ; activé = turquoise, bouton blanc à droite, coche sombre ; coupé = piste grise
-  `#696b72`, bouton clair à gauche, petit trait ; l'état écrit à côté (« Activé » / « Désactivé »).
+- **Case à cocher** (à la place de l'interrupteur depuis 0.7.123, `Widgets:Switch` = `Widgets:Check`) : cochée = case
+  dorée, coche sombre ; vide = case sombre au liseré doré ; pas d'état écrit à côté.
 - **Curseur** : piste fine grise, partie remplie turquoise, bouton rond blanc ; valeur dans une case encadrée à droite (fond `#252629`),
   où l'on peut aussi taper la valeur (remise dans les bornes).
 - Vocabulaire du menu (à confirmer à chaque module) : Personnages, Trésor, Inventaire (recherche d'objets sur le

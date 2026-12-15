@@ -73,15 +73,14 @@ T.colors, T.classColors = {}, {}
 for name, hex in pairs(PALETTE) do T.colors[name] = toColor(hex) end
 for class, hex in pairs(CLASS) do T.classColors[class] = toColor(hex) end
 
--- Couleur d'Hydre : turquoise, ou couleur de classe du perso en jeu (Réglages, demande du joueur, 0.7.46). Appliquée
--- au chargement, avant que les cadres soient créés (changer le réglage demande un /reload).
-function T:ApplyAccent(byClass)
+-- Couleur d'Hydre : la couleur de classe du perso en jeu, pour tout le monde (0.7.132, demande du joueur ; avant, un
+-- réglage, 0.7.46) ; turquoise si la classe n'est pas encore connue. Appliquée au chargement, avant que les cadres
+-- soient créés. « pclass » : la même (fenêtres en parchemin, 0.7.119).
+function T:ApplyAccent()
 	local ok, _, cls = pcall(_G.UnitClass, "player")
 	local own = ok and type(cls) == "string" and self.classColors[cls] or nil
-	local c = byClass and own or nil
-	self.colors.accent = toColor(c and c.hex or PALETTE.accent)
-	-- « pclass » : couleur de classe du perso en jeu, toujours (fenêtres en parchemin, 0.7.119)
-	self.colors.pclass = toColor(own and own.hex or PALETTE.accent)
+	self.colors.accent = toColor(own and own.hex or PALETTE.accent)
+	self.colors.pclass = self.colors.accent
 end
 
 -- Couleur par nom de la palette ou nom de classe ; texte normal si inconnue.

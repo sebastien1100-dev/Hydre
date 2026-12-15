@@ -2,6 +2,17 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.133 · 15/12/2026
+
+- Toutes les infobulles d'Hydre passent en « vieux parchemin foncé », comme les fenêtres et le micro-menu (fiche d'un
+  perso, rubriques, boutons, réglages...).
+
+## 0.7.132 · 15/12/2026
+
+- La couleur d'Hydre est maintenant la couleur de classe du perso en jeu, pour tout le monde : rubrique active,
+  boutons principaux, curseurs, états « prêt / plein », logo... Le réglage « Couleur d'Hydre : couleur de classe »
+  disparaît (il n'a plus de raison d'être).
+
 ## 0.7.131 · 15/12/2026
 
 - Micro-menu d'un seul bloc : un seul parchemin derrière l'heure et les raccourcis (plus trois morceaux séparés), aux

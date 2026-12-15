@@ -183,13 +183,7 @@ local function getTip()
 			self.owner = nil
 		end
 	end)
-	local edge = tip:CreateTexture(nil, "BACKGROUND", nil, -8)
-	edge:SetPoint("TOPLEFT", -1, 1)
-	edge:SetPoint("BOTTOMRIGHT", 1, -1)
-	edge:SetColorTexture(T:RGB("label")) -- liseré visible sur le fond de l'infobulle
-	local bg = tip:CreateTexture(nil, "BACKGROUND", nil, -7)
-	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("tile"))
+	Widgets:Parchment(tip, "small") -- vieux parchemin foncé, comme les fenêtres (0.7.133)
 	tip.title = Widgets:Text(tip, "strong", "white")
 	tip.title:SetPoint("TOPLEFT", TIP_PAD, -TIP_PAD)
 	tip.body = Widgets:Text(tip, "small", "text")
@@ -1178,17 +1172,9 @@ local function getDetail()
 			self.owner = nil
 		end
 	end)
-	local edge = detail:CreateTexture(nil, "BACKGROUND", nil, -8)
-	edge:SetPoint("TOPLEFT", -1, 1)
-	edge:SetPoint("BOTTOMRIGHT", 1, -1)
-	edge:SetColorTexture(T:RGB("label"))
-	local bg = detail:CreateTexture(nil, "BACKGROUND", nil, -7)
-	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("tile"))
-	detail.flat = { edge, bg }
-	-- d.parchment : fond de vieux parchemin foncé, titre à la couleur de classe (micro-menu, 0.7.125)
-	detail.parch = Widgets:Parchment(detail, "small")
-	detail.parch:Hide()
+	-- vieux parchemin foncé, comme les fenêtres (micro-menu en 0.7.125, toutes les infobulles en 0.7.133) ;
+	-- d.parchment (micro-menu) : titre à la couleur de classe
+	Widgets:Parchment(detail, "small")
 	detail.title = Widgets:Text(detail, "name", "text")
 	detail.title:SetPoint("TOPLEFT", DET_PAD, -DET_PAD)
 	detail.subtitle = Widgets:Text(detail, "small", "text2")
@@ -1213,8 +1199,6 @@ function Widgets:ShowDetail(owner, d)
 	T:Apply(t.title, d.titleRole or "name")
 	t.title:SetText(d.title or "")
 	t.title:SetTextColor(T:RGB(d.titleColor or (d.parchment and "pclass") or "text"))
-	t.parch:SetShown(d.parchment and true or false)
-	for _, tex in ipairs(t.flat) do tex:SetShown(not d.parchment) end
 	t.subtitle:SetText(d.subtitle or "")
 	t.title:ClearAllPoints()
 	t.subtitle:ClearAllPoints()
