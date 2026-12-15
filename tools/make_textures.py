@@ -254,6 +254,51 @@ def grunge_mask(n=256, seed=7):
     return m.filter(ImageFilter.GaussianBlur(n / 400))
 
 
+def grunge_rect(w, h, seed=7, inset=9, amp=1.3):
+    """Masque « bords rongés » en rectangle (barre du micro-menu d'un seul bloc, 0.7.131 ; même idée que
+    grunge_mask, plus déchiré) : bords qui ondulent, morsures, coups de pinceau qui dépassent, taches près du bord."""
+    rnd = random.Random(seed)
+    m = Image.new("L", (w, h), 0)
+    px = m.load()
+    top, bot = _walk(rnd, w, amp), _walk(rnd, w, amp)
+    lef, rig = _walk(rnd, h, amp), _walk(rnd, h, amp)
+    fine = [[abs(rnd.gauss(0, 1.3)) for _ in range(max(w, h))] for _ in range(4)]
+    for y in range(h):
+        for x in range(w):
+            if (inset + abs(lef[y]) + fine[0][y] < x < w - inset - abs(rig[y]) - fine[1][y]
+                    and inset + abs(top[x]) + fine[2][x] < y < h - inset - abs(bot[x]) - fine[3][x]):
+                px[x, y] = 255
+    d = ImageDraw.Draw(m)
+    per = 2 * (w + h)
+    for _ in range(per // 9):  # morsures et bouts qui dépassent
+        side = rnd.choices((0, 1, 2, 3), weights=(h, h, w, w))[0]
+        ln, wd = rnd.uniform(2, inset * 1.1), max(2, int(rnd.uniform(2, 5)))
+        col = 255 if rnd.random() < 0.45 else 0
+        e = inset + (rnd.uniform(-ln, 0) if col == 255 else rnd.uniform(0, 2))
+        if side == 0:
+            s = rnd.uniform(inset, h - inset); d.line((e, s, e + ln, s), fill=col, width=wd)
+        elif side == 1:
+            s = rnd.uniform(inset, h - inset); d.line((w - e, s, w - e - ln, s), fill=col, width=wd)
+        elif side == 2:
+            s = rnd.uniform(inset, w - inset); d.line((s, e, s, e + ln), fill=col, width=wd)
+        else:
+            s = rnd.uniform(inset, w - inset); d.line((s, h - e, s, h - e - ln), fill=col, width=wd)
+    for _ in range(per // 40):  # petites taches près du bord
+        r = abs(rnd.gauss(0, 1.6)) + 0.8
+        a, b2 = rnd.uniform(inset, inset + 7), rnd.random()
+        x, y = rnd.choice(((a, inset + b2 * (h - 2 * inset)), (w - a, inset + b2 * (h - 2 * inset)),
+                           (inset + b2 * (w - 2 * inset), a), (inset + b2 * (w - 2 * inset), h - a)))
+        d.ellipse((x - r, y - r, x + r, y + r), fill=0)
+    return m.filter(ImageFilter.GaussianBlur(0.6))
+
+
+def parchment_bar(w, h, seed):
+    """Parchemin aux bords rongés (micro-menu d'un seul bloc, 0.7.131)."""
+    img = parchment(w, h, seed).convert("RGB")
+    img.putalpha(grunge_rect(w, h, seed + 1))
+    return img
+
+
 def parchment(w, h, seed=5, base=(18, 16, 14)):
     """Parchemin foncé dessiné ici (fenêtres d'Hydre, 0.7.119 ; idée vue dans AishUI, rien repris) : bruit à plusieurs échelles, taches, fibres,
     bords assombris, contour rongé. Rend une image RGBA (transparente hors du contour)."""
@@ -292,8 +337,11 @@ def parchment(w, h, seed=5, base=(18, 16, 14)):
 
     def wob():
         return abs(rnd.gauss(0, 1.4)) + (rnd.random() < 0.07) * rnd.uniform(2, 7)
-    pts = ([(x, ins + wob()) for x in range(0, w + 1, 2)] + [(w - ins - wob(), y) for y in range(0, h + 1, 2)]
-           + [(x, h - ins - wob()) for x in range(w, -1, -2)] + [(ins + wob(), y) for y in range(h, -1, -2)])
+    # chaque côté s'arrête aux coins (0.7.130 : sinon de petites pointes dépassaient aux quatre coins)
+    pts = ([(x, ins + wob()) for x in range(ins, w - ins + 1, 2)]
+           + [(w - ins - wob(), y) for y in range(ins, h - ins + 1, 2)]
+           + [(x, h - ins - wob()) for x in range(w - ins, ins - 1, -2)]
+           + [(ins + wob(), y) for y in range(h - ins, ins - 1, -2)])
     ad.polygon(pts, fill=255)
     a = a.filter(ImageFilter.GaussianBlur(0.7))
     out = img.convert("RGBA")
@@ -1126,6 +1174,10 @@ def textures():
         "GrungeShadow128": grunge_tex(128, 11),
         # fond des fenêtres « vieux parchemin foncé » (docs/maquette-fenetres-parchemin.png, B, 0.7.119)
         "Parchment512": parchment(512, 512, 3),
+        # petits cadres (barres du micro-menu, infobulles, 0.7.130) : dessinés à leur forme, le grain reste visible
+        "ParchmentStrip": parchment(512, 64, 13),
+        "ParchmentSmall": parchment(256, 256, 17),
+        "ParchmentBar": parchment_bar(1024, 128, 23),  # micro-menu d'un seul bloc, bords rongés (0.7.131)
         # point (pièces, rubrique active) et lueur (perso en jeu)
         "Dot32": dot(32),
         # pièce (or, argent, cuivre : teintée par le jeu), à côté des montants

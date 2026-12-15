@@ -2,6 +2,56 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.131 · 15/12/2026
+
+- Micro-menu d'un seul bloc : un seul parchemin derrière l'heure et les raccourcis (plus trois morceaux séparés), aux
+  bords bien rongés, comme les cases vides des barres d'action ; heure seule au repos : le bloc se réduit à elle. La
+  barre montrée dans les réglages du micro-menu fait pareil. Redémarrer le jeu (nouvelle texture).
+
+## 0.7.130 · 15/12/2026
+
+- Micro-menu : nouvelles textures de parchemin dessinées pour les petits cadres (une bande pour les barres et
+  l'heure, un carré pour les infobulles), avec le grain et le bord usé bien visibles, à la place du morceau presque
+  uni de 0.7.128. Les coins du parchemin n'ont plus de petites pointes. Redémarrer le jeu (nouvelles textures).
+
+## 0.7.129 · 15/12/2026
+
+- Réglages du micro-menu : quand il y a beaucoup de raccourcis possibles, ils passent à la ligne au lieu de déborder
+  à droite de la fenêtre (deux rangées) ; la barre montrée au-dessus est un peu moins haute pour leur faire la place.
+
+## 0.7.128 · 15/12/2026
+
+- Micro-menu (barres, heure, infobulles, barre des réglages) : le fond est maintenant un vrai morceau du parchemin de
+  la fenêtre d'Hydre, au même grain, avec un fin liseré ; avant, toute la texture était tassée dans la barre et
+  donnait un fond sombre et brouillé.
+
+## 0.7.127 · 15/12/2026
+
+- Réglages du micro-menu : la barre et les raccourcis possibles ne sont plus sur des pavés noirs, mais dans un léger
+  creux qui laisse voir le parchemin.
+
+## 0.7.126 · 15/12/2026
+
+- Fenêtres collées : les objets prennent la couleur de leur qualité (nom et trait sous l'icône) dans le courrier
+  (envoyer aux persos), la banque (ranger, récupérer), la liste d'achat des métiers et le réassort du marchand. Un
+  objet gardé sur soi ou absent chez ce marchand reste grisé.
+
+## 0.7.125 · 15/12/2026
+
+- Micro-menu en « vieux parchemin foncé » (maquette B) : barres et heure sur du parchemin ; icônes de la couleur de
+  classe du perso en jeu, blanches au survol avec un petit trait dessous ; l'heure survolée prend cette couleur ;
+  infobulles du micro-menu en parchemin, titre en couleur de classe. La barre des réglages du micro-menu suit.
+
+## 0.7.124 · 15/12/2026
+
+- Fenêtre principale : les icônes du coin haut droit (édition, recharger, fermer) s'écartent du bord usé du
+  parchemin, un peu plus à gauche et plus bas.
+
+## 0.7.123 · 15/12/2026
+
+- Partout dans Hydre, les interrupteurs deviennent des cases à cocher dorées, comme dans Désenchanter (Modules,
+  Réglages et les réglages de chaque module) ; plus d'« Activé / Désactivé » écrit à côté.
+
 ## 0.7.122 · 15/12/2026
 
 - Client PC 0.4.0 : fenêtre en « vieux parchemin foncé », comme celles d'Hydre ; logo, icônes du haut, nouvelle

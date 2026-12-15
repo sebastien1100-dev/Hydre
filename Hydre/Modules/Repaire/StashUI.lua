@@ -510,9 +510,10 @@ function UI:Refresh(reset)
 			r.profs:Show()
 		elseif e.id then
 			local okI, icon = call(_G.C_Item and _G.C_Item.GetItemIconByID, e.id)
-			r.icon:SetItem(okI and safe(icon) or nil, "line2")
+			local qc = T:ItemColor(e.id) -- qualité de l'objet (0.7.126) ; gardé sur soi : grisé
+			r.icon:SetItem(okI and safe(icon) or nil, qc)
 			r.name:SetText(itemName(e.id))
-			r.name:SetTextColor(T:RGB(e.kind == "kept" and "text2" or "text"))
+			r.name:SetTextColor(T:RGB(e.kind == "kept" and "text2" or qc))
 			r.n:SetText(e.n > 0 and ("×" .. e.n) or "")
 			r.icon:Show()
 			r.name:Show()

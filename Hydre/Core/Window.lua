@@ -443,7 +443,7 @@ function W:Create()
 	-- coin haut droit : recharger, fermer
 	local close = Widgets:IconButton(f, T.tex.close, 13, "pclass")
 	close.hoverColor = "white"
-	close:SetPoint("TOPRIGHT", -5, -2)
+	close:SetPoint("TOPRIGHT", -16, -7) -- loin du bord usé du parchemin (0.7.124)
 	close:SetScript("OnClick", function() f:Hide() end)
 	Widgets:SetTooltip(close, L.CLOSE, nil, "ANCHOR_BOTTOMLEFT")
 

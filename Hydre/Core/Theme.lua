@@ -102,6 +102,17 @@ function T:SetLogo(tex, name, color)
 	tex:SetVertexColor(self:RGB(color or "accent"))
 end
 
+-- Couleur de qualité d'un objet (« q0 » à « q7 », « q1 » si inconnue) : T:ItemColor(n°) (0.7.126)
+function T:ItemColor(id)
+	local CI = _G.C_Item
+	if not (id and CI and CI.GetItemQualityByID) then return "q1" end
+	local ok, q = pcall(CI.GetItemQualityByID, id)
+	if ok and type(q) == "number" and not (_G.issecretvalue and _G.issecretvalue(q)) and q >= 0 and q <= 7 then
+		return "q" .. q
+	end
+	return "q1"
+end
+
 -- Texte coloré pour le chat ou une chaîne : T:Wrap("Hydre", "accent")
 function T:Wrap(text, name)
 	return "|cff" .. self:Color(name).hex .. tostring(text) .. "|r"
@@ -124,6 +135,9 @@ T.tex = {
 	grungeMask  = MEDIA .. "Textures\\GrungeMask128", -- bouton des buffs : bords rongés (0.7.115)
 	grungeShadow = MEDIA .. "Textures\\GrungeShadow128",
 	parchment   = MEDIA .. "Textures\\Parchment512", -- fenêtres « vieux parchemin foncé » (0.7.119)
+	parchmentStrip = MEDIA .. "Textures\\ParchmentStrip", -- barres (micro-menu, 0.7.130)
+	parchmentSmall = MEDIA .. "Textures\\ParchmentSmall", -- infobulles (0.7.130)
+	parchmentBar = MEDIA .. "Textures\\ParchmentBar", -- micro-menu d'un seul bloc, bords rongés (0.7.131)
 	roundBorder = MEDIA .. "Textures\\RoundBorder64",
 	dot         = MEDIA .. "Textures\\Dot32",
 	coin        = MEDIA .. "Textures\\Coin64",  -- pièce en gris, teintée or / argent / cuivre

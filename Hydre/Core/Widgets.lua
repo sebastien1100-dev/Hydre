@@ -354,11 +354,21 @@ end
 -- perso en jeu (« pclass »), logo compris ; or pour les liens « à vendre » et les cases cochées.
 ---------------------------------------------------------------------------
 -- Fond : la texture, un peu plus grande que le cadre (son contour usé dépasse à peine).
-function Widgets:Parchment(frame)
+-- size : petits cadres (0.7.130), une texture dessinée à leur forme pour que le grain et le bord usé restent
+-- visibles : « strip » (barres du micro-menu, 512 x 64), « small » (infobulles, 256 x 256). Sans : grande fenêtre.
+function Widgets:Parchment(frame, size)
 	local t = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-	t:SetTexture(T.tex.parchment)
-	t:SetPoint("TOPLEFT", -5, 5)
-	t:SetPoint("BOTTOMRIGHT", 5, -5)
+	local tex, e = T.tex.parchment, 5
+	if size == "strip" then
+		tex, e = T.tex.parchmentStrip, 2
+	elseif size == "small" then
+		tex, e = T.tex.parchmentSmall, 3
+	elseif size == "bar" then -- bords rongés (micro-menu d'un seul bloc, 0.7.131)
+		tex, e = T.tex.parchmentBar, 5
+	end
+	t:SetTexture(tex)
+	t:SetPoint("TOPLEFT", -e, e)
+	t:SetPoint("BOTTOMRIGHT", e, -e)
 	return t
 end
 
@@ -515,75 +525,14 @@ function Widgets:GrungeIcon(parent, s, withUnderline)
 end
 
 ---------------------------------------------------------------------------
--- Interrupteur (docs/maquette-modules.png) : piste pleine ; activé = turquoise, bouton blanc à droite, coche ;
--- coupé = piste grise, bouton clair à gauche, petit trait. L'état est écrit à gauche (« Activé » / « Désactivé »).
--- local sw = Widgets:Switch(parent, function(checked) … end) ; sw:SetChecked(true)
+-- Interrupteur : depuis 0.7.123, une case à cocher dorée (Widgets:Check, docs/maquette-fenetre-principale-parchemin.png),
+-- partout. Même usage qu'avant : local sw = Widgets:Switch(parent, function(checked) … end) ; sw:SetChecked(true).
+-- sw.state : gardé (toujours caché) pour les écrans qui le cachaient déjà.
 ---------------------------------------------------------------------------
-local SW_W, SW_H, SW_PAD = 40, 21, 2
-
 function Widgets:Switch(parent, onChange)
-	local L = Hydre.L
-	local b = CreateFrame("Button", nil, parent)
-	b:SetSize(SW_W, SW_H)
-	b.onChange = onChange
-
-	b.track = b:CreateTexture(nil, "ARTWORK")
-	b.track:SetTexture(T.tex.pill)
-	b.track:SetAllPoints()
-
-	b.mark = b:CreateTexture(nil, "ARTWORK", nil, 1)
-	b.mark:SetSize(11, 11)
-
-	b.knob = b:CreateTexture(nil, "OVERLAY")
-	b.knob:SetTexture(T.tex.dot)
-	b.knob:SetSize(SW_H - SW_PAD * 2, SW_H - SW_PAD * 2)
-
-	b.state = Widgets:Text(b, "label", "text2") -- « Activé / Désactivé » en petit (demande du joueur, 0.3.30)
-	b.state:SetPoint("RIGHT", b, "LEFT", -10, 0)
-	b.state:SetJustifyH("RIGHT")
-
-	function b:SetChecked(checked)
-		self.checked = checked and true or false
-		self.knob:ClearAllPoints()
-		self.mark:ClearAllPoints()
-		if self.checked then
-			self.track:SetVertexColor(T:RGB("accent"))
-			self.knob:SetPoint("RIGHT", -SW_PAD, 0)
-			self.knob:SetVertexColor(T:RGB("white"))
-			self.mark:SetTexture(T.tex.check)
-			self.mark:SetPoint("LEFT", 5, 0)
-			self.mark:SetVertexColor(T:RGB("bg"))
-			self.state:SetText(L.SWITCH_ON)
-			self.state:SetTextColor(T:RGB("text2"))
-		else
-			self.track:SetVertexColor(T:RGB("label"))
-			self.knob:SetPoint("LEFT", SW_PAD, 0)
-			self.knob:SetVertexColor(T:RGB("text"))
-			self.mark:SetTexture(T.tex.dash)
-			self.mark:SetPoint("RIGHT", -5, 0)
-			self.mark:SetVertexColor(T:RGB("text"))
-			self.state:SetText(L.SWITCH_OFF)
-			self.state:SetTextColor(T:RGB("text3"))
-		end
-	end
-
-	function b:GetChecked()
-		return self.checked
-	end
-
-	b:SetScript("OnClick", function(self)
-		self:SetChecked(not self.checked)
-		local PlaySound, SOUNDKIT = _G.PlaySound, _G.SOUNDKIT
-		if PlaySound and SOUNDKIT then
-			pcall(PlaySound, self.checked and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON
-				or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
-		end
-		if self.onChange then self.onChange(self.checked) end
-	end)
-	b:SetScript("OnEnter", function(self) self.track:SetAlpha(1) end)
-	b:SetScript("OnLeave", function(self) self.track:SetAlpha(0.9) end)
-	b.track:SetAlpha(0.9)
-	b:SetChecked(false)
+	local b = self:Check(parent, onChange)
+	b.state = self:Text(b, "label", "text2")
+	b.state:Hide()
 	return b
 end
 
@@ -1236,6 +1185,10 @@ local function getDetail()
 	local bg = detail:CreateTexture(nil, "BACKGROUND", nil, -7)
 	bg:SetAllPoints()
 	bg:SetColorTexture(T:RGB("tile"))
+	detail.flat = { edge, bg }
+	-- d.parchment : fond de vieux parchemin foncé, titre à la couleur de classe (micro-menu, 0.7.125)
+	detail.parch = Widgets:Parchment(detail, "small")
+	detail.parch:Hide()
 	detail.title = Widgets:Text(detail, "name", "text")
 	detail.title:SetPoint("TOPLEFT", DET_PAD, -DET_PAD)
 	detail.subtitle = Widgets:Text(detail, "small", "text2")
@@ -1259,7 +1212,9 @@ function Widgets:ShowDetail(owner, d)
 	local colRights, maxVal = {}, 0 -- d.rightCol : textes posés après la boucle, une fois la plus longue valeur connue
 	T:Apply(t.title, d.titleRole or "name")
 	t.title:SetText(d.title or "")
-	t.title:SetTextColor(T:RGB(d.titleColor or "text"))
+	t.title:SetTextColor(T:RGB(d.titleColor or (d.parchment and "pclass") or "text"))
+	t.parch:SetShown(d.parchment and true or false)
+	for _, tex in ipairs(t.flat) do tex:SetShown(not d.parchment) end
 	t.subtitle:SetText(d.subtitle or "")
 	t.title:ClearAllPoints()
 	t.subtitle:ClearAllPoints()

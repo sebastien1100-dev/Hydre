@@ -237,6 +237,22 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 2. Même essai avec la section « Compétences secondaires » repliée dans la fenêtre des compétences : le métier oublié
    part, la cuisine ou la pêche restent. Aucune erreur Lua.
 
+## Qualité des objets dans les fenêtres collées (0.7.126)
+
+1. Boîte aux lettres » Envoyer aux persos : chaque objet a son nom et son liseré à la couleur de sa qualité
+   (blanc, vert, bleu, violet ; gris pour la camelote).
+2. Banque » Ranger et Récupérer, marchand » liste d'achat des métiers et réassort : pareil ; objet gardé sur soi ou
+   pas vendu ici : toujours grisé.
+3. Aucune erreur Lua.
+
+## Cases dorées partout (0.7.123)
+
+1. Modules, Réglages, et les réglages de chaque module (Leveling, Métiers, Rangement, Marchand, LFG, Micro-menu,
+   Curseur, Buffs et auras, Macros, barre d'XP, Or) : cases à cocher dorées au lieu des interrupteurs, au même endroit
+   à droite ; cochée = case dorée avec une coche sombre, vide = case sombre au liseré doré.
+2. Un clic coche ou décoche, le réglage change comme avant (son du jeu) ; rien ne chevauche la case.
+3. Aucune erreur Lua.
+
 ## Fenêtre principale en parchemin (0.7.121)
 
 1. /hydre : fond de parchemin foncé au contour à peine usé, rien ne dépasse ni ne se chevauche.

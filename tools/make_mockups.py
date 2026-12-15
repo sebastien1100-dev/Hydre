@@ -8058,6 +8058,105 @@ def mockup_client_parchment():
         C.update(saved)
 
 
+def mockup_micro_menu_parchment():
+    """Micro-menu d'Hydre en « vieux parchemin foncé » (maquette, 15/12/2026), comme les fenêtres : barres et heure sur
+    du parchemin au contour à peine usé, infobulle aussi. A : icônes gris chaud, survol blanc ; B : icônes de la couleur
+    de classe du perso en jeu, survol blanc. Repères (talents, courrier, quêtes, amis) inchangés. Druide inventé.
+    Icônes : les textures du jeu (Micro*32)."""
+    from PIL import ImageChops
+    W2, H2 = 1800, 1180
+    CL, TX, T2 = C["DRUID"], "#e4dccd", "#a89c88"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.label((80, 64), "Micro-menu · vieux parchemin foncé")
+    cv.hline(80, W2 - 80, 82)
+    GY = 120
+    cv.d.rectangle((0, GY, W2, H2), fill=(52, 60, 48))  # le jeu
+    cv.d.rectangle((0, GY, W2, GY + 420), fill=(74, 86, 98))
+    cv.d.ellipse((-200, GY + 380, 900, H2 + 300), fill=(60, 70, 52))
+    cv.d.ellipse((700, GY + 420, 2100, H2 + 300), fill=(66, 74, 54))
+    seed = [30]
+
+    def plate(x0, y0, x1, y1):
+        """Morceau de parchemin au contour à peine usé, avec une ombre douce dessous."""
+        seed[0] += 1
+        sh = Image.new("L", (int(x1 - x0) + 24, int(y1 - y0) + 24), 0)
+        ImageDraw.Draw(sh).rectangle((12, 14, sh.width - 12, sh.height - 8), fill=110)
+        from PIL import ImageFilter
+        sh = sh.filter(ImageFilter.GaussianBlur(6))
+        cv.img.paste(Image.new("RGB", sh.size, (0, 0, 0)), (int(x0) - 12, int(y0) - 12), sh)
+        pp = parchment(int(x1 - x0) + 8, int(y1 - y0) + 8, seed=seed[0])
+        cv.img.paste(pp, (int(x0) - 4, int(y0) - 4), pp)
+
+    def icon(name, cx, cy, n, color):
+        tex = Image.open(REPO / "Hydre" / "Media" / "Textures" / f"{name}.tga").convert("RGBA")
+        tex = tex.resize((n, n), Image.LANCZOS)
+        col = Image.new("RGB", (n, n), rgb(color))
+        cv.img.paste(ImageChops.multiply(tex.convert("RGB"), col), (int(cx - n / 2), int(cy - n / 2)), tex.getchannel("A"))
+
+    LEFT_ = [("LogoTint64", None), ("MicroChar32", None), ("MicroBook32", None), ("MicroTalents32", ("dot", CL)),
+             ("MicroQuests32", ("6", "gold")), ("MicroMap32", None)]
+    RIGHT_ = [("MicroMail32", ("dot", CL)), ("MicroHearth32", None), ("MicroSocial32", ("3", "gain")),
+              ("MicroGuild32", ("12", "gain")), ("MicroBags32", ("12", T2)), ("Reload32", None), ("MicroMenu32", None)]
+    STEP, N = 60, 28
+
+    def bar(cx, cy, icol, hover):
+        cw, h = 100, 50
+        plate(cx - cw / 2, cy - h / 2 + 3, cx + cw / 2, cy + h / 2 - 3)
+        cv.text((cx, cy), "21:47", 22, TX, weight="Medium", anchor="mm")
+        out = {}
+        for side, items in ((-1, LEFT_), (1, RIGHT_)):
+            inner = cx + side * (cw / 2 + 12)
+            outer = inner + side * (len(items) * STEP + 12)
+            plate(min(inner, outer), cy - h / 2, max(inner, outer), cy + h / 2)
+            for i, (name, mark) in enumerate(items):
+                k = i if side == 1 else len(items) - 1 - i
+                icx = inner + side * (6 + STEP * (k + 0.5))
+                out[name] = icx
+                if name == "LogoTint64":
+                    icon(name, icx, cy, N + 4, CL)
+                else:
+                    icon(name, icx, cy, N, "white" if hover == name else icol)
+                if hover == name:
+                    cv.d.line((icx - 10, cy + 20, icx + 10, cy + 20), fill=rgb(CL), width=2)
+                if mark:
+                    mx, my = icx + 13, cy - 12
+                    if mark[0] == "dot":
+                        cv.dot(int(mx), int(my), 4, mark[1])
+                    else:
+                        cv.text((mx + 4, my + 4), mark[0], 13, mark[1], weight="Medium", anchor="ms")
+        return out
+
+    def tip(x0, y0):
+        w, rows = 440, [("27  Ronce Vive", "Sombrivage", "DRUID"), ("41  Thalia Brisevent", "Strangleronce", "MAGE"),
+                        ("12  Bruno Pied-de-Fer", "Dun Morogh · absent", "WARRIOR")]
+        h = 70 + len(rows) * 30 + 34
+        plate(x0, y0, x0 + w, y0 + h)
+        cv.dot(x0 + 22, y0 + 30, 4, CL)
+        cv.text((x0 + 36, y0 + 36), "AMIS", 18, CL, weight="Medium")
+        cv.d.line((x0 + 96, y0 + 30, x0 + w - 130, y0 + 30), fill=rgb(CL), width=1)
+        cv.text((x0 + w - 20, y0 + 36), "3 en ligne", 17, T2, anchor="rs")
+        y = y0 + 74
+        for lt, rt, lc in rows:
+            cv.text((x0 + 20, y), lt, 17, lc)
+            cv.text((x0 + w - 20, y), rt, 17, T2, anchor="rs")
+            y += 30
+        cv.text((x0 + 20, y + 6), "Clic : la liste d'amis du jeu", 15, "#8a7f6e")
+
+    for title, icol, cy in (("A · icônes gris chaud, survol blanc", T2, GY + 100),
+                            ("B · icônes de la couleur de classe, survol blanc", CL, GY + 580)):
+        cv.label((80, cy - 50), title, color=TX)
+        xs = bar(1000, cy + 20, icol, "MicroSocial32")
+        tip(int(xs["MicroSocial32"] - 60), cy + 66)
+        cv.label((120, cy + 110), "Au repos", color=TX)
+        plate(160, cy + 135, 260, cy + 179)
+        cv.text((210, cy + 157), "21:47", 22, TX, weight="Medium", anchor="mm")
+    cv.text((80, H2 - 50), "Le reste ne change pas : mêmes raccourcis, mêmes réglages, même place (mode édition) ; "
+            "les réglages du micro-menu montrent la barre de la même façon.", 18, TX)
+    return cv.img
+
+
 def mockup_buff_button_style():
     """Bouton des buffs à la volée, nouvel habillage (maquette, 14/12/2026, 2e essai, idée vue dans AishCore : rien
     repris, masque dessiné ici) : icône aux bords rongés, posée sur une ombre noire rongée un peu plus grande, touche
@@ -11853,6 +11952,7 @@ def main() -> int:
                      ("maquette-fenetres-parchemin.png", mockup_window_parchment),
                      ("maquette-fenetre-principale-parchemin.png", mockup_main_parchment),
                      ("maquette-client-parchemin.png", mockup_client_parchment),
+                     ("maquette-micro-menu-parchemin.png", mockup_micro_menu_parchment),
                      ("maquette-fenetres-style.png", mockup_window_style),
                      ("maquette-rangement-or.png", mockup_gold),
                      ("maquette-rangement-or-courrier.png", mockup_gold_mail),

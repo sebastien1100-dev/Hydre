@@ -73,3 +73,13 @@
 2. Clic : la fenêtre d'HydreUI s'ouvre ; second clic : elle se ferme.
 3. Le retirer de la barre (réglages du micro-menu), /reload : il reste dans les raccourcis possibles, pas remis.
 4. HydreUI coupé dans la liste des addons du jeu : le raccourci n'apparaît nulle part. Aucune erreur Lua.
+
+## Micro-menu en parchemin (0.7.125)
+
+1. Barres et heure sur du parchemin foncé, au contour à peine usé ; rien ne déborde sur l'écran de façon gênante.
+2. Icônes (logo d'Hydre compris) dans la couleur de classe du perso en jeu ; survol : icône blanche, petit trait de
+   cette couleur dessous ; repères (point, nombres, pastilles) comme avant.
+3. Survol de l'heure : l'heure prend la couleur de classe ; infobulles (heure, amis, quêtes...) sur parchemin, titre
+   en couleur de classe ; les autres infobulles d'Hydre ne changent pas.
+4. Réglages » Micro-menu : la barre montrée a le même style ; glisser un raccourci marche comme avant.
+5. Aucune erreur Lua, aussi en combat (rien de protégé touché).

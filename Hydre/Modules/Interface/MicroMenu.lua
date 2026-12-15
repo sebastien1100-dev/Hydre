@@ -28,6 +28,7 @@ local module, root, clock, ticker
 -- en marche : le noyau ne marque le module « running » qu'après OnEnable (et le démarque après OnDisable)
 local active = false
 local sides, buttons = {}, {}
+local back, placeBack -- bloc de parchemin derrière la barre (0.7.131)
 local opened = false
 
 local function call(fn, ...)
@@ -386,7 +387,7 @@ end
 
 local function showTip(b)
 	local s = SC[b.key]
-	local d = { title = s.name, anchor = below() and "BELOW" or "ABOVE", labelW = 120, rows = {} }
+	local d = { title = s.name, anchor = below() and "BELOW" or "ABOVE", labelW = 120, rows = {}, parchment = true }
 	local key = keyText(s.bind)
 	if key then d.subtitle = L.MM_KEY:format(key) end
 	if s.tip then d.footer = type(s.tip) == "function" and s.tip() or s.tip end
@@ -418,7 +419,7 @@ local function showClockTip()
 		local ms = okN and math.max(num(home) or 0, num(world) or 0) or nil
 		rows[#rows + 1] = { L.MM_LATENCY, ms and L.MM_LATENCY_V:format(ms) or "?", C:LatencyColor(ms) }
 	end
-	Widgets:ShowDetail(clock, { title = shown and realm or here, titleRole = "big", center = true,
+	Widgets:ShowDetail(clock, { title = shown and realm or here, titleRole = "big", center = true, parchment = true,
 		subtitle = shown and L.MM_REALM_TIME or L.MM_LOCAL_TIME, anchor = below() and "BELOW_CENTER" or "ABOVE_CENTER",
 		y = 6, labelW = 90, valuesRight = true, rows = rows })
 end
@@ -430,6 +431,7 @@ local function applyOpen()
 	if combat() then return end
 	local show = opened or settings().open
 	for _, side in pairs(sides) do side:SetShown(show and side.count > 0) end
+	placeBack()
 end
 
 local closing = false
@@ -454,14 +456,20 @@ end
 ---------------------------------------------------------------------------
 -- Construction (hors combat)
 ---------------------------------------------------------------------------
+-- Un seul bloc de parchemin aux bords rongés derrière l'heure et les raccourcis (0.7.131, demande du joueur) : les
+-- tuiles n'ont plus de fond à elles.
 local function tile(parent)
-	local f = CreateFrame("Frame", nil, parent)
-	local bg = f:CreateTexture(nil, "BACKGROUND")
-	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("bg"))
-	bg:SetAlpha(0.94)
-	Widgets:Border(f, "line2")
-	return f
+	return CreateFrame("Frame", nil, parent)
+end
+
+-- le bloc va de la tuile la plus à gauche montrée à la plus à droite
+placeBack = function()
+	if not back then return end
+	local l = sides.left and sides.left:IsShown() and sides.left or clock
+	local r = sides.right and sides.right:IsShown() and sides.right or clock
+	back:ClearAllPoints()
+	back:SetPoint("TOPLEFT", l, "TOPLEFT", -2, 0)
+	back:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", 2, 0)
 end
 
 local function makeButton(key)
@@ -485,16 +493,17 @@ local function makeButton(key)
 		b:RegisterForClicks("AnyUp")
 		b:SetScript("OnClick", function() s.func() end)
 	end
-	b.hover = b:CreateTexture(nil, "BACKGROUND", nil, 1)
-	b.hover:SetPoint("TOPLEFT", 1, -1)
-	b.hover:SetPoint("BOTTOMRIGHT", -1, 1)
-	b.hover:SetColorTexture(T:RGB("tile"))
+	-- survol : petit trait de la couleur de classe sous l'icône (0.7.125, docs/maquette-micro-menu-parchemin.png B)
+	b.hover = b:CreateTexture(nil, "OVERLAY")
+	b.hover:SetSize(10, 2)
+	b.hover:SetPoint("TOP", b, "CENTER", 0, -(ICON / 2 + 3))
+	b.hover:SetColorTexture(T:RGB("pclass"))
 	b.hover:Hide()
 	b.icon = b:CreateTexture(nil, "ARTWORK")
 	b.icon:SetTexture(s.icon)
 	b.icon:SetSize(ICON, ICON)
 	b.icon:SetPoint("CENTER")
-	if s.color ~= false then b.icon:SetVertexColor(T:RGB("text2")) end
+	if s.color ~= false then b.icon:SetVertexColor(T:RGB("pclass")) end -- couleur de classe (0.7.125)
 	b.dot = b:CreateTexture(nil, "OVERLAY")
 	b.dot:SetTexture(T.tex.dot)
 	b.dot:SetSize(5, 5)
@@ -522,14 +531,14 @@ local function makeButton(key)
 	b.count:SetPoint("BOTTOMLEFT", b, "CENTER", 5, 3)
 	b:HookScript("OnEnter", function(self)
 		self.hover:Show()
-		-- survol à la couleur d'Hydre (demande du joueur, 0.7.46)
-		if SC[self.key].color ~= false then self.icon:SetVertexColor(T:RGB("accent")) end
+		-- survol : blanc (0.7.125 ; avant, la couleur d'Hydre)
+		if SC[self.key].color ~= false then self.icon:SetVertexColor(T:RGB("white")) end
 		hoverIn()
 		showTip(self)
 	end)
 	b:HookScript("OnLeave", function(self)
 		self.hover:Hide()
-		if SC[self.key].color ~= false then self.icon:SetVertexColor(T:RGB("text2")) end
+		if SC[self.key].color ~= false then self.icon:SetVertexColor(T:RGB("pclass")) end
 		Widgets:HideDetail(self)
 		scheduleClose()
 	end)
@@ -546,20 +555,18 @@ local function build()
 	clock = CreateFrame("Button", nil, root)
 	clock:SetSize(CLOCK_W, H)
 	clock:SetPoint("CENTER")
-	local bg = clock:CreateTexture(nil, "BACKGROUND")
-	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("bg"))
-	bg:SetAlpha(0.94)
-	Widgets:Border(clock, "line2")
+	back = CreateFrame("Frame", nil, root)
+	back:SetFrameLevel(root:GetFrameLevel())
+	Widgets:Parchment(back, "bar")
 	clock.text = Widgets:Text(clock, "strong", "text")
 	clock.text:SetPoint("CENTER", 0, 0)
 	clock:SetScript("OnEnter", function(self)
-		self:SetBorderColor("label")
+		self.text:SetTextColor(T:RGB("pclass")) -- survol : l'heure à la couleur de classe
 		hoverIn()
 		showClockTip()
 	end)
 	clock:SetScript("OnLeave", function(self)
-		self:SetBorderColor("line2")
+		self.text:SetTextColor(T:RGB("text"))
 		Widgets:HideDetail(self)
 		scheduleClose()
 	end)

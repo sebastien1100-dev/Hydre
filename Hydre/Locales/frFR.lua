@@ -95,8 +95,6 @@ L.PAGE_SETTINGS = "Réglages"
 L.PAGE_SETTINGS_TIP = "Réglages généraux d'Hydre : texte, fenêtre, minicarte."
 
 -- Interrupteur
-L.SWITCH_ON = "Activé"
-L.SWITCH_OFF = "Désactivé"
 
 -- Écran Modules
 L.MODULES_COL_NAME = "Module"

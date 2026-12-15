@@ -92,8 +92,6 @@ L.PAGE_SETTINGS = "Settings"
 L.PAGE_SETTINGS_TIP = "General Hydre settings: text, window, minimap."
 
 -- Switch
-L.SWITCH_ON = "On"
-L.SWITCH_OFF = "Off"
 
 -- Modules screen
 L.MODULES_COL_NAME = "Module"

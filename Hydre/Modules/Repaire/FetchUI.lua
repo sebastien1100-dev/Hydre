@@ -293,7 +293,7 @@ function UI:Refresh()
 			if e.id then
 				r.icon:SetItem(itemIcon(e.id), itemColor(e.id))
 				r.name:SetText(itemName(e.id))
-				r.name:SetTextColor(T:RGB(e.sub and "text2" or "text"))
+				r.name:SetTextColor(T:RGB(e.sub and "text2" or itemColor(e.id))) -- qualité (0.7.126)
 				r.n:SetText("×" .. e.n)
 				r.n:SetTextColor(T:RGB(e.sub and "text2" or "text"))
 			else

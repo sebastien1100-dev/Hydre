@@ -268,9 +268,10 @@ function UI:Refresh()
 			local r = row(rows, i, panel)
 			local v = P.Plan:Vendor(module.db, it.id)
 			r.id = it.id
-			r.icon:SetItem(itemIcon(it.id), here and "text2" or "line2")
+			local qc = T:ItemColor(it.id) -- qualité de l'objet (0.7.126) ; pas vendu ici : grisé
+			r.icon:SetItem(itemIcon(it.id), here and qc or "line2")
 			r.name:SetText(itemName(it.id))
-			r.name:SetTextColor(T:RGB(here and "text" or "text3"))
+			r.name:SetTextColor(T:RGB(here and qc or "text3"))
 			r.n:SetText("×" .. it.n)
 			r.n:SetTextColor(T:RGB(here and "text2" or "text3"))
 			r.price:SetText(here and Hydre:FormatMoney(it.cost) or "")

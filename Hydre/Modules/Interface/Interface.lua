@@ -22,8 +22,10 @@ local COL_Y, LEFT_W, RX, ROW = 300, 380, 470, 50
 -- Raccourcis : glisser-déposer (de la ligne vers la barre : ajouter ; de la barre vers la ligne : retirer ; sur la
 -- barre : changer de place, du même côté de l'heure ou de l'autre)
 ---------------------------------------------------------------------------
-local SC_Y, BOX_Y, BOX_H = 58, 80, 76
-local POS_Y, POS_BOX_Y, POS_BOX_H = 196, 218, 62
+-- 0.7.129 : barre moins haute, et place pour deux rangées de raccourcis possibles (une seule débordait à droite)
+local SC_Y, BOX_Y, BOX_H = 58, 80, 54
+local POS_Y, POS_BOX_Y, POS_BOX_H = 150, 172, 118
+local POS_ROW = 56
 local STEP, ICON, H, CLOCK_W, GAP, PAD = 34, 20, 34, 70, 6, 5
 local POS_STEP = 92
 
@@ -120,16 +122,17 @@ local function edButton(key)
 	b:SetSize(STEP, STEP)
 	-- au-dessus des tuiles de la barre (sinon cachées dessous : 0.7.32)
 	b:SetFrameLevel(ed.box:GetFrameLevel() + 5)
-	b.hover = b:CreateTexture(nil, "BACKGROUND", nil, 1)
-	b.hover:SetPoint("TOPLEFT", 2, -2)
-	b.hover:SetPoint("BOTTOMRIGHT", -2, 2)
-	b.hover:SetColorTexture(T:RGB("tile"))
+	-- survol : petit trait de la couleur de classe sous l'icône (0.7.125, docs/maquette-micro-menu-parchemin.png B)
+	b.hover = b:CreateTexture(nil, "OVERLAY")
+	b.hover:SetSize(10, 2)
+	b.hover:SetPoint("TOP", b, "CENTER", 0, -(ICON / 2 + 3))
+	b.hover:SetColorTexture(T:RGB("pclass"))
 	b.hover:Hide()
 	b.icon = b:CreateTexture(nil, "ARTWORK")
 	b.icon:SetTexture(s.icon)
 	b.icon:SetSize(ICON, ICON)
 	b.icon:SetPoint("CENTER")
-	if s.color ~= false then b.icon:SetVertexColor(T:RGB("text2")) end
+	if s.color ~= false then b.icon:SetVertexColor(T:RGB("pclass")) end -- comme la barre (0.7.125)
 	b.name = Widgets:Text(b, "label", "text2", s.name)
 	b.name:SetPoint("TOP", b, "BOTTOM", 0, -2)
 	b:RegisterForDrag("LeftButton")
@@ -140,7 +143,7 @@ local function edButton(key)
 	end)
 	b:SetScript("OnLeave", function(self)
 		self.hover:Hide()
-		if MM.SHORTCUTS[self.key].color ~= false then self.icon:SetVertexColor(T:RGB("text2")) end
+		if MM.SHORTCUTS[self.key].color ~= false then self.icon:SetVertexColor(T:RGB("pclass")) end
 		Widgets:HideTooltip(self)
 	end)
 	b:SetScript("OnDragStart", function(self)
@@ -175,6 +178,7 @@ drawEditor = function()
 		local tile = ed.tiles[side]
 		tile:SetWidth(#list * STEP + PAD * 2)
 		tile:SetShown(#list > 0)
+		ed[side .. "Shown"] = #list > 0
 		for i, key in ipairs(list) do
 			local b = edButton(key)
 			b.onBar = true
@@ -185,15 +189,25 @@ drawEditor = function()
 			b:Show()
 		end
 	end
+	local l = ed.leftShown and ed.tiles.left or ed.clock
+	local r = ed.rightShown and ed.tiles.right or ed.clock
+	ed.back:ClearAllPoints()
+	ed.back:SetPoint("TOPLEFT", l, "TOPLEFT", -2, 0)
+	ed.back:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", 2, 0)
 	local possible = C:Possible({ left = left, right = right }, MM.Available)
 	local n = 0
+	-- autant par rangée que la largeur le permet, puis à la ligne (0.7.129)
+	local w = ed.pos:GetWidth() or 0
+	if w < 200 then w = 870 end -- pas encore placée : largeur habituelle de la page
+	local perRow = math.max(1, math.floor((w - 80) / POS_STEP) + 1)
 	for _, key in ipairs(possible) do
 		if not (drag and drag.key == key) then
 			local b = edButton(key)
 			b.onBar = false
 			b.name:Show()
 			b:ClearAllPoints()
-			b:SetPoint("CENTER", ed.pos, "TOPLEFT", 40 + n * POS_STEP, -(POS_BOX_H / 2 - 6))
+			local col, rowN = n % perRow, math.floor(n / perRow)
+			b:SetPoint("CENTER", ed.pos, "TOPLEFT", 40 + col * POS_STEP, -(26 + rowN * POS_ROW))
 			b:Show()
 			n = n + 1
 		end
@@ -218,15 +232,14 @@ local function buildEditor(frame)
 	box:SetHeight(BOX_H)
 	local bg = box:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("outer"))
+	bg:SetColorTexture(0, 0, 0, 0.22) -- léger creux : le parchemin se voit dessous (0.7.127)
 	ed.box = box
+	-- un seul bloc de parchemin aux bords rongés derrière la barre, comme en jeu (0.7.131)
+	ed.back = CreateFrame("Frame", nil, box)
+	Widgets:Parchment(ed.back, "bar")
 	local function tile(w)
 		local t = CreateFrame("Frame", nil, box)
 		t:SetSize(w, H)
-		local tb = t:CreateTexture(nil, "BACKGROUND")
-		tb:SetAllPoints()
-		tb:SetColorTexture(T:RGB("bg"))
-		Widgets:Border(t, "line2")
 		return t
 	end
 	ed.clock = tile(CLOCK_W)
@@ -248,7 +261,7 @@ local function buildEditor(frame)
 	pos:SetHeight(POS_BOX_H)
 	local pbg = pos:CreateTexture(nil, "BACKGROUND")
 	pbg:SetAllPoints()
-	pbg:SetColorTexture(T:RGB("outer"))
+	pbg:SetColorTexture(0, 0, 0, 0.22) -- léger creux : le parchemin se voit dessous (0.7.127)
 	ed.pos = pos
 	ed.none = Widgets:Text(pos, "small", "text3", L.MM_POSSIBLE_NONE)
 	ed.none:SetPoint("LEFT", 16, 0)
