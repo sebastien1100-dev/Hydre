@@ -83,3 +83,8 @@
    en couleur de classe ; les autres infobulles d'Hydre ne changent pas.
 4. Réglages » Micro-menu : la barre montrée a le même style ; glisser un raccourci marche comme avant.
 5. Aucune erreur Lua, aussi en combat (rien de protégé touché).
+
+## Icône LFG (0.7.134)
+
+1. Micro-menu avec le raccourci LFG : une loupe avec une tête dedans, dans la couleur de classe, blanche au survol ;
+   on ne la confond plus avec les amis. Clic : la page LFG d'Hydre s'ouvre comme avant.

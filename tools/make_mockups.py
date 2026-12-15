@@ -8157,6 +8157,114 @@ def mockup_micro_menu_parchment():
     return cv.img
 
 
+def mockup_micro_lfg_icon():
+    """Nouvelle icône LFG du micro-menu (maquette, 15/12/2026) : l'ancienne (trois personnes) ressemblait trop à celle
+    des amis. Quatre essais au même trait que les autres icônes (make_textures.micro_icon), sur la barre en parchemin
+    d'un seul bloc, à côté de la guilde et des amis ; en grand puis à la taille du jeu. Chaman inventé."""
+    from PIL import ImageChops
+    import make_textures as MT
+
+    def lfg_draw(kind):
+        def draw(d, b):
+            w, c, r = b * MT.STROKE, b / 2, b * 0.36
+
+            def P(x, y):
+                return (c + x * r, c + y * r)
+
+            def ring(x0, y0, x1, y1):
+                a, z = P(x0, y0), P(x1, y1)
+                d.ellipse((a[0] - w / 2, a[1] - w / 2, z[0] + w / 2, z[1] + w / 2), fill=255)
+                d.ellipse((a[0] + w / 2, a[1] + w / 2, z[0] - w / 2, z[1] - w / 2), fill=0)
+
+            def path(*pts):
+                for i in range(len(pts) - 1):
+                    MT._round_line(d, P(*pts[i]), P(*pts[i + 1]), w)
+
+            def dot(x, y, k=0.75):
+                x, y = P(x, y)
+                d.ellipse((x - w * k, y - w * k, x + w * k, y + w * k), fill=255)
+
+            if kind == "a":  # loupe, une tête dedans : « chercher quelqu'un »
+                ring(-0.95, -0.95, 0.4, 0.4)
+                MT._round_line(d, P(0.36, 0.36), P(0.92, 0.92), w * 1.5)
+                ring(-0.42, -0.62, -0.13, -0.33)
+                a, z = P(-0.62, -0.2), P(0.07, 0.5)
+                d.arc((a[0], a[1], z[0], z[1]), 200, 340, fill=255, width=round(w))
+            elif kind == "b":  # porte de donjon : arche, battants, marche
+                a, z = P(-0.62, -0.95), P(0.62, 0.3)
+                d.arc((a[0], a[1], z[0], z[1]), 180, 360, fill=255, width=round(w))
+                path((-0.62, -0.33), (-0.62, 0.78))
+                path((0.62, -0.33), (0.62, 0.78))
+                path((0, -0.95), (0, 0.78))
+                path((-0.95, 0.78), (0.95, 0.78))
+                dot(-0.2, 0.2, 0.55)
+                dot(0.2, 0.2, 0.55)
+            elif kind == "c":  # deux épées croisées : « partir à l'aventure à plusieurs »
+                for s in (-1, 1):
+                    path((-0.85 * s, -0.85), (0.6 * s, 0.6))
+                    path((0.32 * s, 0.82), (0.82 * s, 0.32))
+                    path((0.68 * s, 0.68), (0.92 * s, 0.92))
+            elif kind == "d":  # trois pastilles reliées en triangle (le groupe) et une loupe
+                ring(-0.95, -0.95, -0.25, -0.25)
+                ring(0.25, -0.95, 0.95, -0.25)
+                ring(-0.35, 0.05, 0.35, 0.75)
+                path((-0.25, -0.6), (0.25, -0.6))
+                path((-0.48, -0.25), (-0.25, 0.12))
+                path((0.48, -0.25), (0.25, 0.12))
+        return draw
+
+    W2, H2 = 1800, 1120
+    CL, TX, T2 = C["SHAMAN"], "#e4dccd", "#a89c88"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.label((80, 64), "Micro-menu · nouvelle icône LFG")
+    cv.hline(80, W2 - 80, 82)
+    cv.d.rectangle((0, 110, W2, H2), fill=(58, 62, 66))
+    cv.d.ellipse((-300, 600, 1100, H2 + 400), fill=(66, 60, 50))
+
+    def paste_icon(img, cx, cy, color):
+        col = Image.new("RGB", img.size, rgb(color))
+        cv.img.paste(ImageChops.multiply(img.convert("RGB"), col), (int(cx - img.width / 2), int(cy - img.height / 2)),
+                     img.getchannel("A"))
+
+    def tex(name, n):
+        t = Image.open(REPO / "Hydre" / "Media" / "Textures" / f"{name}.tga").convert("RGBA")
+        return t.resize((n, n), Image.LANCZOS)
+
+    variants = [("A · loupe, une tête dedans", "a", "chercher quelqu'un"),
+                ("B · porte de donjon", "b", "entrer dans un donjon"),
+                ("C · deux épées croisées", "c", "partir se battre à plusieurs"),
+                ("D · trois ronds reliés", "d", "un groupe qui se forme")]
+    for i, (title, k, hint) in enumerate(variants):
+        col, row = i % 2, i // 2
+        x0, y0 = 80 + col * 840, 150 + row * 470
+        cv.text((x0, y0), title, 22, TX, weight="Medium")
+        cv.text((x0, y0 + 30), hint, 17, T2)
+        big = MT.white_shape(160, lfg_draw(k))
+        paste_icon(big, x0 + 110, y0 + 170, CL)
+        # à la taille du jeu (x2 pour la maquette), barre d'un seul bloc : guilde, amis, LFG, heure
+        bw, bh = 520, 70
+        bx, by = x0 + 240, y0 + 125
+        bar = MT.parchment_bar(1024, 128, 23).resize((bw + 20, bh + 16), Image.LANCZOS)
+        cv.img.paste(bar, (bx - 10, by - 8), bar)
+        N, step = 44, 84
+        items = [tex("MicroGuild32", N), tex("MicroSocial32", N), MT.white_shape(N, lfg_draw(k))]
+        for j, im in enumerate(items):
+            paste_icon(im, bx + 50 + j * step, by + bh / 2, CL)
+        cv.text((bx + 50 + step + 26, by + 18), "6", 17, "#ffffff", weight="Medium", anchor="mm")
+        cv.text((bx + 50 + 3 * step + 70, by + bh / 2), "12:23", 36, TX, weight="Medium", anchor="mm")
+        # taille réelle (32 px)
+        cv.text((bx, y0 + 250), "taille réelle", 15, T2)
+        sb = MT.parchment_bar(1024, 128, 23).resize((150, 40), Image.LANCZOS)
+        cv.img.paste(sb, (bx, y0 + 265), sb)
+        for j, im in enumerate([tex("MicroGuild32", 22), tex("MicroSocial32", 22), MT.white_shape(22, lfg_draw(k))]):
+            paste_icon(im, bx + 30 + j * 44, y0 + 285, CL)
+    cv.text((80, H2 - 50), "Même trait, même couleur de classe et même survol que les autres icônes ; seule l'icône LFG change.",
+            18, TX)
+    return cv.img
+
+
 def mockup_buff_button_style():
     """Bouton des buffs à la volée, nouvel habillage (maquette, 14/12/2026, 2e essai, idée vue dans AishCore : rien
     repris, masque dessiné ici) : icône aux bords rongés, posée sur une ombre noire rongée un peu plus grande, touche
@@ -11953,6 +12061,7 @@ def main() -> int:
                      ("maquette-fenetre-principale-parchemin.png", mockup_main_parchment),
                      ("maquette-client-parchemin.png", mockup_client_parchment),
                      ("maquette-micro-menu-parchemin.png", mockup_micro_menu_parchment),
+                     ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-fenetres-style.png", mockup_window_style),
                      ("maquette-rangement-or.png", mockup_gold),
                      ("maquette-rangement-or-courrier.png", mockup_gold_mail),

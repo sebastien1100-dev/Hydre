@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.134 · 15/12/2026
+
+- Micro-menu : nouvelle icône pour la recherche de groupe (LFG), une loupe avec une tête dedans ; l'ancienne
+  ressemblait trop à celle des amis.
+
 ## 0.7.133 · 15/12/2026
 
 - Toutes les infobulles d'Hydre passent en « vieux parchemin foncé », comme les fenêtres et le micro-menu (fiche d'un
