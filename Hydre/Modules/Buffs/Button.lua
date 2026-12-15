@@ -282,10 +282,9 @@ local function layout()
 	end
 	btn.icon:SetSize(s, s)
 	for _, t in ipairs({ btn.name, btn.sub, btn.who, btn.kind }) do t:SetShown(not compact) end
-	-- cadre (fond sombre et liseré) : réglage « Cadre du bouton » (0.7.101)
+	-- cadre (parchemin, 0.7.137) : réglage « Cadre du bouton » (0.7.101)
 	local framed = module.db.framed ~= false
 	btn.bg:SetShown(framed)
-	btn:SetBorderShown(framed)
 end
 
 local function build()
@@ -294,10 +293,7 @@ local function build()
 	btn:SetClampedToScreen(true)
 	btn:RegisterForClicks("AnyUp", "AnyDown")
 	btn:SetAttribute("type", "spell")
-	btn.bg = btn:CreateTexture(nil, "BACKGROUND")
-	btn.bg:SetAllPoints()
-	btn.bg:SetColorTexture(T:RGB("bg"))
-	Widgets:Border(btn, "line2")
+	btn.bg = Widgets:Parchment(btn, "small") -- cadre en vieux parchemin foncé, comme les infobulles (0.7.137)
 	btn.icon = B.GrungeIcon(btn, size())
 	btn.icon:SetPoint("LEFT", PAD, 0)
 	btn.key = btn.icon.key

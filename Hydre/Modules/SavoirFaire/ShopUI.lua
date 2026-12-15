@@ -198,10 +198,8 @@ local function build()
 	local l1 = Widgets:Line(panel, "line")
 	l1:SetPoint("TOPLEFT", 14, -66)
 	l1:SetPoint("TOPRIGHT", -14, -66)
-	panel.hereLabel = Widgets:Label(panel, L.SF_SHOP_HERE)
-	panel.hereLine = Widgets:Line(panel, "line")
-	panel.elseLabel = Widgets:Label(panel, L.SF_SHOP_ELSEWHERE)
-	panel.elseLine = Widgets:Line(panel, "line")
+	panel.hereLabel = Widgets:Section(panel, L.SF_SHOP_HERE)
+	panel.elseLabel = Widgets:Section(panel, L.SF_SHOP_ELSEWHERE)
 	panel.here, panel.other = {}, {}
 	panel.sep = Widgets:Line(panel, "line")
 	panel.totalLabel = Widgets:Label(panel, L.SF_SHOP_TOTAL)
@@ -252,16 +250,13 @@ function UI:Refresh()
 	local c = Hydre.db.chars[shop.key or ""]
 	panel.who:SetText((shop.prof or "?") .. " · " .. Data:DisplayName(c))
 	local y = 84
-	local function section(label, line, list, rows, here)
+	local function section(label, list, rows, here)
 		for _, r in ipairs(rows) do r:Hide() end
 		label:SetShown(#list > 0)
-		line:SetShown(#list > 0)
 		if #list == 0 then return end
 		label:ClearAllPoints()
 		label:SetPoint("TOPLEFT", 14, -y)
-		line:ClearAllPoints()
-		line:SetPoint("TOPLEFT", 14, -(y + 14))
-		line:SetPoint("TOPRIGHT", -14, -(y + 14))
+		label:SetPoint("TOPRIGHT", -14, -y)
 		y = y + 24
 		for i, it in ipairs(list) do
 			if i > 10 then break end
@@ -286,8 +281,8 @@ function UI:Refresh()
 		end
 		y = y + 12
 	end
-	section(panel.hereLabel, panel.hereLine, data.here, panel.here, true)
-	section(panel.elseLabel, panel.elseLine, data.other, panel.other, false)
+	section(panel.hereLabel, data.here, panel.here, true)
+	section(panel.elseLabel, data.other, panel.other, false)
 	panel.sep:ClearAllPoints()
 	panel.sep:SetPoint("TOPLEFT", 14, -y)
 	panel.sep:SetPoint("TOPRIGHT", -14, -y)

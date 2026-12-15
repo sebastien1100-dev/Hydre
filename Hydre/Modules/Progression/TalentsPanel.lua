@@ -51,8 +51,9 @@ local function build()
 	l1:SetPoint("TOPRIGHT", -PAD, -80)
 
 	-- prochain talent
-	local nl = Widgets:Label(panel, L.PROG_NEXT)
+	local nl = Widgets:Section(panel, L.PROG_NEXT)
 	nl:SetPoint("TOPLEFT", PAD, -NEXT_Y)
+	nl:SetPoint("TOPRIGHT", -PAD, -NEXT_Y)
 	panel.icon = Widgets:ClassIcon(panel, 28)
 	panel.icon:SetPoint("TOPLEFT", PAD, -(NEXT_Y + 14))
 	panel.name = Widgets:Text(panel, "text", "text")
@@ -66,13 +67,12 @@ local function build()
 	panel.place:SetPoint("TOPRIGHT", -PAD, -BTN_Y)
 
 	-- journal
-	local jl = Widgets:Label(panel, L.PROG_JOURNAL)
+	local jl = Widgets:Section(panel, L.PROG_JOURNAL)
 	jl:SetPoint("TOPLEFT", PAD, -JOURNAL_Y)
+	jl:SetPoint("TOPRIGHT", -PAD, -JOURNAL_Y)
 	local ahead = Widgets:Label(panel, "")
 	ahead:SetPoint("TOPRIGHT", -PAD, -JOURNAL_Y)
-	local jline = Widgets:Line(panel, "line")
-	jline:SetPoint("TOPLEFT", PAD, -(JOURNAL_Y + 12))
-	jline:SetPoint("TOPRIGHT", -PAD, -(JOURNAL_Y + 12))
+	jl:LineTo(ahead)
 	panel.host = {
 		jrows = {}, rowParent = panel, sep = Widgets:Line(panel, "line2"), before = Widgets:Text(panel, "small", "text3"),
 		ahead = ahead, x = PAD, right = PAD, y0 = JOURNAL_Y + 20, room = ROOM,

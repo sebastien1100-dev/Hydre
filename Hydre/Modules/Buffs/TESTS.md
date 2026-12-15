@@ -123,3 +123,9 @@ PNJ alliés (0.7.55)
    plus grande, touche en bleu avec un contour noir en haut à droite (plus de pastille).
 2. Changer la taille du bouton : ombre et touche suivent. Mode réduit et mode complet : rien ne se chevauche.
 3. Clic : le buff part comme avant. Aucune erreur Lua.
+
+## Cadre en parchemin (0.7.137)
+
+1. Bouton des buffs à la volée avec « Cadre du bouton » : fond de parchemin foncé au contour usé, plus de cadre gris ;
+   survol, clic et infobulle du sort comme avant.
+2. « Cadre du bouton » coupé : plus de fond du tout. Aperçu de la page Buffs et auras : pareil.

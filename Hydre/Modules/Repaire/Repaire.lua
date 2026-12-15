@@ -166,7 +166,7 @@ local function recvRow(i)
 	r.hover = r:CreateTexture(nil, "BACKGROUND")
 	r.hover:SetPoint("TOPLEFT", -7, 2)
 	r.hover:SetPoint("BOTTOMRIGHT", 7, -2)
-	r.hover:SetColorTexture(T:RGB("tile"))
+	r.hover:SetColorTexture(T:Hollow())
 	r.name = Widgets:Text(r, "text", "text")
 	r.name:SetPoint("TOPLEFT", 0, -8)
 	r.name:SetWidth(150)
@@ -235,11 +235,9 @@ function buildRecv(root)
 	local l1 = Widgets:Line(v, "line")
 	l1:SetPoint("TOPLEFT", 0, -22)
 	l1:SetWidth(LEFT_W)
-	v.dTitle = Widgets:Label(v, "")
+	v.dTitle = Widgets:Section(v, "")
 	v.dTitle:SetPoint("TOPLEFT", LEFT_W + 40, -8)
-	local l2 = Widgets:Line(v, "line")
-	l2:SetPoint("TOPLEFT", LEFT_W + 40, -22)
-	l2:SetPoint("TOPRIGHT", 0, -22)
+	v.dTitle:SetPoint("TOPRIGHT", 0, -8)
 	v.dNone = Widgets:Text(v, "small", "text3")
 	v.dNone:SetPoint("TOPLEFT", LEFT_W + 40, -34)
 	-- perso HV : ses règles au-dessus de « Lui partira » (0.7.26, docs/maquette-rangement-roles.png)
@@ -281,11 +279,9 @@ function buildRecv(root)
 	h.worth:SetChecked(false)
 	h.worth:Disable()
 	h.worth:SetAlpha(0.4)
-	local lab = Widgets:Label(h, L.REP_HV_LEAVES)
+	local lab = Widgets:Section(h, L.REP_HV_LEAVES)
 	lab:SetPoint("TOPLEFT", 0, -(HV_H - 22))
-	local ln = Widgets:Line(h, "line")
-	ln:SetPoint("TOPLEFT", 0, -(HV_H - 8))
-	ln:SetPoint("TOPRIGHT", 0, -(HV_H - 8))
+	lab:SetPoint("TOPRIGHT", 0, -(HV_H - 22))
 end
 
 -- Ce que reçoit chaque ligne : { [ligne] = { [objet] = { n, from = { [clé] = n } } } } (ligne : métier, ou un rôle
@@ -434,11 +430,11 @@ local function refreshRecv()
 		who = k and chars[k]
 	end
 	if sel == "class" then
-		v.dTitle:SetText(T:SmallCaps(L.REP_RECV_CLASS))
+		v.dTitle:SetText(L.REP_RECV_CLASS)
 	else
 		local title = sel == "bank" and L.REP_ROLE_BANK or (sel == "hv" and L.REP_ROLE_HV or sel)
-		v.dTitle:SetText(T:SmallCaps(title .. "  »  "
-			.. (who and Data:DisplayName(who) or "-")))
+		v.dTitle:SetText(title .. "  »  "
+			.. (who and Data:DisplayName(who) or "-"))
 	end
 	for _, d in ipairs(v.details) do d:Hide() end
 	-- perso HV : ses règles en haut du détail

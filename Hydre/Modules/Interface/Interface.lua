@@ -213,19 +213,15 @@ drawEditor = function()
 		end
 	end
 	ed.none:SetShown(n == 0)
-	ed.count:SetText(T:SmallCaps(L.MM_COUNT:format(#left + #right, #possible)))
+	ed.count:SetNote(L.MM_COUNT:format(#left + #right, #possible))
 	ed.clockText:SetText(date("%H:%M"))
 end
 
 local function buildEditor(frame)
 	ed = { frame = frame, buttons = {}, tiles = {} }
-	local l = Widgets:Label(frame, L.MM_SHORTCUTS)
-	l:SetPoint("TOPLEFT", 0, -SC_Y)
-	ed.count = Widgets:Label(frame, "")
+	ed.count = Widgets:Section(frame, L.MM_SHORTCUTS)
+	ed.count:SetPoint("TOPLEFT", 0, -SC_Y)
 	ed.count:SetPoint("TOPRIGHT", 0, -SC_Y)
-	local line = Widgets:Line(frame, "line")
-	line:SetPoint("TOPLEFT", 0, -(SC_Y + 14))
-	line:SetPoint("TOPRIGHT", 0, -(SC_Y + 14))
 	local box = CreateFrame("Frame", nil, frame)
 	box:SetPoint("TOPLEFT", 0, -BOX_Y)
 	box:SetPoint("TOPRIGHT", 0, -BOX_Y)
@@ -250,11 +246,9 @@ local function buildEditor(frame)
 	ed.tiles.right = tile(10)
 	ed.tiles.right:SetPoint("LEFT", ed.clock, "RIGHT", GAP, 0)
 
-	local pl = Widgets:Label(frame, L.MM_POSSIBLE)
+	local pl = Widgets:Section(frame, L.MM_POSSIBLE)
 	pl:SetPoint("TOPLEFT", 0, -POS_Y)
-	local pline = Widgets:Line(frame, "line")
-	pline:SetPoint("TOPLEFT", 0, -(POS_Y + 14))
-	pline:SetPoint("TOPRIGHT", 0, -(POS_Y + 14))
+	pl:SetPoint("TOPRIGHT", 0, -POS_Y)
 	local pos = CreateFrame("Frame", nil, frame)
 	pos:SetPoint("TOPLEFT", 0, -POS_BOX_Y)
 	pos:SetPoint("TOPRIGHT", 0, -POS_BOX_Y)
@@ -286,11 +280,9 @@ local function build(frame)
 
 	frame.switches = {}
 	local function column(x, label, rows)
-		local l = Widgets:Label(frame, label)
+		local l = Widgets:Section(frame, label)
 		l:SetPoint("TOPLEFT", x, -COL_Y)
-		local line = Widgets:Line(frame, "line")
-		line:SetPoint("TOPLEFT", x, -(COL_Y + 14))
-		if x == 0 then line:SetWidth(LEFT_W) else line:SetPoint("TOPRIGHT", 0, -(COL_Y + 14)) end
+		if x == 0 then l:SetWidth(LEFT_W) else l:SetPoint("TOPRIGHT", 0, -COL_Y) end
 		local y = COL_Y + 15
 		for _, r in ipairs(rows) do
 			local key, name, desc = r[1], r[2], r[3]

@@ -93,6 +93,12 @@ function T:RGB(name)
 	return c.r, c.g, c.b
 end
 
+-- Léger creux sur le parchemin (0.7.138) : noir à peine posé, le grain se voit dessous ; à la place des fonds gris
+-- pleins (cases, aperçus, survol d'une ligne). bg:SetColorTexture(T:Hollow()) ; a : plus ou moins marqué.
+function T:Hollow(a)
+	return 0, 0, 0, a or 0.25
+end
+
 -- Logo à la couleur d'Hydre (turquoise, ou couleur de classe : demande du joueur, 0.7.49) :
 -- T:SetLogo(texture, "logo64") ; noms : logo128, logo64, logo32, necks.
 local LOGO_TINT = { logo128 = "logoTint128", logo64 = "logoTint64", logo32 = "logoTint32", necks = "necksTint" }

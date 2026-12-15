@@ -36,25 +36,20 @@ end
 -- Aperçu : le bouton tel qu'en jeu, et les trois suivants
 ---------------------------------------------------------------------------
 local function buildPreview(root)
-	local l = Widgets:Label(root, L.BUF_PREVIEW)
+	local l = Widgets:Section(root, L.BUF_PREVIEW)
 	l:SetPoint("TOPLEFT", 0, -57)
+	l:SetWidth(LW)
 	root.keyHint = Widgets:Label(root, L.BUF_KEY) -- « TOUCHE », devant la case de la touche (posée par buildSettings)
-	local line = Widgets:Line(root, "line")
-	line:SetPoint("TOPLEFT", 0, -73)
-	line:SetSize(LW, 1)
 	local box = CreateFrame("Frame", nil, root)
 	box:SetPoint("TOPLEFT", 0, -84)
 	box:SetSize(LW, 106)
 	local bg = box:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("tile"))
+	bg:SetColorTexture(T:Hollow())
 	local card = CreateFrame("Frame", nil, box)
 	card:SetPoint("LEFT", 18, 0)
 	card:SetSize(220, 84)
-	card.bg = card:CreateTexture(nil, "BACKGROUND")
-	card.bg:SetAllPoints()
-	card.bg:SetColorTexture(T:RGB("bg"))
-	Widgets:Border(card, "line2")
+	card.bg = Widgets:Parchment(card, "small") -- comme le bouton en jeu (0.7.137)
 	card.icon = B.GrungeIcon(card, 46) -- comme le bouton (0.7.115)
 	card.icon:SetPoint("LEFT", 10, 0)
 	card.key = card.icon.key
@@ -131,7 +126,6 @@ local function refreshPreview()
 		local compact = module.db.compact
 		card:SetWidth(compact and 66 or 220)
 		card.bg:SetShown(module.db.framed ~= false)
-		card:SetBorderShown(module.db.framed ~= false)
 		for _, t in ipairs({ card.name, card.sub, card.who, card.kind }) do t:SetShown(not compact) end
 		card.icon:SetItem(B.SpellIcon(e.id), B.EdgeColor(e, c.class, compact))
 		card.key:SetText(M:KeyText(key, true, L))
@@ -164,7 +158,7 @@ local function keyButton(root)
 	k:SetSize(110, 24)
 	local bg = k:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("tile"))
+	bg:SetColorTexture(T:Hollow())
 	Widgets:Border(k, "line2")
 	k.text = Widgets:Text(k, "text", "text")
 	k.text:SetPoint("CENTER")
@@ -221,12 +215,10 @@ local function keyButton(root)
 end
 
 local function buildSettings(root)
-	local l = Widgets:Label(root, L.BUF_DISPLAY)
+	local l = Widgets:Section(root, L.BUF_DISPLAY)
 	l:SetPoint("TOPLEFT", 0, -212)
+	l:SetWidth(LW)
 	local y = 228
-	local line = Widgets:Line(root, "line")
-	line:SetPoint("TOPLEFT", 0, -y)
-	line:SetSize(LW, 1)
 	root.switches = {}
 	for _, o in ipairs({ { "show", L.BUF_S_SHOW, L.BUF_S_SHOW_SUB }, { "combatHide", L.BUF_S_COMBAT, L.BUF_S_COMBAT_SUB },
 		{ "compact", L.BUF_S_COMPACT, L.BUF_S_COMPACT_SUB }, { "framed", L.BUF_S_FRAMED, L.BUF_S_FRAMED_SUB },
@@ -437,7 +429,7 @@ local function refreshMine()
 	local d = module.db
 	for _, r in ipairs(page.spellRows) do r:Hide() end
 	for _, r in ipairs(page.memberRows) do r:Hide() end
-	page.mineSub:SetText(T:SmallCaps(L.BUF_KNOWN:format(Data:ClassName(c):lower(), c.level or 0)))
+	page.mineSub:SetNote((L.BUF_KNOWN:format(Data:ClassName(c):lower(), c.level or 0)))
 	local y, n = 26, 0
 	local groupSpells = {}
 	local hasWeapon = false
@@ -480,8 +472,6 @@ local function refreshMine()
 	end
 	local show = #groupSpells > 0 and #members > 1
 	page.groupLabel:SetShown(show)
-	page.groupCount:SetShown(show)
-	page.groupLine:SetShown(show)
 	refreshWeapon(hasWeapon and not show, y)
 	if not show then
 		if hasWeapon then y = y + 26 + 24 + 40 end
@@ -490,11 +480,7 @@ local function refreshMine()
 	y = y + 26
 	page.groupLabel:ClearAllPoints()
 	page.groupLabel:SetPoint("TOPLEFT", 0, -y)
-	page.groupCount:ClearAllPoints()
-	page.groupCount:SetPoint("TOPRIGHT", 0, -y)
-	page.groupLine:ClearAllPoints()
-	page.groupLine:SetPoint("TOPLEFT", 0, -(y + 16))
-	page.groupLine:SetPoint("TOPRIGHT", 0, -(y + 16))
+	page.groupLabel:SetPoint("TOPRIGHT", 0, -y)
 	y = y + 24
 	local covered = 0
 	for i, u in ipairs(members) do
@@ -522,7 +508,7 @@ local function refreshMine()
 		r:Show()
 		y = y + MEMBER_H
 	end
-	page.groupCount:SetText(T:SmallCaps(L.BUF_COVERED:format(covered, math.min(#members, 8))))
+	page.groupLabel:SetNote(L.BUF_COVERED:format(covered, math.min(#members, 8)))
 	return refreshAura(57 + y + 22)
 end
 
@@ -558,7 +544,7 @@ local function cell(parent)
 	c:SetSize(CW - 6, 22)
 	local bg = c:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("tile"))
+	bg:SetColorTexture(T:Hollow())
 	Widgets:Border(c, "line2")
 	c.text = Widgets:Text(c, "small", "text2")
 	c.text:SetPoint("CENTER")
@@ -581,13 +567,9 @@ local function buildPaladin(root)
 	p:SetPoint("TOPLEFT", RX, -57)
 	p:SetPoint("BOTTOMRIGHT", 0, 0)
 	root.pal = p
-	local l = Widgets:Label(p, L.BUF_PLAN)
-	l:SetPoint("TOPLEFT", 0, 0)
-	p.count = Widgets:Label(p, "")
+	p.count = Widgets:Section(p, L.BUF_PLAN)
+	p.count:SetPoint("TOPLEFT", 0, 0)
 	p.count:SetPoint("TOPRIGHT", 0, 0)
-	local line = Widgets:Line(p, "line")
-	line:SetPoint("TOPLEFT", 0, -16)
-	line:SetPoint("TOPRIGHT", 0, -16)
 	p.knownLabel = Widgets:Text(p, "small", "text3", L.BUF_KNOWN)
 	p.knownLabel:SetPoint("TOPLEFT", 30, -51)
 	p.heads = {}
@@ -686,11 +668,9 @@ local function buildAura(root)
 	local a = CreateFrame("Frame", nil, root)
 	a:SetHeight(60)
 	root.auraBlock = a
-	a.label = Widgets:Label(a, L.BUF_AURAS)
+	a.label = Widgets:Section(a, L.BUF_AURAS)
 	a.label:SetPoint("TOPLEFT", 0, 0)
-	local aline = Widgets:Line(a, "line")
-	aline:SetPoint("TOPLEFT", 0, -16)
-	aline:SetPoint("TOPRIGHT", 0, -16)
+	a.label:SetPoint("TOPRIGHT", 0, 0)
 	a.icon = Widgets:ClassIcon(a, 22)
 	a.icon:SetPoint("TOPLEFT", 0, -28)
 	a.text = Widgets:Text(a, "text", "text", L.BUF_AURA_MINE)
@@ -739,7 +719,7 @@ refreshAura = function(y, cols)
 	a:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -y)
 	local hunter = cls == "HUNTER"
 	local multi = cols and #cols > 1
-	a.label:SetText(T:SmallCaps(hunter and L.BUF_ASPECT or L.BUF_AURAS))
+	a.label:SetText(hunter and L.BUF_ASPECT or L.BUF_AURAS)
 	a.text:SetText(hunter and L.BUF_ASPECT_MINE or (multi and L.BUF_AURA_EACH or L.BUF_AURA_MINE))
 	local aura = M:Aura(key and module.db.aura[key] or M.AURA_DEFAULT[cls], cls)
 	local id = aura and M:BestRank(aura, B.Known)
@@ -789,7 +769,7 @@ local function refreshPaladin()
 	local cols, total = C:Columns()
 	local n = #cols
 	cols[1].name = Data:DisplayName(c)
-	p.count:SetText(T:SmallCaps(total > 1 and L.BUF_N_PALADINS:format(total) or L.BUF_ONE_PALADIN))
+	p.count:SetNote(total > 1 and L.BUF_N_PALADINS:format(total) or L.BUF_ONE_PALADIN)
 	-- doublons, sur les paladins dont on connaît le plan
 	local known = {}
 	for _, col in ipairs(cols) do
@@ -894,20 +874,16 @@ local function buildAllies(root)
 	local f = CreateFrame("Frame", nil, root)
 	f:SetHeight(ALLIES_FULL)
 	root.allies = f
-	local l = Widgets:Label(f, L.BUF_ALLIES)
+	local l = Widgets:Section(f, L.BUF_ALLIES, L.BUF_ALLIES_WHERE)
 	l:SetPoint("TOPLEFT", 0, 0)
-	local r = Widgets:Label(f, L.BUF_ALLIES_WHERE)
-	r:SetPoint("TOPRIGHT", 0, 0)
-	local line = Widgets:Line(f, "line")
-	line:SetPoint("TOPLEFT", 0, -16)
-	line:SetPoint("TOPRIGHT", 0, -16)
+	l:SetPoint("TOPRIGHT", 0, 0)
 	-- petit aperçu : trois alliés, leur barre de nom, l'icône du buff qui leur manque
 	local scene = CreateFrame("Frame", nil, f)
 	scene:SetPoint("TOPLEFT", 0, -26)
 	scene:SetSize(196, 82)
 	local bg = scene:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("tile"))
+	bg:SetColorTexture(T:Hollow())
 	Widgets:SetTooltip(scene, L.BUF_ALLIES, L.BUF_ALLIES_TIP)
 	scene.icons = {}
 	for _, s in ipairs(SCENE) do
@@ -1034,13 +1010,9 @@ local function build(root)
 	mine:SetPoint("TOPLEFT", RX, -57)
 	mine:SetPoint("BOTTOMRIGHT", 0, 0)
 	root.mine = mine
-	local ml = Widgets:Label(mine, L.BUF_MINE)
-	ml:SetPoint("TOPLEFT", 0, 0)
-	root.mineSub = Widgets:Label(mine, "")
+	root.mineSub = Widgets:Section(mine, L.BUF_MINE)
+	root.mineSub:SetPoint("TOPLEFT", 0, 0)
 	root.mineSub:SetPoint("TOPRIGHT", 0, 0)
-	local mline = Widgets:Line(mine, "line")
-	mline:SetPoint("TOPLEFT", 0, -16)
-	mline:SetPoint("TOPRIGHT", 0, -16)
 	local heads = CreateFrame("Frame", nil, mine)
 	heads:SetPoint("TOPLEFT", 0, -16)
 	heads:SetPoint("TOPRIGHT", 0, -16)
@@ -1052,19 +1024,13 @@ local function build(root)
 	root.heads = heads
 	root.mineNone = Widgets:Text(mine, "small", "text3", L.BUF_NO_SPELL)
 	root.mineNone:SetPoint("TOPLEFT", 0, -28)
-	root.groupLabel = Widgets:Label(mine, L.BUF_GROUP)
-	root.groupCount = Widgets:Label(mine, "")
-	root.groupLine = Widgets:Line(mine, "line")
+	root.groupLabel = Widgets:Section(mine, L.BUF_GROUP)
 	root.spellRows, root.memberRows = {}, {}
 	local wf = CreateFrame("Frame", nil, mine)
 	wf:SetHeight(64)
-	local wl = Widgets:Label(wf, L.BUF_WEAPON)
+	local wl = Widgets:Section(wf, L.BUF_WEAPON, L.BUF_WEAPON_HAND)
 	wl:SetPoint("TOPLEFT", 0, 0)
-	local wr = Widgets:Label(wf, L.BUF_WEAPON_HAND)
-	wr:SetPoint("TOPRIGHT", 0, 0)
-	local wline = Widgets:Line(wf, "line")
-	wline:SetPoint("TOPLEFT", 0, -16)
-	wline:SetPoint("TOPRIGHT", 0, -16)
+	wl:SetPoint("TOPRIGHT", 0, 0)
 	wf.icon = Widgets:ClassIcon(wf, 22)
 	wf.icon:SetPoint("TOPLEFT", 0, -28)
 	wf.name = Widgets:Text(wf, "text", "text")

@@ -298,8 +298,9 @@ function UI:Build(root)
 	root.barView = view
 
 	-- aperçu : la barre telle qu'en jeu, sur un fond sombre
-	local pl = Widgets:Label(view, L.PROG_BAR_PREVIEW)
+	local pl = Widgets:Section(view, L.PROG_BAR_PREVIEW)
 	pl:SetPoint("TOPLEFT", 0, -PREV_Y)
+	pl:SetPoint("TOPRIGHT", 0, -PREV_Y)
 	line(view, 0, PREV_Y + 14)
 	local box = CreateFrame("Frame", nil, view)
 	box:SetPoint("TOPLEFT", 0, -BOX_Y)
@@ -307,7 +308,7 @@ function UI:Build(root)
 	box:SetHeight(BOX_H)
 	local bg = box:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("outer"))
+	bg:SetColorTexture(T:Hollow(0.35))
 	box:EnableMouse(true)
 	Widgets:SetTooltip(box, L.PROG_BAR_TITLE, L.PROG_BAR_PREVIEW_TIP)
 	view.preview = newBar(box)
@@ -317,8 +318,9 @@ function UI:Build(root)
 	view.preview:SetScript("OnSizeChanged", function() UI:RefreshView() end)
 
 	-- colonne « Barre »
-	local cl = Widgets:Label(view, L.PROG_BAR_COL)
+	local cl = Widgets:Section(view, L.PROG_BAR_COL)
 	cl:SetPoint("TOPLEFT", 0, -COL_Y)
+	cl:SetWidth(LEFT_W)
 	line(view, 0, COL_Y + 14, LEFT_W)
 	local y = COL_Y + 15
 	local function row(title, sub, control)
@@ -353,8 +355,9 @@ function UI:Build(root)
 	row(L.PROG_BAR_TEXTS, nil, view.texts)
 
 	-- colonne « Textes affichés »
-	local tl = Widgets:Label(view, L.PROG_BAR_COL_TEXTS)
+	local tl = Widgets:Section(view, L.PROG_BAR_COL_TEXTS)
 	tl:SetPoint("TOPLEFT", RX, -COL_Y)
+	tl:SetPoint("TOPRIGHT", 0, -COL_Y)
 	line(view, RX, COL_Y + 14)
 	view.rows = {}
 	for i, t in ipairs(TEXTS) do

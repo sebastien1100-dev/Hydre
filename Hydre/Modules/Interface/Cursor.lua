@@ -288,20 +288,16 @@ function CU:BuildPage(frame)
 	sub:SetPoint("LEFT", title, "RIGHT", 8, 0)
 	-- bande d'aperçu : titre à gauche, note à droite, trait, fond sombre ; les cases s'y répartissent
 	local function strip(y, h, title, note, tiles)
-		local pl = Widgets:Label(frame, title)
+		local pl = Widgets:Section(frame, title, note)
 		pl:SetPoint("TOPLEFT", 0, -(y - 22))
-		local pr = Widgets:Label(frame, note)
-		pr:SetPoint("TOPRIGHT", 0, -(y - 22))
-		local pline = Widgets:Line(frame, "line")
-		pline:SetPoint("TOPLEFT", 0, -(y - 8))
-		pline:SetPoint("TOPRIGHT", 0, -(y - 8))
+		pl:SetPoint("TOPRIGHT", 0, -(y - 22))
 		local box = CreateFrame("Frame", nil, frame)
 		box:SetPoint("TOPLEFT", 0, -y)
 		box:SetPoint("TOPRIGHT", 0, -y)
 		box:SetHeight(h)
 		local bg = box:CreateTexture(nil, "BACKGROUND")
 		bg:SetAllPoints()
-		bg:SetColorTexture(T:RGB("outer"))
+		bg:SetColorTexture(T:Hollow(0.35))
 		box:SetScript("OnSizeChanged", function(self, w)
 			w = w or self:GetWidth()
 			for i, t in ipairs(tiles) do
@@ -364,11 +360,9 @@ function CU:BuildPage(frame)
 	-- affichage
 	frame.switches = {}
 	local function head(x, text)
-		local l = Widgets:Label(frame, text)
+		local l = Widgets:Section(frame, text)
 		l:SetPoint("TOPLEFT", x, -COL_Y)
-		local line = Widgets:Line(frame, "line")
-		line:SetPoint("TOPLEFT", x, -(COL_Y + 14))
-		if x == 0 then line:SetWidth(LEFT_W) else line:SetPoint("TOPRIGHT", 0, -(COL_Y + 14)) end
+		if x == 0 then l:SetWidth(LEFT_W) else l:SetPoint("TOPRIGHT", 0, -COL_Y) end
 	end
 	local function rowLine(x, y)
 		local ln = Widgets:Line(frame, "line")

@@ -67,8 +67,10 @@ function UI:Build(root, mod)
 	view.rested:SetHeight(3)
 
 	-- XP par jour
-	local cl = Widgets:Label(view, L.PROG_XP_DAYS:format(DAYS))
+	local cl = Widgets:Section(view, L.PROG_XP_DAYS:format(DAYS)) -- titre seul : le trait est la base du graphique
 	cl:SetPoint("TOPLEFT", 0, -CHART_LABEL)
+	cl:SetWidth(CHART_W)
+	cl.line:Hide()
 	local base = Widgets:Line(view, "line")
 	base:SetPoint("TOPLEFT", 0, -(CHART_B + 1))
 	base:SetWidth(CHART_W)
@@ -132,13 +134,9 @@ function UI:Build(root, mod)
 	view.oo:SetPoint("LEFT", view.oq, "RIGHT", 30, 0)
 
 	-- niveaux
-	local nl = Widgets:Label(view, L.PROG_XP_LEVELS)
+	local nl = Widgets:Section(view, L.PROG_XP_LEVELS, L.PROG_XP_COL_PLAYED)
 	nl:SetPoint("TOPLEFT", RX, -CHART_LABEL)
-	local pl = Widgets:Label(view, L.PROG_XP_COL_PLAYED)
-	pl:SetPoint("TOPRIGHT", 0, -CHART_LABEL)
-	local ln = Widgets:Line(view, "line")
-	ln:SetPoint("TOPLEFT", RX, -(CHART_LABEL + 10))
-	ln:SetPoint("TOPRIGHT", 0, -(CHART_LABEL + 10))
+	nl:SetPoint("TOPRIGHT", 0, -CHART_LABEL)
 	view.rows = {}
 	for i = 1, ROWS do
 		local r = {}

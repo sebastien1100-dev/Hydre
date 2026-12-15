@@ -80,10 +80,10 @@ end
 
 local function section(parent, title)
 	local s = {}
-	s.label = Widgets:Label(parent, title)
+	s.label = Widgets:Section(parent, title)
 	s.count = Widgets:Text(parent, "small", "text3")
 	s.count:SetJustifyH("RIGHT")
-	s.line = Widgets:Line(parent, "line")
+	s.label:LineTo(s.count)
 	s.more = Widgets:Text(parent, "small", "text3")
 	s.rows = {}
 	return s
@@ -93,12 +93,10 @@ end
 local function layout(s, y, ids, which, max, subOf)
 	s.label:ClearAllPoints()
 	s.label:SetPoint("TOPLEFT", RX, -y)
+	s.label:SetPoint("TOPRIGHT", 0, -y)
 	s.count:ClearAllPoints()
 	s.count:SetPoint("TOPRIGHT", 0, -y)
 	s.count:SetText(L.MAR_N_OBJ:format(#ids))
-	s.line:ClearAllPoints()
-	s.line:SetPoint("TOPLEFT", RX, -(y + 16))
-	s.line:SetPoint("TOPRIGHT", 0, -(y + 16))
 	y = y + 22
 	for _, r in ipairs(s.rows) do r:Hide() end
 	for i, id in ipairs(ids) do

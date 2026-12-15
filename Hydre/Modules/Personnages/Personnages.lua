@@ -141,7 +141,7 @@ local function makeRow(parent)
 	r.hover = r:CreateTexture(nil, "BACKGROUND")
 	r.hover:SetPoint("TOPLEFT", -9, 0)
 	r.hover:SetPoint("BOTTOMRIGHT", 9, 1)
-	r.hover:SetColorTexture(T:RGB("tile"))
+	r.hover:SetColorTexture(T:Hollow())
 	r.hover:SetAlpha(0)
 
 	r.icon = Widgets:ClassIcon(r, 30)

@@ -126,7 +126,7 @@ local function chip(parent, role, text)
 	local b = CreateFrame("Button", nil, parent)
 	b.bg = b:CreateTexture(nil, "BACKGROUND")
 	b.bg:SetAllPoints()
-	b.bg:SetColorTexture(T:RGB("tile"))
+	b.bg:SetColorTexture(0, 0, 0, 0.25) -- léger creux sur le parchemin (0.7.136)
 	Widgets:Border(b, "line2")
 	b.icon = roleIcon(b, 11)
 	b.icon:SetPoint("LEFT", 9, 0)
@@ -358,7 +358,7 @@ local function dungeonRow(i)
 	r:SetSize(LW + 12, ROW_H)
 	r.sel = r:CreateTexture(nil, "BACKGROUND")
 	r.sel:SetAllPoints()
-	r.sel:SetColorTexture(T:RGB("tile"))
+	r.sel:SetColorTexture(T:Hollow())
 	r.name = Widgets:Text(r, "text", "text")
 	r.name:SetPoint("LEFT", 6, 0)
 	fit(r.name, 126) -- un vrai écart avant les niveaux (nom entier dans l'infobulle)
@@ -473,30 +473,27 @@ local function header(i)
 	if h then return h end
 	local child = page.child
 	h = {}
-	h.label = Widgets:Label(child, "")
+	h.label = Widgets:Section(child, "")
 	h.right = Widgets:Text(child, "small", "text2")
 	h.right:SetJustifyH("RIGHT")
-	h.line = Widgets:Line(child, "line")
+	h.label:LineTo(h.right)
 	page.heads[i] = h
 	return h
 end
 
 local function placeHeader(i, y, text, right)
 	local h = header(i)
-	h.label:SetText(T:SmallCaps(text))
+	h.label:SetText(text)
 	h.label:ClearAllPoints()
 	h.label:SetPoint("TOPLEFT", 0, -y)
+	h.label:SetPoint("TOPRIGHT", 0, -y)
 	h.right:SetText(right or "")
 	h.right:ClearAllPoints()
 	h.right:SetPoint("TOPRIGHT", 0, -(y + 1))
 	-- jamais sur l'étiquette : coupé (« ... ») s'il est trop long
-	fit(h.right, CW - math.ceil(h.label:GetStringWidth()) - 16)
-	h.line:ClearAllPoints()
-	h.line:SetPoint("TOPLEFT", 0, -(y + 16))
-	h.line:SetPoint("TOPRIGHT", 0, -(y + 16))
+	fit(h.right, math.min(math.ceil(h.right:GetUnboundedStringWidth()) + 2, CW - math.ceil(h.label.title:GetStringWidth()) - 40))
 	h.label:Show()
 	h.right:Show()
-	h.line:Show()
 	return y + 26
 end
 
@@ -721,7 +718,7 @@ local function fillCard(c, r, roles, dim, requests)
 	c.newTag:SetShown(new)
 	if new then flash(c, r) end
 	c.role = not dim and M:FitRole(r, roles) or nil
-	c.bg:SetColorTexture(T:RGB(dim and "bg" or "tile"))
+	c.bg:SetColorTexture(0, 0, 0, dim and 0.12 or 0.25) -- léger creux sur le parchemin (0.7.136)
 	c.leader:SetText(r.leader or r.leaderSecret or L.LFG_UNKNOWN)
 	c.leader:SetTextColor(T:RGB(dim and "text3" or (r.leaderClass or "text")))
 	c.age:SetText(ago(r.age))
@@ -880,7 +877,6 @@ local function refreshCentre(roles, requests, party)
 	for _, h in ipairs(page.heads) do
 		h.label:Hide()
 		h.right:Hide()
-		h.line:Hide()
 	end
 	for _, c in ipairs(page.cards) do c:Hide() end
 	for _, r in ipairs(page.solos) do r:Hide() end
@@ -1147,13 +1143,12 @@ end
 
 local function buildRight(root)
 	local function head(text, y)
-		local l = Widgets:Label(root, text)
+		local l = Widgets:Section(root, text)
 		l:SetPoint("TOPLEFT", RX, -y)
-		local line = Widgets:Line(root, "line")
-		line:SetPoint("TOPLEFT", RX, -(y + 16))
-		line:SetPoint("TOPRIGHT", 0, -(y + 16))
+		l:SetPoint("TOPRIGHT", 0, -y)
+		return l
 	end
-	head(L.LFG_REQUESTS, COL_Y)
+	local req = head(L.LFG_REQUESTS, COL_Y)
 	root.clear = CreateFrame("Button", nil, root)
 	root.clear.text = Widgets:Text(root.clear, "small", "text3", L.LFG_CLEAR)
 	root.clear.text:SetPoint("RIGHT")
@@ -1162,6 +1157,7 @@ local function buildRight(root)
 	root.clear:SetScript("OnClick", function() S:ClearRequests() end)
 	root.clear:SetScript("OnEnter", function(self) self.text:SetTextColor(T:RGB("white")) end)
 	root.clear:SetScript("OnLeave", function(self) self.text:SetTextColor(T:RGB("text3")) end)
+	req:LineTo(root.clear)
 	root.reqRows = {}
 	root.reqNone = Widgets:Text(root, "small", "text3", L.LFG_REQ_NONE)
 	root.reqNone:SetPoint("TOPLEFT", RX, -(COL_Y + 28))
@@ -1174,7 +1170,7 @@ local function buildRight(root)
 	box:SetHeight(58)
 	local bg = box:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("tile"))
+	bg:SetColorTexture(0, 0, 0, 0.25) -- léger creux sur le parchemin (0.7.136)
 	Widgets:Border(box, "line2")
 	local msg = CreateFrame("EditBox", nil, box)
 	msg:SetPoint("TOPLEFT", 9, -8)
@@ -1350,7 +1346,7 @@ function Hydre.LFG.Draw()
 	end
 	local catName = cat and S:CategoryName(cat)
 	page.cat:SetValue(cat, catName or L.LFG_NO_CAT)
-	page.leftTitle:SetText(T:SmallCaps(catName or L.LFG_DUNGEONS))
+	page.leftTitle:SetText(catName or L.LFG_DUNGEONS)
 	local n = 0
 	for _ in pairs(cat and chosen(cat) or {}) do n = n + 1 end
 	page.refine.label:SetText(n > 0 and L.LFG_REFINE_N:format(n) or L.LFG_REFINE)
@@ -1394,14 +1390,9 @@ local function build(root)
 	buildTop(root)
 	-- colonne de gauche
 	-- titre de la colonne : la catégorie cherchée (« Donjons », « Quêtes et zones »...)
-	root.leftTitle = Widgets:Label(root, L.LFG_DUNGEONS)
+	root.leftTitle = Widgets:Section(root, L.LFG_DUNGEONS, L.LFG_GROUPS)
 	root.leftTitle:SetPoint("TOPLEFT", 0, -COL_Y)
-	fit(root.leftTitle, LW - 70)
-	local gl = Widgets:Label(root, L.LFG_GROUPS)
-	gl:SetPoint("TOPRIGHT", root, "TOPLEFT", LW, -COL_Y)
-	local ll = Widgets:Line(root, "line")
-	ll:SetPoint("TOPLEFT", 0, -(COL_Y + 16))
-	ll:SetSize(LW, 1)
+	root.leftTitle:SetWidth(LW)
 	root.youText = Widgets:Text(root, "small", "text")
 	root.youLine = root:CreateTexture(nil, "ARTWORK")
 	root.youLine:SetHeight(1)

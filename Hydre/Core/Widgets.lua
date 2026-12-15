@@ -33,6 +33,44 @@ function Widgets:Label(parent, text, color)
 	return self:Text(parent, "label", color or "text2", T:SmallCaps(text))
 end
 
+-- Titre de section sur parchemin (docs/maquette-fenetre-principale-parchemin.png, 0.7.135) : point, titre en petites
+-- capitales et trait fin jusqu'au bord droit, dans la couleur de classe. Un cadre de 14 px de haut, posé là où étaient
+-- l'étiquette et le trait d'avant (TOPLEFT, puis TOPRIGHT ou SetWidth) ; s:SetText(texte), s.title (le texte) ;
+-- note : petite étiquette grise à droite, le trait s'arrête avant (s:SetNote(texte), s.note).
+function Widgets:Section(parent, text, note)
+	local s = CreateFrame("Frame", nil, parent)
+	s:SetHeight(14)
+	s.dot = s:CreateTexture(nil, "ARTWORK")
+	s.dot:SetTexture(T.tex.dot)
+	s.dot:SetVertexColor(T:RGB("pclass"))
+	s.dot:SetSize(5, 5)
+	s.dot:SetPoint("LEFT", 0, 0)
+	s.title = self:Text(s, "label", "pclass")
+	s.title:SetPoint("LEFT", s.dot, "RIGHT", 6, 0)
+	s.line = s:CreateTexture(nil, "ARTWORK")
+	s.line:SetHeight(1)
+	s.line:SetColorTexture(T:RGB("pclass"))
+	s.line:SetAlpha(0.45)
+	s.note = self:Label(s, "")
+	s.note:SetPoint("RIGHT", 0, 0)
+	function s:SetText(t) self.title:SetText(T:SmallCaps(t or "")) end
+	function s:SetNote(t)
+		self.note:SetText(T:SmallCaps(t or ""))
+		self.line:ClearAllPoints()
+		self.line:SetPoint("LEFT", self.title, "RIGHT", 8, 0)
+		if t and t ~= "" then self.line:SetPoint("RIGHT", self.note, "LEFT", -8, 0) else self.line:SetPoint("RIGHT", 0, 0) end
+	end
+	-- trait arrêté avant un texte posé à droite par la page (sa propre note)
+	function s:LineTo(region)
+		self.line:ClearAllPoints()
+		self.line:SetPoint("LEFT", self.title, "RIGHT", 8, 0)
+		self.line:SetPoint("RIGHT", region, "LEFT", -8, 0)
+	end
+	s:SetText(text)
+	s:SetNote(note)
+	return s
+end
+
 -- Fenêtre de Baganator affichée (addon de sacs du joueur, 0.7.116), kind : "Backpack" (sacs) ou "Bank" (banque).
 -- Ses fenêtres s'appellent « Baganator_SingleViewBackpackViewFrame » ou « Baganator_CategoryView... » suivi du nom
 -- de son thème : relevées dans _G (de nouveau, si aucune n'est affichée, au plus toutes les 5 s tant qu'aucune n'est
@@ -366,6 +404,15 @@ function Widgets:Parchment(frame, size)
 	return t
 end
 
+-- Parchemin plein, sans contour usé (0.7.138) : volet posé par-dessus une page de la fenêtre (le grain continue).
+function Widgets:ParchmentFill(frame)
+	local t = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+	t:SetTexture(T.tex.parchment)
+	t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	t:SetAllPoints()
+	return t
+end
+
 function Widgets:ParchmentHeader(frame, title)
 	local h = { buttons = {} }
 	h.logo = frame:CreateTexture(nil, "ARTWORK")
@@ -541,7 +588,7 @@ function Widgets:Dropdown(parent, width, items, onSelect)
 	d:SetSize(width, 24)
 	local bg = d:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("tile"))
+	bg:SetColorTexture(0, 0, 0, 0.25) -- léger creux : le parchemin se voit dessous (0.7.136)
 	Widgets:Border(d, "line2")
 	d.text = Widgets:Text(d, "text", "text")
 	d.text:SetPoint("LEFT", 8, 0)
@@ -567,10 +614,7 @@ function Widgets:Dropdown(parent, width, items, onSelect)
 			openList = CreateFrame("Frame", "HydreDropdownList", UIParent)
 			openList:SetFrameStrata("TOOLTIP")
 			openList:SetClampedToScreen(true)
-			local lbg = openList:CreateTexture(nil, "BACKGROUND")
-			lbg:SetAllPoints()
-			lbg:SetColorTexture(T:RGB("tile"))
-			Widgets:Border(openList, "label")
+			Widgets:Parchment(openList, "small") -- vieux parchemin foncé, comme les infobulles (0.7.136)
 			openList.rows = {}
 			openList:EnableMouse(true)
 		end
@@ -642,11 +686,8 @@ function Widgets:Menu(owner, title, items, current, onSelect)
 		menu:SetFrameStrata("TOOLTIP")
 		menu:SetClampedToScreen(true)
 		menu:EnableMouse(true)
-		local bg = menu:CreateTexture(nil, "BACKGROUND")
-		bg:SetAllPoints()
-		bg:SetColorTexture(T:RGB("bg"))
-		Widgets:Border(menu, "label")
-		menu.title = Widgets:Label(menu, "")
+		Widgets:Parchment(menu, "small") -- vieux parchemin foncé, comme les infobulles (0.7.136)
+		menu.title = Widgets:Label(menu, "", "pclass")
 		menu.title:SetPoint("TOPLEFT", 12, -10)
 		local line = Widgets:Line(menu, "line")
 		line:SetPoint("TOPLEFT", 12, -26)
@@ -706,7 +747,7 @@ function Widgets:Menu(owner, title, items, current, onSelect)
 			r:SetHeight(MENU_ROW)
 			r.hover = r:CreateTexture(nil, "BACKGROUND")
 			r.hover:SetAllPoints()
-			r.hover:SetColorTexture(T:RGB("tile"))
+			r.hover:SetColorTexture(T:Hollow())
 			r.hover:Hide()
 			r.dot = r:CreateTexture(nil, "ARTWORK")
 			r.dot:SetTexture(T.tex.dot)
@@ -885,7 +926,7 @@ function Widgets:Slider(parent, opts)
 	shown:SetJustifyH("RIGHT")
 	local boxBg = holder:CreateTexture(nil, "BACKGROUND")
 	boxBg:SetAllPoints(box)
-	boxBg:SetColorTexture(T:RGB("tile"))
+	boxBg:SetColorTexture(T:Hollow())
 	Widgets:Border(box, "line2")
 
 	local fmt = opts.format or tostring
@@ -1378,14 +1419,7 @@ local function getGameTip()
 			self.owner = nil
 		end
 	end)
-	local edge = gameTip:CreateTexture(nil, "BACKGROUND", nil, -8)
-	edge:SetPoint("TOPLEFT", -1, 1)
-	edge:SetPoint("BOTTOMRIGHT", 1, -1)
-	edge:SetColorTexture(T:RGB("label"))
-	gameTip.edge = edge
-	local bg = gameTip:CreateTexture(nil, "BACKGROUND", nil, -7)
-	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("tile"))
+	Widgets:Parchment(gameTip, "small") -- vieux parchemin foncé, comme les autres infobulles (0.7.135)
 	gameTip.icon = Widgets:ClassIcon(gameTip, GT_ICON)
 	gameTip.icon:SetPoint("TOPLEFT", GT_PAD, -GT_PAD)
 	gameTip.name = Widgets:Text(gameTip, "name", "text")
@@ -1565,8 +1599,7 @@ function Widgets:ShowGameTip(owner, kind, id, anchor, extra, retry)
 	end
 	t.name:SetWidth(GT_PAD + GT_W - x - (pipW > 0 and pipW + 6 or 0))
 	t.name:SetText(name)
-	-- contour : couleur de qualité pour un objet (demande du joueur, 0.7.16), gris sinon
-	t.edge:SetColorTexture(T:RGB(kind == "item" and head.color or "label"))
+	-- qualité d'un objet : couleur du nom et liseré de l'icône (le contour gris est parti avec le parchemin, 0.7.135)
 	if kind == "item" and head.color then
 		t.name:SetTextColor(T:RGB(head.color))
 	elseif nr then

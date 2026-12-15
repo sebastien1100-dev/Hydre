@@ -15,11 +15,9 @@ local function build(frame)
 	local y = 26
 
 	local function section(title)
-		local label = Widgets:Label(frame, title)
-		label:SetPoint("TOPLEFT", 0, -y)
-		local line = Widgets:Line(frame, "line")
-		line:SetPoint("TOPLEFT", 0, -(y + 14))
-		line:SetPoint("TOPRIGHT", 0, -(y + 14))
+		local sec = Widgets:Section(frame, title)
+		sec:SetPoint("TOPLEFT", 0, -y)
+		sec:SetPoint("TOPRIGHT", 0, -y)
 		y = y + 14
 	end
 

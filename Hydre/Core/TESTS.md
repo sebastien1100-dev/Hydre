@@ -284,3 +284,34 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 2. Survoler un perso (Personnages) : fiche détaillée sur le même parchemin, nom dans la couleur de sa classe, rien
    ne dépasse.
 3. Survoler une icône du micro-menu : titre dans la couleur de classe du perso en jeu. Aucune erreur Lua.
+
+## Titres de section en parchemin (0.7.135)
+
+1. Réglages, micro-menu, curseur, buffs et auras, macros, LFG, marchand (panneau et vente), leveling (talents,
+   maître, dressage, XP), rangement (recevoir, or), métiers (liste d'achats) : chaque titre de section a un point, le
+   titre en petites capitales et un trait fin, dans la couleur de classe du perso en jeu.
+2. Une note à droite (nombre de raccourcis, « n objets », journal des talents...) : le trait s'arrête avant, rien ne
+   se chevauche. Métiers : « Recettes » et « Où monter » gardent leur trait sous la barre de recherche.
+3. Leveling, Talents : titres des trois arbres (points à droite), « Points dépensés » (le trait s'arrête avant
+   « tout » quand il est montré), « Plans · classe » (avant le bouton vider), « Prochain talent », « Journal ».
+   Quêtes : titre de la carte.
+4. Survoler un talent, un sort du maître, un objet : infobulle sur le parchemin foncé, nom d'un objet dans sa
+   couleur de qualité.
+5. Les en-têtes de colonnes des listes (Perso, Or, Repos...) ne changent pas. Aucune erreur Lua.
+
+## Menus et LFG en parchemin (0.7.136)
+
+1. LFG : ouvrir « Je cherche », les donjons cherchés (Affiner), « Langues » : liste sur le parchemin foncé, titre
+   dans la couleur de classe, survol d'une ligne visible ; « tout · aucun » marchent.
+2. Cases de rôle, choix de la recherche, ton message, cartes des groupes : léger creux sombre, plus de gris plein ;
+   un rôle choisi reste bien visible.
+3. « Une place pour toi » : le trait va jusqu'au « n groupe(s) cherché(s) » à droite, sans le chevaucher.
+
+## Plus de gris plein (0.7.138)
+
+1. Parcourir chaque rubrique et les fenêtres collées : plus de bloc gris plein ; cases, aperçus et cartes en léger
+   creux sombre ; survol d'une ligne toujours visible ; ligne choisie (LFG, macros, marchand) bien repérable.
+2. Rangement » Or : bulle de réglage en parchemin, titre en couleur de classe. Leveling » dressage d'un familier :
+   le volet couvre bien la page, même parchemin, rien ne transparaît dessous.
+3. Mode édition : panneau, cadres des éléments (liseré de couleur), bulle « tout remettre » en parchemin.
+4. Curseur, barre d'XP : aperçu lisible sur fond sombre léger. Aucune erreur Lua.

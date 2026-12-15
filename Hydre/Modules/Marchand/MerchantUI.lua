@@ -211,30 +211,28 @@ local function row(list, i)
 	return r
 end
 
--- Titre de section : étiquette à gauche, note à droite, trait dessous.
+-- Titre de section : point, titre et trait dans la couleur de classe (0.7.135), note à droite.
 local function heading(text)
 	local h = {}
-	h.label = Widgets:Label(panel, text)
+	h.label = Widgets:Section(panel, text)
 	h.note = Widgets:Text(panel, "small", "text3")
-	h.line = Widgets:Line(panel, "line")
+	h.label:LineTo(h.note)
 	return h
 end
 
 local function putHeading(h, y, note)
 	h.label:ClearAllPoints()
 	h.label:SetPoint("TOPLEFT", 14, -y)
+	h.label:SetPoint("TOPRIGHT", -14, -y)
 	h.note:ClearAllPoints()
 	h.note:SetPoint("TOPRIGHT", -14, -y)
 	h.note:SetText(note)
-	h.line:ClearAllPoints()
-	h.line:SetPoint("TOPLEFT", 14, -(y + 16))
-	h.line:SetPoint("TOPRIGHT", -14, -(y + 16))
-	for _, k in ipairs({ "label", "note", "line" }) do h[k]:Show() end
+	for _, k in ipairs({ "label", "note" }) do h[k]:Show() end
 	return y + 28
 end
 
 local function hideHeading(h)
-	for _, k in ipairs({ "label", "note", "line" }) do h[k]:Hide() end
+	for _, k in ipairs({ "label", "note" }) do h[k]:Hide() end
 end
 
 local function tipButton(text, onClick, tip)

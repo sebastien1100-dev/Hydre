@@ -2,6 +2,36 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.138 · 15/12/2026
+
+- Plus aucun bloc gris plein dans les pages et les fenêtres collées : cases, aperçus, cartes, ligne survolée ou
+  choisie deviennent un léger creux sombre qui laisse voir le parchemin (personnages, inventaire, leveling, métiers,
+  rangement, marchand, quêtes, buffs, macros, LFG, réglages).
+- En « vieux parchemin foncé » aussi : la bulle des réglages de l'onglet Or, le volet du dressage des familiers, et
+  le mode édition (panneau de l'élément choisi, cadres des éléments, bulle « tout remettre »).
+- Aperçus du curseur et de la barre d'XP : fond sombre léger au lieu du noir.
+
+## 0.7.137 · 15/12/2026
+
+- Buffs à la volée : le cadre du bouton (réglage « Cadre du bouton ») passe en « vieux parchemin foncé », comme les
+  infobulles ; l'aperçu de la page Buffs et auras aussi.
+
+## 0.7.136 · 15/12/2026
+
+- Les listes déroulantes et les petits menus (« Je cherche », donjons cherchés, langues...) passent en « vieux
+  parchemin foncé », titre dans la couleur de classe.
+- LFG : les cases de rôle, le choix de la recherche, ton message et les groupes trouvés ne sont plus des blocs gris :
+  un léger creux laisse voir le parchemin. Le trait de « Une place pour toi » va jusqu'au nombre de groupes.
+
+## 0.7.135 · 15/12/2026
+
+- Les titres de section des pages passent au style parchemin : un point, le titre en petites capitales et un trait
+  fin, dans la couleur de classe du perso en jeu (Réglages, micro-menu, curseur, buffs, macros, LFG, marchand,
+  leveling (talents, maître, barre, XP, dressage), rangement, métiers, carte des quêtes). Une note à droite (nombre,
+  bouton) arrête le trait avant elle.
+- Les infobulles des sorts, talents et objets passent elles aussi en « vieux parchemin foncé » (la qualité d'un objet
+  reste dans la couleur de son nom et le liseré de son icône).
+
 ## 0.7.134 · 15/12/2026
 
 - Micro-menu : nouvelle icône pour la recherche de groupe (LFG), une loupe avec une tête dedans ; l'ancienne

@@ -184,7 +184,7 @@ local function planRow(i)
 	r.hover = r:CreateTexture(nil, "BACKGROUND")
 	r.hover:SetPoint("TOPLEFT", -6, 0)
 	r.hover:SetPoint("BOTTOMRIGHT", 6, 0)
-	r.hover:SetColorTexture(T:RGB("tile"))
+	r.hover:SetColorTexture(T:Hollow())
 	r.hover:SetAlpha(0)
 	r.name = Widgets:Text(r, "text", "text")
 	r.name:SetPoint("LEFT", 0, 0)
@@ -240,9 +240,7 @@ function UI:Build(parent, mod)
 	view:SetPoint("BOTTOMRIGHT")
 	view:SetFrameLevel(parent:GetFrameLevel() + 30)
 	view:EnableMouse(true)
-	local bg = view:CreateTexture(nil, "BACKGROUND")
-	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("bg"))
+	Widgets:ParchmentFill(view) -- volet sur la page : le parchemin continue (0.7.138)
 	view:Hide()
 	local y0 = 8 -- haut du contenu dans view
 
@@ -257,8 +255,8 @@ function UI:Build(parent, mod)
 	view.petFood:SetPoint("TOPLEFT", view.petSub, "BOTTOMLEFT", 0, -2)
 
 	-- plans du familier : liste en bas de la colonne des techniques (comme les plans de talents)
-	view.plansLabel = Widgets:Label(view, L.PROG_BEAST_PLANS)
-	view.plansLine = Widgets:Line(view, "line")
+	view.plansLabel = Widgets:Section(view, L.PROG_BEAST_PLANS)
+	view.plansLabel:SetWidth(RX - 30)
 	view.newPlan = textButton(view, function()
 		local plans = Beast:Plans(module.db, view.key)
 		plans.list[#plans.list + 1] = { name = L.PROG_PLAN_DEFAULT:format(#plans.list + 1), ranks = {} }
@@ -304,11 +302,9 @@ function UI:Build(parent, mod)
 	view.fill:SetHeight(3)
 
 	-- techniques
-	local tl = Widgets:Label(view, L.PROG_BEAST_TECHS)
+	local tl = Widgets:Section(view, L.PROG_BEAST_TECHS)
 	tl:SetPoint("TOPLEFT", 0, -(LIST_Y - TOP + 8))
-	local line = Widgets:Line(view, "line")
-	line:SetPoint("TOPLEFT", 0, -(LIST_Y - TOP + 18))
-	line:SetWidth(RX - 30)
+	tl:SetWidth(RX - 30)
 	view.rows, view.pills = {}, {}
 	view.offset = 0
 	view:EnableMouseWheel(true)
@@ -322,11 +318,9 @@ function UI:Build(parent, mod)
 	view.empty:SetJustifyH("LEFT")
 
 	-- à faire
-	local dl = Widgets:Label(view, L.PROG_BEAST_TODO)
+	local dl = Widgets:Section(view, L.PROG_BEAST_TODO)
 	dl:SetPoint("TOPLEFT", RX, -(LIST_Y - TOP + 8))
-	local dline = Widgets:Line(view, "line")
-	dline:SetPoint("TOPLEFT", RX, -(LIST_Y - TOP + 18))
-	dline:SetPoint("TOPRIGHT", 0, -(LIST_Y - TOP + 18))
+	dl:SetPoint("TOPRIGHT", 0, -(LIST_Y - TOP + 8))
 	view.todo = {}
 	for i = 1, 3 do
 		local t = {}
@@ -470,9 +464,7 @@ function UI:Refresh(key, c)
 	view.clear:ClearAllPoints()
 	view.clear:SetPoint("RIGHT", view.newPlan, "LEFT", -10, 0)
 	view.clear:SetShown(plan ~= nil)
-	view.plansLine:ClearAllPoints()
-	view.plansLine:SetPoint("TOPLEFT", 0, -(plansY + 12))
-	view.plansLine:SetWidth(RX - 30)
+	view.plansLabel:LineTo(plan and view.clear or view.newPlan)
 	for _, r in ipairs(view.planRows) do r:Hide() end
 	view.planOffset = math.max(0, math.min(view.planOffset or 0, #plans.list - PLAN_ROWS))
 	view.planWheel:ClearAllPoints()

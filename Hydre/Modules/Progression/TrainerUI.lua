@@ -20,7 +20,7 @@ P.TrainerUI = UI
 -- mise en page de l'onglet (maquette / 2, depuis le haut à gauche de la rubrique)
 local SUB_Y = 54 -- choix « Sorts de la classe / Démons (Familier) »
 local STAT_Y, STAT_X = 80, { 0, 280, 560 }
-local LIST_Y, LINE_Y, ROW0 = 166, 178, 186
+local LIST_Y, ROW0 = 166, 186
 local LEVEL_W, PILL_H, PILL_GAP, PILL_LINE = 75, 19, 6, 25
 local GROUP_W = 150 -- grimoires : place du nom du démon
 local COST_W = 110
@@ -218,13 +218,9 @@ function UI:Build(root, mod)
 	view.total = stat(STAT_X[2], L.PROG_TRAIN_TOTAL)
 	view.saved = stat(STAT_X[3], L.PROG_TRAIN_SAVED)
 
-	view.by = Widgets:Label(view, L.PROG_TRAIN_BY_LEVEL)
+	view.by = Widgets:Section(view, L.PROG_TRAIN_BY_LEVEL, L.PROG_TRAIN_COL_COST)
 	view.by:SetPoint("TOPLEFT", 0, -LIST_Y)
-	local cost = Widgets:Label(view, L.PROG_TRAIN_COL_COST)
-	cost:SetPoint("TOPRIGHT", 0, -LIST_Y)
-	local line = Widgets:Line(view, "line")
-	line:SetPoint("TOPLEFT", 0, -LINE_Y)
-	line:SetPoint("TOPRIGHT", 0, -LINE_Y)
+	view.by:SetPoint("TOPRIGHT", 0, -LIST_Y)
 	view.empty = Widgets:Text(view, "text", "text3", L.PROG_TRAIN_NOT_SEEN)
 	view.empty:SetPoint("TOPLEFT", 0, -(ROW0 + 8))
 	view.empty:SetWidth(600)
@@ -275,7 +271,7 @@ local function rowFrame(i)
 	r.dot:SetVertexColor(T:RGB("accent"))
 	r.dot:SetPoint("LEFT", r.level, "RIGHT", 6, 0)
 	r.hover = view:CreateTexture(nil, "BACKGROUND")
-	r.hover:SetColorTexture(T:RGB("tile"))
+	r.hover:SetColorTexture(T:Hollow())
 	r.hover:SetAlpha(0.6)
 	r.cost = Widgets:Coins(view, "text")
 	r.line = Widgets:Line(view, "line")
@@ -306,7 +302,7 @@ function UI:Refresh(key, c)
 	local cat = Trainer:Catalog(module.db, catKey)
 	view.subNote:SetText((mode ~= "class" and cat and cat.at) and
 		L[mode == "demons" and "PROG_DEMON_NOTE" or "PROG_PET_NOTE"]:format(date(L.DATE_SHORT, cat.at)) or "")
-	view.by:SetText(T:SmallCaps(mode == "demons" and L.PROG_DEMON_BY or L.PROG_TRAIN_BY_LEVEL))
+	view.by:SetText(mode == "demons" and L.PROG_DEMON_BY or L.PROG_TRAIN_BY_LEVEL)
 	local sum = self:Summary(key, c, mode)
 	local grouped = mode == "demons"
 	local level = c.level or 0
@@ -480,9 +476,9 @@ local function buildPanel()
 	panel.auto = Widgets:Switch(panel, function(checked) module.db.trainerAuto = checked end)
 	panel.auto:SetPoint("BOTTOMRIGHT", -14, 12)
 	-- barres d'action (3.2c) : anciens rangs encore posés
-	panel.barsLabel = Widgets:Label(panel, L.PROG_BARS)
+	panel.barsLabel = Widgets:Section(panel, L.PROG_BARS)
 	panel.barsCount = Widgets:Text(panel, "text", "gold")
-	panel.barsLine = Widgets:Line(panel, "line")
+	panel.barsLabel:LineTo(panel.barsCount)
 	panel.barsRows = {}
 	panel.barsBtn = Widgets:Button(panel, L.PROG_BARS_REPLACE, true, function() P.ReplaceBars() end)
 	Widgets:SetTooltip(panel.barsBtn, L.PROG_BARS_REPLACE, L.PROG_BARS_TIP)
@@ -503,17 +499,14 @@ local function barsSection(y)
 	local shown = #list > 0
 	panel.barsLabel:SetShown(shown)
 	panel.barsCount:SetShown(shown)
-	panel.barsLine:SetShown(shown)
 	panel.barsBtn:SetShown(shown)
 	if not shown then return 0 end
 	panel.barsLabel:ClearAllPoints()
 	panel.barsLabel:SetPoint("TOPLEFT", 14, -(y + 2))
+	panel.barsLabel:SetPoint("TOPRIGHT", -14, -(y + 2))
 	panel.barsCount:ClearAllPoints()
 	panel.barsCount:SetPoint("TOPRIGHT", -14, -y)
 	panel.barsCount:SetText(L.PROG_BARS_COUNT:format(#list))
-	panel.barsLine:ClearAllPoints()
-	panel.barsLine:SetPoint("TOPLEFT", 14, -(y + 18))
-	panel.barsLine:SetPoint("TOPRIGHT", -14, -(y + 18))
 	local yy = y + 24
 	local S = _G.C_Spell
 	for i, a in ipairs(list) do
@@ -880,7 +873,7 @@ function UI:RefreshPanel(reset)
 	if mode == "class" then
 		bars = barsSection(y + 150)
 	else
-		for _, w in ipairs({ panel.barsLabel, panel.barsCount, panel.barsLine, panel.barsBtn }) do w:Hide() end
+		for _, w in ipairs({ panel.barsLabel, panel.barsCount, panel.barsBtn }) do w:Hide() end
 		for _, r in ipairs(panel.barsRows) do r:Hide() end
 	end
 	panel:SetHeight(y + 180 + (bars > 0 and bars + 10 or 0) + (mode == "class" and 24 or 0))
@@ -1014,7 +1007,7 @@ function UI:RefreshBeastPanel(key, c)
 	panel.autoLabel:Hide()
 	panel.barsAuto:Hide()
 	panel.barsAutoLabel:Hide()
-	for _, w in ipairs({ panel.barsLabel, panel.barsCount, panel.barsLine, panel.barsBtn }) do w:Hide() end
+	for _, w in ipairs({ panel.barsLabel, panel.barsCount, panel.barsBtn }) do w:Hide() end
 	for _, r in ipairs(panel.barsRows) do r:Hide() end
 	panel:SetHeight(y + 140 + panel.note:GetStringHeight())
 end

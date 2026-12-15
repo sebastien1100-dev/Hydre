@@ -25,7 +25,7 @@ local TREES_W = 3 * TREE_W + 2 * TREE_GAP
 local SPENT_Y = 423 -- curseur « Points dépensés » (0.7.59, docs/maquette-progression-talents-curseur.png)
 local PLANS_Y, PLAN_ROW, PLAN_ROWS = 467, 21, 3
 local RX = 601
-local NEXT_Y, JOURNAL_Y, JLINE_Y, JROW0, JROW_H = 70, 140, 152, 160, 33
+local NEXT_Y, JOURNAL_Y, JROW0, JROW_H = 70, 140, 160, 33
 local UPCOMING = 2
 local POPUP_RENAME, POPUP_DELETE, POPUP_CLEAR = "HYDRE_PROG_RENAME", "HYDRE_PROG_DELETE", "HYDRE_PROG_CLEAR"
 
@@ -348,12 +348,14 @@ local function refreshTrees(c, m, tree, plan, nextNode)
 	for i, name in ipairs(names) do
 		local t = page.titles[i]
 		if not t then
-			t = { label = Widgets:Label(page.view, ""), points = Widgets:Text(page.view, "text", "text") }
+			t = { label = Widgets:Section(page.view, ""), points = Widgets:Text(page.view, "text", "text") }
 			t.points:SetJustifyH("RIGHT")
+			t.label:SetWidth(TREE_W)
+			t.label:LineTo(t.points)
 			page.titles[i] = t
 		end
 		local x = (i - 1) * (TREE_W + TREE_GAP)
-		t.label:SetText(T:SmallCaps(name))
+		t.label:SetText(name)
 		t.label:ClearAllPoints()
 		t.label:SetPoint("TOPLEFT", x, -TITLE_Y)
 		t.points:SetText(spent[i] or 0)
@@ -441,7 +443,7 @@ local function planRow(i)
 	r.hover = r:CreateTexture(nil, "BACKGROUND")
 	r.hover:SetPoint("TOPLEFT", -6, 0)
 	r.hover:SetPoint("BOTTOMRIGHT", 6, 0)
-	r.hover:SetColorTexture(T:RGB("tile"))
+	r.hover:SetColorTexture(T:Hollow())
 	r.hover:SetAlpha(0)
 	r.name = Widgets:Text(r, "text", "text")
 	r.name:SetPoint("LEFT", 0, 0)
@@ -504,7 +506,7 @@ end
 
 local function refreshPlans(c)
 	local plans = Talents:Plans(module.db, c.class)
-	page.plansLabel:SetText(T:SmallCaps(L.PROG_PLANS_OF:format(Data:ClassName(c))))
+	page.plansLabel:SetText(L.PROG_PLANS_OF:format(Data:ClassName(c)))
 	page.newPlan.plans = plans
 	local count = #plans.list
 	page.planOffset = math.max(0, math.min(page.planOffset or 0, count - PLAN_ROWS))
@@ -695,7 +697,7 @@ function UI:Build(frame, mod)
 	acc:SetPoint("TOPLEFT", 0, -CHIPS_Y)
 	local accBg = acc:CreateTexture(nil, "BACKGROUND")
 	accBg:SetAllPoints()
-	accBg:SetColorTexture(T:RGB("tile"))
+	accBg:SetColorTexture(T:Hollow())
 	Widgets:Border(acc, "accent")
 	local necks = acc:CreateTexture(nil, "ARTWORK")
 	T:SetLogo(necks, "necks")
@@ -756,14 +758,16 @@ function UI:Build(frame, mod)
 	frame.empty:SetJustifyH("LEFT")
 
 	-- curseur « Points dépensés » : le plan suivi au niveau choisi (de 10 à sa dernière étape)
-	frame.spentLabel = Widgets:Label(v, L.PROG_SPENT)
+	frame.spentLabel = Widgets:Section(v, L.PROG_SPENT)
 	frame.spentLabel:SetPoint("TOPLEFT", 0, -SPENT_Y)
+	frame.spentLabel:SetWidth(TREES_W)
 	frame.spentAll = textButton(v, function()
 		page.upto = nil
 		UI:Refresh()
 	end)
 	frame.spentAll:SetLabel(L.PROG_SPENT_ALL, false, "text2")
 	frame.spentAll:SetPoint("RIGHT", frame, "TOPLEFT", TREES_W, -(SPENT_Y + 4))
+	frame.spentLabel:LineTo(frame.spentAll)
 	frame.spentRange = function() return Talents.FIRST_LEVEL, Talents.FIRST_LEVEL + 1 end
 	frame.spent = Widgets:Slider(v, {
 		min = Talents.FIRST_LEVEL, max = Talents.FIRST_LEVEL + 1, step = 1, width = TREES_W - 75,
@@ -781,8 +785,9 @@ function UI:Build(frame, mod)
 	frame.jmark:Hide()
 
 	-- plans de la classe
-	frame.plansLabel = Widgets:Label(v, "")
+	frame.plansLabel = Widgets:Section(v, "")
 	frame.plansLabel:SetPoint("TOPLEFT", 0, -PLANS_Y)
+	frame.plansLabel:SetWidth(TREES_W)
 	frame.newPlan = textButton(v, function(self)
 		local plans = self.plans
 		plans.list[#plans.list + 1] = { name = L.PROG_PLAN_DEFAULT:format(#plans.list + 1), steps = {} }
@@ -796,6 +801,7 @@ function UI:Build(frame, mod)
 	frame.clear = Widgets:IconButton(v, T.tex.reload, 12, "text2")
 	frame.clear:SetPoint("RIGHT", frame.newPlan, "LEFT", -12, 0)
 	Widgets:SetTooltip(frame.clear, L.PROG_CLEAR, L.PROG_CLEAR_TIP)
+	frame.plansLabel:LineTo(frame.clear)
 	frame.clear:SetScript("OnClick", function()
 		local key, c = selected()
 		local plan = key and c and Talents:ActivePlan(module.db, c.class)
@@ -803,9 +809,6 @@ function UI:Build(frame, mod)
 			_G.StaticPopup_Show(POPUP_CLEAR, plan.name, nil, { plan = plan })
 		end
 	end)
-	local line = Widgets:Line(v, "line")
-	line:SetPoint("TOPLEFT", 0, -(PLANS_Y + 13))
-	line:SetWidth(TREES_W)
 	frame.noPlan = Widgets:Text(v, "small", "text3", L.PROG_NO_PLAN_SUB)
 	frame.noPlan:SetPoint("TOPLEFT", 0, -(PLANS_Y + 20))
 	local wheel = CreateFrame("Frame", nil, v)
@@ -819,8 +822,9 @@ function UI:Build(frame, mod)
 	wheel:SetFrameLevel(v:GetFrameLevel())
 
 	-- prochain talent
-	local nextLabel = Widgets:Label(v, L.PROG_NEXT)
+	local nextLabel = Widgets:Section(v, L.PROG_NEXT)
 	nextLabel:SetPoint("TOPLEFT", RX, -NEXT_Y)
+	nextLabel:SetPoint("TOPRIGHT", 0, -NEXT_Y)
 	frame.nextIcon = Widgets:ClassIcon(v, 28)
 	frame.nextIcon:SetPoint("TOPLEFT", RX, -(NEXT_Y + 14))
 	frame.nextName = Widgets:Text(v, "text", "text")
@@ -832,13 +836,12 @@ function UI:Build(frame, mod)
 	frame.place:SetPoint("TOPLEFT", frame.nextSub, "BOTTOMLEFT", 0, -6)
 
 	-- journal
-	local journal = Widgets:Label(v, L.PROG_JOURNAL)
+	local journal = Widgets:Section(v, L.PROG_JOURNAL)
 	journal:SetPoint("TOPLEFT", RX, -JOURNAL_Y)
+	journal:SetPoint("TOPRIGHT", 0, -JOURNAL_Y)
 	frame.ahead = Widgets:Label(v, "")
 	frame.ahead:SetPoint("TOPRIGHT", 0, -JOURNAL_Y)
-	local jline = Widgets:Line(v, "line")
-	jline:SetPoint("TOPLEFT", RX, -JLINE_Y)
-	jline:SetPoint("TOPRIGHT", 0, -JLINE_Y)
+	journal:LineTo(frame.ahead)
 	frame.sep = Widgets:Line(v, "line2")
 	frame.before = Widgets:Text(v, "small", "text3")
 
@@ -937,6 +940,7 @@ function UI:Refresh()
 	page.spent:SetShown(hasRange)
 	page.spentLabel:SetShown(hasRange)
 	page.spentAll:SetShown(hasRange and page.upto ~= nil)
+	if page.spentAll:IsShown() then page.spentLabel:LineTo(page.spentAll) else page.spentLabel:SetNote("") end
 	if hasRange then
 		page.spent:SetRange(lo, hi)
 		page.spent:SetValue(page.upto or hi)
