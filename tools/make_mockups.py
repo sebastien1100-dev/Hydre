@@ -7872,6 +7872,192 @@ def mockup_window_parchment():
     return cv.img
 
 
+def mockup_main_parchment():
+    """Fenêtre principale d'Hydre en « vieux parchemin foncé » (maquette, 14/12/2026) : couleur de classe du perso en
+    jeu pour tout (logo, rubrique active, titres, curseurs, bouton), cases à cocher dorées à la place des
+    interrupteurs. Écran Réglages, druide inventé."""
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W, H), (58, 50, 44))
+    cv.d = ImageDraw.Draw(cv.img)
+    for k in range(60):  # sol du jeu
+        cv.d.line(((k * 97) % W, (k * 53) % H, (k * 97) % W + 80, (k * 53) % H + 40), fill=(70, 60, 52), width=8)
+    pad = 6
+    pp = parchment(RIGHT - LEFT + 2 * pad, BOTTOM - TOP + 2 * pad, seed=5)
+    cv.img.paste(pp, (LEFT - pad, TOP - pad), pp)
+    CL, GOLD, TX, T2, T3, LN = "#ffa95e", "#d6aa50", "#e4dccd", "#a89c88", "#8a7f6e", (52, 46, 40)
+
+    def line(x0, x1, y, col=LN):
+        cv.d.line((x0, y, x1, y), fill=col if isinstance(col, tuple) else rgb(col), width=1)
+
+    def faded(x0, x1, y):
+        n = x1 - x0
+        for i in range(n):
+            a = min(1.0, min(i / n, 1 - i / n) * 3.5)
+            px = cv.img.getpixel((x0 + i, y))
+            cv.img.putpixel((x0 + i, y), tuple(int(p + (c - p) * a * 0.8) for p, c in zip(px, (70, 62, 54))))
+
+    def logo(x, y, s):
+        tex = Image.open(REPO / "Hydre" / "Media" / "Textures" / "LogoTint128.tga").convert("RGBA").resize((s, s), Image.LANCZOS)
+        col = Image.new("RGB", (s, s), rgb(CL))
+        from PIL import ImageChops
+        cv.img.paste(ImageChops.multiply(tex.convert("RGB"), col), (x, y), tex.getchannel("A"))
+
+    def check(x, cy, on):
+        cv.d.rectangle((x, cy - 11, x + 22, cy + 11), fill=rgb(GOLD) if on else (20, 18, 15),
+                       outline=rgb(GOLD) if on else (96, 86, 72), width=1 if on else 2)
+        if on:
+            cv.d.line((x + 5, cy, x + 10, cy + 5, x + 18, cy - 6), fill=(20, 18, 14), width=3)
+
+    def section(y, title):
+        cv.dot(CX0 + 4, y - 7, 4, CL)
+        cv.text((CX0 + 20, y), title.upper(), 18, CL, weight="Medium")
+        tw = cv.width(title.upper(), 18, "Medium")
+        line(int(CX0 + 40 + tw), CX1, y - 7, CL)
+
+    def row(y, title, desc):
+        cv.text((CX0, y), title, 26, TX)
+        cv.text((CX0, y + 30), desc, 20, T2)
+        line(CX0, CX1, y + 60)
+
+    def slider(x0, x1, cy, frac, value):
+        cv.rrect((x0, cy - 2, x1, cy + 2), 2, "#5a5046")
+        xk = int(x0 + (x1 - x0) * frac)
+        cv.rrect((x0, cy - 2, xk, cy + 2), 2, CL)
+        cv.dot(xk, cy, 11, TX)
+        bx0, bx1 = x1 + 32, x1 + 150
+        cv.d.rectangle((bx0, cy - 22, bx1, cy + 22), fill=(16, 14, 12), outline=LN, width=2)
+        cv.text((bx1 - 16, cy + 8), value, 22, TX, anchor="rs")
+
+    # menu de gauche
+    line(SIDE, SIDE, TOP + 20, LN)
+    cv.d.line((SIDE, TOP + 24, SIDE, BOTTOM - 24), fill=LN, width=1)
+    logo(78, 86, 52)
+    cv.label((150, 122), "Hydre", size=26, color=CL, track=0.55)
+    menu = [["Personnages", "Trésor", "Inventaire"], ["Leveling", "Métiers", "Rangement", "Marchand"],
+            ["Quêtes", "LFG"], ["Micro-menu", "Curseur", "Buffs et auras", "Macros"]]
+    y = 232
+    for gi, g in enumerate(menu):
+        for name in g:
+            cv.text((78, y), name, 24, TX if False else T2)
+            y += 52
+        if gi < len(menu) - 1:
+            faded(78, 330, y - 8)
+            y += 50
+    cv.label((78, 1272), "6 personnages", size=20, color=T3, track=0.1, upper=False)
+    cv.icon("Puzzle32", 286, 1250, 28, T2)
+    cv.icon("Gear32", 326, 1250, 28, CL)
+    cv.dot(360, 1264, 4, CL)
+
+    # bandeau du haut
+    cv.glow(492, 140, 110, CL, 0.22)
+    cv.rrect((438, 86, 546, 194), 22, "#181512")
+    cv.rrect((438, 86, 546, 194), 22, CL, width=2.5)
+    cv.label((570, 114), "En jeu", 17, T2)
+    cv.text((570, 150), "Brindille Mousseronce", 32, CL)
+    cv.text((570, 179), "Druide · niveau 24 · Darnassus · depuis 38 min", 20, T2)
+    for x, lab, big, sub, subc in ((1218, "Trésor · 7 j", "2 416", "+148", "gain"), (1533, "Cette semaine", "9 h 05", "de jeu, 4 persos", T2),
+                                   (1787, "Chaque jour", "2 / 6", "", T2), (2020, "Repos plein", "1 / 6", "Grisaille dans 4 h", CL)):
+        cv.label((x, 108), lab, 17, T2)
+        cv.text((x, 153), big, 44, TX, "Medium")
+        if sub:
+            cv.text((x, 182), sub, 20, subc)
+    line(CX0, CX1, 227)
+    for i, n in enumerate(("Move32", "Reload32", "Close32")):
+        cv.icon(n, 2092 + i * 50, 52, 26, CL)
+
+    # page Réglages
+    SL0, SL1 = 1530, 2028
+    section(286, "Affichage")
+    row(360, "Taille du texte", "Minimum 10, pour rester lisible quand l'interface du jeu est réduite.")
+    slider(SL0, SL1, 364, 0.25, "12")
+    row(466, "Échelle de la fenêtre", "Taille de la fenêtre Hydre, indépendante de l'interface du jeu.")
+    slider(SL0, SL1, 470, 0.5, "100 %")
+    section(600, "Fenêtre")
+    row(674, "Verrouiller la position", "Empêche de déplacer la fenêtre par erreur.")
+    check(CX1 - 22, 678, False)
+    row(780, "Remettre au centre", "Si la fenêtre est sortie de l'écran.")
+    cv.d.rectangle((CX1 - 190, 758, CX1, 806), fill=(16, 14, 12), outline=rgb(CL), width=1)
+    cv.text((CX1 - 95, 790), "Recentrer", 22, TX, weight="Medium", anchor="ms")
+    section(910, "Minicarte")
+    row(984, "Bouton de minicarte", "Clic : ouvrir ou fermer Hydre. Glisser : le déplacer autour de la minicarte.")
+    check(CX1 - 22, 988, True)
+    row(1090, "Infobulles d'objets", "Ajoute aux infobulles ce que possèdent les autres persos du compte.")
+    check(CX1 - 22, 1094, True)
+    # survol d'une rubrique du menu : rubrique active en blanc, point de la couleur de classe
+    return cv.img
+
+
+def mockup_client_parchment():
+    """Client PC en « vieux parchemin foncé » (maquette, 14/12/2026), comme les fenêtres d'Hydre : couleur de classe
+    du dernier perso joué (lue dans les sauvegardes d'Hydre ; turquoise s'il n'y en a pas), cases à cocher dorées à
+    la place des interrupteurs. Mêmes écrans que maquette-client.png : fenêtre, Quoi de neuf, Réglages."""
+    from PIL import ImageChops
+    KEY = (19, 17, 15)  # fond provisoire, remplacé ensuite par le parchemin (presque la même couleur)
+    saved = dict(C)
+    C.update({"bg": "#%02x%02x%02x" % KEY, "accent": C["DRUID"], "text": "#e4dccd", "text2": "#a89c88",
+              "text3": "#8a7f6e", "line": "#342e28", "line2": "#3a332c", "edge": "#3a332c", "label": "#5a5046",
+              "tile": "#100e0c"})
+    try:
+        cv = Canvas()
+        cv.img = Image.new("RGB", (W, H), (58, 50, 44))
+        cv.d = ImageDraw.Draw(cv.img)
+        for k in range(60):  # bureau Windows derrière
+            cv.d.line(((k * 97) % W, (k * 53) % H, (k * 97) % W + 80, (k * 53) % H + 40), fill=(70, 60, 52), width=8)
+
+        def logo(x, y, size, name="Logo128"):
+            tex = Image.open(REPO / "Hydre" / "Media" / "Textures" / "LogoTint128.tga").convert("RGBA")
+            tex = tex.resize((size, size), Image.LANCZOS)
+            col = Image.new("RGB", (size, size), rgb("accent"))
+            cv.img.paste(ImageChops.multiply(tex.convert("RGB"), col), (x, y), tex.getchannel("A"))
+        cv.logo = logo
+
+        def switch(x_right, cy, on, state_text=True):  # case à cocher dorée
+            x = x_right - 24
+            cv.d.rectangle((x, cy - 12, x + 24, cy + 12), fill=(214, 170, 80) if on else (16, 14, 12),
+                           outline=(214, 170, 80) if on else (110, 98, 82), width=1 if on else 2)
+            if on:
+                cv.d.line((x + 5, cy, x + 10, cy + 6, x + 19, cy - 7), fill=(20, 18, 14), width=3)
+        cv.switch = switch
+
+        def button(x_right, cy, s, primary=True):
+            w = cv.width(s, 22) + 56
+            cv.d.rectangle((x_right - w, cy - 26, x_right, cy + 26), fill=(16, 14, 12),
+                           outline=rgb("accent" if primary else "line2"), width=1 if primary else 2)
+            cv.text((x_right - w / 2, cy), s, 22, "text" if primary else "text2", "Medium", anchor="mm")
+            return x_right - w
+        cv.button = button
+
+        boxes = ((60, 40, 1110, 640), (60, 680, 1110, 1240), (1170, 40, 2220, 970))
+        _client_main(cv, *boxes[0])
+        _client_notes(cv, *boxes[1])
+        _client_settings(cv, *boxes[2])
+        # fond provisoire » parchemin (le contour des fenêtres aussi)
+        for x0, y0, x1, y1 in boxes:
+            pad = 6
+            pp = parchment(x1 - x0 + 2 * pad, y1 - y0 + 2 * pad, seed=x0 + y0)
+            region = cv.img.crop((x0 - pad, y0 - pad, x1 + pad, y1 + pad))
+            diff = ImageChops.difference(region, Image.new("RGB", region.size, KEY)).convert("L")
+            keep = diff.point(lambda v: 255 if v > 3 else 0)  # ce qui n'est pas du fond : on le garde
+            out = region.copy()
+            out.paste(pp, (0, 0), pp)
+            out.paste(region, (0, 0), keep)
+            edge = Image.new("L", region.size, 0)  # le liseré droit des fenêtres disparaît
+            ImageDraw.Draw(edge).rectangle((pad - 2, pad - 2, region.size[0] - pad + 1, region.size[1] - pad + 1),
+                                           outline=255, width=4)
+            bgfill = region.copy()
+            bgfill.paste(pp, (0, 0), pp)
+            out.paste(bgfill, (0, 0), edge)
+            cv.img.paste(out, (x0 - pad, y0 - pad))
+        cv.text((1170, 1040), "Couleur : celle de la classe du dernier perso joué (ici un druide), lue dans les", 19,
+                "#d9c7a8")
+        cv.text((1170, 1070), "sauvegardes d'Hydre ; turquoise tant qu'aucun perso n'est connu.", 19, "#d9c7a8")
+        cv.text((1170, 1110), "Icône près de l'horloge et son menu : ceux de Windows, inchangés.", 19, "#d9c7a8")
+        return cv.img
+    finally:
+        C.clear()
+        C.update(saved)
+
+
 def mockup_buff_button_style():
     """Bouton des buffs à la volée, nouvel habillage (maquette, 14/12/2026, 2e essai, idée vue dans AishCore : rien
     repris, masque dessiné ici) : icône aux bords rongés, posée sur une ombre noire rongée un peu plus grande, touche
@@ -11665,6 +11851,8 @@ def main() -> int:
                      ("maquette-micro-menu-hydreui.png", mockup_micro_hydreui),
                      ("maquette-buffs-bouton-style.png", mockup_buff_button_style),
                      ("maquette-fenetres-parchemin.png", mockup_window_parchment),
+                     ("maquette-fenetre-principale-parchemin.png", mockup_main_parchment),
+                     ("maquette-client-parchemin.png", mockup_client_parchment),
                      ("maquette-fenetres-style.png", mockup_window_style),
                      ("maquette-rangement-or.png", mockup_gold),
                      ("maquette-rangement-or-courrier.png", mockup_gold_mail),

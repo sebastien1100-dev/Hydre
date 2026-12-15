@@ -29,14 +29,30 @@ except ImportError:  # sans pystray : pas d'icône près de l'horloge, la croix 
 RES = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 FONTS = RES / "Hydre" / "Media" / "Fonts"
 LOGO = RES / "Hydre" / "Media" / "Textures" / "Logo128.tga"
+LOGO_TINT = RES / "Hydre" / "Media" / "Textures" / "LogoTint128.tga"  # blanc, teinté de la couleur du client
+PARCHMENT = RES / "Hydre" / "Media" / "Textures" / "Parchment512.tga"  # fond, comme les fenêtres d'Hydre
 PORT = 47391  # une seule fenêtre : la deuxième ouverture montre la première
 FREQS = (0, 1, 3, 6, 12, 24)  # heures entre deux recherches (0 : au démarrage seulement)
 
+# Client 0.4.0 : « vieux parchemin foncé » (docs/maquette-client-parchemin.png). La fenêtre est en deux : derrière, le
+# parchemin (self.back) ; devant, le contenu, dont le fond « bg » est rendu transparent par Windows (couleur clé, très
+# proche de celle du parchemin, pour que le lissage des lettres ne se voie pas). « near » : presque la même couleur,
+# mais pleine, sous ce qui se clique (cases, icônes). « accent » : couleur de classe du dernier perso joué.
 C = {
-    "bg": "#1a1b1d", "edge": "#2e2f33", "line": "#242427", "line2": "#292a2e", "tile": "#252629", "hover": "#202124", "tip": "#141517",
-    "text": "#d9dbe0", "text2": "#8e9097", "text3": "#7a7c83", "grey": "#696b72", "white": "#ffffff",
-    "accent": "#8fdcd2", "hover_accent": "#232a2b", "gold": "#f3d98b", "red": "#f19a9a",
+    "bg": "#110f0d", "near": "#120f0d", "out": "#010203", "edge": "#3a332c", "line": "#342e28", "line2": "#3a332c",
+    "tile": "#100e0c", "hover": "#2a2520", "tip": "#161310", "btn": "#0d0b09",
+    "text": "#e4dccd", "text2": "#a89c88", "text3": "#8a7f6e", "grey": "#5a5046", "white": "#ffffff",
+    "accent": "#8fdcd2", "hover_accent": "#232a2b", "gold": "#f3d98b", "check": "#d6aa50", "red": "#f19a9a",
 }
+
+
+def set_accent(hex_color: str | None):
+    """Couleur du client : celle de la classe du dernier perso joué, turquoise sinon ; fond des boutons survolés :
+    15 % de cette couleur sur le fond des boutons."""
+    if hex_color:
+        C["accent"] = hex_color
+    a, b = _hex(C["accent"]), _hex(C["btn"])
+    C["hover_accent"] = "#%02x%02x%02x" % tuple(round(y + (x - y) * 0.15) for x, y in zip(a, b))
 
 TEXTS = {
     "fr": {
@@ -198,13 +214,36 @@ def _hex(c: str) -> tuple:
 
 
 def logo_image(size: int, dot: bool = False) -> Image.Image:
-    img = Image.open(LOGO).convert("RGBA").resize((size, size), Image.LANCZOS)
+    """Logo de la couleur du client (dessin blanc teinté) ; le logo d'origine si la texture teintée manque."""
+    try:
+        img = Image.open(LOGO_TINT).convert("RGBA").resize((size, size), Image.LANCZOS)
+        r, g, b = _hex(C["accent"])
+        red, gre, blu, alpha = img.split()
+        img = Image.merge("RGBA", (red.point(lambda v: v * r // 255), gre.point(lambda v: v * g // 255),
+                                   blu.point(lambda v: v * b // 255), alpha))
+    except OSError:
+        img = Image.open(LOGO).convert("RGBA").resize((size, size), Image.LANCZOS)
     if dot:
         d = ImageDraw.Draw(img)
         r = max(3, size // 7)
         d.ellipse((size - 2 * r - 1, 0, size - 1, 2 * r), fill=_hex(C["accent"]) + (255,), outline=(26, 27, 29, 255),
                   width=max(1, r // 3))
     return img
+
+
+def edge_mask(w: int, h: int, ins: int) -> Image.Image:
+    """Contour à peine usé (comme les fenêtres d'Hydre) : bord presque droit, quelques petites encoches. Tout ou rien
+    (pas de demi-transparence : un liseré de la couleur clé se verrait)."""
+    import random
+    rnd = random.Random(5)
+
+    def wob():
+        return abs(rnd.gauss(0, ins * 0.35)) + (rnd.random() < 0.07) * rnd.uniform(ins * 0.5, ins * 1.6)
+    pts = ([(x, ins + wob()) for x in range(0, w + 1, 2)] + [(w - ins - wob(), y) for y in range(0, h + 1, 2)]
+           + [(x, h - ins - wob()) for x in range(w, -1, -2)] + [(ins + wob(), y) for y in range(h, -1, -2)])
+    m = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(m).polygon(pts, fill=255)
+    return m
 
 
 def icon_image(kind: str, size: int, color: str, dot: bool = False) -> Image.Image:
@@ -251,13 +290,13 @@ def icon_image(kind: str, size: int, color: str, dot: bool = False) -> Image.Ima
 
 # --------------------------------------------------------------------------- pièces d'interface
 class Switch(tk.Canvas):
-    """Interrupteur : activé = piste turquoise, bouton blanc à droite, coche ; coupé = piste grise, bouton à gauche,
-    petit trait ; l'état écrit à gauche (label à part)."""
+    """Case à cocher dorée (client 0.4.0, comme les fenêtres d'Hydre) : cochée = case pleine dorée, coche sombre ;
+    vide = case sombre au liseré gris."""
 
     def __init__(self, parent, app, value: bool, on_change):
         self.app = app
-        self.w, self.h = app.px(36), app.px(19)
-        super().__init__(parent, width=self.w, height=self.h, bg=C["bg"], highlightthickness=0, cursor="hand2")
+        self.w = self.h = app.px(15)
+        super().__init__(parent, width=self.w, height=self.h, bg=C["near"], highlightthickness=0, cursor="hand2")
         self.value, self.on_change = value, on_change
         self.bind("<Button-1>", lambda _e: self.toggle())
         self.draw()
@@ -265,19 +304,15 @@ class Switch(tk.Canvas):
     def draw(self):
         self.delete("all")
         k = 4
-        img = Image.new("RGBA", (self.w * k, self.h * k), (0, 0, 0, 0))
+        s = self.w * k
+        img = Image.new("RGBA", (s, s), _hex(C["near"]) + (255,))
         d = ImageDraw.Draw(img)
-        H = self.h * k
-        d.rounded_rectangle((0, 0, self.w * k - 1, H - 1), H // 2, fill=_hex(C["accent" if self.value else "grey"]))
-        pad = 2 * k
-        kd = H - 2 * pad
-        x = self.w * k - pad - kd if self.value else pad
-        d.ellipse((x, pad, x + kd, pad + kd), fill=_hex(C["white" if self.value else "text"]))
-        mark = _hex(C["bg"] if self.value else C["text"])
-        if self.value:  # coche sombre, à gauche
-            d.line((H * 0.32, H * 0.52, H * 0.46, H * 0.66, H * 0.72, H * 0.36), fill=mark, width=int(k * 2), joint="curve")
-        else:  # petit trait, à droite
-            d.line((self.w * k - H * 0.68, H / 2, self.w * k - H * 0.38, H / 2), fill=mark, width=int(k * 2))
+        if self.value:
+            d.rectangle((0, 0, s - 1, s - 1), fill=_hex(C["check"]))
+            d.line((s * 0.22, s * 0.52, s * 0.42, s * 0.72, s * 0.8, s * 0.28), fill=(20, 18, 14), width=int(k * 2.2),
+                   joint="curve")
+        else:
+            d.rectangle((0, 0, s - 1, s - 1), fill=_hex(C["btn"]), outline=_hex("#6e6252"), width=int(k * 1.5))
         self._img = ImageTk.PhotoImage(img.resize((self.w, self.h), Image.LANCZOS))
         self.create_image(0, 0, image=self._img, anchor="nw")
 
@@ -314,7 +349,8 @@ class App:
         self.scale = self.root.winfo_fpixels("1i") / 96
         self.fam = load_fonts()
         self.root.title("Hydre")
-        self.root.configure(bg=C["edge"])
+        self.root.configure(bg=C["bg"])
+        self.root.attributes("-transparentcolor", C["bg"])  # le parchemin de derrière se voit à travers le fond
         self.root.resizable(False, False)
         self.root.overrideredirect(True)  # pas de barre de Windows : nos boutons, en haut à droite
         self._logo_win = ImageTk.PhotoImage(logo_image(self.px(32)))
@@ -330,6 +366,10 @@ class App:
                 self.cfg["game_dir"] = str(game)
                 core.save_config(self.cfg)
         self.state = core.read_state(game)
+        set_accent(core.CLASS_COLORS.get(core.last_class(game) or ""))
+        self._logo_win = ImageTk.PhotoImage(logo_image(self.px(32)))  # à la couleur du client
+        self.root.iconphoto(True, self._logo_win)
+        self.make_back()
 
         self.frame = tk.Frame(self.root, bg=C["bg"])
         self.frame.pack(fill="both", expand=True, padx=1, pady=1)  # 1 px de liseré autour
@@ -378,7 +418,8 @@ class App:
 
         def in_window(e) -> bool:
             w = e.widget
-            return not isinstance(w, str) and w.winfo_class() != "Menu" and w.winfo_toplevel() is self.root
+            return not isinstance(w, str) and w.winfo_class() != "Menu" and w.winfo_toplevel() in (self.root,
+                                                                                                    self.back)
 
         def start(e):
             self._drag = (e.x_root - self.root.winfo_x(), e.y_root - self.root.winfo_y(), False) \
@@ -404,12 +445,84 @@ class App:
             self.root.withdraw()
             return
         self.root.overrideredirect(False)
+        self._restore_override = True  # remis par on_map, au retour de la fenêtre
         self.root.iconify()
 
-        def back(_e):
-            self.root.unbind("<Map>")
+    # ---- fond en parchemin : une fenêtre derrière le contenu, à sa place et à sa taille
+    def make_back(self):
+        self.back = tk.Toplevel(self.root, bg=C["out"])
+        self.back.overrideredirect(True)
+        self.back.attributes("-transparentcolor", C["out"])  # hors du contour usé : rien
+        self.back.withdraw()
+        self._back_img, self._back_size = None, None
+        self._back_label = tk.Label(self.back, bg=C["out"], bd=0, highlightthickness=0)
+        self._back_label.pack(fill="both", expand=True)
+        self._back_label.bind("<ButtonRelease-1>", self.forward_click)
+        self._restore_override = False
+        self.root.bind("<Configure>", lambda e: e.widget is self.root and self.sync_back(), add="+")
+        self.root.bind("<Map>", self.on_map, add="+")
+        self.root.bind("<Unmap>", lambda e: e.widget is self.root and self.back.withdraw(), add="+")
+
+    def on_map(self, e):
+        if e.widget is not self.root:
+            return
+        if self._restore_override:
+            self._restore_override = False
             self.root.overrideredirect(True)
-        self.root.bind("<Map>", back)
+        self.sync_back()
+
+    def sync_back(self):
+        """Le parchemin suit le contenu ; le contenu appartient à sa fenêtre (Windows le garde alors devant)."""
+        if not self.root.winfo_viewable():
+            self.back.withdraw()
+            return
+        w, h = self.root.winfo_width(), self.root.winfo_height()
+        if w < 10 or h < 10:
+            return
+        if self._back_size != (w, h):
+            self._back_size = (w, h)
+            try:  # le milieu de la texture (son bord rongé, étiré, ferait trop déchiré ici)
+                pp = Image.open(PARCHMENT).convert("RGB")
+                k = pp.width // 10
+                pp = pp.crop((k, k, pp.width - k, pp.height - k)).resize((w, h), Image.LANCZOS)
+            except OSError:
+                pp = Image.new("RGB", (w, h), _hex(C["tile"]))
+            base = Image.new("RGB", (w, h), _hex(C["out"]))
+            base.paste(pp, (0, 0), edge_mask(w, h, self.px(3)))
+            self._back_img = ImageTk.PhotoImage(base)
+            self._back_label.configure(image=self._back_img)
+        self.back.geometry(f"{w}x{h}+{self.root.winfo_rootx()}+{self.root.winfo_rooty()}")
+        if not self.back.winfo_viewable():
+            self.back.deiconify()
+        try:
+            u = ctypes.windll.user32
+            setp = getattr(u, "SetWindowLongPtrW", u.SetWindowLongW)
+            front, behind = u.GetParent(self.root.winfo_id()), u.GetParent(self.back.winfo_id())
+            setp(front, -8, behind)  # GWLP_HWNDPARENT : propriétaire = le parchemin, toujours derrière
+        except (AttributeError, OSError):
+            pass
+        self.root.lift()
+
+    def widget_at(self, x: int, y: int):
+        """Élément du contenu sous le pointeur (le plus profond), même là où son fond est transparent."""
+        def find(w):
+            for c in reversed(w.winfo_children()):
+                if isinstance(c, tk.Toplevel) or not c.winfo_ismapped():
+                    continue
+                cx, cy = c.winfo_rootx(), c.winfo_rooty()
+                if cx <= x < cx + c.winfo_width() and cy <= y < cy + c.winfo_height():
+                    return find(c) or c
+            return None
+        return find(self.root)
+
+    def forward_click(self, e):
+        """Un clic passé à travers le fond transparent arrive au parchemin : il est rendu à l'élément du dessus."""
+        if self._drag and self._drag[2]:
+            return  # c'était un déplacement de la fenêtre
+        w = self.widget_at(e.x_root, e.y_root)
+        if w is not None:
+            w.event_generate("<Button-1>", x=e.x_root - w.winfo_rootx(), y=e.y_root - w.winfo_rooty())
+            w.event_generate("<ButtonRelease-1>", x=e.x_root - w.winfo_rootx(), y=e.y_root - w.winfo_rooty())
 
     # ---- outils
     def px(self, v: float) -> int:
@@ -428,16 +541,16 @@ class App:
     def button(self, parent, s: str, cmd, primary=True, enabled=True):
         """Bouton comme ceux de l'addon : principal = texte et liseré turquoise ; secondaire = texte gris clair,
         liseré gris ; au survol, texte et liseré turquoise sur un léger fond turquoise (8 %)."""
-        fg = C["accent"] if primary else (C["text2"] if enabled else C["text3"])
+        fg = C["text"] if primary else (C["text2"] if enabled else C["text3"])
         edge = C["accent"] if primary else (C["line2"] if enabled else C["line"])
         size, pad = (13, (14, 5)) if primary else (11, (10, 2))
-        b = tk.Label(parent, text=s, bg=C["bg"], fg=fg, font=self.font(size), padx=self.px(pad[0]),
+        b = tk.Label(parent, text=s, bg=C["btn"], fg=fg, font=self.font(size), padx=self.px(pad[0]),
                      pady=self.px(pad[1]), highlightthickness=1, highlightbackground=edge, highlightcolor=edge)
         if enabled:
             b.configure(cursor="hand2")
             b.bind("<Enter>", lambda _e: b.configure(bg=C["hover_accent"], fg=C["accent"],
                                                      highlightbackground=C["accent"]))
-            b.bind("<Leave>", lambda _e: b.configure(bg=C["bg"], fg=fg, highlightbackground=edge))
+            b.bind("<Leave>", lambda _e: b.configure(bg=C["btn"], fg=fg, highlightbackground=edge))
             b.bind("<Button-1>", lambda _e: cmd())
         return b
 
@@ -526,7 +639,7 @@ class App:
             imgs = [ImageTk.PhotoImage(icon_image(kind, self.px(12), C[c], dot=dot)) for c in
                     (("white", "white") if white else ("accent", "white"))]
             self._icons += imgs
-            b = tk.Label(row, image=imgs[0], bg=C["bg"], cursor="hand2")
+            b = tk.Label(row, image=imgs[0], bg=C["near"], cursor="hand2")
             b.pack(side="right", anchor="n", padx=(self.px(gap), 0))  # plus haut que le titre
             b.bind("<Enter>", lambda _e: b.configure(image=imgs[1]))
             b.bind("<Leave>", lambda _e: b.configure(image=imgs[0]))
@@ -692,17 +805,13 @@ class App:
             link.bind("<Button-1>", lambda _e: sub_cmd())
         elif sub:
             self.text(left, sub, 9, "text3").pack(fill="x")
-        state = self.text(row, L["on"] if on else L["off"], 6.5, "text2" if on else "text3")
-
         def change(v):
             self.cfg[key] = v
             core.save_config(self.cfg)
-            state.configure(text=L["on"] if v else L["off"], fg=C["text2" if v else "text3"])
             t.configure(fg=C["text" if v else "text2"])
             if apply:
                 apply(v)
-        Switch(row, self, on, change).pack(side="right")
-        state.pack(side="right", padx=(0, self.px(10)))
+        Switch(row, self, on, change).pack(side="right", anchor="n", pady=(self.px(3), 0))
 
     def render_settings(self):
         b = self.body

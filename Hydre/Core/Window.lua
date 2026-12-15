@@ -103,13 +103,13 @@ local itemPool, linePool, iconPool = {}, {}, {}
 local function menuIcon(i)
 	local b = iconPool[i]
 	if b then return b end
-	b = Widgets:IconButton(W.frame, T.tex.gear, 16, "accent")
+	b = Widgets:IconButton(W.frame, T.tex.gear, 16, "pclass")
 	b.hoverColor = "white"
 	b.dot = b:CreateTexture(nil, "OVERLAY")
 	b.dot:SetTexture(T.tex.dot)
 	b.dot:SetSize(4, 4)
 	b.dot:SetPoint("TOP", b, "BOTTOM", 0, 2)
-	b.dot:SetVertexColor(T:RGB("accent"))
+	b.dot:SetVertexColor(T:RGB("pclass"))
 	b:SetScript("OnClick", function(self) W:Select(self.key) end)
 	b:HookScript("OnEnter", function(self)
 		local p = W.pages[self.key]
@@ -134,10 +134,10 @@ local function menuItem(i)
 	item.dot:SetTexture(T.tex.dot)
 	item.dot:SetSize(4, 4)
 	item.dot:SetPoint("LEFT", item.text, "RIGHT", 8, 0)
-	item.dot:SetVertexColor(T:RGB("accent"))
+	item.dot:SetVertexColor(T:RGB("pclass"))
 	item:SetScript("OnClick", function(self) W:Select(self.key) end)
 	item:SetScript("OnEnter", function(self)
-		if self.key ~= W.current then self.text:SetTextColor(T:RGB("accent")) end -- survol : turquoise
+		if self.key ~= W.current then self.text:SetTextColor(T:RGB("pclass")) end -- survol : couleur de classe
 		local p = W.pages[self.key]
 		if p and p.tooltip then Widgets:ShowTooltip(self, p.label, p.tooltip) end
 	end)
@@ -215,7 +215,7 @@ function W:RefreshMenu()
 	for _, b in ipairs(iconPool) do
 		if b:IsShown() then
 			local active = b.key == self.current
-			b:SetColor(active and "white" or "accent", "white")
+			b:SetColor(active and "white" or "pclass", "white")
 			b.dot:SetShown(active)
 		end
 	end
@@ -278,7 +278,7 @@ function W:RefreshReloadIcon(inCombat)
 	if combat then
 		self.reloadBtn:SetColor("label", "label")
 	else
-		self.reloadBtn:SetColor("accent", "white")
+		self.reloadBtn:SetColor("pclass", "white")
 	end
 	self.reloadBadge:SetShown(self.reloadPending and not combat)
 end
@@ -400,14 +400,7 @@ function W:Create()
 	end)
 	UISpecialFrames[#UISpecialFrames + 1] = "HydreWindow" -- Échap ferme
 
-	-- fond et liseré
-	local edge = f:CreateTexture(nil, "BACKGROUND", nil, -8)
-	edge:SetPoint("TOPLEFT", -1, 1)
-	edge:SetPoint("BOTTOMRIGHT", 1, -1)
-	edge:SetColorTexture(T:RGB("line2"))
-	local bg = f:CreateTexture(nil, "BACKGROUND", nil, -7)
-	bg:SetAllPoints()
-	bg:SetColorTexture(T:RGB("bg"))
+	Widgets:Parchment(f) -- vieux parchemin foncé, couleur de classe (0.7.121, docs/maquette-fenetre-principale-parchemin.png)
 
 	-- menu de gauche : logo, nom, rubriques, pied de page
 	local side = Widgets:VLine(f, "line2")
@@ -415,10 +408,10 @@ function W:Create()
 	side:SetPoint("BOTTOMLEFT", SIDE_W, 0)
 
 	local logo = f:CreateTexture(nil, "ARTWORK")
-	T:SetLogo(logo, "logo64")
+	T:SetLogo(logo, "logo64", "pclass")
 	logo:SetSize(26, 26)
 	logo:SetPoint("TOPLEFT", SIDE_PAD, -23)
-	local brand = Widgets:Text(f, "menu", "text", T:SmallCaps("Hydre"))
+	local brand = Widgets:Text(f, "menu", "pclass", T:SmallCaps("Hydre"))
 	brand:SetPoint("LEFT", logo, "RIGHT", 10, 0)
 	local version = Widgets:Text(f, "label", "text3", T:Spaced("v" .. Hydre.version))
 	version:SetPoint("TOPLEFT", brand, "BOTTOMLEFT", 0, -4)
@@ -448,20 +441,20 @@ function W:Create()
 	self.pageHost = host
 
 	-- coin haut droit : recharger, fermer
-	local close = Widgets:IconButton(f, T.tex.close, 13, "accent")
+	local close = Widgets:IconButton(f, T.tex.close, 13, "pclass")
 	close.hoverColor = "white"
 	close:SetPoint("TOPRIGHT", -5, -2)
 	close:SetScript("OnClick", function() f:Hide() end)
 	Widgets:SetTooltip(close, L.CLOSE, nil, "ANCHOR_BOTTOMLEFT")
 
-	local reload = Widgets:IconButton(f, T.tex.reload, 13, "accent")
+	local reload = Widgets:IconButton(f, T.tex.reload, 13, "pclass")
 	reload.hoverColor = "white"
 	reload:SetPoint("RIGHT", close, "LEFT", -4, 0)
 	local badge = reload:CreateTexture(nil, "OVERLAY")
 	badge:SetTexture(T.tex.dot)
 	badge:SetSize(5, 5)
 	badge:SetPoint("CENTER", reload.icon, "TOPRIGHT", 1, -1)
-	badge:SetVertexColor(T:RGB("accent"))
+	badge:SetVertexColor(T:RGB("pclass"))
 	badge:Hide()
 	self.reloadBadge = badge
 	-- Hors combat, le bouton protégé posé dessus reçoit la souris et les clics ; en combat il est caché,
@@ -474,7 +467,7 @@ function W:Create()
 	self.reloadBtn = reload
 
 	-- mode édition (0.7.28) : à gauche de recharger
-	local edit = Widgets:IconButton(f, T.tex.move, 13, "accent")
+	local edit = Widgets:IconButton(f, T.tex.move, 13, "pclass")
 	edit.hoverColor = "white"
 	edit:SetPoint("RIGHT", reload, "LEFT", -4, 0)
 	edit:SetScript("OnClick", function() Hydre.Edit:Enter() end)

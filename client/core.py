@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-CLIENT_VERSION = "0.3.0"
+CLIENT_VERSION = "0.4.0"
 REPO = "sebastien1100-dev/Hydre"
 API = f"https://api.github.com/repos/{REPO}/releases?per_page=30"
 USER_AGENT = f"Hydre-Client/{CLIENT_VERSION}"
@@ -263,6 +263,120 @@ def saved_files(game_dir: Path) -> list[Path]:
     for pattern in ("*/SavedVariables/Hydre.lua*", "*/*/*/SavedVariables/Hydre.lua*"):
         out += [p for p in wtf.glob(pattern) if p.is_file() and p.name in ("Hydre.lua", "Hydre.lua.bak")]
     return sorted(out)
+
+
+# Couleurs de classe adoucies (comme Core/Theme.lua) : couleur du client, celle du dernier perso joué (client 0.4.0)
+CLASS_COLORS = {
+    "WARRIOR": "#e8cfae", "PALADIN": "#f6b8d1", "HUNTER": "#c7e3a3", "ROGUE": "#f4eca0", "PRIEST": "#ece9e2",
+    "SHAMAN": "#9cc8f5", "MAGE": "#a6e3e9", "WARLOCK": "#c6b8f5", "DRUID": "#ffa95e",
+}
+
+
+def parse_saved(text: str) -> dict:
+    """Lit un fichier de SavedVariables (« Nom = { ... } ») : chaînes, nombres, booléens, nil, tables. Rend
+    {nom: valeur} ; une table aux seules clés 1..n reste un dict (on n'en a pas besoin autrement)."""
+    i, n = 0, len(text)
+    ident = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)")
+
+    def skip():
+        nonlocal i
+        while i < n:
+            if text[i] in " \t\r\n,;":
+                i += 1
+            elif text.startswith("--", i):
+                j = text.find("\n", i)
+                i = n if j < 0 else j + 1
+            else:
+                break
+
+    def string():
+        nonlocal i
+        q, i = text[i], i + 1
+        out = []
+        while i < n and text[i] != q:
+            if text[i] == "\\" and i + 1 < n:
+                i += 1
+                out.append({"n": "\n", "t": "\t"}.get(text[i], text[i]))
+            else:
+                out.append(text[i])
+            i += 1
+        i += 1
+        return "".join(out)
+
+    def value():
+        nonlocal i
+        skip()
+        c = text[i]
+        if c in "\"'":
+            return string()
+        if c == "{":
+            i += 1
+            t, k = {}, 1
+            while True:
+                skip()
+                if text[i] == "}":
+                    i += 1
+                    return t
+                if text[i] == "[":
+                    i += 1
+                    key = value()
+                    skip()
+                    i += 1  # ]
+                    skip()
+                    i += 1  # =
+                    t[key] = value()
+                elif (m := ident.match(text, i)):  # clé écrite « nom = valeur »
+                    i = m.end()
+                    t[m.group(1)] = value()
+                else:
+                    t[k] = value()
+                    k += 1
+        m = re.compile(r"-?[0-9.eE+x]+|true|false|nil").match(text, i)
+        if not m:
+            raise ValueError(f"SavedVariables illisible vers {i}")
+        i = m.end()
+        w = m.group(0)
+        if w in ("true", "false"):
+            return w == "true"
+        if w == "nil":
+            return None
+        try:
+            return int(w, 0)
+        except ValueError:
+            return float(w)
+
+    out = {}
+    while True:
+        skip()
+        m = ident.match(text, i)
+        if not m:
+            break
+        i = m.end()
+        out[m.group(1)] = value()
+    return out
+
+
+def last_class(game_dir: Path | None) -> str | None:
+    """Classe du dernier perso joué (HydreDB.chars, plus grand lastLogin, sinon lastSeen), tous comptes du jeu
+    confondus ; None si on ne sait pas."""
+    if not game_dir:
+        return None
+    best, cls = -1, None
+    for p in saved_files(game_dir):
+        if p.name != "Hydre.lua" or p.parent.parent.parent.name != "Account":
+            continue  # fichier du compte seulement (pas ceux des persos, ni les .bak)
+        try:
+            db = parse_saved(p.read_text(encoding="utf-8", errors="replace")).get("HydreDB")
+        except (OSError, ValueError, IndexError, RecursionError):
+            continue
+        chars = db.get("chars") if isinstance(db, dict) else None
+        for c in (chars or {}).values():
+            if not isinstance(c, dict) or c.get("class") not in CLASS_COLORS:
+                continue
+            when = c.get("lastLogin") or c.get("lastSeen") or 0
+            if isinstance(when, (int, float)) and when > best:
+                best, cls = when, c["class"]
+    return cls
 
 
 def backups_dir(root: Path | None = None) -> Path:

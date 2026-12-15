@@ -237,6 +237,15 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 2. Même essai avec la section « Compétences secondaires » repliée dans la fenêtre des compétences : le métier oublié
    part, la cuisine ou la pêche restent. Aucune erreur Lua.
 
+## Fenêtre principale en parchemin (0.7.121)
+
+1. /hydre : fond de parchemin foncé au contour à peine usé, rien ne dépasse ni ne se chevauche.
+2. Logo et « HYDRE » dans la couleur de classe du perso en jeu ; rubrique active en blanc avec un point de cette
+   couleur ; survol d'une rubrique dans cette couleur.
+3. Icônes du bas du menu (modules, réglages) et du coin haut droit (édition, recharger, fermer) dans cette couleur,
+   blanches au survol ; recharger grisée en combat, point quand un changement attend un /reload.
+4. Changer de perso : la couleur suit la classe. Aucune erreur Lua.
+
 ## Fenêtres collées en parchemin (0.7.120)
 
 1. Ouvrir chacune : maître de classe (panneau à apprendre), talents, marchand (réassort, liste d'achat des métiers),

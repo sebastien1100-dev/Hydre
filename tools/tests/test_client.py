@@ -122,6 +122,20 @@ class Install(unittest.TestCase):
         self.assertEqual(core.normalize_game_dir(self.game), self.game)
         self.assertIsNone(core.normalize_game_dir(self.root))
 
+    def test_last_class(self):
+        sv = self.game / "WTF" / "Account" / "COMPTE" / "SavedVariables"
+        sv.mkdir(parents=True, exist_ok=True)
+        (sv / "Hydre.lua").write_text(
+            '\nHydreDB = {\n["chars"] = {\n["Brindille Mousse"] = {\n["class"] = "DRUID",\n["lastLogin"] = 200,\n'
+            '["group"] = {\n{\n["class"] = "MAGE",\n},\n},\n["note"] = "a \\"b\\" } c",\n},\n'
+            '["Arsène"] = {\n["class"] = "ROGUE",\n["lastLogin"] = 100,\n["ok"] = true,\n["x"] = -1.5,\n},\n},\n}\n'
+            'HydreCharDB = nil\n', encoding="utf-8")
+        self.assertEqual(core.last_class(self.game), "DRUID")
+        self.assertIsNone(core.last_class(None))
+        self.assertEqual(core.parse_saved("A = { v = 1, [2] = 'x', 3 }")["A"], {"v": 1, 2: "x", 1: 3})
+        (sv / "Hydre.lua").write_text("HydreDB = { [\"chars\"] = {", encoding="utf-8")  # fichier coupé
+        self.assertIsNone(core.last_class(self.game))
+
     def test_saved_files(self):
         names = [p.relative_to(self.game / "WTF").as_posix() for p in core.saved_files(self.game)]
         self.assertEqual(names, ["Account/123#1/Royaume/Perso/SavedVariables/Hydre.lua",

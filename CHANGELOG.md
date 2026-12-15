@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.122 · 15/12/2026
+
+- Client PC 0.4.0 : fenêtre en « vieux parchemin foncé », comme celles d'Hydre ; logo, icônes du haut, nouvelle
+  version et bouton principal dans la couleur de classe du dernier perso joué (turquoise tant qu'aucun perso n'est
+  connu) ; cases à cocher dorées à la place des interrupteurs dans les Réglages.
+
+## 0.7.121 · 14/12/2026
+
+- La fenêtre principale d'Hydre passe elle aussi en « vieux parchemin foncé » : fond texturé au contour à peine usé ;
+  logo, nom « HYDRE », point et survol des rubriques, icônes du bas du menu et du coin haut droit dans la couleur de
+  classe du perso en jeu.
+
 ## 0.7.120 · 14/12/2026
 
 - Toutes les fenêtres collées d'Hydre passent en « vieux parchemin foncé », comme Désenchanter : fond texturé,

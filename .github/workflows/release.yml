@@ -77,6 +77,8 @@ jobs:
           python -m PyInstaller --onefile --noconsole --name "Hydre-Client-$CV" --icon logo.ico \
             --add-data "Hydre/Media/Fonts;Hydre/Media/Fonts" \
             --add-data "Hydre/Media/Textures/Logo128.tga;Hydre/Media/Textures" \
+            --add-data "Hydre/Media/Textures/LogoTint128.tga;Hydre/Media/Textures" \
+            --add-data "Hydre/Media/Textures/Parchment512.tga;Hydre/Media/Textures" \
             --hidden-import pystray._win32 client/hydre_client.py
           ls -la dist
 

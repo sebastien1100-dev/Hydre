@@ -41,3 +41,13 @@
     `Interface\AddOns\QuestieDB` ; message « redémarrez complètement le jeu » s'il est ouvert.
 18. Version plus ancienne de QuestieDB installée : bulle « QuestieDB x.y.z est disponible », point sur l'icône,
     « Mettre à jour QuestieDB (x.y.z) » dans le clic droit ; après la mise à jour, l'ancienne est gardée.
+
+## Parchemin (client 0.4.0)
+
+19. Fenêtre en parchemin foncé au contour à peine usé, sans liseré ni tache de couleur autour des textes.
+20. Logo (fenêtre, barre des tâches, près de l'horloge), icônes du haut, « nouvelle version », bouton principal : couleur
+    de classe du dernier perso joué ; sans réglages d'Hydre : turquoise.
+21. Réglages : cases dorées, un clic coche ou décoche (et le réglage change) ; plus d'« Activé / Désactivé ».
+22. Clic sur un bouton ou un lien même entre deux lettres (là où le fond est transparent) : il répond ; tirer la
+    fenêtre n'importe où la déplace, le parchemin suit ; réduire, rouvrir : le parchemin part et revient avec elle.
+23. Quoi de neuf : le texte défile, le parchemin reste derrière.
