@@ -88,3 +88,10 @@
 
 1. Micro-menu avec le raccourci LFG : une loupe avec une tête dedans, dans la couleur de classe, blanche au survol ;
    on ne la confond plus avec les amis. Clic : la page LFG d'Hydre s'ouvre comme avant.
+
+## Raccourci Héritage (0.7.139)
+
+1. Réglages du micro-menu : « Héritage » (écu couronné) dans les raccourcis possibles ; l'ajouter à la barre.
+2. Clic : la fenêtre « Suivi de la progression » du jeu s'ouvre (comme Y) ; nouveau clic : elle se ferme.
+3. Survol : « Héritage », « touche Y », la phrase d'aide ; icône en couleur de classe, blanche au survol. Aucune
+   erreur Lua, aussi en combat.

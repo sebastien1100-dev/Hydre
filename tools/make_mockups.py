@@ -8265,6 +8265,109 @@ def mockup_micro_lfg_icon():
     return cv.img
 
 
+def mockup_micro_heritage_icon():
+    """Icône « Héritage » du micro-menu (maquette, 15/12/2026) : raccourci vers la fenêtre « Suivi de la progression »
+    du jeu (points d'héritage, touche Y). Quatre essais au même trait que les autres icônes (make_textures.micro_icon),
+    sur la barre en parchemin, à côté de la guilde et du LFG ; en grand puis à la taille du jeu. Chaman inventé."""
+    from PIL import ImageChops
+    import make_textures as MT
+
+    def her_draw(kind):
+        def draw(d, b):
+            w, c, r = b * MT.STROKE, b / 2, b * 0.36
+
+            def P(x, y):
+                return (c + x * r, c + y * r)
+
+            def ring(x0, y0, x1, y1):
+                a, z = P(x0, y0), P(x1, y1)
+                d.ellipse((a[0] - w / 2, a[1] - w / 2, z[0] + w / 2, z[1] + w / 2), fill=255)
+                d.ellipse((a[0] + w / 2, a[1] + w / 2, z[0] - w / 2, z[1] - w / 2), fill=0)
+
+            def path(*pts):
+                for i in range(len(pts) - 1):
+                    MT._round_line(d, P(*pts[i]), P(*pts[i + 1]), w)
+
+            def dot(x, y, k=0.75):
+                x, y = P(x, y)
+                d.ellipse((x - w * k, y - w * k, x + w * k, y + w * k), fill=255)
+
+            if kind == "a":  # couronne à trois pointes, bandeau dessous
+                path((-0.9, 0.45), (-0.9, -0.55), (-0.45, -0.05), (0, -0.85), (0.45, -0.05), (0.9, -0.55), (0.9, 0.45),
+                     (-0.9, 0.45))
+                path((-0.9, 0.8), (0.9, 0.8))
+                for x, y in ((-0.9, -0.55), (0, -0.85), (0.9, -0.55)):
+                    dot(x, y - 0.12, 0.8)
+            elif kind == "b":  # médaille : rond, étoile en creux suggérée par un point, deux rubans
+                ring(-0.55, -0.35, 0.55, 0.75)
+                path((-0.45, -0.3), (-0.7, -0.95))
+                path((0.45, -0.3), (0.7, -0.95))
+                path((-0.7, -0.95), (-0.2, -0.95))
+                path((0.7, -0.95), (0.2, -0.95))
+                dot(0, 0.2, 1.1)
+            elif kind == "c":  # coffre : caisse, couvercle bombé, serrure
+                path((-0.95, -0.15), (0.95, -0.15), (0.95, 0.85), (-0.95, 0.85), (-0.95, -0.15))
+                a, z = P(-0.95, -0.95), P(0.95, 0.65)
+                d.arc((a[0], a[1], z[0], z[1]), 180, 360, fill=255, width=round(w))
+                path((-0.95, -0.15), (-0.95, -0.25))
+                path((0.95, -0.15), (0.95, -0.25))
+                x0, y0 = P(-0.16, 0.05)
+                x1, y1 = P(0.16, 0.45)
+                d.rectangle((x0, y0, x1, y1), fill=255)
+            elif kind == "d":  # écu couronné (comme l'emblème de la fenêtre du jeu)
+                path((-0.7, -0.3), (0.7, -0.3), (0.7, 0.35), (0, 0.95), (-0.7, 0.35), (-0.7, -0.3))
+                path((-0.7, -0.45), (-0.7, -0.95), (-0.25, -0.65), (0, -1.0), (0.25, -0.65), (0.7, -0.95), (0.7, -0.45))
+        return draw
+
+    W2, H2 = 1800, 1120
+    CL, TX, T2 = C["SHAMAN"], "#e4dccd", "#a89c88"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.label((80, 64), "Micro-menu · icône Héritage (touche Y)")
+    cv.hline(80, W2 - 80, 82)
+    cv.d.rectangle((0, 110, W2, H2), fill=(58, 62, 66))
+    cv.d.ellipse((-300, 600, 1100, H2 + 400), fill=(66, 60, 50))
+
+    def paste_icon(img, cx, cy, color):
+        col = Image.new("RGB", img.size, rgb(color))
+        cv.img.paste(ImageChops.multiply(img.convert("RGB"), col), (int(cx - img.width / 2), int(cy - img.height / 2)),
+                     img.getchannel("A"))
+
+    def tex(name, n):
+        t = Image.open(REPO / "Hydre" / "Media" / "Textures" / f"{name}.tga").convert("RGBA")
+        return t.resize((n, n), Image.LANCZOS)
+
+    variants = [("A · couronne", "a", "ce que tu as gagné sur le compte"),
+                ("B · médaille à rubans", "b", "une récompense"),
+                ("C · coffre", "c", "les objets d'héritage débloqués"),
+                ("D · écu couronné", "d", "l'emblème de la fenêtre du jeu (proche de l'écu de la guilde)")]
+    for i, (title, k, hint) in enumerate(variants):
+        col, row = i % 2, i // 2
+        x0, y0 = 80 + col * 840, 150 + row * 470
+        cv.text((x0, y0), title, 22, TX, weight="Medium")
+        cv.text((x0, y0 + 30), hint, 17, T2)
+        big = MT.white_shape(160, her_draw(k))
+        paste_icon(big, x0 + 110, y0 + 170, CL)
+        bw, bh = 520, 70
+        bx, by = x0 + 240, y0 + 125
+        bar = MT.parchment_bar(1024, 128, 23).resize((bw + 20, bh + 16), Image.LANCZOS)
+        cv.img.paste(bar, (bx - 10, by - 8), bar)
+        N, step = 44, 84
+        items = [tex("MicroGuild32", N), tex("MicroLfg32", N), MT.white_shape(N, her_draw(k))]
+        for j, im in enumerate(items):
+            paste_icon(im, bx + 50 + j * step, by + bh / 2, CL)
+        cv.text((bx + 50 + 3 * step + 70, by + bh / 2), "12:23", 36, TX, weight="Medium", anchor="mm")
+        cv.text((bx, y0 + 250), "taille réelle", 15, T2)
+        sb = MT.parchment_bar(1024, 128, 23).resize((150, 40), Image.LANCZOS)
+        cv.img.paste(sb, (bx, y0 + 265), sb)
+        for j, im in enumerate([tex("MicroGuild32", 22), tex("MicroLfg32", 22), MT.white_shape(22, her_draw(k))]):
+            paste_icon(im, bx + 30 + j * 44, y0 + 285, CL)
+    cv.text((80, H2 - 50), "Clic : ouvre la fenêtre « Suivi de la progression » du jeu, comme la touche Y ; "
+            "infobulle : « Héritage », touche Y.", 18, TX)
+    return cv.img
+
+
 def mockup_buff_button_style():
     """Bouton des buffs à la volée, nouvel habillage (maquette, 14/12/2026, 2e essai, idée vue dans AishCore : rien
     repris, masque dessiné ici) : icône aux bords rongés, posée sur une ombre noire rongée un peu plus grande, touche
@@ -12062,6 +12165,7 @@ def main() -> int:
                      ("maquette-client-parchemin.png", mockup_client_parchment),
                      ("maquette-micro-menu-parchemin.png", mockup_micro_menu_parchment),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
+                     ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-fenetres-style.png", mockup_window_style),
                      ("maquette-rangement-or.png", mockup_gold),
                      ("maquette-rangement-or-courrier.png", mockup_gold_mail),

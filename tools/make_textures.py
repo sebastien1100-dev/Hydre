@@ -809,6 +809,10 @@ def micro_icon(kind):
             ring(-0.42, -0.62, -0.13, -0.33)
             a, z = P(-0.62, -0.2), P(0.07, 0.5)
             d.arc((a[0], a[1], z[0], z[1]), 200, 340, fill=255, width=round(w))
+        elif kind == "heritage":  # écu couronné : fenêtre « Suivi de la progression » du jeu, points d'héritage
+            # (0.7.139, docs/maquette-micro-menu-heritage.png, D)
+            path((-0.7, -0.3), (0.7, -0.3), (0.7, 0.35), (0, 0.95), (-0.7, 0.35), (-0.7, -0.3))
+            path((-0.7, -0.45), (-0.7, -0.95), (-0.25, -0.65), (0, -1.0), (0.25, -0.65), (0.7, -0.95), (0.7, -0.45))
         elif kind == "help":  # point d'interrogation dans un rond
             ring(-0.95, -0.95, 0.95, 0.95)
             a, z = P(-0.35, -0.6), P(0.35, 0.1)
@@ -1219,7 +1223,7 @@ def textures():
         # icônes du micro-menu (module Interface, docs/maquette-micro-menu.png)
         **{"Micro" + k.capitalize() + "32": white_shape(32, micro_icon(k)) for k in
            ("char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags",
-            "menu", "prof", "help", "tidy", "lfg")},
+            "menu", "prof", "help", "tidy", "lfg", "heritage")},
     }
 
 

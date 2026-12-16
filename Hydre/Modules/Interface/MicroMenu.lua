@@ -338,6 +338,9 @@ SC = {
 	prof = { name = L.MM_PROF, icon = T.tex.microProf, micro = { "ProfessionMicroButton" },
 		bind = "TOGGLEPROFESSIONBOOK" },
 	help = { name = L.MM_HELP, icon = T.tex.microHelp, micro = { "HelpMicroButton" }, bind = "TOGGLEHELP" },
+	-- fenêtre « Suivi de la progression » du jeu (points d'héritage, touche Y ; relevé /hydre heritage, 0.7.139)
+	heritage = { name = L.MM_HERITAGE, icon = T.tex.microHeritage, micro = { "LegacyMicroButton" },
+		bind = "TOGGLELEGACYSYSTEM", tip = L.MM_HERITAGE_TIP },
 	-- offert par Rangement, par le noyau (Hydre:SetShortcut) : absent quand Rangement est coupé
 	tidy = { name = L.MM_TIDY, icon = T.tex.microTidy, shortcut = "tidy",
 		func = function()

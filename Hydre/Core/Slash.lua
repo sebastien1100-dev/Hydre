@@ -141,6 +141,9 @@ local COMMANDS = {
 	bouclier = function()
 		Hydre.Dev:ProbeShield()
 	end,
+	heritage = function()
+		Hydre.Dev:ProbeHeritage()
+	end,
 	aide = printHelp,
 	help = printHelp,
 }

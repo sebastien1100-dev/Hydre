@@ -1083,7 +1083,7 @@ test("interface : micro-menu (côtés, raccourcis possibles, latence, heure)", f
 	local function avail(k) return k ~= "prof" end
 	eq(table.concat(C:Shown({ "char", "prof", "map" }, avail), ","), "char,map", "absent du client : pas montré")
 	local p = C:Possible(C:Normalize({}), avail)
-	eq(table.concat(p, ","), "group,help,tidy,lfg", "possibles : ni sur la barre ni absents")
+	eq(table.concat(p, ","), "group,help,tidy,lfg,heritage", "possibles : ni sur la barre ni absents")
 	-- barre déjà réglée avant 0.7.98 : HydreUI posé une fois après Hydre, puis laissé où le joueur le met
 	db = C:Normalize({ left = { "char" }, right = { "mail", "hydre", "bags" } })
 	eq(table.concat(db.right, ","), "mail,hydre,hydreui,bags", "HydreUI ajouté après Hydre, du même côté")

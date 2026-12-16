@@ -2318,3 +2318,56 @@ function Dev:ProbeLFGAuto()
 	end)
 end
 
+
+-- /hydre heritage : comment le jeu ouvre la fenêtre « Suivi de la progression » (points d'héritage, touche Y), pour un
+-- raccourci du micro-menu (0.7.139) : action liée à Y, boutons du micro-menu du jeu, cadres dont le nom y fait penser ;
+-- puis les cadres posés sur l'écran qui apparaissent quand le joueur appuie sur Y (8 s). Rien changé.
+function Dev:ProbeHeritage()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.heritage = lines
+	local okA, action = call(_G.GetBindingAction, "Y")
+	out(lines, ("touche Y : %s"):format(okA and show(action) or "erreur"))
+	local okK, k1, k2 = call(_G.GetBindingKey, okA and action or "")
+	out(lines, ("touches de cette action : %s, %s"):format(okK and show(k1) or "?", okK and show(k2) or "?"))
+	local micro, named = {}, {}
+	for name, v in pairs(_G) do
+		if type(name) == "string" and type(v) == "table" then
+			if name:find("MicroButton$") then micro[#micro + 1] = name end
+			local low = name:lower()
+			if (low:find("legacy") or low:find("heritage") or low:find("progress") or low:find("heirloom"))
+				and not low:find("bar") then
+				named[#named + 1] = name
+			end
+		end
+	end
+	table.sort(micro)
+	table.sort(named)
+	out(lines, "boutons du micro-menu du jeu : " .. table.concat(micro, ", "))
+	for i = 1, math.min(#named, 60) do
+		local v = _G[named[i]]
+		local ok, kind = pcall(function() return v.GetObjectType and v:GetObjectType() or type(v) end)
+		out(lines, ("  nom : %s (%s)"):format(named[i], ok and show(kind) or "?"))
+	end
+	local function shownTop()
+		local set = {}
+		local ok, kids = pcall(function() return { _G.UIParent:GetChildren() } end)
+		if ok then
+			for _, f in ipairs(kids) do
+				local okS, shown, name = pcall(function() return f:IsShown(), f:GetName() end)
+				if okS and shown then set[f] = name or "?" end
+			end
+		end
+		return set
+	end
+	local before = shownTop()
+	Hydre:Print(L.PROBE_HERITAGE)
+	Hydre:After(8, function()
+		local after = shownTop()
+		for f, name in pairs(after) do
+			if not before[f] then out(lines, ("apparu après Y : %s"):format(show(name))) end
+		end
+		out(lines, "fin de l'essai")
+		Hydre:Print(L.PROBE_SAVED)
+	end)
+end

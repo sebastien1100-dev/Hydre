@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.139 · 15/12/2026
+
+- Micro-menu : nouveau raccourci « Héritage » (écu couronné), qui ouvre la fenêtre « Suivi de la progression » du jeu
+  (points d'héritage), comme la touche Y. À ajouter depuis « Raccourcis possibles » dans les réglages du micro-menu.
+
 ## 0.7.138 · 15/12/2026
 
 - Plus aucun bloc gris plein dans les pages et les fenêtres collées : cases, aperçus, cartes, ligne survolée ou
