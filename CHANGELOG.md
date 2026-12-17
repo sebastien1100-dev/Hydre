@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.145 · 17/12/2026
+
+- Métiers : la case « Chercher une recette » ne touche plus le titre « RECETTES » (placée d'après la largeur du
+  titre).
+
 ## 0.7.144 · 17/12/2026
 
 - Personnages : nouvelle colonne « Réparations » : ce que coûte la réparation de l'équipement porté de chaque perso
