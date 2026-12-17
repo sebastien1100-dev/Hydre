@@ -129,3 +129,5 @@ PNJ alliés (0.7.55)
 1. Bouton des buffs à la volée avec « Cadre du bouton » : fond de parchemin foncé au contour usé, plus de cadre gris ;
    survol, clic et infobulle du sort comme avant.
 2. « Cadre du bouton » coupé : plus de fond du tout. Aperçu de la page Buffs et auras : pareil.
+3. Bouton des buffs (0.7.158) : toujours l'icône seule avec sa touche, sans cadre ; liseré de la couleur de qui reçoit
+   le buff (sur soi : ta classe). Réglages « Mode réduit » et « Cadre du bouton » absents. Aperçu de la page : pareil.

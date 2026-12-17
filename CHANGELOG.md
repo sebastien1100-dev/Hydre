@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.158 · 17/12/2026
+
+- Buffs et auras : le bouton des buffs n'est plus que l'icône avec sa touche, sans cadre (liseré de la couleur de
+  qui reçoit le buff) ; les réglages « Mode réduit » et « Cadre du bouton » sont retirés.
+
 ## 0.7.157 · 17/12/2026
 
 - Inventaire, infobulle d'un objet, avec Auctionator installé : son prix à l'hôtel des ventes (dernier relevé

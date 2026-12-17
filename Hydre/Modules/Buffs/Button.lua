@@ -22,7 +22,7 @@ local dirty = false
 local refused = {}
 local REFUSED_FOR = 120
 local lastClick -- { name, at } : dernier clic sur un joueur croisé
-local PAD, TEXT_W = 10, 210
+local PAD = 10
 
 function B:SetModule(m) module = m end
 
@@ -271,20 +271,12 @@ end
 
 local function size() return module.db.size or 48 end
 
--- Mode réduit : l'icône seule avec sa touche (le liseré prend la couleur de qui reçoit le buff).
+-- L'icône seule avec sa touche, sans cadre (le liseré prend la couleur de qui reçoit le buff ; seul affichage depuis
+-- 0.7.158, demande du joueur : plus de mode large ni de cadre).
 local function layout()
 	local s = size()
-	local compact = module.db.compact
-	if compact then
-		btn:SetSize(s + PAD * 2, s + PAD * 2)
-	else
-		btn:SetSize(s + PAD * 3 + TEXT_W, math.max(s + PAD * 2, 70))
-	end
+	btn:SetSize(s + PAD * 2, s + PAD * 2)
 	btn.icon:SetSize(s, s)
-	for _, t in ipairs({ btn.name, btn.sub, btn.who, btn.kind }) do t:SetShown(not compact) end
-	-- cadre (parchemin, 0.7.137) : réglage « Cadre du bouton » (0.7.101)
-	local framed = module.db.framed ~= false
-	btn.bg:SetShown(framed)
 end
 
 local function build()
@@ -293,24 +285,9 @@ local function build()
 	btn:SetClampedToScreen(true)
 	btn:RegisterForClicks("AnyUp", "AnyDown")
 	btn:SetAttribute("type", "spell")
-	btn.bg = Widgets:Parchment(btn, "small") -- cadre en vieux parchemin foncé, comme les infobulles (0.7.137)
 	btn.icon = B.GrungeIcon(btn, size())
 	btn.icon:SetPoint("LEFT", PAD, 0)
 	btn.key = btn.icon.key
-	btn.name = Widgets:Text(btn, "text", "text")
-	btn.name:SetPoint("TOPLEFT", btn.icon, "TOPRIGHT", PAD, 2)
-	btn.name:SetWidth(TEXT_W)
-	btn.name:SetJustifyH("LEFT")
-	btn.name:SetWordWrap(false)
-	btn.sub = Widgets:Text(btn, "small", "text2")
-	btn.sub:SetPoint("TOPLEFT", btn.name, "BOTTOMLEFT", 0, -2)
-	btn.who = Widgets:Text(btn, "text", "text")
-	btn.who:SetPoint("TOPLEFT", btn.sub, "BOTTOMLEFT", 0, -5)
-	btn.who:SetWidth(TEXT_W)
-	btn.who:SetJustifyH("LEFT")
-	btn.who:SetWordWrap(false)
-	btn.kind = Widgets:Text(btn, "small", "text3")
-	btn.kind:SetPoint("TOPLEFT", btn.who, "BOTTOMLEFT", 0, -2)
 	btn.hover = btn:CreateTexture(nil, "ARTWORK")
 	btn.hover:SetAllPoints()
 	btn.hover:SetColorTexture(T:RGB("accent"))
@@ -351,37 +328,16 @@ local function build()
 end
 
 -- Texte « rang 5 · finit dans 1 min » / « absent ».
-function B.Why(e)
-	local why
-	if e.remaining == nil then
-		why = L.BUF_MISSING
-	else
-		why = L.BUF_ENDS:format(Hydre:FormatDuration(math.max(60, e.remaining)))
-	end
-	return L.BUF_RANK:format(e.rank) .. " · " .. why
-end
-
--- Couleur du liseré de l'icône : la classe du perso ; en mode réduit, celle de qui reçoit le buff.
-function B.EdgeColor(e, myClass, compact)
-	if compact and e.kind ~= "self" then return e.class ~= "PET" and e.class or "text" end
+-- Couleur du liseré de l'icône : celle de qui reçoit le buff ; sur soi, la classe du perso.
+function B.EdgeColor(e, myClass)
+	if e.kind ~= "self" then return e.class ~= "PET" and e.class or "text" end
 	return myClass or "text"
-end
-
-function B.KindText(kind)
-	return (kind == "target" and L.BUF_K_TARGET) or (kind == "self" and L.BUF_K_SELF)
-		or (kind == "around" and L.BUF_K_AROUND) or L.BUF_K_GROUP
 end
 
 local function paint(e)
 	if not e then return end
 	local c = Data:Get(Data:Key()) or {}
-	btn.icon:SetItem(B.SpellIcon(e.id), B.EdgeColor(e, c.class, module.db.compact))
-	btn.name:SetText(B.SpellName(e.id))
-	btn.sub:SetText(B.Why(e))
-	btn.sub:SetTextColor(T:RGB(e.remaining and "gold" or "text2"))
-	btn.who:SetText("» " .. (e.kind == "self" and L.BUF_YOU or e.name))
-	btn.who:SetTextColor(T:RGB(e.kind == "self" and "text" or (e.class ~= "PET" and e.class or "text")))
-	btn.kind:SetText(e.weapon and L.BUF_K_WEAPON or B.KindText(e.kind))
+	btn.icon:SetItem(B.SpellIcon(e.id), B.EdgeColor(e, c.class))
 	btn.key:SetText(M:KeyText(module.db.key, true, L))
 end
 

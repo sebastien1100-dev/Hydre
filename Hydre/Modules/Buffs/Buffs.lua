@@ -48,25 +48,10 @@ local function buildPreview(root)
 	bg:SetColorTexture(T:Hollow())
 	local card = CreateFrame("Frame", nil, box)
 	card:SetPoint("LEFT", 18, 0)
-	card:SetSize(220, 84)
-	card.bg = Widgets:Parchment(card, "small") -- comme le bouton en jeu (0.7.137)
+	card:SetSize(66, 84) -- l'icône seule avec sa touche, comme le bouton en jeu (0.7.158)
 	card.icon = B.GrungeIcon(card, 46) -- comme le bouton (0.7.115)
 	card.icon:SetPoint("LEFT", 10, 0)
 	card.key = card.icon.key
-	card.name = Widgets:Text(card, "text", "text")
-	card.name:SetPoint("TOPLEFT", 66, -12)
-	card.name:SetWidth(148)
-	card.name:SetWordWrap(false)
-	card.name:SetJustifyH("LEFT")
-	card.sub = Widgets:Text(card, "small", "text2")
-	card.sub:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -2)
-	card.who = Widgets:Text(card, "text", "text")
-	card.who:SetPoint("TOPLEFT", card.sub, "BOTTOMLEFT", 0, -5)
-	card.who:SetWidth(148)
-	card.who:SetWordWrap(false)
-	card.who:SetJustifyH("LEFT")
-	card.kind = Widgets:Text(card, "small", "text3")
-	card.kind:SetPoint("TOPLEFT", card.who, "BOTTOMLEFT", 0, -2)
 	root.card = card
 	root.none = Widgets:Text(box, "small", "text3", L.BUF_NONE)
 	root.none:SetPoint("LEFT", 18, 0)
@@ -123,19 +108,8 @@ local function refreshPreview()
 	page.nextLabel:SetShown(#q > 1)
 	if e then
 		local card = page.card
-		local compact = module.db.compact
-		card:SetWidth(compact and 66 or 220)
-		card.bg:SetShown(module.db.framed ~= false)
-		for _, t in ipairs({ card.name, card.sub, card.who, card.kind }) do t:SetShown(not compact) end
-		card.icon:SetItem(B.SpellIcon(e.id), B.EdgeColor(e, c.class, compact))
+		card.icon:SetItem(B.SpellIcon(e.id), B.EdgeColor(e, c.class))
 		card.key:SetText(M:KeyText(key, true, L))
-		card.name:SetText(B.SpellName(e.id))
-		card.sub:SetText(B.Why(e))
-		card.sub:SetTextColor(T:RGB(e.remaining and "gold" or "text2"))
-		card.who:SetText("» " .. (e.kind == "self" and L.BUF_YOU or e.name))
-		card.who:SetTextColor(T:RGB(e.kind == "self" and "text" or (e.class ~= "PET" and e.class or "text")))
-		card.kind:SetText(e.example and L.BUF_EXAMPLE or (e.weapon and L.BUF_K_WEAPON) or B.KindText(e.kind))
-		if e.example then card.sub:SetText(L.BUF_RANK:format(e.rank)) end
 	end
 	for i, r in ipairs(page.nextRows) do
 		local n = q[i + 1]
@@ -221,7 +195,6 @@ local function buildSettings(root)
 	local y = 228
 	root.switches = {}
 	for _, o in ipairs({ { "show", L.BUF_S_SHOW, L.BUF_S_SHOW_SUB }, { "combatHide", L.BUF_S_COMBAT, L.BUF_S_COMBAT_SUB },
-		{ "compact", L.BUF_S_COMPACT, L.BUF_S_COMPACT_SUB }, { "framed", L.BUF_S_FRAMED, L.BUF_S_FRAMED_SUB },
 		{ "targetFirst", L.BUF_S_ORDER, L.BUF_S_ORDER_SUB },
 		{ "around", L.BUF_S_AROUND, L.BUF_S_AROUND_SUB, L.BUF_S_AROUND_TIP },
 		{ "thanks", L.BUF_S_THANKS, L.BUF_S_THANKS_SUB, L.BUF_S_THANKS_TIP } }) do
@@ -1061,8 +1034,6 @@ module = Hydre:RegisterModule({
 	defaults = {
 		show = true,        -- bouton flottant affiché (quand un buff manque)
 		combatHide = true,  -- caché en combat (il ne change de toute façon plus en combat)
-		compact = false,    -- mode réduit : l'icône seule avec sa touche
-		framed = true,      -- cadre du bouton : fond sombre et liseré (coupé : l'icône seule, sans fond, 0.7.101)
 		targetFirst = true, -- ordre : cible, toi, groupe (sinon toi d'abord)
 		warn = 2,           -- prévenir quand il reste moins de N minutes
 		size = 48,          -- taille de l'icône du bouton
