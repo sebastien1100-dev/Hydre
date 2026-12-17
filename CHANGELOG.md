@@ -2,6 +2,10 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.159 · 17/12/2026
+
+- Buffs et auras : le trait de « APERÇU » s'arrête avant « TOUCHE ».
+
 ## 0.7.158 · 17/12/2026
 
 - Buffs et auras : le bouton des buffs n'est plus que l'icône avec sa touche, sans cadre (liseré de la couleur de
