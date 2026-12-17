@@ -54,7 +54,7 @@ function UI:Build(root, mod)
 	view.session = stat(STAT_X[3], L.PROG_XP_SESSION)
 	view.rest = stat(STAT_X[4], L.PROG_XP_REST)
 
-	-- barre du niveau : piste, XP faite (couleur de classe), part reposée (turquoise)
+	-- barre du niveau : piste, XP faite (couleur de classe), part reposée (bleu, 0.7.162)
 	view.track = bar("line2", "BACKGROUND")
 	view.track:SetPoint("TOPLEFT", 0, -BAR_Y)
 	view.track:SetPoint("TOPRIGHT", 0, -BAR_Y)
@@ -62,7 +62,7 @@ function UI:Build(root, mod)
 	view.done = bar("text")
 	view.done:SetPoint("TOPLEFT", view.track, "TOPLEFT")
 	view.done:SetHeight(3)
-	view.rested = bar("accent")
+	view.rested = bar("rested") -- repos en bleu, comme la barre d'XP (0.7.162)
 	view.rested:SetPoint("TOPLEFT", view.done, "TOPRIGHT")
 	view.rested:SetHeight(3)
 
@@ -212,7 +212,7 @@ function UI:Refresh(key, c)
 	local rested = (not maxed) and c.rested or 0
 	view.rest.big:SetText(Hydre:FormatNumber(rested))
 	view.rest.sub:SetText(rested > 0 and L.PROG_XP_REST_SUB or L.PROG_XP_REST_NONE)
-	view.rest.sub:SetTextColor(T:RGB(rested > 0 and "accent" or "text2"))
+	view.rest.sub:SetTextColor(T:RGB(rested > 0 and "rested" or "text2"))
 
 	-- barre du niveau
 	local W = view:GetWidth() or 870
@@ -338,7 +338,7 @@ function UI:RefreshAccount()
 	view.rest.label:SetText(T:SmallCaps(L.STAT_REST))
 	view.rest.big:SetText(("%d / %d"):format(full, total))
 	view.rest.sub:SetText(L.PROG_XP_ACC_REST_SUB)
-	view.rest.sub:SetTextColor(T:RGB("accent"))
+	view.rest.sub:SetTextColor(T:RGB("rested"))
 
 	-- XP par jour : un morceau par perso, à la couleur de sa classe
 	local top = 1

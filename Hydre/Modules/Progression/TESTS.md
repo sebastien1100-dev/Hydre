@@ -213,3 +213,5 @@
 4. Survol : infobulle comme avant. Aucune erreur Lua.
 5. Couleurs (0.7.161) : après l'XP faite, l'XP des quêtes à rendre en jaune, puis le repos en bleu rayé ; texte
    « repos » en bleu ; beaucoup de repos : les quêtes restent visibles, le repos est rogné au bout de la barre.
+6. Page Leveling (0.7.162) : part reposée de la barre du niveau en bleu, texte sous « Repos » en bleu ; vue du
+   compte : texte sous « Repos plein » en bleu.

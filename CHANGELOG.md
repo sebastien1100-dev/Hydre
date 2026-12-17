@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.162 · 17/12/2026
+
+- Leveling : le repos est en bleu aussi sur la page (part reposée de la barre du niveau, texte sous « Repos »,
+  repos plein du compte), comme sur la barre d'XP.
+
 ## 0.7.161 · 17/12/2026
 
 - Barre d'XP : l'XP de repos est en bleu rayé (barre et texte « repos »), comme dans le jeu ; l'XP des quêtes à
