@@ -41,7 +41,7 @@ end
 local function itemsText(list, fmt)
 	local parts = {}
 	for _, it in ipairs(list or {}) do
-		parts[#parts + 1] = (fmt or "%s %d"):format(itemName(it.id), it.n)
+		parts[#parts + 1] = (fmt or "%s %d"):format(it.name or itemName(it.id), it.n)
 	end
 	return table.concat(parts, " · ")
 end
@@ -56,6 +56,7 @@ Hydre.Edit:Register({
 	point = "TOPRIGHT", w = W, h = 360,
 	x = function() return _G.UIParent:GetWidth() / 2 - 80 - 440 - 16 end, y = 200,
 	get = function() return win end,
+	test = function(on) FW:Test(on) end,
 })
 
 local function build()
@@ -172,22 +173,12 @@ local LINE_TEXT = {
 	craft = { "FW_CRAFT", "FW_AT_CRAFT" },
 }
 
-function FW:Refresh()
-	if not (win and win:IsShown()) then return end
-	local F = Fetch:Get()
-	if not (F and F.route) then return win:Hide() end
-	local chars = Hydre.db.chars
-	local p = Fetch:Progress(F, chars, Data:Key())
+local testing, wasShown = false, false -- mode test du mode édition (0.7.141)
+
+-- Dessine le trajet F, son avancement p (Fetch:Progress), d'après les fiches chars. example : exemple du mode test
+-- (aucun message dans le chat, rien de noté).
+local function paint(F, p, chars, example)
 	local rc = chars[F.to]
-	if seen.at ~= F.at then
-		-- nouveau trajet (ou premier affichage) : on note l'état sans message
-		seen = { at = false }
-	end
-	if p.complete then
-		Fetch:Clear()
-		Hydre:Print(L.FW_COMPLETE:format(Data:DisplayName(rc)))
-		return win:Hide()
-	end
 	win.what:SetText(L.FW_WHAT:format(F.what or "?", T:Wrap(Data:DisplayName(rc), rc and rc.class or "text")))
 	win.goal:SetText(L.FW_GOAL:format(F.goal or 0))
 	win.progress:SetText(L.FW_PROGRESS:format(#p.blocks, p.done, p.total))
@@ -243,17 +234,19 @@ function FW:Refresh()
 			l.check:SetShown(done)
 			-- étape qui vient d'être faite : un message dans le chat
 			-- (une étape gardée après un recalcul reprend l'état de la ligne dont elle vient : pas de message en double)
-			local id = b.key .. ":" .. ln.kind
-			local prev = seen[id]
-			if ln.logged then
-				id = "log:" .. ln.logged
-				prev = seen[id]
-				if prev == nil then prev = seen[b.key .. ":" .. ln.kind] end
+			if not example then
+				local id = b.key .. ":" .. ln.kind
+				local prev = seen[id]
+				if ln.logged then
+					id = "log:" .. ln.logged
+					prev = seen[id]
+					if prev == nil then prev = seen[b.key .. ":" .. ln.kind] end
+				end
+				if seen.at == F.at and done and prev == false then
+					Hydre:Print(L.FW_STEP_DONE:format(title, itemsText(ln.items)))
+				end
+				seen[id] = done
 			end
-			if seen.at == F.at and done and prev == false then
-				Hydre:Print(L.FW_STEP_DONE:format(title, itemsText(ln.items)))
-			end
-			seen[id] = done
 			l:ClearAllPoints()
 			l:SetPoint("TOPLEFT", 0, -y)
 			l:SetPoint("TOPRIGHT", 0, -y)
@@ -276,7 +269,7 @@ function FW:Refresh()
 		s:Show()
 		y = y + 12
 	end
-	seen.at = F.at
+	if not example then seen.at = F.at end
 	-- ce qui reste à acheter ou trouver (aucun perso ne l'a)
 	local left = {}
 	local buy = itemsText(F.buy, L.FW_BUY)
@@ -301,6 +294,59 @@ function FW:Refresh()
 		win.leftText:Hide()
 	end
 	win:SetHeight(98 + y + PAD)
+end
+
+function FW:Refresh()
+	if testing or not (win and win:IsShown()) then return end
+	local F = Fetch:Get()
+	if not (F and F.route) then return win:Hide() end
+	local chars = Hydre.db.chars
+	local p = Fetch:Progress(F, chars, Data:Key())
+	if seen.at ~= F.at then
+		-- nouveau trajet (ou premier affichage) : on note l'état sans message
+		seen = { at = false }
+	end
+	if p.complete then
+		Fetch:Clear()
+		Hydre:Print(L.FW_COMPLETE:format(Data:DisplayName(chars[F.to])))
+		return win:Hide()
+	end
+	paint(F, p, chars, false)
+end
+
+-- Mode test du mode édition (0.7.141) : un trajet d'exemple (persos inventés), même sans récupération en cours.
+-- Coupé : la fenêtre revient comme avant (le vrai trajet, ou cachée).
+function FW:Test(on)
+	if on then
+		wasShown = win ~= nil and win:IsShown()
+		testing = true
+		if not win then build() end
+		win:SetScale(Hydre.Window:Scale())
+		Hydre.Edit:Place("fetch")
+		win:Show()
+		local names = Data.DEMO_NAMES or {}
+		local function pick(class, i) return names[class] and names[class][i] and names[class][i][1] or "?" end
+		local chars = {
+			["ex:a"] = { name = pick("MAGE", 2), class = "MAGE", level = 41 },
+			["ex:b"] = { name = pick("HUNTER", 1), class = "HUNTER", level = 31 },
+		}
+		local leather, thread = { name = L.EDIT_EX_ITEM_1, n = 20 }, { name = L.EDIT_EX_ITEM_2, n = 8 }
+		local F = { what = L.EDIT_EX_FETCH_WHAT, goal = 150, to = "ex:b", route = { missing = {} },
+			buy = { { name = L.EDIT_EX_ITEM_3, n = 4 } } }
+		local p = { done = 1, total = 4, blocks = {
+			{ key = "ex:a", ingame = true, lines = {
+				{ kind = "bank", state = "done", items = { leather } },
+				{ kind = "send", state = "now", items = { leather, thread } } } },
+			{ key = "ex:b", receiver = true, lines = {
+				{ kind = "mail", state = "later", items = { leather, thread } },
+				{ kind = "craft", state = "later", items = {} } } },
+		} }
+		paint(F, p, chars, true)
+	else
+		testing = false
+		if wasShown then self:Refresh() elseif win then win:Hide() end
+		wasShown = false
+	end
 end
 
 ---------------------------------------------------------------------------

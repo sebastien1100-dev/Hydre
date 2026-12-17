@@ -17,6 +17,7 @@ local W, PAD, ROW_H, TOP, MAX_ROWS = 440, 14, 70, 70, 6
 local ROLE_TEX = { tank = "roleTank", heal = "roleHeal", dps = "roleDps" }
 local win
 local enabled = false
+local testing = false -- mode test du mode édition (0.7.141)
 
 local function fit(fs, w)
 	fs:SetWidth(w)
@@ -124,7 +125,8 @@ end
 local function fill(r, e, party, now)
 	r.e = e
 	local dim = e.state == "invited"
-	local class, level = S:WhoIs(e.name)
+	local class, level = e.class, e.level -- exemple du mode test : classe et niveau donnés
+	if not class then class, level = S:WhoIs(e.name) end
 	r.bar:SetShown(e.new == true and not dim)
 	r.icon:SetClass(class)
 	r.icon:SetAlpha(dim and 0.5 or 1)
@@ -169,6 +171,7 @@ local function fill(r, e, party, now)
 end
 
 local function refresh()
+	if testing then return end -- l'exemple reste jusqu'à la fin du mode test
 	if not enabled then
 		if win then win:Hide() end
 		return
@@ -208,6 +211,33 @@ end
 
 Hydre.LFG.InboxRefresh = refresh
 
+-- Mode test du mode édition (0.7.141) : deux messages d'exemple (joueurs inventés), sans annonce en ligne ;
+-- les boutons ne font rien (les clics restent au mode édition). Coupé : la vraie fenêtre revient (ou se cache).
+local function test(on)
+	testing = on and true or false
+	if not testing then return refresh() end
+	if not win then
+		build()
+		Hydre.Edit:Place("lfgmsg")
+	end
+	local now = _G.time()
+	local names = Hydre.Data.DEMO_NAMES or {}
+	local function pick(class, i) return names[class] and names[class][i] and names[class][i][1] or "?" end
+	local list = {
+		{ name = pick("WARRIOR", 2), class = "WARRIOR", level = 19, text = L.EDIT_EX_LFG_1, t = now - 60, new = true },
+		{ name = pick("PRIEST", 3), text = L.EDIT_EX_LFG_2, t = now - 180 },
+	}
+	local party = { size = 3, need = { "tank", "dps" }, have = { tank = 0, heal = 1, dps = 2 } }
+	win.state:SetText(L.EDIT_EX_LFG_STATE)
+	fit(win.state, W - PAD * 2 - 170)
+	win.head:SetTitle(L.LFG_MSG_TITLE_N:format(#list))
+	win.party:SetText(L.LFG_MSG_PARTY:format(party.size, L.LFG_PARTY_NEED:format(Hydre.LFG.RolesText(party.need))))
+	for i, e in ipairs(list) do fill(row(i), e, party, now) end
+	for i = #list + 1, #win.rows do win.rows[i]:Hide() end
+	win:SetHeight(TOP + #list * ROW_H + 46)
+	win:Show()
+end
+
 -- Appelé par le module : à l'activation (place dans le mode édition, minuterie de « il y a ») et à l'arrêt.
 local ticker
 function Hydre.LFG.InboxEnable()
@@ -217,6 +247,7 @@ function Hydre.LFG.InboxEnable()
 		point = "TOPRIGHT", w = W, h = 260,
 		x = function() return _G.UIParent:GetWidth() / 2 - 80 end, y = 100,
 		get = function() return win end,
+		test = test,
 	})
 	ticker = ticker or Hydre:Ticker(30, function() if win and win:IsShown() then refresh() end end)
 	refresh()

@@ -202,3 +202,12 @@
 1. Page Leveling, XP : choisir un perso pas connecté. « Dernière séance » : « XP en » la durée de cette séance
    (quelques minutes ou heures), jamais des jours.
 2. Le perso connecté : « Cette séance », la durée grandit pendant qu'on joue, comme avant. Aucune erreur Lua.
+
+## Barre d'XP au style d'Hydre (0.7.142, redémarrage du jeu : nouvelles textures)
+
+1. La barre a des bords rongés, posée sur une fine bande de parchemin ; XP faite en couleur de classe, repos en couleur
+   de classe pâle et rayée (bien distinct), quêtes à rendre en or pâle, piste sombre, dixièmes visibles.
+2. Leveling » Barre : « Fond en parchemin » coché : une bande plus large passe sous la barre et ses textes (en jeu et
+   dans l'aperçu) ; décoché : la bande fine revient. Gardé après /reload.
+3. Mode édition : changer la largeur et la hauteur (2 à 24) : les bords rongés et les rayures suivent, rien ne déborde.
+4. Survol : infobulle comme avant. Aucune erreur Lua.

@@ -4722,6 +4722,144 @@ def mockup_xp_bar_game():
 
 
 
+def mockup_xp_bar_parchment():
+    """Barre d'XP d'Hydre au design d'aujourd'hui (maquette, 17/12/2026) : vieux parchemin foncé, couleur de classe,
+    or. Trois essais en jeu, au-dessus des barres d'action du jeu (inchangées). Depuis 0.7.132 l'accent est la couleur
+    de classe : le repos (turquoise avant) se confondait avec l'XP faite ; il passe en couleur de classe pâle, rayée.
+    A : bande de parchemin aux bords rongés, textes dessus ; B : sans fond, piste creuse au liseré doré, niveau dans
+    une pastille de parchemin ; C : bande fine aux bords rongés, textes au survol seulement (infobulle en parchemin).
+    Choix du joueur (17/12/2026) : C pour la barre ; réglage « Fond en parchemin » : la bande large de A. Druide inventé."""
+    import random
+    import make_textures as MT
+    from PIL import ImageFilter
+    W2, H2 = 1800, 1400
+    CL, TX, T2, GOLD = C["DRUID"], "#e4dccd", "#a89c88", C["gold"]
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.label((80, 64), "Barre d'XP · vieux parchemin foncé, couleur de classe")
+    cv.hline(80, W2 - 80, 82)
+
+    def mix(a, b, k):
+        a, b = rgb(a), rgb(b)
+        return "#%02x%02x%02x" % tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3))
+
+    REST = mix(CL, "#ffffff", 0.55)
+
+    def scene(y0, h):
+        cv.d.rectangle((0, y0, W2, y0 + h), fill=(52, 60, 48))
+        cv.d.rectangle((0, y0, W2, y0 + h * 0.45), fill=(74, 86, 98))
+        cv.d.ellipse((-200, y0 + h * 0.3, 900, y0 + h * 1.6), fill=(60, 70, 52))
+        cv.d.ellipse((700, y0 + h * 0.35, 2100, y0 + h * 1.6), fill=(66, 74, 54))
+        bx0, bx1 = 420, 1380
+        by = y0 + h - 100
+        cv.d.rectangle((bx0 - 10, by, bx1 + 10, by + 86), fill=(40, 34, 28), outline=(110, 90, 60), width=3)
+        for i in range(12):
+            x = bx0 + 6 + i * 80
+            cv.d.rectangle((x, by + 10, x + 68, by + 76), fill=(28, 26, 24), outline=(90, 76, 54), width=2)
+
+    def ragged(w, h, seed, amp):
+        """Masque d'une bande aux bords haut et bas irréguliers (dessiné ici)."""
+        rnd = random.Random(seed)
+        m = Image.new("L", (w, h), 0)
+        d = ImageDraw.Draw(m)
+        top, bot, v1, v2 = [], [], 0.0, 0.0
+        for x in range(w):
+            v1 = v1 * 0.93 + rnd.gauss(0, amp * 0.3)
+            v2 = v2 * 0.93 + rnd.gauss(0, amp * 0.3)
+            top.append((x, max(0, amp * 1.5 + v1)))
+            bot.append((x, min(h, h - amp * 1.5 + v2)))
+        d.polygon(top + bot[::-1], fill=255)
+        return m.filter(ImageFilter.GaussianBlur(0.6))
+
+    def fill(x0, x1, y, h, rough=False, stripes=True):
+        w = x1 - x0
+        layer = Image.new("RGBA", (int(w), int(h)), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        a, b, c = int(w * 0.46), int(w * 0.57), int(w * 0.66)
+        d.rectangle((0, 0, w, h), fill=(8, 7, 6, 200))  # piste : creux sombre
+        d.rectangle((a, 0, c, h), fill=rgb(GOLD) + (95,))  # quêtes à rendre
+        d.rectangle((a, 0, b, h), fill=rgb(REST) + (215,))  # repos
+        if stripes:  # repos rayé : on le distingue de l'XP faite
+            for k in range(a - int(h), b, 7):
+                d.line((k, h, k + h, 0), fill=rgb(CL) + (200,), width=2)
+            d.rectangle((b, 0, c, h), fill=rgb(GOLD) + (95,))
+        d.rectangle((0, 0, a, h), fill=rgb(CL) + (255,))
+        for i in range(1, 10):
+            d.line((w * i / 10, 0, w * i / 10, h), fill=(8, 7, 6, 150), width=1)
+        mask = ragged(int(w), int(h), 9, max(1, h / 10)) if rough else Image.new("L", (int(w), int(h)), 255)
+        alpha = Image.composite(layer.getchannel("A"), Image.new("L", layer.size, 0), mask)
+        layer.putalpha(alpha)
+        cv.img.paste(layer, (int(x0), int(y)), layer)
+
+    def texts(x0, x1, y, h, size, shadow=False):
+        def t(xy, s, col, anchor="ls"):
+            if shadow:
+                cv.text((xy[0] + 1, xy[1] + 1), s, size, "#000000", anchor=anchor)
+            cv.text(xy, s, size, col, anchor=anchor)
+        ty, by = y - 12, y + h + size + 8
+        t((x0, ty), "niv. 34", TX)
+        t((x0 + cv.width("niv. 34", size) + 18, ty), "46 % · 18 400 XP à faire", T2)
+        t((x1, ty), "niv. 35 dans env. 1 h 20", TX, "rs")
+        t((x0, by), "repos 4 300", REST)
+        t((x0 + cv.width("repos 4 300", size) + 22, by), "3 quêtes à rendre +5 200", GOLD)
+        t((x1, by), "+8 450 XP en 42 min", "gain", "rs")
+        t((x1 - cv.width("+8 450 XP en 42 min", size) - 22, by), "14 200 XP/h", T2, "rs")
+
+    def plate(x0, y0, x1, y1, seed, rough=True):
+        w, h = int(x1 - x0), int(y1 - y0)
+        sh = Image.new("L", (w + 30, h + 30), 0)
+        ImageDraw.Draw(sh).rectangle((15, 18, w + 15, h + 12), fill=120)
+        sh = sh.filter(ImageFilter.GaussianBlur(7))
+        cv.img.paste(Image.new("RGB", sh.size, (0, 0, 0)), (int(x0) - 15, int(y0) - 15), sh)
+        pp = MT.parchment_bar(w, h, seed) if rough else parchment(w, h, seed)
+        cv.img.paste(pp, (int(x0), int(y0)), pp)
+
+    X0, X1 = 340, 1460
+    # A : bande de parchemin aux bords rongés, textes dessus
+    y = 120
+    cv.text((80, y + 36), "A · bande de parchemin aux bords rongés, textes dessus", 22, TX, weight="Medium")
+    scene(y + 56, 330)
+    plate(X0 - 34, y + 150, X1 + 34, y + 266, 31)
+    fill(X0, X1, y + 200, 12)
+    texts(X0, X1, y + 200, 12, 17)
+
+    # B : sans fond, piste creuse au liseré doré, niveau dans une pastille
+    y = 520
+    cv.text((80, y + 36), "B · sans fond : piste creuse au liseré doré, niveau dans une pastille de parchemin", 22, TX,
+            weight="Medium")
+    scene(y + 56, 330)
+    fill(X0, X1, y + 210, 12)
+    cv.d.rectangle((X0 - 2, y + 208, X1 + 2, y + 224), outline=mix(GOLD, "#000000", 0.35), width=1)
+    plate(X0 - 74, y + 192, X0 - 14, y + 240, 44, rough=False)
+    cv.text((X0 - 44, y + 224), "34", 22, CL, weight="Medium", anchor="ms")
+    texts(X0, X1, y + 210, 12, 17, shadow=True)
+
+    # C : bande fine aux bords rongés ; textes au survol, dans une infobulle en parchemin
+    y = 920
+    cv.text((80, y + 36), "C · bande fine aux bords rongés ; tous les chiffres au survol (infobulle en parchemin)", 22,
+            TX, weight="Medium")
+    scene(y + 56, 400)
+    plate(X0 - 20, y + 262, X1 + 20, y + 296, 57)
+    fill(X0 + 4, X1 - 4, y + 271, 16, rough=True)
+    TX0, TY0, TX1, TY1 = 1040, y + 40, 1460, y + 248
+    plate(TX0, TY0, TX1, TY1, 61, rough=False)
+    cv.dot(TX0 + 22, TY0 + 30, 4, CL)
+    cv.text((TX0 + 36, TY0 + 36), "Ronce Sauvage · niv. 34", 19, CL, weight="Medium")
+    rows = [("XP du niveau", "15 700 / 34 100 (46 %)", TX), ("Repos", "4 300 XP doublées", REST),
+            ("Quêtes finies à rendre", "3 · +5 200 XP", GOLD), ("XP par heure", "14 200 (séance)", TX),
+            ("Niveau 35 dans", "env. 1 h 20", TX)]
+    yy = TY0 + 72
+    for k, v, col in rows:
+        cv.text((TX0 + 22, yy), k, 16, T2)
+        cv.text((TX1 - 22, yy), v, 16, col, anchor="rs")
+        yy += 28
+    cv.text((80, H2 - 20), "Les trois : XP faite en couleur de classe, repos en couleur de classe pâle et rayée, quêtes à "
+            "rendre en or pâle, dixièmes marqués ; mêmes réglages (textes, taille, mode édition).", 17, TX)
+    return cv.img
+
+
 def _hydra_neck(cv, p0, p3, w0=4, w1=8, head=62, flare=22, flare_len=130):
     """Cou d'hydre qui ne fait qu'un avec la tuile du logo : il part à l'horizontale du bord de la tuile (p0), avec
     deux congés en creux qui se fondent dans le liseré, se resserre jusqu'à l'épaisseur des autres cous, puis
@@ -4913,6 +5051,236 @@ def mockup_edit_mode():
     cv.text((PX0 + 24, PY0 + 404), "Remettre à sa place", 20, "text2")
     cv.text((PX0 + 24, PY0 + 442), "Ses réglages (Leveling · Barre)", 20, "accent")
     return cv.img
+
+
+
+def mockup_edit_test():
+    """Mode test du mode édition d'Hydre (idée 15 de la ROADMAP, maquette du 17/12/2026), comme celui d'HydreUI
+    (docs/maquette-ui-mode-test.png) : une quatrième tête « Mode test » sur la barre. Allumée, chaque élément d'Hydre
+    se remplit d'un exemple, comme en vrai : bouton des buffs avec un buff qui manque et sa touche, messages du LFG,
+    trajet du rangement, réunir les composants, repères du micro-menu, barre d'XP. Rien n'est lancé ni changé (un clic
+    sur l'exemple ne fait rien) ; coupée, ou à la fin du mode édition, tout revient. Paladin et persos inventés."""
+    from PIL import ImageChops, ImageFilter
+    import math as _m
+    old_accent = C["accent"]
+    C["accent"] = C["PALADIN"]  # depuis 0.7.132 : l'accent est la couleur de classe du perso en jeu
+    try:
+        W2, H2 = 2240, 1260
+        TX, T2, T3 = "#e4dccd", "#a89c88", "#8a7f6e"
+        cv = Canvas()
+        cv.img = Image.new("RGB", (W2, H2), (52, 60, 48))
+        cv.d = ImageDraw.Draw(cv.img)
+        cv.coins = True
+        cv.d.rectangle((0, 0, W2, 560), fill=(74, 86, 98))
+        cv.d.ellipse((-260, 420, 1100, 1200), fill=(60, 70, 52))
+        cv.d.ellipse((900, 480, 2600, 1300), fill=(66, 74, 54))
+        cv.img = Image.blend(cv.img, Image.new("RGB", (W2, H2), (0, 0, 0)), 0.45)
+        cv.d = ImageDraw.Draw(cv.img)
+        for x in range(0, W2, 64):
+            cv.d.line((x, 0, x, H2), fill=(44, 48, 46), width=1)
+        for y in range(0, H2, 64):
+            cv.d.line((0, y, W2, y), fill=(44, 48, 46), width=1)
+        cv.d.line((W2 // 2, 0, W2 // 2, H2), fill=rgb("label"), width=1)
+        cv.d.line((0, H2 // 2, W2, H2 // 2), fill=rgb("label"), width=1)
+        bx0, bx1 = 640, 1600
+        cv.d.rectangle((bx0 - 10, 1150, bx1 + 10, 1240), fill=(30, 26, 22), outline=(80, 66, 46), width=3)
+        for i in range(12):
+            x = bx0 + 6 + i * 80
+            cv.d.rectangle((x, 1162, x + 68, 1230), fill=(22, 20, 18), outline=(70, 60, 42), width=2)
+        seed = [40]
+
+        def plate(x0, y0, x1, y1, shadow=True):
+            seed[0] += 1
+            if shadow:
+                sh = Image.new("L", (int(x1 - x0) + 24, int(y1 - y0) + 24), 0)
+                ImageDraw.Draw(sh).rectangle((12, 14, sh.width - 12, sh.height - 8), fill=110)
+                sh = sh.filter(ImageFilter.GaussianBlur(6))
+                cv.img.paste(Image.new("RGB", sh.size, (0, 0, 0)), (int(x0) - 12, int(y0) - 12), sh)
+            pp = parchment(int(x1 - x0) + 8, int(y1 - y0) + 8, seed=seed[0])
+            cv.img.paste(pp, (int(x0) - 4, int(y0) - 4), pp)
+
+        def icon(name, cx, cy, n, color):
+            tex = Image.open(REPO / "Hydre" / "Media" / "Textures" / f"{name}.tga").convert("RGBA")
+            tex = tex.resize((n, n), Image.LANCZOS)
+            col = Image.new("RGB", (n, n), rgb(color))
+            cv.img.paste(ImageChops.multiply(tex.convert("RGB"), col), (int(cx - n / 2), int(cy - n / 2)),
+                         tex.getchannel("A"))
+
+        def element(box, name, sel=False):
+            x0, y0, x1, y1 = box
+            cv.rrect(box, 8, "accent", width=3 if sel else 2, alpha=255 if sel else 170)
+            if sel:
+                for cx, cy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                    cv.dot(cx, cy, 7, "white")
+            cv.label((x0 + 4, y0 - 10), name, 15, "accent")
+
+        def tlogo(x, y, n):
+            tex = Image.open(REPO / "Hydre" / "Media" / "Textures" / "LogoTint128.tga").convert("RGBA")
+            tex = tex.resize((n, n), Image.LANCZOS)
+            col = Image.new("RGB", (n, n), rgb("accent"))
+            cv.img.paste(ImageChops.multiply(tex.convert("RGB"), col), (int(x), int(y)), tex.getchannel("A"))
+
+        def head(x0, y0, x1, title, note=None):
+            tlogo(x0 + 18, y0 + 14, 26)
+            cv.label((x0 + 56, y0 + 34), title, 14, "accent")
+            if note:
+                cv.text((x1 - 18, y0 + 34), note, 15, "accent", anchor="rs")
+            cv.d.line((x0 + 18, y0 + 52, x1 - 18, y0 + 52), fill=rgb("accent"), width=1)
+
+        # ---- messages du LFG (montrés d'habitude seulement quand ton annonce est en ligne et qu'on t'a écrit)
+        LX0, LY0, LX1, LY1 = 100, 660, 640, 1000
+        plate(LX0, LY0, LX1, LY1)
+        head(LX0, LY0, LX1, "Messages reçus · 2", "Mortemines · exemple")
+        cv.text((LX0 + 18, LY0 + 84), "Ton groupe 3 / 5 · manque : tank, 1 dégâts", 16, T2)
+        y = LY0 + 104
+        for name, cls, sub, role, tag, tcol, msg in (
+                ("Chêne Rude", "WARRIOR", "guerrier · niv. 19 · il y a 1 min", "tank", "comble le tank qui manque",
+                 "gain", "salut, tank dispo pour mortemines ?"),
+                ("Lys Ardent", None, "classe inconnue · il y a 3 min", "heal", "soins déjà là", T3,
+                 "heal ici si besoin")):
+            if cls:
+                _cls_tile(cv, LX0 + 18, y + 30, cls, 32)
+            else:
+                _spell_tile(cv, LX0 + 18, y + 30, 32, "line2")
+                cv.text((LX0 + 34, y + 37), "?", 17, "text3", anchor="ms")
+            cv.text((LX0 + 62, y + 26), name, 18, cls or TX)
+            cv.text((LX0 + 62, y + 48), sub, 14, T3)
+            _role_icon(cv, LX0 + 70, y + 66, role, TX, r=7)
+            cv.text((LX0 + 84, y + 72), tag, 15, tcol)
+            cv.text((LX0 + 62, y + 96), "« " + msg + " »", 15, T2)
+            cv.text((LX1 - 18, y + 30), "Inviter", 16, "accent", anchor="rs")
+            cv.text((LX1 - 18, y + 54), "Répondre", 15, T2, anchor="rs")
+            y += 112
+            cv.d.line((LX0 + 18, y - 6, LX1 - 18, y - 6), fill=(70, 62, 50), width=1)
+        element((LX0 - 12, LY0 - 12, LX1 + 12, LY1 + 12), "Messages du LFG")
+
+        # ---- trajet du rangement (montré d'habitude seulement pendant un rangement)
+        RX0, RY0, RX1, RY1 = 1680, 230, 2140, 640
+        plate(RX0, RY0, RX1, RY1)
+        head(RX0, RY0, RX1, "Ranger tout le compte", "2 / 5 faits")
+        y = RY0 + 90
+        for who, cls, rows in (
+                ("Sauge Vivace", "HUNTER", (("Relever le courrier", True), ("Sortir de la banque : 14 objets", True),
+                                             ("Envoyer à Basile Grain : 6 objets", False))),
+                ("Basile Grain", "WARRIOR", (("Relever le courrier", False), ("Ranger en banque : 6 objets", False)))):
+            _cls_tile(cv, RX0 + 18, y, cls, 26)
+            cv.text((RX0 + 54, y + 7), who, 18, cls)
+            if who == "Sauge Vivace":
+                cv.text((RX1 - 18, y + 7), "EN JEU", 13, "accent", anchor="rs")
+            y += 34
+            for t, done in rows:
+                cv.rrect((RX0 + 56, y - 13, RX0 + 72, y + 3), 3, "accent" if done else "bg")
+                if not done:
+                    cv.rrect((RX0 + 56, y - 13, RX0 + 72, y + 3), 3, "gold", width=2)
+                cv.text((RX0 + 84, y + 2), t, 16, T3 if done else TX)
+                y += 30
+            y += 22
+        element((RX0 - 12, RY0 - 12, RX1 + 12, RY1 + 12), "Trajet du rangement")
+
+        # ---- réunir les composants (même fenêtre libre, autre exemple : à droite, sous le trajet)
+        FX0, FY0, FX1, FY1 = 1680, 700, 2140, 940
+        plate(FX0, FY0, FX1, FY1)
+        head(FX0, FY0, FX1, "Réunir les composants")
+        cv.text((FX0 + 18, FY0 + 86), "Travail du cuir de ", 17, TX)
+        cv.text((FX0 + 18 + cv.width("Travail du cuir de ", 17), FY0 + 86), "Sauge Vivace", 17, "HUNTER")
+        y = FY0 + 124
+        for t, done in (("Thalia : envoyer 20 cuirs légers", True), ("Thalia : envoyer 8 fils grossiers", False),
+                        ("Sauge : relever le courrier", False)):
+            cv.rrect((FX0 + 22, y - 13, FX0 + 38, y + 3), 3, "accent" if done else "bg")
+            if not done:
+                cv.rrect((FX0 + 22, y - 13, FX0 + 38, y + 3), 3, "gold", width=2)
+            cv.text((FX0 + 50, y + 2), t, 16, T3 if done else TX)
+            y += 30
+        element((FX0 - 12, FY0 - 12, FX1 + 12, FY1 + 12), "Réunir les composants")
+
+        # ---- bouton des buffs (montré d'habitude seulement quand un buff manque) : exemple, choisi
+        BN, BXc, BYc = 84, 860, 520
+        plate(BXc - BN / 2 - 6, BYc - BN / 2 - 6, BXc + BN / 2 + 6, BYc + BN / 2 + 6)
+        n = BN - 12
+        im = Image.new("RGB", (n, n), (38, 40, 92))
+        dd = ImageDraw.Draw(im)
+        for i in range(12):
+            k = i / 12
+            dd.ellipse((n * (0.05 + k * 0.2), n * (0.05 + k * 0.2), n * (0.95 - k * 0.2), n * (0.95 - k * 0.2)),
+                       fill=(int(150 + 90 * k), int(110 + 70 * k), int(60 + 40 * k)))
+        dd.polygon([(n * 0.5, n * 0.14), (n * 0.8, n * 0.3), (n * 0.5, n * 0.86), (n * 0.2, n * 0.3)],
+                   fill=(250, 236, 190))
+        cv.img.paste(im, (int(BXc - n / 2), int(BYc - n / 2)))
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            cv.text((BXc + n / 2 - 4 + dx, BYc - n / 2 + 20 + dy), "S3", 18, "#000000", weight="Medium", anchor="rs")
+        cv.text((BXc + n / 2 - 4, BYc - n / 2 + 20), "S3", 18, "#6fa8ff", weight="Medium", anchor="rs")
+        cv.text((BXc, BYc + BN / 2 + 46), "Bénédiction de puissance", 16, TX, anchor="ms")
+        cv.text((BXc, BYc + BN / 2 + 68), "sur Chêne Rude · exemple", 15, T2, anchor="ms")
+        element((BXc - BN / 2 - 16, BYc - BN / 2 - 16, BXc + BN / 2 + 16, BYc + BN / 2 + 16), "Buffs", sel=True)
+
+        # ---- micro-menu (toujours là) : repères d'exemple (courrier, talents, quêtes, amis)
+        MY = 1040
+        items = [("MicroChar32", None), ("MicroBook32", None), ("MicroTalents32", ("dot", "accent")),
+                 ("MicroQuests32", ("6", "gold")), ("MicroMail32", ("dot", "accent")), ("MicroSocial32", ("3", "gain")),
+                 ("MicroBags32", ("12", T2)), ("MicroMenu32", None)]
+        mx0 = 1680
+        mx1 = mx0 + len(items) * 52 + 110
+        plate(mx0, MY - 25, mx1, MY + 25)
+        for i, (nm, mark) in enumerate(items):
+            icx = mx0 + 30 + i * 52
+            icon(nm, icx, MY, 26, "accent")
+            if mark:
+                if mark[0] == "dot":
+                    cv.dot(int(icx + 13), int(MY - 12), 4, mark[1])
+                else:
+                    cv.text((icx + 17, MY - 8), mark[0], 13, mark[1], weight="Medium", anchor="ms")
+        cv.text((mx1 - 52, MY), "21:47", 20, TX, weight="Medium", anchor="mm")
+        element((mx0 - 14, MY - 38, mx1 + 14, MY + 38), "Micro-menu")
+
+        # ---- barre d'XP (cachée au niveau maximum : l'exemple la montre quand même)
+        _xp_bar(cv, 520, 1560, 1104, 10, size=16)
+        element((488, 1060, 1592, 1128), "Barre d'XP")
+
+        # ---- barre du mode édition : quatre têtes, « Mode test » allumée
+        hx, hy = W2 // 2, 196
+        for ang, lab, ico, on in ((-162, "Grille · 16", _ico_grid, True), (-114, "Aimant", _ico_magnet, True),
+                                  (-66, "Mode test", _ico_test, True), (-18, "Tout remettre", _ico_reset, False)):
+            t_ = _m.radians(ang)
+            bx, by = hx + 120 * _m.cos(t_), hy + 120 * _m.sin(t_)
+            cv.d.line((hx + 40 * _m.cos(t_), hy + 40 * _m.sin(t_), bx - 30 * _m.cos(t_), by - 30 * _m.sin(t_)),
+                      fill=rgb("accent" if on else "label"), width=4)
+            cv.dot(int(bx), int(by), 30, "bg")
+            cv.d.ellipse((bx - 30, by - 30, bx + 30, by + 30), outline=rgb("accent" if on else "label"), width=2)
+            ico(cv, bx, by, 12, "accent" if on else "text2")
+            cv.text((bx + (-44 if ang < -100 else 44), by + 6), lab, 16, "text2", anchor="rs" if ang < -100 else "ls")
+        cv.rrect((hx - 70, hy + 60, hx + 70, hy + 98), 19, "bg")
+        cv.rrect((hx - 70, hy + 60, hx + 70, hy + 98), 19, "accent", width=2)
+        cv.text((hx, hy + 86), "Terminer", 18, "accent", anchor="ms")
+        cv.text((hx + 70, hy + 136), "Mode test : chaque élément montre un exemple, rien n'est lancé ni changé ; "
+                "à la fin du mode édition, tout revient", 17, "text2", anchor="ms")
+
+        # ---- panneau de l'élément choisi (bouton des buffs)
+        PX0, PY0, PX1, PY1 = 140, 250, 540, 620
+        _hydra_neck(cv, (hx - 41, hy - 2), (PX1 - 80, PY0 - 4))
+        cv.rrect((hx - 42, hy - 42, hx + 42, hy + 42), 18, "accent")
+        cv.rrect((hx - 38, hy - 38, hx + 38, hy + 38), 15, "bg")
+        tlogo(hx - 36, hy - 36, 72)
+        plate(PX0, PY0, PX1, PY1)
+        cv.text((PX0 + 24, PY0 + 44), "Buffs à la volée", 22, TX)
+        cv.text((PX0 + 24, PY0 + 72), "module Buffs · le bouton", 17, T2)
+        cv.d.line((PX0 + 24, PY0 + 92, PX1 - 24, PY0 + 92), fill=(70, 62, 50), width=1)
+
+        def boxes(yy, pairs):
+            for i, (lab, val) in enumerate(pairs):
+                bxx = PX0 + 24 + i * 180
+                cv.text((bxx, yy + 30), lab, 19, T2)
+                cv.rrect((bxx + 30, yy, bxx + 150, yy + 44), 8, "#141210", alpha=140)
+                cv.text((bxx + 132, yy + 30), val, 20, TX, anchor="rs")
+
+        cv.label((PX0 + 24, PY0 + 128), "Position", 15, "accent")
+        boxes(PY0 + 142, (("X", "-300"), ("Y", "-70")))
+        cv.label((PX0 + 24, PY0 + 234), "Taille", 15, "accent")
+        boxes(PY0 + 248, (("", "42"),))
+        cv.d.line((PX0 + 24, PY0 + 312, PX1 - 24, PY0 + 312), fill=(70, 62, 50), width=1)
+        cv.text((PX0 + 24, PY0 + 344), "Ses réglages (Buffs et auras · Affichage)", 17, "accent")
+        return cv.img
+    finally:
+        C["accent"] = old_accent
 
 
 
@@ -12165,6 +12533,8 @@ def main() -> int:
                      ("maquette-fenetre-principale-parchemin.png", mockup_main_parchment),
                      ("maquette-client-parchemin.png", mockup_client_parchment),
                      ("maquette-micro-menu-parchemin.png", mockup_micro_menu_parchment),
+                     ("maquette-mode-edition-test.png", mockup_edit_test),
+                     ("maquette-progression-barre-xp-parchemin.png", mockup_xp_bar_parchment),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-fenetres-style.png", mockup_window_style),

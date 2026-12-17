@@ -16,7 +16,11 @@
 --     hidden = "pendant un rangement", -- quand on le voit (cadre pâle s'il est caché)
 --     resize = { minW, maxW, minH, maxH, apply = function(w, h) end }, -- facultatif : taille réglable
 --     settings = function() end,       -- facultatif : ouvre ses réglages
+--     test = function(on) end,         -- facultatif : mode test (0.7.141), montrer (on) ou retirer un exemple
 --   })
+-- Mode test (0.7.141, docs/maquette-mode-edition-test.png, comme celui d'HydreUI) : tête « Mode test » de la barre ;
+-- allumé, chaque élément montre un exemple, comme en vrai (son cadre se fait transparent, son nom passe au-dessus) ;
+-- rien n'est lancé ni changé (les clics restent au mode édition). Coupé à la fin du mode édition.
 -- Puis, pour placer son cadre : Hydre.Edit:Place("tidy") ; après l'avoir glissé lui-même : Hydre.Edit:Save("tidy").
 -- Sa place est rangée dans HydreDB.layout[clé] = { x, y, w, h } (unités de l'écran, depuis son centre).
 local Hydre = _G.Hydre
@@ -37,6 +41,7 @@ local active, wasOpen = false, false
 local overlay, bar, panel
 local movers, gridLines = {}, {}
 local selected
+local testing = false
 
 local SNAP = 8          -- distance (unités de l'écran) en dessous de laquelle un bord s'accroche
 local GRID_MIN, GRID_MAX = 2, 64
@@ -122,6 +127,8 @@ function E:Register(def)
 end
 
 function E:Unregister(key)
+	local def = defs[key]
+	if testing and def and def.test then pcall(def.test, false) end
 	defs[key] = nil
 	for i, k in ipairs(order) do
 		if k == key then table.remove(order, i) break end
@@ -423,6 +430,22 @@ local function placeNudgers(m)
 	end
 end
 
+-- Fond, nom et texte du cadre d'un élément : pâle s'il est caché ; en mode test, transparent, nom au-dessus.
+local function paintMover(m)
+	local frame = m.def.get and m.def.get()
+	m.ghost = not testing and not (frame and frame:IsShown())
+	m.bg:SetShown(not testing)
+	m.bg:SetAlpha(m.ghost and 0.55 or 0.75)
+	m.name:SetTextColor(T:RGB(m.ghost and "text2" or "accent"))
+	m.name:ClearAllPoints()
+	if testing then
+		m.name:SetPoint("BOTTOMLEFT", m, "TOPLEFT", 2, 5)
+	else
+		m.name:SetPoint("TOPLEFT", 10, -9)
+	end
+	m.hint:SetText((m.ghost and m.def.hidden) and L.EDIT_SHOWN_WHEN:format(m.def.hidden) or "")
+end
+
 local function choose(m)
 	selected = m
 	placeNudgers(m)
@@ -441,7 +464,6 @@ local function mover(def)
 		m.bg = Widgets:Parchment(m, "small") -- parchemin, liseré de la couleur de classe (0.7.138)
 		Widgets:Border(m, "accent")
 		m.name = Widgets:Label(m, def.name, "accent")
-		m.name:SetPoint("TOPLEFT", 10, -9)
 		m.hint = Widgets:Text(m, "small", "text3")
 		m.hint:SetPoint("CENTER")
 		m:RegisterForClicks("LeftButtonUp")
@@ -485,11 +507,7 @@ local function mover(def)
 		movers[def.key] = m
 	end
 	m.def = def
-	local frame = def.get and def.get()
-	m.ghost = not (frame and frame:IsShown())
-	m.bg:SetAlpha(m.ghost and 0.55 or 0.75)
-	m.name:SetTextColor(T:RGB(m.ghost and "text2" or "accent"))
-	m.hint:SetText(m.ghost and def.hidden and L.EDIT_SHOWN_WHEN:format(def.hidden) or "")
+	paintMover(m)
 	setMover(m, placeOf(def))
 	m:Show()
 	return m
@@ -637,8 +655,8 @@ function refreshPanel()
 end
 
 ---------------------------------------------------------------------------
--- Barre « Hydre » (maquette validée le 03/12/2026) : le logo au centre, trois têtes au bout de leur cou
--- (Grille : clic montrer / cacher, molette taille de 2 en 2 ; Aimant : magnétisme ; Tout remettre), cou turquoise =
+-- Barre « Hydre » (maquette validée le 03/12/2026) : le logo au centre, quatre têtes au bout de leur cou
+-- (Grille : clic montrer / cacher, molette taille de 2 en 2 ; Aimant : magnétisme ; Mode test, 0.7.141 ; Tout remettre), cou turquoise =
 -- activé, gris = coupé ; « Terminer » dessous ; se glisse par le logo. Un quatrième cou relie le logo au panneau de
 -- l'élément choisi.
 ---------------------------------------------------------------------------
@@ -652,7 +670,7 @@ end
 
 local function paintHeads()
 	local s = settings()
-	for key, on in pairs({ grid = s.editGrid, snap = s.editSnap, reset = false }) do
+	for key, on in pairs({ grid = s.editGrid, snap = s.editSnap, test = testing, reset = false }) do
 		local h = heads[key]
 		local c = on and "accent" or "label"
 		h.neck:SetVertexColor(T:RGB(c))
@@ -660,6 +678,31 @@ local function paintHeads()
 		h.icon:SetVertexColor(T:RGB(h:IsMouseOver() and "white" or (on and "accent" or "text2")))
 	end
 	setGridLabel()
+end
+
+-- Mode test allumé ou coupé : chaque élément montre ou retire son exemple, puis les cadres suivent (taille, fond).
+local function setTest(on)
+	if testing == on then return end
+	testing = on
+	for _, key in ipairs(order) do
+		local def = defs[key]
+		if def and def.test then
+			local ok, err = pcall(def.test, on) -- une erreur d'un élément : signalée, les autres continuent
+			if not ok then _G.geterrorhandler()(err) end
+		end
+	end
+	if overlay then overlay.shade:SetShown(not on) end -- voile sombre enlevé : les couleurs comme en jeu
+	if active then
+		for _, key in ipairs(order) do
+			local m = movers[key]
+			if m and m:IsShown() and defs[key] then
+				setMover(m, placeOf(defs[key]))
+				paintMover(m)
+			end
+		end
+		choose(selected)
+	end
+	if heads.test then paintHeads() end
 end
 
 local function resetAll()
@@ -757,9 +800,9 @@ local function buildBar()
 	end)
 	Widgets:SetTooltip(logo, L.EDIT_TITLE, L.EDIT_LOGO_TIP)
 	bar.logo = logo
-	-- les trois têtes (angles comptés depuis la droite, vers le haut)
+	-- les quatre têtes (angles comptés depuis la droite, vers le haut)
 	local s = settings()
-	head("grid", 150, T.tex.grid, "", L.EDIT_GRID_TIP, function()
+	head("grid", 162, T.tex.grid, "", L.EDIT_GRID_TIP, function()
 		s.editGrid = not s.editGrid
 		drawGrid()
 	end)
@@ -769,7 +812,8 @@ local function buildBar()
 		drawGrid()
 		paintHeads()
 	end)
-	head("snap", 90, T.tex.magnet, L.EDIT_SNAP, L.EDIT_SNAP_TIP, function() s.editSnap = not s.editSnap end)
+	head("snap", 114, T.tex.magnet, L.EDIT_SNAP, L.EDIT_SNAP_TIP, function() s.editSnap = not s.editSnap end)
+	head("test", 66, T.tex.play, L.EDIT_TEST, L.EDIT_TEST_TIP, function() setTest(not testing) end)
 	-- tout remettre : demandé d'abord, dans une petite bulle sous la tête (Oui / Non)
 	local ask = CreateFrame("Frame", nil, bar)
 	ask:SetFrameLevel(bar:GetFrameLevel() + 10)
@@ -786,7 +830,7 @@ local function buildBar()
 	no:SetPoint("LEFT", yes, "RIGHT", 8, 0)
 	ask:SetSize(math.max(askText:GetStringWidth(), yes:GetWidth() + no:GetWidth() + 8) + 20, 26 + 9 + 8 + 12 + 14)
 	ask:Hide()
-	head("reset", 30, T.tex.reload, L.EDIT_RESET_ALL, L.EDIT_RESET_ALL_TIP, function()
+	head("reset", 18, T.tex.reload, L.EDIT_RESET_ALL, L.EDIT_RESET_ALL_TIP, function()
 		ask:ClearAllPoints()
 		ask:SetPoint("TOPLEFT", heads.reset, "BOTTOMLEFT", 0, -8)
 		ask:SetShown(not ask:IsShown())
@@ -907,6 +951,7 @@ local function build()
 	local shade = overlay:CreateTexture(nil, "BACKGROUND")
 	shade:SetAllPoints()
 	shade:SetColorTexture(0, 0, 0, 0.45)
+	overlay.shade = shade
 	overlay.axisV = overlay:CreateTexture(nil, "BACKGROUND", nil, 2)
 	overlay.axisV:SetColorTexture(T:RGB("label"))
 	overlay.axisV:SetWidth(1)
@@ -946,6 +991,7 @@ local function build()
 end
 
 function E:IsActive() return active end
+function E:IsTesting() return testing end
 
 function E:Enter()
 	if active then return end
@@ -978,6 +1024,7 @@ end
 
 function E:Exit()
 	if not active then return end
+	setTest(false) -- les exemples partent avant que les éléments reprennent leur place
 	active = false
 	Hydre:Off("PLAYER_REGEN_DISABLED", E)
 	selected = nil

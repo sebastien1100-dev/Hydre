@@ -495,7 +495,7 @@ module = Hydre:RegisterModule({
 		beastSeen = {},        -- [famille] = rangs de techniques vus sur des familiers (relevé d'Hydre)
 		beastCosts = {},       -- [« technique#rang »] = coût complet en points (liste construite par Hydre)
 		-- barre d'XP (0.7.29, Modules/Progression/XPBarUI.lua) : réglages du compte ; place et taille : mode édition
-		bar = { show = true, hideMax = true, texts = "above", level = true, pct = true, left = true, rest = true,
+		bar = { show = true, hideMax = true, texts = "above", bg = false, level = true, pct = true, left = true, rest = true,
 			quests = true, rate = true, eta = true, session = false },
 	},
 	pages = {

@@ -345,6 +345,7 @@ local function build()
 			W.frame:Show()
 			W:Select("buffs")
 		end,
+		test = function(on) B:Test(on) end,
 	})
 	Hydre.Edit:Place("buffs")
 end
@@ -371,8 +372,7 @@ function B.KindText(kind)
 		or (kind == "around" and L.BUF_K_AROUND) or L.BUF_K_GROUP
 end
 
-local function paint()
-	local e = B.queue[1]
+local function paint(e)
 	if not e then return end
 	local c = Data:Get(Data:Key()) or {}
 	btn.icon:SetItem(B.SpellIcon(e.id), B.EdgeColor(e, c.class, module.db.compact))
@@ -392,6 +392,7 @@ function B:Update()
 	self.queue, self.units, self.all = q, units, all
 	if Hydre.Buffs.Allies then Hydre.Buffs.Allies:Update(all) end
 	if Hydre.Buffs.RefreshPage then Hydre.Buffs.RefreshPage() end
+	if B.testing then return end -- mode test du mode édition : l'exemple reste jusqu'à la fin
 	if InCombatLockdown() then
 		dirty = true
 		return
@@ -411,13 +412,42 @@ function B:Update()
 		end
 		btn:SetAttribute("spell", e.id)
 		btn:SetAttribute("unit", e.unit)
-		paint()
+		paint(e)
 		btn:Show()
 	else
 		-- rien à buffer : macro vidée aussi, sinon la touche (qui clique le bouton même caché) rejouerait la dernière
 		btn:SetAttribute("type", "spell")
 		btn:SetAttribute("macrotext", nil)
 		btn:SetAttribute("spell", nil)
+		btn:Hide()
+	end
+end
+
+-- Mode test du mode édition (0.7.141) : le bouton montre un exemple (premier buff de ta classe, sur un guerrier
+-- inventé), sans rien à lancer : sort et macro vidés, la touche et le clic ne font rien. Coupé : tout revient.
+local function example()
+	local c = Data:Get(Data:Key()) or {}
+	local list = c.class == "PALADIN" and M.BLESSINGS or M.SPELLS[c.class or ""]
+	local first = list and list[1]
+	local names = Data.DEMO_NAMES and Data.DEMO_NAMES.WARRIOR
+	return { id = first and first.ranks[1][1] or 1243, rank = 1, kind = "group", class = "WARRIOR",
+		name = names and names[1][1] or "?" }
+end
+
+function B:Test(on)
+	if InCombatLockdown() then return end
+	B.testing = on and true or false
+	if not btn then build() end
+	if on then
+		btn:SetAttribute("type", "spell")
+		btn:SetAttribute("macrotext", nil)
+		btn:SetAttribute("spell", nil)
+		layout()
+		paint(example())
+		btn:Show()
+	elseif module and module.running then
+		B:Update()
+	else
 		btn:Hide()
 	end
 end

@@ -34,6 +34,7 @@ function UI:SetModule(m)
 			point = "TOPRIGHT", w = W, h = 420,
 			x = function() return _G.UIParent:GetWidth() / 2 - 80 end, y = 200,
 			get = function() return win end,
+			test = function(on) UI:Test(on) end,
 		})
 	end
 end
@@ -64,7 +65,7 @@ local function itemsText(list)
 			parts[#parts + 1] = L.REP_TIDY_MORE:format(#list - 3)
 			break
 		end
-		parts[#parts + 1] = ("%s %d"):format(itemName(it.id), it.n)
+		parts[#parts + 1] = ("%s %d"):format(it.name or itemName(it.id), it.n)
 	end
 	return table.concat(parts, " · ")
 end
@@ -200,7 +201,7 @@ local TAGS = { send = "REP_TIDY_TAG_SEND", recv = "REP_TIDY_TAG_RECV", stash = "
 
 -- « Malachite 6 : 4 dans le courrier, 1 de Freezy Mercury » (d'où vient chaque objet ; demande du joueur)
 local function itemLine(it, chars)
-	local text = ("%s %d"):format(itemName(it.id), it.n)
+	local text = ("%s %d"):format(it.name or itemName(it.id), it.n)
 	if not it.from then return text end
 	local parts = {}
 	if it.from.mail then parts[#parts + 1] = L.REP_TIDY_SRC_MAIL:format(it.from.mail) end
@@ -218,8 +219,11 @@ local function itemLine(it, chars)
 	return text .. " : " .. table.concat(parts, ", ")
 end
 
+local testing, wasShown = false, false -- mode test du mode édition (0.7.141)
+local paint
+
 function UI:Refresh()
-	if not (win and win:IsShown() and module) then return end
+	if testing or not (win and win:IsShown() and module) then return end
 	local tidy = module.db.tidy
 	if not (tidy and tidy.plan) then return win:Hide() end
 	local chars = Hydre.db.chars
@@ -248,11 +252,6 @@ function UI:Refresh()
 	if nc then
 		prog = prog .. " · " .. (meBusy and L.REP_TIDY_THEN or L.REP_TIDY_NEXT):format(T:Wrap(Data:DisplayName(nc), nc.class or "text"))
 	end
-	win.progress:SetText(prog)
-	win.bar:SetValue(total > 0 and done / total or 0, "accent")
-	for _, h in ipairs(win.heads) do h:Hide(); h.hl:Hide() end
-	for _, l in ipairs(win.lines) do l:Hide() end
-	for _, s in ipairs(win.seps) do s:Hide() end
 	-- messages pour les lignes qui viennent de se cocher (tous les blocs, même ceux hors de la fenêtre) ; seule la
 	-- suite est montrée : les persos et les lignes déjà faits disparaissent (0.7.27, demande du joueur)
 	local todo = {}
@@ -269,6 +268,17 @@ function UI:Refresh()
 		end
 		if not b.done and #left > 0 then todo[#todo + 1] = { b = b, lines = left } end
 	end
+	seen.at = tidy.at
+	paint(todo, chars, prog, total > 0 and done / total or 0)
+end
+
+-- Dessine les blocs à faire (todo : { b = bloc, lines = lignes pas encore faites }), l'avancement (texte, part faite).
+paint = function(todo, chars, prog, frac)
+	win.progress:SetText(prog)
+	win.bar:SetValue(frac, "accent")
+	for _, h in ipairs(win.heads) do h:Hide(); h.hl:Hide() end
+	for _, l in ipairs(win.lines) do l:Hide() end
+	for _, s in ipairs(win.seps) do s:Hide() end
 	win.offset = math.max(0, math.min(win.offset or 0, #todo - 1))
 	local y, nl, shown = 4, 0, 0
 	for bi, v in ipairs(todo) do
@@ -340,7 +350,6 @@ function UI:Refresh()
 			y = y + 8
 		end
 	end
-	seen.at = tidy.at
 	-- blocs hors de la fenêtre : « molette : 3 autres persos »
 	local hidden = #todo - shown
 	win.more:SetShown(hidden > 0)
@@ -358,6 +367,41 @@ function UI:Refresh()
 		return win:SetHeight(78)
 	end
 	win:SetHeight(78 + y + PAD)
+end
+
+-- Mode test du mode édition (0.7.141) : un trajet d'exemple (persos inventés), même sans rangement en cours.
+-- Coupé : la fenêtre revient comme avant (le vrai trajet, ou cachée).
+function UI:Test(on)
+	if on then
+		wasShown = win ~= nil and win:IsShown()
+		testing = true
+		if not win then build() end
+		win:SetScale(Hydre.Window:Scale())
+		Hydre.Edit:Place("tidy")
+		win:Show()
+		local names = Data.DEMO_NAMES or {}
+		local function pick(class, i) return names[class] and names[class][i] and names[class][i][1] or "?" end
+		local chars = {
+			["ex:h"] = { name = pick("HUNTER", 1), class = "HUNTER", level = 31 },
+			["ex:w"] = { name = pick("WARRIOR", 1), class = "WARRIOR", level = 27 },
+		}
+		local wool, dust = { name = L.EDIT_EX_ITEM_4, n = 14 }, { name = L.EDIT_EX_ITEM_5, n = 6 }
+		local todo = {
+			{ b = { key = "ex:h", ingame = true, tags = { "send" } }, lines = {
+				{ kind = "out", state = "now", items = { wool } },
+				{ kind = "send", to = "ex:w", state = "later", items = { wool, dust } } } },
+			{ b = { key = "ex:w", tags = { "recv" } }, lines = {
+				{ kind = "mail", state = "later", items = { wool, dust } },
+				{ kind = "stash", state = "later", items = { wool, dust } } } },
+		}
+		local prog = L.FW_PROGRESS:format(2, 2, 6) .. " · "
+			.. L.REP_TIDY_THEN:format(T:Wrap(chars["ex:w"].name, "WARRIOR"))
+		paint(todo, chars, prog, 2 / 6)
+	else
+		testing = false
+		if wasShown then self:Refresh() elseif win then win:Hide() end
+		wasShown = false
+	end
 end
 
 -- Titre d'une ligne : « Relever le courrier », « Envoyer à Lise Clairval »...

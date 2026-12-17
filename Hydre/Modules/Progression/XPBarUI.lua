@@ -149,21 +149,46 @@ local function tex(f, layer, sub, color, alpha)
 	return t
 end
 
+-- Habillage (docs/maquette-progression-barre-xp-parchemin.png, C, 0.7.142) : barre aux bords rongés (masque) sur
+-- une bande fine de parchemin ; réglage « Fond en parchemin » : la bande large de A, sous la barre et ses textes.
+-- XP faite en couleur de classe, repos en couleur de classe pâle et rayée (l'accent est la couleur de classe depuis
+-- 0.7.132 : le repos ne s'en distinguait plus), quêtes à rendre en or pâle, piste en creux sombre.
+local BAND_X, BAND_Y = 18, 26 -- bande large : déborde de la barre (côtés, haut et bas, pour les textes)
+
 local function newBar(parent, name)
 	local f = CreateFrame("Frame", name, parent)
-	f.track = tex(f, "BACKGROUND", 0, "tile", 0.95)
+	f.strip = Widgets:Parchment(f, "bar")
+	f.strip:ClearAllPoints()
+	f.strip:SetPoint("TOPLEFT", -10, 7)
+	f.strip:SetPoint("BOTTOMRIGHT", 10, -7)
+	f.band = Widgets:Parchment(f, "bar")
+	f.band:ClearAllPoints()
+	f.band:SetPoint("TOPLEFT", -BAND_X, BAND_Y)
+	f.band:SetPoint("BOTTOMRIGHT", BAND_X, -BAND_Y)
+	f.mask = f:CreateMaskTexture()
+	f.mask:SetTexture(T.tex.xpMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	f.mask:SetAllPoints()
+	f.track = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+	f.track:SetColorTexture(0.03, 0.027, 0.024, 0.85)
 	f.track:SetAllPoints()
 	f.done = tex(f, "ARTWORK", 0, "text")
 	f.done:SetPoint("TOPLEFT")
 	f.done:SetPoint("BOTTOMLEFT")
-	f.rest = tex(f, "ARTWORK", 0, "accent", 0.85)
+	f.rest = tex(f, "ARTWORK", 0, "text", 0.85)
 	f.rest:SetPoint("TOPLEFT", f.done, "TOPRIGHT")
 	f.rest:SetPoint("BOTTOMLEFT", f.done, "BOTTOMRIGHT")
+	f.stripes = f:CreateTexture(nil, "ARTWORK", nil, 1)
+	f.stripes:SetTexture(T.tex.stripes, "REPEAT", "REPEAT")
+	f.stripes:SetHorizTile(true)
+	f.stripes:SetVertTile(true)
+	f.stripes:SetAllPoints(f.rest)
 	f.quest = tex(f, "ARTWORK", 0, "gold", 0.45)
 	f.quest:SetPoint("TOPLEFT", f.rest, "TOPRIGHT")
 	f.quest:SetPoint("BOTTOMLEFT", f.rest, "BOTTOMRIGHT")
 	f.ticks = {}
 	for i = 1, TICKS - 1 do f.ticks[i] = tex(f, "OVERLAY", 0, "outer", 0.6) end
+	for _, t in ipairs({ f.track, f.done, f.rest, f.stripes, f.quest }) do t:AddMaskTexture(f.mask) end
+	for _, t in ipairs(f.ticks) do t:AddMaskTexture(f.mask) end
 	-- textes plus lisibles sur le décor du jeu : taille normale, ombre sombre
 	f.texts = {}
 	for i, spot in ipairs(SPOTS) do
@@ -184,7 +209,13 @@ local function newBar(parent, name)
 		local w = self:GetWidth()
 		local done, rest, q = XP:BarParts(d.xp, d.max, d.rested, d.qxp)
 		if d.maxed then done, rest, q = 1, 0, 0 end
-		self.done:SetColorTexture(T:RGB(d.class or "text"))
+		local r, g, b = T:RGB(d.class or "text")
+		self.done:SetColorTexture(r, g, b)
+		self.rest:SetColorTexture(r + (1 - r) * 0.55, g + (1 - g) * 0.55, b + (1 - b) * 0.55) -- couleur de classe pâle
+		self.stripes:SetVertexColor(r, g, b, 0.8)
+		self.stripes:SetShown(rest > 0)
+		self.band:SetShown(s.bg == true)
+		self.strip:SetShown(s.bg ~= true)
 		self.done:SetWidth(math.max(0.01, w * done))
 		self.done:SetShown(done > 0)
 		self.rest:SetWidth(math.max(0.01, w * rest))
@@ -239,11 +270,35 @@ local function settings() return module.db.bar end
 
 local refreshView
 
+-- Mode test du mode édition (0.7.141) : la barre montre un exemple (niveau 34 à 46 %, repos, quêtes à rendre),
+-- même cachée d'habitude (niveau maximum, barre coupée). Coupé : la vraie barre revient.
+local testing = false
+
+local function example()
+	local c = Data:Current() or {}
+	return { name = Data:DisplayName(c), class = c.class, level = 34, maxed = false, xp = 18950, max = 41200,
+		rested = 4300, qn = 3, qxp = 5200, rate = 14200, fromSession = true, eta = 4800, sxp = 9100, sdur = 2400 }
+end
+
+function UI:Test(on)
+	testing = on and true or false
+	if not bar then return end
+	if testing then
+		Widgets:HideDetail(bar)
+		bar:Show()
+		bar:Draw(example(), settings(), true)
+	else
+		UI:Update()
+	end
+end
+
 function UI:Update()
 	if not (module and module.running) then return end
 	local s = settings()
 	local d = state()
-	if bar then
+	if bar and testing then
+		bar:Draw(example(), s, true) -- taille changée dans le mode édition : l'exemple suit
+	elseif bar then
 		local show = s.show and d and not (s.hideMax and d.maxed)
 		bar:SetShown(show and true or false)
 		if show then bar:Draw(d, s, s.texts ~= "hover" or bar.hover) end
@@ -353,6 +408,12 @@ function UI:Build(root)
 		UI:Update()
 	end)
 	row(L.PROG_BAR_TEXTS, nil, view.texts)
+	-- fond en parchemin (0.7.142) : la bande large sous la barre et ses textes ; coupé, une bande fine
+	view.bg = Widgets:Switch(view, function(checked)
+		settings().bg = checked
+		UI:Update()
+	end)
+	row(L.PROG_BAR_BG, nil, view.bg)
 
 	-- colonne « Textes affichés »
 	local tl = Widgets:Section(view, L.PROG_BAR_COL_TEXTS)
@@ -401,6 +462,7 @@ refreshView = function(d)
 	view.show:SetChecked(s.show)
 	view.hideMax:SetChecked(s.hideMax)
 	view.texts:SetChecked(s.texts == "hover")
+	view.bg:SetChecked(s.bg == true)
 	local p = d and pieces(d) or {}
 	for _, t in ipairs(TEXTS) do
 		local r = view.rows[t[1]]
@@ -458,6 +520,7 @@ function UI:Start(mod)
 			UI:RefreshView()
 		end },
 		settings = openSettings,
+		test = function(on) UI:Test(on) end,
 	})
 	Hydre.Edit:Place("xpbar")
 	for _, event in ipairs({ "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION", "PLAYER_LEVEL_UP", "PLAYER_UPDATE_RESTING" }) do

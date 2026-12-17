@@ -315,3 +315,16 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
    le volet couvre bien la page, même parchemin, rien ne transparaît dessous.
 3. Mode édition : panneau, cadres des éléments (liseré de couleur), bulle « tout remettre » en parchemin.
 4. Curseur, barre d'XP : aperçu lisible sur fond sombre léger. Aucune erreur Lua.
+
+## Mode test du mode édition (0.7.141, redémarrage du jeu : nouvelle texture)
+
+1. /hydre edit : quatre têtes (Grille, Aimant, Mode test au triangle, Tout remettre), noms lisibles, rien ne déborde.
+2. Clic sur « Mode test » : cou et tête en couleur de classe ; le voile sombre part ; les cadres des éléments deviennent
+   transparents, leur nom passe au-dessus.
+3. Exemples : bouton des buffs (premier buff de ta classe, sur un guerrier inventé, ta touche), messages du LFG (deux
+   joueurs, « Mortemines · exemple »), réunir les composants, trajet du rangement (deux persos inventés), barre d'XP
+   (niveau 34, repos, quêtes ; même au niveau maximum). Glisser un élément : l'exemple suit ; la barre d'XP se
+   redimensionne par un coin.
+4. Pendant le mode test, la touche des buffs ne lance rien ; aucun message dans le chat.
+5. Recouper « Mode test », puis « Terminer » (ou Échap, ou un combat) : chaque élément revient comme avant (vrai trajet
+   s'il y en avait un, sinon caché ; bouton des buffs seulement s'il manque un buff ; vraie barre d'XP). Aucune erreur Lua.

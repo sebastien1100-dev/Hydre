@@ -349,6 +349,39 @@ def parchment(w, h, seed=5, base=(18, 16, 14)):
     return out
 
 
+def xpbar_mask(w=512, h=32, seed=9):
+    """Masque de la barre d'XP aux bords rongés (docs/maquette-progression-barre-xp-parchemin.png, C, 0.7.142) :
+    bande blanche dont les bords haut et bas ondulent (marche au hasard lissée), étirée sur toute la barre."""
+    rnd = random.Random(seed)
+    big = Image.new("L", (w * 4, h * 4), 0)
+    d = ImageDraw.Draw(big)
+    amp = h * 4 / 10
+    top, bot, v1, v2 = [], [], 0.0, 0.0
+    for x in range(w * 4):
+        v1 = v1 * 0.97 + rnd.gauss(0, amp * 0.18)
+        v2 = v2 * 0.97 + rnd.gauss(0, amp * 0.18)
+        top.append((x, max(0, amp * 1.4 + v1)))
+        bot.append((x, min(h * 4, h * 4 - amp * 1.4 + v2)))
+    d.polygon(top + bot[::-1], fill=255)
+    m = big.resize((w, h), Image.LANCZOS)
+    img = Image.new("RGBA", (w, h), (255, 255, 255, 255))
+    img.putalpha(m)
+    return img
+
+
+def stripes(n=16):
+    """Rayures en biais, blanches sur transparent, à répéter (part du repos de la barre d'XP, 0.7.142)."""
+    big = Image.new("L", (n * SS, n * SS), 0)
+    d = ImageDraw.Draw(big)
+    b = n * SS
+    for k in range(-b, 2 * b, b // 2):
+        d.line((k, b, k + b, 0), fill=255, width=int(b * 0.16))
+    m = big.resize((n, n), Image.LANCZOS)
+    img = Image.new("RGBA", (n, n), (255, 255, 255, 255))
+    img.putalpha(m)
+    return img
+
+
 def grunge_tex(size, seed):
     """Masque « bords rongés » en blanc sur transparent (bouton des buffs à la volée, 0.7.115) : dessiné en 256 px
     puis réduit. Idée vue dans AishCore, rien repris (ni code ni image)."""
@@ -1181,6 +1214,8 @@ def textures():
         "ParchmentStrip": parchment(512, 64, 13),
         "ParchmentSmall": parchment(256, 256, 17),
         "ParchmentBar": parchment_bar(1024, 128, 23),  # micro-menu d'un seul bloc, bords rongés (0.7.131)
+        "XPBarMask": xpbar_mask(),  # barre d'XP aux bords rongés (0.7.142)
+        "Stripes16": stripes(16),  # repos rayé de la barre d'XP (0.7.142)
         # point (pièces, rubrique active) et lueur (perso en jeu)
         "Dot32": dot(32),
         # pièce (or, argent, cuivre : teintée par le jeu), à côté des montants
@@ -1197,6 +1232,8 @@ def textures():
         "Head64": snake_head(64),  # tête d'hydre au bout du cou (mode édition)
         "Grid32": grid_icon(32),
         "Magnet32": magnet_icon(32),  # annuler le rangement du compte (Repaire)
+        "Play32": white_shape(32, lambda d, b: d.polygon([(0.28 * b, 0.16 * b), (0.28 * b, 0.84 * b), (0.84 * b, 0.5 * b)],
+                                                          fill=255)),  # mode test du mode édition (0.7.141)
         # loupe du champ de recherche (Inventaire)
         "Search32": search_icon(32),
         "Cart32": cart_icon(32),

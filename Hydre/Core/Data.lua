@@ -252,6 +252,7 @@ local DEMO_NAMES = {
 	WARLOCK = { { "Morgane Cendrée", "Morgane" }, { "Silas Noirval", "Silas" }, { "Vesna Soufre", "Vesna" } },
 	DRUID = { { "Ronce Sauvage", "Ronce" }, { "Ilda Pierrefeu", "Ilda" }, { "Hector Brasier", "Hector" } },
 }
+Data.DEMO_NAMES = DEMO_NAMES -- aussi pour les exemples du mode test (mode édition, 0.7.141)
 
 -- Fiche » { nom, prénom } inventés, dans l'ordre des clés (toujours les mêmes noms d'une fois à l'autre).
 local function demoTable()

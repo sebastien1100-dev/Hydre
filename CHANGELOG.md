@@ -2,6 +2,21 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.142 · 17/12/2026
+
+- Barre d'XP au style d'Hydre : barre aux bords rongés sur une fine bande de vieux parchemin ; repos en couleur de
+  classe pâle et rayée (il se confondait avec l'XP faite depuis que l'accent est la couleur de classe), quêtes à rendre
+  en or pâle, piste en creux sombre.
+- Leveling » Barre : nouveau réglage « Fond en parchemin » : une bande de parchemin plus large, sous la barre et ses
+  textes.
+
+## 0.7.141 · 17/12/2026
+
+- Mode édition : nouvelle tête « Mode test » sur la barre. Allumée, chaque élément d'Hydre montre un exemple, comme en
+  vrai, pour le placer : bouton des buffs (avec un buff qui manque et sa touche), messages du LFG, trajet du rangement,
+  réunir les composants, barre d'XP (même au niveau maximum). Rien n'est lancé ni changé ; tout revient quand on la
+  coupe ou à la fin du mode édition.
+
 ## 0.7.140 · 16/12/2026
 
 - Micro-menu : le raccourci « Héritage » est posé d'office au bout de la barre, à gauche (une seule fois : retiré, il
