@@ -119,6 +119,16 @@ local function cardFor(item, now)
 	end
 	extra[#extra + 1] = { false }
 	extra[#extra + 1] = { L.INV_COL_TOTAL, "text2", right = Hydre:FormatNumber(item.total), rightColor = "white" }
+	-- prix de l'hôtel des ventes (dernier relevé d'Auctionator, s'il est installé) et ce que le stock du compte
+	-- rapporterait à ce prix (0.7.157)
+	if Hydre.AH and Hydre.AH:Available() then
+		local price = Hydre.AH:Price(item.id)
+		extra[#extra + 1] = { L.INV_AH_PRICE, "text2", right = price and Hydre:FormatMoney(price) or L.INV_AH_NOPRICE,
+			rightColor = price and "white" or "text3" }
+		if price and (item.total or 0) > 1 then
+			extra[#extra + 1] = { L.INV_AH_VALUE, "text2", right = Hydre:FormatMoney(price * item.total), rightColor = "gold" }
+		end
+	end
 	local footer = detailFor(item, now).footer
 	if footer then extra[#extra + 1] = { footer, "text3" } end
 	if Hydre:Roles() then extra[#extra + 1] = { L.INV_DEST_TIP, "text3" } end -- clic droit : où va l'objet

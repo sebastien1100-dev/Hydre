@@ -1323,6 +1323,32 @@ test("Auctionator : prix et liste d'achat, sans en dépendre (0.7.149)", functio
 	_G.Auctionator = nil
 end)
 
+test("inventaire : prix d'Auctionator et vente estimée dans la carte de l'objet (0.7.157)", function()
+	local H = load()
+	H.Personnages = H.Personnages or {}
+	local okLoad = pcall(function() assert(loadfile(ROOT .. "/Hydre/Modules/Personnages/Inventory.lua"))("Hydre", {}) end)
+	local card = okLoad and H.Personnages.Inventory and H.Personnages.Inventory.CardFor
+	assert(card, "carte de l'Inventaire chargée")
+	H.FormatMoney = function(_, c) return tostring(c) .. "c" end
+	local item = { id = 2589, total = 20, owners = {} }
+	local function find(extra, label)
+		for _, r in ipairs(extra) do if r[1] == label then return r end end
+	end
+	eq(find(card(item, 0), H.L.INV_AH_PRICE), nil, "sans Auctionator : pas de prix")
+	_G.Auctionator = { API = { v1 = {
+		GetAuctionPriceByItemID = function(_, id) return id == 2589 and 23 or nil end,
+		CreateShoppingList = function() end,
+	} } }
+	local extra = card(item, 0)
+	eq(find(extra, H.L.INV_AH_PRICE).right, "23c", "prix à l'unité")
+	eq(find(extra, H.L.INV_AH_VALUE).right, "460c", "vente estimée : prix x quantité du compte")
+	eq(find(card({ id = 2589, total = 1, owners = {} }, 0), H.L.INV_AH_VALUE), nil, "un seul : pas de total")
+	local none = card({ id = 1, total = 5, owners = {} }, 0)
+	eq(find(none, H.L.INV_AH_PRICE).right, H.L.INV_AH_NOPRICE, "objet sans prix")
+	eq(find(none, H.L.INV_AH_VALUE), nil, "sans prix : pas d'estimation")
+	_G.Auctionator = nil
+end)
+
 test("bandeau : valeur des composants du compte au prix de l'HV (0.7.156)", function()
 	local H = load()
 	local Calc = H.Personnages.Calc

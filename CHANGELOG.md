@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.157 · 17/12/2026
+
+- Inventaire, infobulle d'un objet, avec Auctionator installé : son prix à l'hôtel des ventes (dernier relevé
+  d'Auctionator) et la vente estimée (ce prix fois la quantité sur tout le compte) ; « pas de prix » si Auctionator ne
+  le connaît pas.
+
 ## 0.7.156 · 17/12/2026
 
 - Bandeau du haut, avec Auctionator installé : nouveau repère « Composants », à côté du Trésor : ce que valent les

@@ -113,3 +113,6 @@ Maquette : `docs/maquette-personnages.png`.
     nombre d'objets d'artisanat du compte (sacs, banque, courrier) ; rien ne se chevauche, nom du perso en jeu coupé
     avant le Trésor s'il est long. Survol : les plus chers (quantité, valeur), par perso, objets sans prix, âge du
     relevé. Auctionator coupé (et /reload) : trois repères comme avant.
+23. Inventaire et Auctionator (0.7.157) : survoler un objet vendable (Étoffe de lin) : lignes « Prix HV (Auctionator) »
+    et « Vente estimée » (prix x total du compte, en or) ; un objet lié ou jamais vu à l'HV : « pas de prix », pas
+    d'estimation ; un seul exemplaire : pas de « Vente estimée ». Auctionator coupé : aucune de ces lignes.
