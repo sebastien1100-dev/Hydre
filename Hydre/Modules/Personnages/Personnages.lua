@@ -22,8 +22,10 @@ local LIST_TOP = 40          -- trait sous l'en-tête des colonnes
 local COL_NAME = 42          -- colonnes (maquette / 2, depuis le bord gauche du contenu)
 local COL_BAR, BAR_W = 326, 120
 local COL_PCT = 456
-local COL_PROF, PROF_W = 516, 220
-local COL_REST = 776         -- bord droit de la colonne Repos ; l'or est aligné sur le bord droit du contenu
+local COL_PROF, PROF_W = 500, 176
+local COL_REPAIR = 752       -- bord droit du titre Réparations (0.7.144, maquette-reparations.png, A)
+local repairX = COL_REPAIR - 45 -- milieu de ce titre (mesuré à la construction) : coût et % centrés dessous
+local COL_REST = 812         -- bord droit de la colonne Repos ; l'or est aligné sur le bord droit du contenu
 local POPUP = "HYDRE_FORGET_CHAR"
 
 local module
@@ -34,6 +36,25 @@ local page
 ---------------------------------------------------------------------------
 local function restText(pct, full)
 	return full and L.CHARS_REST_FULL or L.PERCENT:format(pct)
+end
+
+-- Couleur d'après l'objet le plus abîmé : sous 25 % rouge, sous 50 % or.
+local function wornColor(pct)
+	return pct < 25 and "loss" or (pct < 50 and "gold" or "text3")
+end
+
+-- Perso du compte dont l'objet porté est le plus abîmé, ou nil : signalé seulement s'il y a au moins deux persos
+-- avec quelque chose à réparer (seul, il serait toujours « le plus abîmé »).
+local function mostWorn(chars)
+	local best, bestPct, n = nil, nil, 0
+	for key, c in pairs(chars) do
+		local r = c.repair
+		if r and (r.cost or 0) > 0 and r.worst then
+			n = n + 1
+			if not bestPct or r.worst < bestPct then best, bestPct = key, r.worst end
+		end
+	end
+	return n >= 2 and best or nil
 end
 
 local function detailFor(key, c, now)
@@ -78,6 +99,16 @@ local function detailFor(key, c, now)
 			text = text .. " · " .. (left > 0 and L.MAIL_EXPIRES:format(Hydre:FormatDuration(left)) or L.MAIL_EXPIRED)
 		end
 		add(L.CHARS_TIP_MAIL, text)
+	end
+	local rep = c.repair
+	if not rep then
+		add(L.CHARS_TIP_REPAIR, L.CHARS_TIP_UNSEEN, "text3")
+	elseif (rep.cost or 0) == 0 then
+		add(L.CHARS_TIP_REPAIR, L.CHARS_REPAIR_NONE, "text3")
+	else
+		local text = Hydre:FormatMoney(rep.cost)
+		if rep.worstName then text = text .. " · " .. L.CHARS_TIP_REPAIR_WORST:format(rep.worstName, rep.worst) end
+		add(L.CHARS_TIP_REPAIR, text)
 	end
 
 	rows[#rows + 1] = { false }
@@ -152,6 +183,7 @@ local function makeRow(parent)
 	r.name:SetPoint("TOPLEFT", COL_NAME, -10)
 	r.tag = Widgets:Label(r, L.CHARS_INGAME)
 	r.tag:SetPoint("LEFT", r.name, "RIGHT", 9, 0)
+	r.worn = Widgets:Label(r, L.CHARS_REPAIR_WORST, "loss") -- perso le plus abîmé du compte (0.7.144)
 	r.sub = Widgets:Text(r, "small", "text2")
 	r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -4)
 	r.sub:SetWidth(COL_BAR - COL_NAME - 12)
@@ -163,9 +195,25 @@ local function makeRow(parent)
 	r.up = Widgets:Text(r, "label", "accent") -- le repos fait passer le niveau : sous la barre (pas de place à côté)
 	r.up:SetPoint("TOPLEFT", r.bar, "BOTTOMLEFT", 0, -4)
 
+	-- deux métiers principaux, un par ligne (les secondaires sont dans l'infobulle)
 	r.prof = Widgets:Text(r, "text", "text2")
-	r.prof:SetPoint("LEFT", COL_PROF, 0)
 	r.prof:SetWidth(PROF_W)
+	r.prof:SetJustifyH("LEFT")
+	r.prof2 = Widgets:Text(r, "text", "text2")
+	r.prof2:SetPoint("TOPLEFT", r, "LEFT", COL_PROF, -2)
+	r.prof2:SetWidth(PROF_W)
+	r.prof2:SetJustifyH("LEFT")
+
+	-- Réparations : coût en pièces, et dessous la durabilité de l'objet le plus abîmé, centrés sous le titre
+	r.repair = Widgets:Coins(r, "small")
+	-- le montant garde un blanc après sa dernière pièce : décalé de sa moitié pour être bien centré
+	r.repair:SetPoint("TOP", r, "TOPLEFT", repairX + math.floor(T:Size("small") * 0.3 + 0.5), -13)
+	r.repairPct = Widgets:Text(r, "small", "text3")
+	r.repairPct:SetPoint("TOP", r, "TOPLEFT", repairX, -30)
+	r.repairPct:SetJustifyH("CENTER")
+	r.repairNone = Widgets:Text(r, "small", "text3")
+	r.repairNone:SetPoint("CENTER", r, "LEFT", repairX, 0)
+	r.repairNone:SetJustifyH("CENTER")
 
 	r.rest = Widgets:Text(r, "text", "text2")
 	r.rest:SetPoint("RIGHT", r, "LEFT", COL_REST, 0)
@@ -194,7 +242,29 @@ local function makeRow(parent)
 	return r
 end
 
-local function fillRow(r, key, c, now, current)
+local function fillRepair(r, c, worstKey)
+	local rep = c.repair
+	local cost = rep and rep.cost or 0
+	local worst = cost > 0 and r.key == worstKey
+	r.worn:SetShown(worst)
+	if worst then
+		r.worn:ClearAllPoints()
+		r.worn:SetPoint("LEFT", r.tag:IsShown() and r.tag or r.name, "RIGHT", 9, 0)
+	end
+	r.repair:SetShown(cost > 0)
+	r.repairPct:SetShown(cost > 0)
+	r.repairNone:SetShown(cost == 0)
+	if cost == 0 then
+		r.repairNone:SetText(rep and L.CHARS_REPAIR_NONE or "-")
+		return
+	end
+	r.repair:SetAmount(cost, false, "text")
+	local pct = rep.worst or 100
+	r.repairPct:SetText(L.PERCENT:format(pct))
+	r.repairPct:SetTextColor(T:RGB(wornColor(pct)))
+end
+
+local function fillRow(r, key, c, now, current, worstKey)
 	local live = key == current
 	r.key = key
 	r.icon:SetClass(c.class)
@@ -221,9 +291,19 @@ local function fillRow(r, key, c, now, current)
 		for i = 1, math.min(2, #profs) do
 			parts[i] = profs[i] .. " " .. (c.professions[profs[i]].rank or 0)
 		end
-		r.prof:SetText(table.concat(parts, " · "))
+		r.prof:SetText(parts[1])
 		r.prof:SetTextColor(T:RGB("text2"))
+		r.prof2:SetText(parts[2] or "")
+		r.prof:ClearAllPoints()
+		if parts[2] then
+			r.prof:SetPoint("BOTTOMLEFT", r, "LEFT", COL_PROF, 2)
+		else
+			r.prof:SetPoint("LEFT", COL_PROF, 0)
+		end
 	else
+		r.prof2:SetText("")
+		r.prof:ClearAllPoints()
+		r.prof:SetPoint("LEFT", COL_PROF, 0)
 		r.prof:SetText(L.CHARS_NO_PROF)
 		r.prof:SetTextColor(T:RGB("text3"))
 	end
@@ -237,6 +317,7 @@ local function fillRow(r, key, c, now, current)
 		r.rest:SetTextColor(T:RGB(full and "accent" or "text2"))
 	end
 	r.money:SetAmount(c.money)
+	fillRepair(r, c, worstKey)
 end
 
 ---------------------------------------------------------------------------
@@ -247,6 +328,7 @@ local function refreshList()
 	local now = time()
 	local current = Data:Key()
 	local list = Calc:Sorted(Hydre.db.chars, current)
+	local worstKey = mostWorn(Hydre.db.chars)
 	page.child:SetWidth(page.scroll:GetWidth())
 	for _, r in ipairs(page.rows) do r:Hide() end
 	for i, item in ipairs(list) do
@@ -259,7 +341,7 @@ local function refreshList()
 		-- 9 de marge de chaque côté dans le défilement : place du fond de survol
 		r:SetPoint("TOPLEFT", 9, -(i - 1) * ROW_H)
 		r:SetPoint("TOPRIGHT", -9, -(i - 1) * ROW_H)
-		fillRow(r, item.key, item.c, now, current)
+		fillRow(r, item.key, item.c, now, current, worstKey)
 		r:Show()
 		-- infobulle ouverte : remise à jour
 		if r:IsMouseOver() then r:GetScript("OnEnter")(r) end
@@ -277,6 +359,9 @@ local function build(frame)
 		local lab = Widgets:Label(frame, col[1])
 		lab:SetPoint("TOPLEFT", col[2], -26)
 	end
+	local repair = Widgets:Label(frame, L.CHARS_COL_REPAIR)
+	repair:SetPoint("TOPRIGHT", frame, "TOPLEFT", COL_REPAIR, -26)
+	repairX = COL_REPAIR - math.floor(repair:GetStringWidth() / 2 + 0.5)
 	local rest = Widgets:Label(frame, L.CHARS_COL_REST)
 	rest:SetPoint("TOPRIGHT", frame, "TOPLEFT", COL_REST, -26)
 	local gold = Widgets:Label(frame, L.CHARS_COL_GOLD)

@@ -144,6 +144,9 @@ local COMMANDS = {
 	heritage = function()
 		Hydre.Dev:ProbeHeritage()
 	end,
+	reparation = function()
+		Hydre.Dev:ProbeRepair()
+	end,
 	aide = printHelp,
 	help = printHelp,
 }

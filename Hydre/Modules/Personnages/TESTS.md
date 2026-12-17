@@ -105,3 +105,7 @@ Maquette : `docs/maquette-personnages.png`.
 20. Trésor, avec un perso qui garde l'or (Rangement) : 4e repère « Centralisé » (+ montant reçu sur la période,
     « chez X · N renvoyés ») ; il suit la période (7 j, 30 j, 60 j) ; absent sans perso central ou Rangement coupé
     (0.7.35).
+21. Colonne « Réparations » (0.7.144) : le perso en jeu montre le coût en pièces et la durabilité de son objet le plus
+    abîmé ; abîmer l'équipement (mort, combat) : la valeur suit dans la seconde. Chez un marchand qui répare, tout
+    réparer : « rien à réparer ». Moins de 50 % : en or ; moins de 25 % : en rouge. Deux persos à réparer : le plus
+    abîmé porte « LE PLUS ABÎMÉ » à côté du nom (pas avec un seul). Un perso pas encore relevé : « - ». Infobulle du perso : ligne « Réparations ».

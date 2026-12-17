@@ -241,6 +241,32 @@ test("or et XP suivis pendant le jeu", function()
 	eq(H.Data:Current().level, 17, "niveau de l'évènement")
 end)
 
+test("réparations : coût et objet le plus abîmé (0.7.144)", function()
+	local H = load()
+	local r = H.Data:RepairSummary({
+		{ cur = 50, max = 100, cost = 171, name = "Casque" },
+		{ cur = 18, max = 100, cost = 248, name = "Mantelet" },
+		{ cur = 40, max = 40, name = "Bottes" },
+		{ name = "Chemise" },
+	})
+	eq(r.cost, 419, "coût total")
+	eq(r.worst, 18, "plus abîmé")
+	eq(r.worstName, "Mantelet", "son nom")
+	eq(r.avg, 56, "moyenne")
+	eq(r.n, 3, "objets à durabilité")
+	local none = H.Data:RepairSummary({})
+	eq(none.cost, 0, "rien à réparer")
+	eq(none.worst, 100, "rien d'abîmé")
+	local dur = { [1] = { 30, 60 }, [3] = { 70, 70 } }
+	_G.GetInventoryItemDurability = function(slot) local d = dur[slot]; if d then return d[1], d[2] end end
+	_G.C_TooltipInfo = { GetInventoryItem = function(_, slot) return slot == 1 and { repairCost = 120 } or {} end }
+	H.Data:ScanRepair()
+	local c = H.Data:Current()
+	eq(c.repair.cost, 120, "coût relevé")
+	eq(c.repair.worst, 50, "durabilité relevée")
+	_G.GetInventoryItemDurability, _G.C_TooltipInfo = nil, nil
+end)
+
 test("temps de jeu lu sur /played", function()
 	local H = load()
 	W.Fire("TIME_PLAYED_MSG", 55860, 3600)

@@ -4963,6 +4963,150 @@ def mockup_icons_grunge():
     return cv.img
 
 
+def mockup_repairs():
+    """Réparations (idée 8 de la ROADMAP, maquette du 17/12/2026) : coût de réparation relevé par perso (relevé
+    /hydre reparation : durabilité et coût de chaque objet porté, lisibles partout), le plus abîmé signalé. Liste des
+    persos en parchemin, trois façons : A une colonne « Réparations » ; B rien en plus dans la liste, un mot sous le
+    nom quand il faut réparer, détail dans l'infobulle ; C la colonne de A et un repère « Réparations » dans le
+    bandeau du haut. Couleur d'après l'objet le plus abîmé : sous 50 % or, sous 25 % rouge. Persos inventés."""
+    import make_textures as MT
+    from PIL import ImageFilter
+    W2, H2 = 2000, 1600
+    TX, T2, T3 = "#e4dccd", "#a89c88", "#8a7f6e"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.label((80, 64), "Personnages · réparations")
+    cv.hline(80, W2 - 80, 82)
+    MASK, SHADOW = MT.grunge_mask(256, 7), MT.grunge_mask(256, 11)
+    CLS = {"PALADIN": ((110, 60, 80), (246, 184, 209)), "HUNTER": ((60, 80, 40), (199, 227, 163)),
+           "SHAMAN": ((30, 60, 110), (156, 200, 245)), "MAGE": ((30, 70, 90), (166, 227, 233))}
+
+    def icon(x, y, n, cls):
+        c1, c2 = CLS[cls]
+        im = Image.new("RGB", (n, n), c1)
+        d = ImageDraw.Draw(im)
+        for i in range(14):
+            k = i / 14
+            col = tuple(int(c1[j] + (c2[j] - c1[j]) * k) for j in range(3))
+            d.ellipse((n * (0.02 + k * 0.3), n * (0.02 + k * 0.3), n * (0.98 - k * 0.3), n * (0.98 - k * 0.3)), fill=col)
+        e = int(n * 0.1)
+        sm = SHADOW.resize((n + 2 * e, n + 2 * e), Image.LANCZOS)
+        cv.img.paste(Image.new("RGB", sm.size, (0, 0, 0)), (x - e, y - e), sm.point(lambda v: v * 0.85))
+        cv.img.paste(im, (x, y), MASK.resize((n, n), Image.LANCZOS))
+
+    def money(xr, y, parts, size=22):
+        """Montant aligné à droite : [(« 10 », « silver »), ...] » chiffres suivis de leur pièce."""
+        x = xr
+        for value, kind in reversed(parts):
+            x -= 14
+            cv.coin(x + 7, y - 8, 7, kind)
+            x -= 6
+            cv.text((x, y), value, size, TX, anchor="rs")
+            x -= cv.width(value, size) + 10
+        return x
+
+    CH = [  # classe, nom, sous-ligne, niveau %, métiers, repos, or, pire %, coût, en jeu
+        ("PALADIN", "Aube Claire", "niv. 37 · Désolace", 0.42, "Forge 165 · Minage 170", "12 %", [("31", "gold")],
+         56, [("10", "silver"), ("85", "copper")], True),
+        ("SHAMAN", "Orage Grondant", "niv. 22 · Forgefer · il y a 1 h", 0.21, "Cuir 120 · Dépeçage 140", "plein",
+         [("12", "gold")], 18, [("1", "gold"), ("24", "silver")], False),
+        ("HUNTER", "Brindille Vive", "niv. 31 · Dun Morogh · il y a 3 h", 0.72, "Cuir 54 · Dépeçage 201", "48 %",
+         [("7", "gold")], 41, [("38", "silver"), ("10", "copper")], False),
+        ("MAGE", "Basile Givre", "niv. 12 · Hurlevent · il y a 2 j", 0.35, "Couture 60", "plein", [("2", "gold")],
+         100, None, False),
+    ]
+
+    def pcol(p):
+        return "loss" if p < 25 else (GOLD if p < 50 else T2)
+    GOLD = C["gold"]
+
+    def panel(y0, title, variant):
+        X0, X1 = 80, W2 - 80
+        h = 140 + len(CH) * 92 + (40 if variant == "B" else 0)
+        pp = parchment(X1 - X0, h, 81 + y0)
+        cv.img.paste(pp, (X0, y0), pp)
+        cv.text((X0 + 30, y0 + 44), title, 22, TX, weight="Medium")
+        hy = y0 + 92
+        CN, CL0, CL1, CPR, CRP, CRE, CGO = X0 + 30, X0 + 640, X0 + 860, X0 + 990, X0 + 1500, X0 + 1640, X1 - 30
+        if variant == "B":
+            CPR, CRE = X0 + 990, X0 + 1520
+        cv.label((CN, hy), "Personnage", 15, T2)
+        cv.label((CL0, hy), "Niveau · XP", 15, T2)
+        cv.label((CPR, hy), "Métiers", 15, T2)
+        if variant != "B":
+            cv.label((CRP, hy), "Réparations", 15, T2, right=True)
+        cv.label((CRE, hy), "Repos", 15, T2, right=True)
+        cv.label((CGO, hy), "Or", 15, T2, right=True)
+        cv.d.line((CN, hy + 14, CGO, hy + 14), fill=(70, 62, 50), width=1)
+        y = hy + 60
+        worst = min(CH, key=lambda c: c[7])
+        for cls, name, sub, xp, prof, rest, gold, p, cost, here in CH:
+            icon(CN, y - 24, 46, cls)
+            cv.text((CN + 64, y - 2), name, 24, cls)
+            if here:
+                cv.label((CN + 64 + cv.width(name, 24) + 14, y - 6), "En jeu", 13, T3)
+            line2 = sub
+            cv.text((CN + 64, y + 24), line2, 17, T2)
+            if variant == "B" and cost and p < 50:
+                w = cv.width(line2 + " · ", 17)
+                cv.text((CN + 64 + w, y + 24), "à réparer", 17, pcol(p))
+                if cls == worst[0]:
+                    cv.label((CN + 64 + w + cv.width("à réparer", 17) + 12, y + 20), "le plus abîmé", 12, "loss")
+            cv.d.rectangle((CL0, y - 1, CL1, y + 1), fill=(60, 54, 44))
+            cv.d.rectangle((CL0, y - 1, CL0 + (CL1 - CL0) * xp, y + 1), fill=rgb(cls))
+            cv.text((CL1 + 18, y + 7), f"{round(xp * 100)} %", 17, T3)
+            cv.text((CPR, y + 7), prof, 19, T2)
+            if variant != "B":
+                if cost:
+                    money(CRP, y - 2, cost, 20)
+                    cv.text((CRP, y + 24), f"{p} %" + (" · le plus abîmé" if cls == worst[0] else ""), 15, pcol(p),
+                            anchor="rs")
+                else:
+                    cv.text((CRP, y + 7), "rien à réparer", 17, T3, anchor="rs")
+            cv.text((CRE, y + 7), rest, 20, "accent" if rest == "plein" else T2, anchor="rs")
+            money(CGO, y + 8, gold, 22)
+            cv.d.line((CN, y + 46, CGO, y + 46), fill=(60, 54, 44), width=1)
+            y += 92
+        return y0 + h
+
+    y = panel(120, "A · une colonne « Réparations » : coût, durabilité de l'objet le plus abîmé", "A")
+    # B : infobulle du perso survolé, avec ses réparations
+    yb = panel(y + 30, "B · rien de plus dans la liste : « à réparer » sous le nom (sous 50 %), détail au survol", "B")
+    tx0, ty0, tx1 = 1220, y + 30 + 200, 1880
+    ty1 = ty0 + 300
+    cv.d.rectangle((tx0 + 6, ty0 + 6, tx1 - 6, ty1 - 6), fill=(18, 16, 13))
+    tp = parchment(tx1 - tx0, ty1 - ty0, 93)
+    cv.img.paste(tp, (tx0, ty0), tp)
+    cv.dot(tx0 + 24, ty0 + 30, 4, "SHAMAN")
+    cv.text((tx0 + 38, ty0 + 36), "Orage Grondant", 20, "SHAMAN", weight="Medium")
+    cv.text((tx0 + 24, ty0 + 66), "Chaman · Forgefer · il y a 1 h", 15, T2)
+    rows = [("Réparations", "1 po 24 pa", TX), ("Durabilité", "62 % en moyenne", TX),
+            ("Le plus abîmé", "Mantelet de nécrorateur 18 %", "loss"), ("", "Défenseuse de Dalaran 31 %", GOLD),
+            ("", "relevé il y a 1 h", T3)]
+    yy = ty0 + 110
+    for k, v, col in rows:
+        if k:
+            cv.label((tx0 + 24, yy), k, 13, T2)
+        cv.text((tx0 + 200, yy), v, 17, col)
+        yy += 34
+    # C : colonne + repère du bandeau
+    y0 = yb + 30
+    pp = parchment(W2 - 160, 170, 97)
+    cv.img.paste(pp, (80, y0), pp)
+    cv.text((110, y0 + 44), "C · la colonne de A, et un repère « Réparations » dans le bandeau du haut", 22, TX,
+            weight="Medium")
+    for x, lab, big, sub, sc in ((900, "Trésor · 7 j", "31", "+8 po 39 pa", "gain"),
+                                 (1240, "Repos plein", "3 / 7", "Brindille dans 4 h 09", "accent"),
+                                 (1560, "Réparations", "1 po 73", "Orage : 18 %", "loss")):
+        cv.label((x, y0 + 84), lab, 14, T2)
+        cv.text((x, y0 + 128), big, 36, TX, weight="Medium")
+        cv.text((x, y0 + 156), sub, 16, sc)
+    cv.text((110, y0 + 128), "bandeau du haut :", 18, T2)
+    return cv.img
+
+
 def _hydra_neck(cv, p0, p3, w0=4, w1=8, head=62, flare=22, flare_len=130):
     """Cou d'hydre qui ne fait qu'un avec la tuile du logo : il part à l'horizontale du bord de la tuile (p0), avec
     deux congés en creux qui se fondent dans le liseré, se resserre jusqu'à l'épaisseur des autres cous, puis
@@ -12639,6 +12783,7 @@ def main() -> int:
                      ("maquette-mode-edition-test.png", mockup_edit_test),
                      ("maquette-progression-barre-xp-parchemin.png", mockup_xp_bar_parchment),
                      ("maquette-icones-rongees.png", mockup_icons_grunge),
+                     ("maquette-reparations.png", mockup_repairs),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-fenetres-style.png", mockup_window_style),

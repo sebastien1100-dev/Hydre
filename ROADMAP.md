@@ -111,7 +111,9 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
    (écrans des maquettes, persos inventés : demande du joueur), publié par .github/workflows/pages.yml (GitHub Pages).
    Grand écran (1920 px et plus) : proposition B (deux colonnes) choisie ; captures en montage fondu en haut, zoom au
    clic. Fait (0.7.8) : vraies captures du jeu (/hydre captures, persos inventés, puis tools/export_shots.py).
-10. HydreUI (décidé par le joueur le 05/12/2026, voir CLAUDE.md) : second addon dans ce dépôt, qui ne fait que
+10. HydreUI : **en pause** (décision du joueur, 17/12/2026 : on se concentre sur Hydre ; rien de nouveau dans
+    HydreUI d'ici là, ce qui est fait reste tel quel).
+    HydreUI (décidé par le joueur le 05/12/2026, voir CLAUDE.md) : second addon dans ce dépôt, qui ne fait que
     modifier l'interface du jeu (barres d'action, cadres de vie, minicarte...) ; Hydre garde les fonctions ajoutées.
     Étapes : squelette (fait, HydreUI 0.1.0 : dossier HydreUI/, addon indépendant d'Hydre, registre des éléments,
     /hui, vérifications et tests hors du jeu adaptés), publication et client PC à adapter avant la première
@@ -159,7 +161,7 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
 
 Idées notées pendant le travail, pas encore commencées.
 
-- Hydre, Désenchanter : se coller aussi à la fenêtre des sacs d'HydreUI (`HydreUIBags`), comme à celles du jeu et
+- (en pause avec HydreUI) Hydre, Désenchanter : se coller aussi à la fenêtre des sacs d'HydreUI (`HydreUIBags`), comme à celles du jeu et
   d'EllesmereUI (noté le 11/12/2026, sacs d'HydreUI 0.24.0).
 
 - (fait en 0.7.8) Mode « captures » (/hydre demo) : Hydre montre des persos inventés à la place de ceux du compte, pour
@@ -197,7 +199,7 @@ Idées notées pendant le travail, pas encore commencées.
   6. Vendre les objets gris (et ceux marqués « à vendre ») à l'ouverture d'un marchand ; total gagné au Trésor.
   7. Rappels du compte dans le bandeau : courrier qui expire, sacs presque pleins, repos plein, talent à placer,
      métier qui peut monter.
-  8. Réparations : coût relevé par perso, le plus abîmé signalé.
+  8. ~~Réparations : coût relevé par perso, le plus abîmé signalé.~~ (fait 0.7.144, colonne « Réparations »)
   9. Résumé à la connexion d'un perso : ce qui l'attend au courrier, ce qu'il peut apprendre, ce qu'il doit envoyer.
   10. Buffs à la volée (demande du joueur) : bouton protégé flottant (touche attachable) qui propose le buff absent
       ou qui expire, sur la cible, puis soi, puis le groupe (Marque du fauve, Robustesse, Esprit divin, Intelligence
@@ -235,7 +237,9 @@ Idées notées pendant le travail, pas encore commencées.
       repos, XP/heure, temps avant le niveau, quêtes finies à rendre). La barre du jeu n'est jamais modifiée ni
       cachée. Maquette validée le 03/12/2026 (maquette-progression-barre-xp.png, -jeu.png) ; sa place se règle dans le
       mode édition du noyau, fait avant elle (maquette-mode-edition.png) : les lignes « Place », « Largeur » et « Hauteur » de l'onglet
-      disparaissent (position et taille se règlent là). Fait en 0.7.29.
+      disparaissent (position et taille se règlent là). Fait en 0.7.29. Au style d'Hydre (bords rongés sur une bande
+      fine de parchemin, repos rayé, réglage « Fond en parchemin » ; docs/maquette-progression-barre-xp-parchemin.png) :
+      0.7.142.
 
   13. Cercle autour du curseur (demande du joueur, 04/12/2026) : un cercle discret qui suit la souris, pour ne plus la
       perdre de vue (couleur, taille, transparence réglables ; seulement en combat, ou toujours). Probablement dans le
@@ -254,7 +258,7 @@ Idées notées pendant le travail, pas encore commencées.
       donjons), inviter un joueur seul, « Mes demandes » gardées 3 h, réponses des chefs (chuchotements), joueurs
       croisés en groupe et notes de 1 à 3 étoiles. Maquette validée le 04/12/2026 (docs/maquette-lfg.png, rubrique
       « LFG », nom choisi par le joueur), fait en 0.7.47 (module LFG).
-  15. Mode test dans le mode édition (demande du joueur, 05/12/2026) : en mode édition, chaque élément d'Hydre se
+  15. (fait en 0.7.141 : tête « Mode test » de la barre, docs/maquette-mode-edition-test.png) Mode test dans le mode édition (demande du joueur, 05/12/2026) : en mode édition, chaque élément d'Hydre se
       montre avec un contenu d'exemple, comme en vrai, pour voir comment ça se passe avant de le placer (bouton des
       buffs avec un buff qui manque et sa touche, mode réduit compris ; barre d'XP, cercle du curseur, panneaux...).
       Rien n'est lancé ni changé : l'exemple disparaît en sortant du mode édition. À voir : un interrupteur « Test »
@@ -264,7 +268,7 @@ Idées notées pendant le travail, pas encore commencées.
   17. Roue des émotes (demande du joueur, 05/12/2026) : une roue autour de la souris, ouverte par une touche, pour
       lancer une émote (/danse, /salut, /rire...) d'un geste. Émotes choisies dans les réglages. À voir : la touche (le
       jeu peut demander un bouton protégé), et si les émotes passent par une macro.
-  18. LFG, inscrire notre groupe (demande du joueur, 07/12/2026) : un bouton dans « Ton groupe » pour mettre le groupe
+  18. (fait en 0.7.65 : bloc « Ton annonce », bouton « Inscrire ») LFG, inscrire notre groupe (demande du joueur, 07/12/2026) : un bouton dans « Ton groupe » pour mettre le groupe
       dans la recherche du jeu (donjon choisi, rôles qui manquent, annonce préparée). À vérifier d'abord en jeu par un
       relevé : C_LFGList.CreateListing est peut-être protégée comme Search (alors seulement dans un clic du joueur, ou
       impossible) ; les candidatures restent dans la fenêtre du jeu. Relevé fait (0.7.62, /hydre lfgliste) :

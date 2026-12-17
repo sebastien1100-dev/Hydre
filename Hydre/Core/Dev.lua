@@ -2371,3 +2371,62 @@ function Dev:ProbeHeritage()
 		Hydre:Print(L.PROBE_SAVED)
 	end)
 end
+
+-- /hydre reparation (0.7.144) : ce que Forever rend pour la durabilité et le coût des réparations : par emplacement
+-- porté et dans les sacs (durabilité, coût lu dans les données d'infobulle), coût de « Tout réparer » chez un marchand.
+-- À faire une fois n'importe où, puis une fois chez un marchand qui répare (fenêtre ouverte).
+function Dev:ProbeRepair()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	local okShop, shop = call(_G.CanMerchantRepair)
+	Hydre.db.probe[(okShop and shop) and "repairShop" or "repair"] = lines -- chez le marchand : relevé à part
+	local TI = _G.C_TooltipInfo
+	local function tipCost(fn, ...)
+		local ok, data = call(TI and fn, ...)
+		if not (ok and type(data) == "table") then return "pas de données" end
+		local found = {}
+		for k, v in pairs(data) do
+			if type(k) == "string" and k:lower():find("repair") then found[#found + 1] = k .. "=" .. show(v) end
+		end
+		return #found > 0 and table.concat(found, ", ") or "aucun champ « repair »"
+	end
+	local sum, n = 0, 0
+	out(lines, "-- porté")
+	for slot = 1, 19 do
+		local okD, cur, max = call(_G.GetInventoryItemDurability, slot)
+		if okD and cur and max then
+			local okL, link = call(_G.GetInventoryItemLink, "player", slot)
+			out(lines, ("  emplacement %d : %s / %s · %s · %s"):format(slot, show(cur), show(max),
+				okL and show(link) or "?", tipCost(TI and TI.GetInventoryItem, "player", slot)))
+			if type(cur) == "number" and type(max) == "number" and max > 0 then
+				sum, n = sum + cur / max, n + 1
+			end
+		end
+	end
+	out(lines, ("  moyenne : %s %% sur %d objets"):format(n > 0 and math.floor(sum / n * 100) or "?", n))
+	out(lines, "-- sacs")
+	local CC = _G.C_Container
+	local seen = 0
+	for bag = 0, 4 do
+		local okN, slots = call(CC and CC.GetContainerNumSlots, bag)
+		for slot = 1, (okN and tonumber(slots) or 0) do
+			local okD, cur, max = call(CC.GetContainerItemDurability, bag, slot)
+			if okD and cur and max and seen < 8 then
+				seen = seen + 1
+				out(lines, ("  sac %d/%d : %s / %s · %s"):format(bag, slot, show(cur), show(max),
+					tipCost(TI and TI.GetBagItem, bag, slot)))
+			end
+		end
+	end
+	out(lines, "-- marchand")
+	local okC, can = call(_G.CanMerchantRepair)
+	out(lines, ("  CanMerchantRepair : %s"):format(okC and show(can) or "absente"))
+	local okR, cost, need = call(_G.GetRepairAllCost)
+	out(lines, ("  GetRepairAllCost : %s, %s"):format(okR and show(cost) or "absente", okR and show(need) or ""))
+	out(lines, ("  évènement UPDATE_INVENTORY_DURABILITY : %s"):format(show(pcall(function()
+		local f = _G.CreateFrame("Frame")
+		f:RegisterEvent("UPDATE_INVENTORY_DURABILITY")
+		f:UnregisterAllEvents()
+	end))))
+	Hydre:Print(L.PROBE_REPAIR)
+end

@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.144 · 17/12/2026
+
+- Personnages : nouvelle colonne « Réparations » : ce que coûte la réparation de l'équipement porté de chaque perso
+  (prix du jeu, sans remise de réputation) et, dessous, la durabilité de son objet le plus abîmé (en or sous 50 %, en
+  rouge sous 25 %). Le perso le plus abîmé du compte porte l'étiquette « LE PLUS ABÎMÉ » à côté de son nom
+  (quand au moins deux persos ont quelque chose à réparer).
+- Relevé à chaque changement de durabilité ou d'équipement, gardé pour les persos qui ne sont pas en jeu ; l'infobulle
+  du perso donne le coût et le nom de l'objet le plus abîmé.
+- Personnages : les deux métiers principaux sur deux lignes (plus de nom coupé) ; tous les métiers restent dans
+  l'infobulle du perso.
+- `/hydre reparation` : relevé de diagnostic (durabilité et coût de chaque objet porté).
+
 ## 0.7.143 · 17/12/2026
 
 - Toutes les icônes d'Hydre (persos, objets, sorts : listes, bandeau du haut, inventaire, trajets, LFG, talents...)

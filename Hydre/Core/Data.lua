@@ -9,7 +9,8 @@
 --   zone, subzone, lastLogin, lastSeen (time())
 --   played, playedLevel (secondes), playedAt
 --   sessions = { { s = début, e = fin }, ... }  (35 jours)
--- Messages : HYDRE_DATA_CHANGED (clé du perso, partie changée : "basics", "money", "xp", "zone", "played")
+--   repair = { cost = cuivre, worst = %, worstName, avg = %, n, at = time() }  (objets portés, 0.7.144)
+-- Messages : HYDRE_DATA_CHANGED (clé du perso, partie changée : "basics", "money", "xp", "zone", "played", "repair")
 local Hydre = _G.Hydre
 local L = Hydre.L
 
@@ -145,10 +146,66 @@ function Data:ScanZone()
 	changed("zone")
 end
 
+-- Réparations (0.7.144, relevé /hydre reparation) : durabilité de chaque objet porté (GetInventoryItemDurability) et
+-- coût de sa réparation (champ repairCost de C_TooltipInfo.GetInventoryItem, en cuivre, lisible partout ; celui du jeu,
+-- sans remise de réputation). items = { { cur =, max =, cost =, name = }, ... } »
+-- { cost = cuivre, worst = % de l'objet le plus abîmé, worstName =, avg = % moyen, n = objets à durabilité }.
+function Data:RepairSummary(items)
+	local cost, sum, n, worst, worstName = 0, 0, 0, 100, nil
+	for _, it in ipairs(items) do
+		if type(it.cur) == "number" and type(it.max) == "number" and it.max > 0 then
+			local pct = math.floor(it.cur / it.max * 100)
+			sum, n = sum + it.cur / it.max, n + 1
+			if pct < worst then worst, worstName = pct, it.name end
+		end
+		if type(it.cost) == "number" and it.cost > 0 then cost = cost + it.cost end
+	end
+	return { cost = cost, worst = worst, worstName = worstName, avg = n > 0 and math.floor(sum / n * 100 + 0.5) or 100,
+		n = n }
+end
+
+function Data:ScanRepair()
+	local c = self:Current()
+	local durability = _G.GetInventoryItemDurability
+	if not (c and durability) then return end
+	local TI = _G.C_TooltipInfo
+	local items = {}
+	for slot = 1, 19 do
+		local ok, rawCur, rawMax = pcall(durability, slot)
+		local cur, max = ok and safe(rawCur), ok and safe(rawMax)
+		if type(cur) == "number" and type(max) == "number" then
+			local it = { cur = cur, max = max }
+			if cur < max and TI and TI.GetInventoryItem then
+				local okT, data = pcall(TI.GetInventoryItem, "player", slot)
+				if okT and type(data) == "table" then it.cost = safe(data.repairCost) end
+			end
+			local link = safe(_G.GetInventoryItemLink("player", slot))
+			it.name = type(link) == "string" and link:match("%[(.-)%]") or nil
+			items[#items + 1] = it
+		end
+	end
+	local r = self:RepairSummary(items)
+	r.at = time()
+	c.repair = r
+	changed("repair")
+end
+
+-- Regroupé : plusieurs objets abîmés d'un coup (mort, combat) ne relisent qu'une fois.
+local repairQueued = false
+function Data:QueueRepair()
+	if repairQueued then return end
+	repairQueued = true
+	Hydre:After(1, function()
+		repairQueued = false
+		Data:ScanRepair()
+	end)
+end
+
 function Data:ScanAll()
 	self:ScanBasics()
 	self:ScanMoney()
 	self:ScanZone()
+	self:QueueRepair()
 end
 
 ---------------------------------------------------------------------------
@@ -377,6 +434,8 @@ Hydre:On("PLAYER_LEVEL_UP", "Hydre.Data", function(level)
 end)
 Hydre:On("ZONE_CHANGED_NEW_AREA", "Hydre.Data", function() Data:ScanZone() end)
 Hydre:On("ZONE_CHANGED", "Hydre.Data", function() Data:ScanZone() end)
+Hydre:On("UPDATE_INVENTORY_DURABILITY", "Hydre.Data", function() Data:QueueRepair() end)
+Hydre:On("PLAYER_EQUIPMENT_CHANGED", "Hydre.Data", function() Data:QueueRepair() end)
 Hydre:On("ZONE_CHANGED_INDOORS", "Hydre.Data", function() Data:ScanZone() end)
 
 ---------------------------------------------------------------------------
