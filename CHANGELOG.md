@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.140 · 16/12/2026
+
+- Micro-menu : le raccourci « Héritage » est posé d'office au bout de la barre, à gauche (une seule fois : retiré, il
+  n'y revient pas).
+
 ## 0.7.139 · 15/12/2026
 
 - Micro-menu : nouveau raccourci « Héritage » (écu couronné), qui ouvre la fenêtre « Suivi de la progression » du jeu

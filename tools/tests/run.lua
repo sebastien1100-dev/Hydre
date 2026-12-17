@@ -1074,16 +1074,18 @@ test("interface : micro-menu (côtés, raccourcis possibles, latence, heure)", f
 	local H = load()
 	local C = H.Interface.Calc
 	local db = C:Normalize({})
-	eq(#db.left, 7, "sept raccourcis à gauche par défaut")
+	eq(#db.left, 8, "huit raccourcis à gauche par défaut")
+	eq(db.left[8], "heritage", "Héritage au bout de gauche")
 	eq(db.left[2], "hydreui", "HydreUI juste après Hydre")
 	eq(db.right[1], "mail", "courrier contre l'heure à droite")
-	db = C:Normalize({ left = { "char", "char", "inconnu", "map" }, right = { "map", "bags" }, hydreuiAdded = true })
+	db = C:Normalize({ left = { "char", "char", "inconnu", "map" }, right = { "map", "bags" }, hydreuiAdded = true,
+		heritageAdded = true })
 	eq(table.concat(db.left, ","), "char,map", "doublons et inconnus retirés")
 	eq(table.concat(db.right, ","), "bags", "un raccourci n'est que d'un côté")
 	local function avail(k) return k ~= "prof" end
 	eq(table.concat(C:Shown({ "char", "prof", "map" }, avail), ","), "char,map", "absent du client : pas montré")
 	local p = C:Possible(C:Normalize({}), avail)
-	eq(table.concat(p, ","), "group,help,tidy,lfg,heritage", "possibles : ni sur la barre ni absents")
+	eq(table.concat(p, ","), "group,help,tidy,lfg", "possibles : ni sur la barre ni absents")
 	-- barre déjà réglée avant 0.7.98 : HydreUI posé une fois après Hydre, puis laissé où le joueur le met
 	db = C:Normalize({ left = { "char" }, right = { "mail", "hydre", "bags" } })
 	eq(table.concat(db.right, ","), "mail,hydre,hydreui,bags", "HydreUI ajouté après Hydre, du même côté")
@@ -1092,6 +1094,14 @@ test("interface : micro-menu (côtés, raccourcis possibles, latence, heure)", f
 	eq(table.concat(db.right, ","), "mail,hydre,bags", "retiré par le joueur : pas remis")
 	db = C:Normalize({ left = { "char" }, right = { "mail" } })
 	eq(db.left[1], "hydreui", "sans Hydre sur la barre : en tête de gauche")
+	-- barre déjà réglée avant 0.7.140 : Héritage posé une fois au bout de gauche, puis laissé où le joueur le met
+	db = C:Normalize({ left = { "char", "map" }, right = { "mail" }, hydreuiAdded = true })
+	eq(table.concat(db.left, ","), "char,map,heritage", "Héritage ajouté au bout de gauche")
+	db.left = { "char", "map" }
+	db = C:Normalize(db)
+	eq(table.concat(db.left, ","), "char,map", "retiré par le joueur : pas remis")
+	db = C:Normalize({ left = { "char" }, right = { "heritage", "mail" }, hydreuiAdded = true })
+	eq(table.concat(db.right, ","), "heritage,mail", "déjà sur la barre : pas en double")
 	eq(C:LatencyColor(48), "gain", "latence basse")
 	eq(C:LatencyColor(220), "gold", "latence moyenne")
 	eq(C:LatencyColor(400), "loss", "latence haute")

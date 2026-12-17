@@ -6,7 +6,7 @@ Hydre.Interface = Hydre.Interface or {}
 Hydre.Interface.Calc = C
 
 -- Raccourcis par défaut, de l'heure vers l'extérieur pour chaque côté (maquette docs/maquette-micro-menu.png).
-C.LEFT = { "hydre", "hydreui", "char", "book", "talents", "quests", "map" }
+C.LEFT = { "hydre", "hydreui", "char", "book", "talents", "quests", "map", "heritage" }
 C.RIGHT = { "mail", "hearth", "social", "guild", "bags", "reload", "menu" }
 -- Tous les raccourcis connus, dans l'ordre de la ligne « Raccourcis possibles ».
 C.ALL = { "hydre", "hydreui", "char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags", "reload",
@@ -49,6 +49,11 @@ function C:Normalize(db)
 			end
 			table.insert(side, at, "hydreui")
 		end
+	end
+	-- raccourci Héritage (0.7.140, demande du joueur) : posé une fois au bout de gauche, puis laissé où le joueur le met
+	if not db.heritageAdded then
+		db.heritageAdded = true
+		if not seen.heritage then table.insert(db.left, "heritage") end
 	end
 	return db
 end

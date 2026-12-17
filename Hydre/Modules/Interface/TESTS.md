@@ -95,3 +95,8 @@
 2. Clic : la fenêtre « Suivi de la progression » du jeu s'ouvre (comme Y) ; nouveau clic : elle se ferme.
 3. Survol : « Héritage », « touche Y », la phrase d'aide ; icône en couleur de classe, blanche au survol. Aucune
    erreur Lua, aussi en combat.
+
+## Héritage sur la barre (0.7.140)
+
+1. /reload : « Héritage » apparaît au bout de la barre, à gauche ; clic : la fenêtre du jeu s'ouvre.
+2. Le retirer dans les réglages, /reload : il ne revient pas.
