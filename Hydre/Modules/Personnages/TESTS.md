@@ -118,3 +118,4 @@ Maquette : `docs/maquette-personnages.png`.
     d'estimation ; un seul exemplaire : pas de « Vente estimée ». Auctionator coupé : aucune de ces lignes.
 24. Barre de niveau (0.7.163) : la part de repos est en bleu hachuré, après l'XP faite ; bien visible sur un
     chaman (barre bleue) comme sur les autres classes.
+25. Repos en bleu (0.7.164) : « plein » dans la colonne Repos et « +1 niv. » sous la barre de niveau en bleu.

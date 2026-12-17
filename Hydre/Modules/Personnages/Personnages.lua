@@ -192,7 +192,7 @@ local function makeRow(parent)
 	r.bar:SetPoint("LEFT", COL_BAR, 0)
 	r.pct = Widgets:Text(r, "small", "text3")
 	r.pct:SetPoint("LEFT", COL_PCT, 0)
-	r.up = Widgets:Text(r, "label", "accent") -- le repos fait passer le niveau : sous la barre (pas de place à côté)
+	r.up = Widgets:Text(r, "label", "rested") -- le repos fait passer le niveau : sous la barre, en bleu (0.7.164)
 	r.up:SetPoint("TOPLEFT", r.bar, "BOTTOMLEFT", 0, -4)
 
 	-- deux métiers principaux, un par ligne (les secondaires sont dans l'infobulle)
@@ -314,7 +314,7 @@ local function fillRow(r, key, c, now, current, worstKey)
 	else
 		local pct, full = Calc:RestPct(c, now, live)
 		r.rest:SetText(restText(pct, full))
-		r.rest:SetTextColor(T:RGB(full and "accent" or "text2"))
+		r.rest:SetTextColor(T:RGB(full and "rested" or "text2")) -- « plein » en bleu (0.7.164)
 	end
 	r.money:SetAmount(c.money)
 	fillRepair(r, c, worstKey)

@@ -2,6 +2,10 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.164 · 17/12/2026
+
+- Personnages : « plein » (colonne Repos) et « +1 niv. » (sous la barre de niveau) en bleu, comme le repos partout.
+
 ## 0.7.163 · 17/12/2026
 
 - Personnages : dans la barre de niveau de chaque perso, l'XP de repos est en bleu hachuré (avant : la couleur de
