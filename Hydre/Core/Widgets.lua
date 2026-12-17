@@ -998,9 +998,10 @@ function Widgets:Slider(parent, opts)
 end
 
 ---------------------------------------------------------------------------
--- Icône de classe habillée : icône officielle du jeu (lue dans le client), coins arrondis, légère désaturation,
--- voile pastel, fin liseré de la couleur de classe adoucie ; lueur douce facultative (bandeau du haut).
--- local icon = Widgets:ClassIcon(parent, 30, true) ; icon:SetClass("ROGUE")
+-- Icône de classe habillée : icône officielle du jeu (lue dans le client), légère désaturation, voile pastel ; lueur
+-- douce facultative (bandeau du haut). Depuis 0.7.143 (docs/maquette-icones-rongees.png, C) : bords rongés sur une
+-- ombre noire rongée, comme le bouton des buffs ; plus de liseré, la couleur (classe, qualité) reste sur le nom.
+-- local icon = Widgets:ClassIcon(parent, 30, true) ; icon:SetClass("ROGUE") ; icon:SetItem(texture, "q3")
 ---------------------------------------------------------------------------
 function Widgets:ClassIcon(parent, size, withGlow)
 	local f = CreateFrame("Frame", nil, parent)
@@ -1014,35 +1015,32 @@ function Widgets:ClassIcon(parent, size, withGlow)
 		glow:SetSize(size * 2.2, size * 2.2)
 	end
 
-	-- Liseré : une tuile pleine de la couleur, l'icône posée par-dessus, rentrée de w de chaque côté. Le trait
-	-- garde ainsi au moins 1 px plein à toutes les tailles (l'ancien anneau de 64 px tombait à 0,7 px en 22 px, 0.7.49).
-	local w = math.max(1, size / 32)
-	local outer = f:CreateMaskTexture()
-	outer:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	outer:SetAllPoints()
+	-- ombre noire rongée, un peu plus grande que l'icône
+	local e = math.max(1, math.floor(size * 0.10 + 0.5))
+	local shadow = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+	shadow:SetTexture(T.tex.grungeShadow)
+	shadow:SetVertexColor(0, 0, 0, 0.85)
+	shadow:SetPoint("TOPLEFT", -e, e)
+	shadow:SetPoint("BOTTOMRIGHT", e, -e)
+
 	local mask = f:CreateMaskTexture()
-	mask:SetTexture(T.tex.roundMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	mask:SetPoint("TOPLEFT", w, -w)
-	mask:SetPoint("BOTTOMRIGHT", -w, w)
+	mask:SetTexture(T.tex.grungeMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetAllPoints()
 
-	local border = f:CreateTexture(nil, "BORDER")
-	border:SetAllPoints()
-	border:SetColorTexture(1, 1, 1)
-	border:AddMaskTexture(outer)
-
-	local back = f:CreateTexture(nil, "BORDER", nil, 1)
-	back:SetPoint("TOPLEFT", w, -w)
-	back:SetPoint("BOTTOMRIGHT", -w, w)
-	back:SetColorTexture(T:RGB("tile"))
+	-- case vide (classe inconnue) : léger creux sombre aux mêmes bords
+	local back = f:CreateTexture(nil, "BORDER")
+	back:SetAllPoints()
+	back:SetColorTexture(T:Hollow(0.45))
 	back:AddMaskTexture(mask)
 
 	local icon = f:CreateTexture(nil, "ARTWORK")
-	icon:SetAllPoints(back)
+	icon:SetAllPoints()
+	icon:SetTexCoord(0.06, 0.94, 0.06, 0.94) -- bord du dessin du jeu rogné
 	icon:AddMaskTexture(mask)
 	if icon.SetDesaturation then icon:SetDesaturation(0.3) end
 
 	local veil = f:CreateTexture(nil, "ARTWORK", nil, 1)
-	veil:SetAllPoints(back)
+	veil:SetAllPoints()
 	veil:AddMaskTexture(mask)
 
 	function f:SetClass(classFile)
@@ -1054,16 +1052,14 @@ function Widgets:ClassIcon(parent, size, withGlow)
 			icon:Hide()
 		end
 		veil:SetColorTexture(c.r, c.g, c.b, 0.12)
-		border:SetVertexColor(c.r, c.g, c.b)
 		if glow then glow:SetVertexColor(c.r, c.g, c.b, 0.35) end
 	end
-	-- même habillage pour une icône d'objet : icône du jeu (numéro de fichier ou chemin), liseré de sa qualité
+	-- même habillage pour une icône d'objet : icône du jeu (numéro de fichier ou chemin) ; la qualité teinte à peine
 	function f:SetItem(texture, colorName)
 		local c = T:Color(colorName or "q1")
 		icon:SetTexture(texture)
 		icon:SetShown(texture ~= nil)
 		veil:SetColorTexture(c.r, c.g, c.b, 0.06)
-		border:SetVertexColor(c.r, c.g, c.b)
 	end
 	f:SetClass(nil)
 	return f

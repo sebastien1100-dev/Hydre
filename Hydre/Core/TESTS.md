@@ -328,3 +328,11 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
 4. Pendant le mode test, la touche des buffs ne lance rien ; aucun message dans le chat.
 5. Recouper « Mode test », puis « Terminer » (ou Échap, ou un combat) : chaque élément revient comme avant (vrai trajet
    s'il y en avait un, sinon caché ; bouton des buffs seulement s'il manque un buff ; vraie barre d'XP). Aucune erreur Lua.
+
+## Icônes aux bords rongés (0.7.143, /reload)
+
+1. Bandeau du haut : icône du perso en jeu aux bords rongés, ombre sombre, lueur de sa couleur toujours là.
+2. Personnages, Inventaire, Trésor, trajets (réunir, rangement), LFG, talents, macros, marchand : toutes les icônes
+   (classes, objets, sorts) aux bords rongés, plus de liseré ; noms toujours colorés (classe, qualité).
+3. Petites icônes (trajets, 20 à 22 px) : lisibles. Classe inconnue (LFG « ? ») : case sombre aux bords rongés.
+4. Aucune erreur Lua.

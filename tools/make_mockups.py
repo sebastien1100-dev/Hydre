@@ -4860,6 +4860,109 @@ def mockup_xp_bar_parchment():
     return cv.img
 
 
+def mockup_icons_grunge():
+    """Toutes les icônes d'Hydre aux bords rongés, comme le bouton des buffs à la volée (maquette, 17/12/2026, demande
+    du joueur). Aujourd'hui : coins arrondis et liseré de couleur (classe, qualité). Trois façons de garder la couleur :
+    A trait dessous (comme Désenchanter), B ombre rongée teintée de la couleur, C rien (la couleur reste sur le nom).
+    En liste de persos, liste d'objets et bandeau du haut, à la taille du jeu (x2). Persos et objets inventés ; les
+    icônes du jeu sont figurées par des dégradés. Choix du joueur : C (17/12/2026)."""
+    import make_textures as MT
+    from PIL import ImageFilter
+    W2, H2 = 1800, 940
+    TX, T2 = "#e4dccd", "#a89c88"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.label((80, 64), "Icônes d'Hydre aux bords rongés")
+    cv.hline(80, W2 - 80, 82)
+    MASK, SHADOW = MT.grunge_mask(256, 7), MT.grunge_mask(256, 11)
+    pp = parchment(W2 - 120, H2 - 160, 71)
+    cv.img.paste(pp, (60, 110), pp)
+
+    def art(n, c1, c2):
+        im = Image.new("RGB", (n, n), c1)
+        d = ImageDraw.Draw(im)
+        for i in range(14):
+            k = i / 14
+            col = tuple(int(c1[j] + (c2[j] - c1[j]) * k) for j in range(3))
+            d.ellipse((n * (0.02 + k * 0.3), n * (0.02 + k * 0.3), n * (0.98 - k * 0.3), n * (0.98 - k * 0.3)), fill=col)
+        return im
+
+    def rounded(x, y, n, im, col):
+        m = Image.new("L", (n, n), 0)
+        ImageDraw.Draw(m).rounded_rectangle((0, 0, n - 1, n - 1), n // 5, fill=255)
+        cv.img.paste(Image.new("RGB", (n, n), rgb(col)), (x, y), m)
+        m2 = Image.new("L", (n - 4, n - 4), 0)
+        ImageDraw.Draw(m2).rounded_rectangle((0, 0, n - 5, n - 5), n // 5 - 2, fill=255)
+        cv.img.paste(im.resize((n - 4, n - 4)), (x + 2, y + 2), m2)
+
+    def grunge(x, y, n, im, col, style):
+        e = int(n * 0.12)
+        sm = SHADOW.resize((n + 2 * e, n + 2 * e), Image.LANCZOS).filter(ImageFilter.GaussianBlur(max(1, n / 50)))
+        shade = (0, 0, 0) if style != "B" else rgb(col)
+        k = 0.85 if style != "B" else 0.95
+        cv.img.paste(Image.new("RGB", sm.size, shade), (x - e, y - e), sm.point(lambda v: v * k))
+        cv.img.paste(im.resize((n, n)), (x, y), MASK.resize((n, n), Image.LANCZOS))
+        if style == "A":
+            cv.d.rectangle((x + n * 0.1, y + n + 5, x + n * 0.9, y + n + 7), fill=rgb(col))
+
+    CLS = {"DRUID": ((120, 70, 30), (250, 170, 90)), "MAGE": ((30, 60, 110), (140, 210, 240)),
+           "WARRIOR": ((70, 50, 30), (220, 190, 150)), "PRIEST": ((70, 70, 70), (240, 238, 230))}
+    ITEMS = [("Épée du gardien", "#9cc8f5", ((30, 40, 80), (120, 150, 230))),
+             ("Cape de laine épaisse", "#b9e4a0", ((20, 60, 30), (120, 200, 120))),
+             ("Poussière étrange", "#d9dbe0", ((60, 60, 70), (200, 200, 220)))]
+    PERSOS = [("Ronce Sauvage", "DRUID", "Druide · niv. 34"), ("Basile Givre", "MAGE", "Mage · niv. 41"),
+              ("Gaspard Rocroi", "WARRIOR", "Guerrier · niv. 27")]
+    cols = [("Aujourd'hui", None), ("A · trait de couleur dessous", "A"), ("B · ombre rongée de la couleur", "B"),
+            ("C · bords rongés seuls (couleur sur le nom)", "C")]
+    CW = (W2 - 160) // 4
+    for ci, (title, st) in enumerate(cols):
+        x0 = 90 + ci * CW
+        cv.text((x0, 160), title, 19, TX, weight="Medium")
+        # bandeau du haut : perso en jeu
+        cl = "DRUID"
+        if st is None:
+            rounded(x0, 190, 64, art(64, *CLS[cl]), cl)
+        else:
+            grunge(x0, 190, 64, art(64, *CLS[cl]), cl, st)
+        cv.label((x0 + 80, 208), "En jeu", 13, T2)
+        cv.text((x0 + 80, 236), "Ronce Sauvage", 20, cl, weight="Medium")
+        cv.text((x0 + 80, 260), "Druide · 34 · Sombrivage", 15, T2)
+        # liste des persos
+        y = 330
+        for name, c, sub in PERSOS:
+            if st is None:
+                rounded(x0, y, 40, art(40, *CLS[c]), c)
+            else:
+                grunge(x0, y, 40, art(40, *CLS[c]), c, st)
+            cv.text((x0 + 56, y + 18), name, 18, c)
+            cv.text((x0 + 56, y + 38), sub, 14, T2)
+            y += 66
+        cv.d.line((x0, y + 4, x0 + CW - 40, y + 4), fill=(70, 62, 50), width=1)
+        # liste d'objets
+        y += 30
+        for name, q, colors in ITEMS:
+            if st is None:
+                rounded(x0, y, 40, art(40, *colors), q)
+            else:
+                grunge(x0, y, 40, art(40, *colors), q, st)
+            cv.text((x0 + 56, y + 26), name, 17, q)
+            y += 66
+        cv.d.line((x0, y + 4, x0 + CW - 40, y + 4), fill=(70, 62, 50), width=1)
+        # petites tailles (22 px, comme dans les trajets)
+        y += 30
+        cv.text((x0, y + 4), "en petit", 14, T2)
+        for i, c in enumerate(("DRUID", "MAGE", "WARRIOR", "PRIEST")):
+            if st is None:
+                rounded(x0 + 80 + i * 44, y - 14, 24, art(24, *CLS[c]), c)
+            else:
+                grunge(x0 + 80 + i * 44, y - 14, 24, art(24, *CLS[c]), c, st)
+    cv.text((90, H2 - 70), "Partout la même pièce (liste des persos, inventaire, trajets, LFG, talents, macros...) : un seul "
+            "changement les habille toutes ; la lueur du bandeau du haut reste.", 17, TX)
+    return cv.img
+
+
 def _hydra_neck(cv, p0, p3, w0=4, w1=8, head=62, flare=22, flare_len=130):
     """Cou d'hydre qui ne fait qu'un avec la tuile du logo : il part à l'horizontale du bord de la tuile (p0), avec
     deux congés en creux qui se fondent dans le liseré, se resserre jusqu'à l'épaisseur des autres cous, puis
@@ -12535,6 +12638,7 @@ def main() -> int:
                      ("maquette-micro-menu-parchemin.png", mockup_micro_menu_parchment),
                      ("maquette-mode-edition-test.png", mockup_edit_test),
                      ("maquette-progression-barre-xp-parchemin.png", mockup_xp_bar_parchment),
+                     ("maquette-icones-rongees.png", mockup_icons_grunge),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-fenetres-style.png", mockup_window_style),

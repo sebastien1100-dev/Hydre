@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.143 · 17/12/2026
+
+- Toutes les icônes d'Hydre (persos, objets, sorts : listes, bandeau du haut, inventaire, trajets, LFG, talents...)
+  ont maintenant les bords rongés du bouton des buffs, sur une ombre sombre ; plus de liseré de couleur, la couleur
+  de classe ou de qualité reste sur le nom.
+
 ## 0.7.142 · 17/12/2026
 
 - Barre d'XP au style d'Hydre : barre aux bords rongés sur une fine bande de vieux parchemin ; repos en couleur de
