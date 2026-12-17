@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.161 · 17/12/2026
+
+- Barre d'XP : l'XP de repos est en bleu rayé (barre et texte « repos »), comme dans le jeu ; l'XP des quêtes à
+  rendre, en jaune, vient juste après l'XP faite, avant le repos : on la voit même quand le repos remplit la barre.
+
 ## 0.7.160 · 17/12/2026
 
 - Buffs et auras, « Au-dessus des alliés » : l'icône du buff qui manque se met à droite du nom de l'allié (barre

@@ -28,7 +28,7 @@ local TEXTS = {
 	{ "level", L.PROG_BAR_N_LEVEL, "text" },
 	{ "pct", L.PROG_BAR_N_PCT, "text" },
 	{ "left", L.PROG_BAR_N_LEFT, "text" },
-	{ "rest", L.PROG_BAR_N_REST, "accent" },
+	{ "rest", L.PROG_BAR_N_REST, "rested" },
 	{ "quests", L.PROG_BAR_N_QUESTS, "gold" },
 	{ "rate", L.PROG_BAR_N_RATE, "text" },
 	{ "eta", L.PROG_BAR_N_ETA, "text" },
@@ -151,8 +151,8 @@ end
 
 -- Habillage (docs/maquette-progression-barre-xp-parchemin.png, C, 0.7.142) : barre aux bords rongés (masque) sur
 -- une bande fine de parchemin ; réglage « Fond en parchemin » : la bande large de A, sous la barre et ses textes.
--- XP faite en couleur de classe, repos en couleur de classe pâle et rayée (l'accent est la couleur de classe depuis
--- 0.7.132 : le repos ne s'en distinguait plus), quêtes à rendre en or pâle, piste en creux sombre.
+-- XP faite en couleur de classe, puis quêtes à rendre en or, puis repos en bleu rayé comme dans le jeu (0.7.161,
+-- demande du joueur ; avant : couleur de classe pâle), piste en creux sombre.
 local BAND_X, BAND_Y = 18, 26 -- bande large : déborde de la barre (côtés, haut et bas, pour les textes)
 
 local function newBar(parent, name)
@@ -174,17 +174,18 @@ local function newBar(parent, name)
 	f.done = tex(f, "ARTWORK", 0, "text")
 	f.done:SetPoint("TOPLEFT")
 	f.done:SetPoint("BOTTOMLEFT")
-	f.rest = tex(f, "ARTWORK", 0, "text", 0.85)
-	f.rest:SetPoint("TOPLEFT", f.done, "TOPRIGHT")
-	f.rest:SetPoint("BOTTOMLEFT", f.done, "BOTTOMRIGHT")
+	-- quêtes à rendre (jaune) juste après l'XP faite, puis le repos (bleu rayé), 0.7.161
+	f.quest = tex(f, "ARTWORK", 0, "gold", 0.85)
+	f.quest:SetPoint("TOPLEFT", f.done, "TOPRIGHT")
+	f.quest:SetPoint("BOTTOMLEFT", f.done, "BOTTOMRIGHT")
+	f.rest = tex(f, "ARTWORK", 0, "rested", 0.85)
+	f.rest:SetPoint("TOPLEFT", f.quest, "TOPRIGHT")
+	f.rest:SetPoint("BOTTOMLEFT", f.quest, "BOTTOMRIGHT")
 	f.stripes = f:CreateTexture(nil, "ARTWORK", nil, 1)
 	f.stripes:SetTexture(T.tex.stripes, "REPEAT", "REPEAT")
 	f.stripes:SetHorizTile(true)
 	f.stripes:SetVertTile(true)
 	f.stripes:SetAllPoints(f.rest)
-	f.quest = tex(f, "ARTWORK", 0, "gold", 0.45)
-	f.quest:SetPoint("TOPLEFT", f.rest, "TOPRIGHT")
-	f.quest:SetPoint("BOTTOMLEFT", f.rest, "BOTTOMRIGHT")
 	f.ticks = {}
 	for i = 1, TICKS - 1 do f.ticks[i] = tex(f, "OVERLAY", 0, "outer", 0.6) end
 	for _, t in ipairs({ f.track, f.done, f.rest, f.stripes, f.quest }) do t:AddMaskTexture(f.mask) end
@@ -211,8 +212,9 @@ local function newBar(parent, name)
 		if d.maxed then done, rest, q = 1, 0, 0 end
 		local r, g, b = T:RGB(d.class or "text")
 		self.done:SetColorTexture(r, g, b)
-		self.rest:SetColorTexture(r + (1 - r) * 0.55, g + (1 - g) * 0.55, b + (1 - b) * 0.55) -- couleur de classe pâle
-		self.stripes:SetVertexColor(r, g, b, 0.8)
+		local br, bg, bb = T:RGB("rested")
+		self.rest:SetColorTexture(br * 0.75, bg * 0.75, bb * 0.75) -- repos : bleu rayé (0.7.161)
+		self.stripes:SetVertexColor(br, bg, bb, 0.8)
 		self.stripes:SetShown(rest > 0)
 		self.band:SetShown(s.bg == true)
 		self.strip:SetShown(s.bg ~= true)
@@ -244,7 +246,7 @@ local function tipRows(d)
 		{ L.PROG_BAR_TIP_LEVEL, L.PROG_BAR_TIP_LEVEL_V:format(fmt(d.xp), fmt(d.max), pct) },
 		{ L.PROG_BAR_TIP_LEFT, fmt(d.max - d.xp) },
 		{ L.PROG_XP_REST, d.rested > 0 and L.PROG_BAR_TIP_REST_V:format(fmt(d.rested)) or L.PROG_XP_REST_NONE,
-			d.rested > 0 and "accent" or "text2" },
+			d.rested > 0 and "rested" or "text2" },
 		{ L.PROG_BAR_N_QUESTS, d.qn > 0 and L.PROG_BAR_TIP_QUESTS_V:format(d.qn, fmt(d.qxp)) or L.PROG_BAR_EX_NO_QUEST,
 			d.qn > 0 and "gold" or "text2" },
 		{ L.PROG_BAR_N_RATE, d.rate and (d.fromSession and L.PROG_BAR_TIP_RATE_S or L.PROG_BAR_TIP_RATE_W):format(

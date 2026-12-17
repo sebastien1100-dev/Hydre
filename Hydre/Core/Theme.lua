@@ -33,6 +33,7 @@ local PALETTE = {
 	gain    = "a8e0b4",
 	loss    = "f19a9a", -- or perdu (rouge adouci, comme les quêtes rouges)
 	daily   = "c6b8f5",
+	rested  = "8fbcf2", -- XP de repos : bleu, comme dans le jeu (0.7.161)
 	-- qualités des objets, adoucies (q0 médiocre, q1 commun, q2 inhabituel, q3 rare, q4 épique, q5 légendaire,
 	-- q6 artefact, q7 héritage)
 	q0      = "8e9097",

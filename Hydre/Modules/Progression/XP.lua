@@ -204,7 +204,8 @@ end
 function XP:BarParts(xp, max, rested, quest)
 	if not (max and max > 0) then return 0, 0, 0 end
 	local done = math.max(0, math.min(1, (xp or 0) / max))
-	local rest = math.max(0, math.min(1 - done, (rested or 0) / max))
-	local q = math.max(0, math.min(1 - done - rest, (quest or 0) / max))
+	-- quêtes à rendre juste après l'XP faite (toujours visibles), puis le repos (0.7.161)
+	local q = math.max(0, math.min(1 - done, (quest or 0) / max))
+	local rest = math.max(0, math.min(1 - done - q, (rested or 0) / max))
 	return done, rest, q
 end

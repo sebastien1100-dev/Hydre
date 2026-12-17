@@ -211,3 +211,5 @@
    dans l'aperçu) ; décoché : la bande fine revient. Gardé après /reload.
 3. Mode édition : changer la largeur et la hauteur (2 à 24) : les bords rongés et les rayures suivent, rien ne déborde.
 4. Survol : infobulle comme avant. Aucune erreur Lua.
+5. Couleurs (0.7.161) : après l'XP faite, l'XP des quêtes à rendre en jaune, puis le repos en bleu rayé ; texte
+   « repos » en bleu ; beaucoup de repos : les quêtes restent visibles, le repos est rogné au bout de la barre.
