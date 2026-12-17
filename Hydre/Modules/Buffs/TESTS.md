@@ -132,3 +132,6 @@ PNJ alliés (0.7.55)
 3. Bouton des buffs (0.7.158) : toujours l'icône seule avec sa touche, sans cadre ; liseré de la couleur de qui reçoit
    le buff (sur soi : ta classe). Réglages « Mode réduit » et « Cadre du bouton » absents. Aperçu de la page : pareil.
 4. Page Buffs et auras (0.7.159) : le trait après « APERÇU » s'arrête avant « TOUCHE », sans passer dessous.
+5. Au-dessus des alliés (0.7.160) : l'icône du buff qui manque est à droite du nom de l'allié, avec Platynator comme
+   avec les barres du jeu ; elle clignote trois fois quand elle arrive, puis reste pleine ; le buff donné puis
+   retombé : elle clignote de nouveau.

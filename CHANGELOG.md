@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.160 · 17/12/2026
+
+- Buffs et auras, « Au-dessus des alliés » : l'icône du buff qui manque se met à droite du nom de l'allié (barre
+  du jeu ou de Platynator ; au-dessus de la barre si le nom n'est pas trouvé) et clignote un instant quand le buff
+  vient à manquer.
+
 ## 0.7.159 · 17/12/2026
 
 - Buffs et auras : le trait de « APERÇU » s'arrête avant « TOUCHE ».
