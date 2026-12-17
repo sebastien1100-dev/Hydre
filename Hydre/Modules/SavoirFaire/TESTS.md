@@ -247,3 +247,5 @@
     « Palier Artisan » à 200 (seulement ceux pas encore achetés). Plus de ligne « Puis : palier... » en bas.
     Fabrication : toujours jusqu'au prochain but. Composants (0.7.147) : jusqu'à 300 (à acheter, déjà sur le compte,
     à trouver) ; panier chez le marchand : la même liste. Au maximum d'un palier : étapes et composants toujours là.
+13. Désenchanter (0.7.151) : l'objet choisi a quatre coins dorés autour de sa case, plus de carré gris ; un clic sur un autre
+    objet déplace les coins.

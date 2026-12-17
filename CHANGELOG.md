@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.151 · 17/12/2026
+
+- Désenchanter : l'objet qui partira au prochain clic est marqué par quatre coins dorés autour de sa case, à la
+  place du carré gris.
+
 ## 0.7.148 · 17/12/2026
 
 - Métiers, onglet Composants : « À acheter » ne montre plus que les composants vendus par un marchand ; les recettes
