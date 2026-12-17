@@ -30,6 +30,15 @@ function AH:Price(id)
 	return nil
 end
 
+-- Âge du prix d'un objet, en jours (dernier relevé d'Auctionator), ou nil.
+function AH:Age(id)
+	local a = api()
+	if not (a and id and type(a.GetAuctionAgeByItemID) == "function") then return nil end
+	local ok, d = pcall(a.GetAuctionAgeByItemID, ME, id)
+	if ok and type(d) == "number" and not (_G.issecretvalue and _G.issecretvalue(d)) then return d end
+	return nil
+end
+
 -- Recherches d'une liste : entries = { { id, name, n, exact } } ; nameOf(id) » nom connu ou nil.
 -- Rend { { searchString, isExact, quantity } } (objets sans nom ni quantité laissés de côté) et le nombre d'objets
 -- dont le nom manque encore.

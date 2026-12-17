@@ -315,3 +315,51 @@ function Calc:Inventory(chars, names, text, place, ids)
 	end)
 	return list
 end
+
+---------------------------------------------------------------------------
+-- Composants du compte (repère du bandeau, docs/maquette-bandeau-composants.png, A, 0.7.156) : objets d'artisanat
+-- (isComp(id)) de tous les persos, sacs, banque et courrier, à leur prix (price(id), cuivre ou nil).
+-- Rend { total, count (objets), noPrice (sortes d'objets sans prix), top = { { id, n, value } } (du plus cher),
+-- chars = { { key, value } } (du plus riche) }.
+---------------------------------------------------------------------------
+function Calc:Components(chars, isComp, price)
+	local out = { total = 0, count = 0, noPrice = 0, top = {}, chars = {} }
+	local items, byChar, prices = {}, {}, {}
+	for key, c in pairs(chars) do
+		local inv = c.inv or {}
+		for _, where in ipairs({ "bags", "bank", "mail" }) do
+			for id, n in pairs(inv[where] or {}) do
+				if n > 0 and isComp(id) then
+					local it = items[id]
+					if not it then
+						prices[id] = price(id) or false
+						it = { id = id, n = 0, value = 0 }
+						items[id] = it
+						if not prices[id] then out.noPrice = out.noPrice + 1 end
+					end
+					it.n = it.n + n
+					out.count = out.count + n
+					local p = prices[id]
+					if p then
+						it.value = it.value + p * n
+						out.total = out.total + p * n
+						byChar[key] = (byChar[key] or 0) + p * n
+					end
+				end
+			end
+		end
+	end
+	for _, it in pairs(items) do
+		if it.value > 0 then out.top[#out.top + 1] = it end
+	end
+	table.sort(out.top, function(a, b)
+		if a.value ~= b.value then return a.value > b.value end
+		return a.id < b.id
+	end)
+	for key, v in pairs(byChar) do out.chars[#out.chars + 1] = { key = key, value = v } end
+	table.sort(out.chars, function(a, b)
+		if a.value ~= b.value then return a.value > b.value end
+		return a.key < b.key
+	end)
+	return out
+end

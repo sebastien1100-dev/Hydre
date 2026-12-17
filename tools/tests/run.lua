@@ -1323,6 +1323,27 @@ test("Auctionator : prix et liste d'achat, sans en dépendre (0.7.149)", functio
 	_G.Auctionator = nil
 end)
 
+test("bandeau : valeur des composants du compte au prix de l'HV (0.7.156)", function()
+	local H = load()
+	local Calc = H.Personnages.Calc
+	local chars = {
+		a = { inv = { bags = { [2589] = 20, [6948] = 1 }, bank = { [2770] = 10 }, worn = { [2589] = 5 } } },
+		b = { inv = { mail = { [2589] = 30, [4306] = 4 } } },
+	}
+	local comp = { [2589] = true, [2770] = true, [4306] = true } -- 6948 (pierre de foyer) : pas un composant
+	local price = { [2589] = 100, [2770] = 50 } -- 4306 : pas de prix
+	local d = Calc:Components(chars, function(id) return comp[id] end, function(id) return price[id] end)
+	eq(d.total, 50 * 100 + 10 * 50, "valeur : sacs, banque, courrier ; porté non compté")
+	eq(d.count, 64, "nombre d'objets, avec ceux sans prix")
+	eq(d.noPrice, 1, "une sorte d'objet sans prix")
+	eq(d.top[1].id, 2589, "le plus cher en premier")
+	eq(d.top[1].n, 50, "quantité sur le compte")
+	eq(#d.top, 2, "objets sans prix pas dans les plus chers")
+	eq(d.chars[1].key, "b", "le perso le plus riche en premier")
+	eq(d.chars[1].value, 3000, "valeur du perso")
+	eq(Calc:Components({}, function() return true end, function() return 1 end).total, 0, "sans persos : 0")
+end)
+
 test("savoir-faire : étapes du guide jusqu'à 300, paliers du maître intercalés (0.7.146)", function()
 	local H = load()
 	local Pl = H.SavoirFaire.Plan

@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.156 · 17/12/2026
+
+- Bandeau du haut, avec Auctionator installé : nouveau repère « Composants », à côté du Trésor : ce que valent les
+  objets d'artisanat de tout le compte (sacs, banque, courrier) au prix d'Auctionator, et leur nombre. Au survol :
+  les plus chers, la valeur par perso, les objets sans prix. Sans Auctionator : le bandeau comme avant.
+
 ## 0.7.152 · 17/12/2026
 
 - Métiers, onglet Composants, avec Auctionator installé : « À trouver » montre le prix de chaque objet (dernier

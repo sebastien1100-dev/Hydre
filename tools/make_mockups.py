@@ -5107,6 +5107,108 @@ def mockup_repairs():
     return cv.img
 
 
+def mockup_header_components():
+    """Valeur des composants du compte dans le bandeau du haut (demande du joueur, 17/12/2026) : objets d'artisanat
+    (classe « Artisanat » du jeu) de tous les persos, sacs, banque et courrier, au prix d'Auctionator. A : un repère
+    de plus, « Composants · HV » ; B : sous le Trésor, une seconde ligne ; C : un repère « Patrimoine », or et
+    composants ensemble. Infobulle du repère : les plus chers, par perso, objets sans prix. Persos inventés."""
+    import make_textures as MT
+    W2, H2 = 2000, 1500
+    TX, T2, T3 = "#e4dccd", "#a89c88", "#8a7f6e"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.label((80, 64), "Bandeau du haut · valeur des composants")
+    cv.hline(80, W2 - 80, 82)
+    MASK, SHADOW = MT.grunge_mask(256, 7), MT.grunge_mask(256, 11)
+
+    def icon(x, y, n, c1, c2):
+        im = Image.new("RGB", (n, n), c1)
+        d = ImageDraw.Draw(im)
+        for i in range(14):
+            k = i / 14
+            col = tuple(int(c1[j] + (c2[j] - c1[j]) * k) for j in range(3))
+            d.ellipse((n * (0.02 + k * 0.3), n * (0.02 + k * 0.3), n * (0.98 - k * 0.3), n * (0.98 - k * 0.3)), fill=col)
+        e = int(n * 0.1)
+        sm = SHADOW.resize((n + 2 * e, n + 2 * e), Image.LANCZOS)
+        cv.img.paste(Image.new("RGB", sm.size, (0, 0, 0)), (x - e, y - e), sm.point(lambda v: v * 0.85))
+        cv.img.paste(im, (x, y), MASK.resize((n, n), Image.LANCZOS))
+
+    def big(x, y, value, coin=True):
+        cv.text((x, y), value, 40, TX, weight="Medium")
+        if coin:
+            cv.coin(int(x + cv.width(value, 40, "Medium") + 16), y - 14, 9, "gold")
+
+    def spark(x, y):
+        pts = [(x + i * 70 / 6, y - v * 22) for i, v in enumerate([0.1, 0.1, 0.12, 0.1, 0.6, 0.9, 0.9])]
+        cv.d.line(pts, fill=rgb("gain"), width=2)
+
+    def band(y0, title, stats):
+        X0, X1 = 80, W2 - 80
+        pp = parchment(X1 - X0, 250, 61 + y0)
+        cv.img.paste(pp, (X0, y0), pp)
+        cv.text((X0 + 30, y0 + 44), title, 22, TX, weight="Medium")
+        yb = y0 + 90
+        icon(X0 + 30, yb, 92, (60, 30, 30), (200, 80, 60))
+        cv.label((X0 + 150, yb + 18), "En jeu", 14, T2)
+        cv.text((X0 + 150, yb + 56), "Orage Grondant", 30, "SHAMAN")
+        cv.text((X0 + 150, yb + 86), "niv. 22 · Forgefer · depuis 6 min", 18, T2)
+        for x, lab, value, coin, sub, sc, extra in stats:
+            cv.label((x, yb + 18), lab, 14, T2)
+            big(x, yb + 62, value, coin)
+            if lab.startswith("Trésor"):
+                spark(int(x + cv.width(value, 40, "Medium") + 44), yb + 58)
+            cv.text((x, yb + 92), sub, 18, sc)
+            if extra:
+                cv.text((x, yb + 118), extra[0], 16, extra[1])
+        cv.d.line((X0 + 30, y0 + 236, X1 - 30, y0 + 236), fill=(70, 62, 50), width=1)
+        return y0 + 250
+
+    SEM = (1350, "Cette semaine", "20 h 40", False, "de jeu, 8 perso(s)", T2, None)
+    REP = (1650, "Repos plein", "4 / 8", False, "Brindille dans 1 h 21", "SHAMAN", None)
+    y = band(120, "A · un repère de plus, « Composants · HV », à côté du Trésor", [
+        (740, "Trésor · 7 j", "31", True, "+8 po 26 pa", "gain", None),
+        (1050, "Composants · HV", "412", True, "1 284 objets", T2, None),
+        SEM, REP])
+    y = band(y + 30, "B · sous le Trésor, une seconde ligne : ce que valent les composants", [
+        (740, "Trésor · 7 j", "31", True, "+8 po 26 pa", "gain", ("+ 412 po en composants", C["gold"])),
+        SEM, REP])
+    y = band(y + 30, "C · un repère « Patrimoine » à la place du Trésor : or et composants ensemble", [
+        (740, "Patrimoine", "443", True, "31 or · 412 composants", T2, None),
+        SEM, REP])
+
+    # infobulle du repère (A ; la même au survol de la ligne en B, du repère en C)
+    tx0, ty0, tx1 = 1040, y + 40, 1700
+    ty1 = ty0 + 480
+    cv.text((80, ty0 + 30), "infobulle du repère :", 18, T2)
+    cv.d.rectangle((tx0 + 6, ty0 + 6, tx1 - 6, ty1 - 6), fill=(18, 16, 13))
+    tp = parchment(tx1 - tx0, ty1 - ty0, 93)
+    cv.img.paste(tp, (tx0, ty0), tp)
+    cv.text((tx0 + 24, ty0 + 40), "Composants du compte", 20, TX, weight="Medium")
+    cv.text((tx0 + 24, ty0 + 68), "prix d'Auctionator · sacs, banque et courrier", 15, T2)
+    yy = ty0 + 112
+    cv.label((tx0 + 24, yy), "Les plus chers", 13, T2)
+    yy += 32
+    for name, n, val, q in (("Étoffe de mage", "x 240", "96 po", "Q1"), ("Barre de mithril", "x 60", "84 po", "Q1"),
+                            ("Essence éternelle inférieure", "x 12", "60 po", "Q2"),
+                            ("Cuir épais", "x 140", "42 po", "Q1")):
+        cv.text((tx0 + 24, yy), name, 17, q)
+        cv.text((tx0 + 400, yy), n, 16, T3, anchor="rs")
+        cv.text((tx1 - 24, yy), val, 17, TX, anchor="rs")
+        yy += 30
+    yy += 10
+    cv.label((tx0 + 24, yy), "Par perso", 13, T2)
+    yy += 32
+    for name, cls, val in (("Aube Claire", "PALADIN", "188 po"), ("Orage Grondant", "SHAMAN", "131 po"),
+                           ("Brindille Vive", "HUNTER", "93 po")):
+        cv.text((tx0 + 24, yy), name, 17, cls)
+        cv.text((tx1 - 24, yy), val, 17, TX, anchor="rs")
+        yy += 30
+    cv.text((tx0 + 24, yy + 14), "38 objets sans prix, comptés à 0 · relevé d'Auctionator il y a 2 j", 14, T3)
+    return cv.img
+
+
 def mockup_ah_list():
     """Métiers, liste d'achat pour l'hôtel des ventes (demande du joueur, 17/12/2026), par Auctionator (essai
     /hydre auctionator réussi : prix lus, liste d'achat créée avec les quantités). Onglet Composants : « À trouver »
@@ -12927,6 +13029,7 @@ def main() -> int:
                      ("maquette-progression-barre-xp-parchemin.png", mockup_xp_bar_parchment),
                      ("maquette-icones-rongees.png", mockup_icons_grunge),
                      ("maquette-reparations.png", mockup_repairs), ("maquette-metiers-hv.png", mockup_ah_list),
+                     ("maquette-bandeau-composants.png", mockup_header_components),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-fenetres-style.png", mockup_window_style),

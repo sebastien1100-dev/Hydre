@@ -109,3 +109,7 @@ Maquette : `docs/maquette-personnages.png`.
     abîmé ; abîmer l'équipement (mort, combat) : la valeur suit dans la seconde. Chez un marchand qui répare, tout
     réparer : « rien à réparer ». Moins de 50 % : en or ; moins de 25 % : en rouge. Deux persos à réparer : le plus
     abîmé porte « LE PLUS ABÎMÉ » à côté du nom (pas avec un seul). Un perso pas encore relevé : « - ». Infobulle du perso : ligne « Réparations ».
+22. Bandeau « Composants » (0.7.156, avec Auctionator) : repère entre Trésor et Cette semaine : valeur en or et
+    nombre d'objets d'artisanat du compte (sacs, banque, courrier) ; rien ne se chevauche, nom du perso en jeu coupé
+    avant le Trésor s'il est long. Survol : les plus chers (quantité, valeur), par perso, objets sans prix, âge du
+    relevé. Auctionator coupé (et /reload) : trois repères comme avant.
