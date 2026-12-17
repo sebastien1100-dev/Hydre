@@ -313,10 +313,19 @@ function Plan:FromGuide(path, db, key, prof, rank, target, opts)
 	local made = {}
 	local steps, learned, total = {}, {}, 0
 	local reached = rank
+	-- opts.max : maximum du palier actuel ; les paliers à acheter chez le maître (50, 125, 200) s'intercalent dans
+	-- les étapes, avant la première qui va plus loin (étapes jusqu'à 300, 0.7.146)
+	local cap = opts.max
 	for _, st in ipairs(path) do
 		local a, b, rid, crafts, all = st[1], st[2], st[3], st[4], st[5]
 		if b > rank and a < target then
 			local from, to = math.max(a, rank), math.min(b, target)
+			while cap and cap < 300 do
+				local at = P.Recipes:NextTierAt(cap)
+				if not (at and to > at) then break end
+				cap = cap + 75
+				steps[#steps + 1] = { kind = "tier", at = math.max(at, rank), tier = P.Recipes:Tier(cap), max = cap }
+			end
 			local n = math.max(1, math.ceil(crafts * (to - from) / math.max(1, b - a) - 1e-6))
 			local gd = self:Guide(rid) or {}
 			local e = cat[rid]
@@ -416,7 +425,7 @@ function Plan:Components(plan, opts)
 		if s.kind == "learn" then
 			out.learn[#out.learn + 1] = { e = s.e, price = s.price, find = s.find }
 			out.cost = out.cost + (s.price or 0)
-		else
+		elseif s.kind == "craft" then
 			for _, rg in ipairs(s.reag) do
 				if not missing[rg.id] then
 					missing[rg.id], acct[rg.id] = 0, 0

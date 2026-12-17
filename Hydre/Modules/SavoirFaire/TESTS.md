@@ -242,3 +242,8 @@
    aussi les bleus et violets » : la cocher, la décocher.
 4. Perso non enchanteur : la ligne sous les sacs a le même fond, son logo et « ouvrir » en couleur de classe.
 5. Le bouton des buffs à la volée est inchangé. Aucune erreur Lua.
+12. Étapes jusqu'à 300 (0.7.146) : ouvrir un métier couvert par le guide (Cuisine, Forge...) sous 300 :
+    l'onglet Étapes va jusqu'à 300, molette pour descendre ; « Palier Expert chez le maître (jusqu'à 225) » à 125,
+    « Palier Artisan » à 200 (seulement ceux pas encore achetés). Plus de ligne « Puis : palier... » en bas.
+    Fabrication : toujours jusqu'au prochain but. Composants (0.7.147) : jusqu'à 300 (à acheter, déjà sur le compte,
+    à trouver) ; panier chez le marchand : la même liste. Au maximum d'un palier : étapes et composants toujours là.

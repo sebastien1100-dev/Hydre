@@ -1280,6 +1280,26 @@ test("savoir-faire : recettes, qui les connaît, filtres, paliers", function()
 	eq(R:NextTierAt(300), nil, "dernier palier")
 end)
 
+test("savoir-faire : étapes du guide jusqu'à 300, paliers du maître intercalés (0.7.146)", function()
+	local H = load()
+	local Pl = H.SavoirFaire.Plan
+	local db = { catalog = { Cuisine = {
+		[10] = { name = "Sagerelle", trivial = 150, out = 1, reag = {} },
+		[11] = { name = "Ragoût", trivial = 300, out = 2, reag = {} },
+	} }, known = {} }
+	local path = { { 104, 125, 10, 22 }, { 125, 200, 11, 80 }, { 200, 300, 11, 100 } }
+	local plan = Pl:FromGuide(path, db, "bb", "Cuisine", 104, 300, { max = 150 })
+	local kinds = {}
+	for _, s in ipairs(plan.steps) do kinds[#kinds + 1] = s.kind .. (s.kind == "tier" and (":" .. s.at) or "") end
+	eq(table.concat(kinds, ","), "learn,craft,tier:125,learn,craft,tier:200,craft", "paliers à 125 et 200")
+	eq(plan.steps[3].tier, 3, "Expert")
+	eq(plan.steps[3].max, 225, "jusqu'à 225")
+	eq(plan.steps[6].tier, 4, "Artisan")
+	eq(plan.stuck, nil, "jusqu'à 300")
+	local short = Pl:FromGuide(path, db, "bb", "Cuisine", 104, 125, {})
+	eq(#short.steps, 2, "sans max : pas de palier (Composants, Fabrication)")
+end)
+
 test("savoir-faire : couleurs apprises et plan pour monter", function()
 	local H = load()
 	local Pl = H.SavoirFaire.Plan

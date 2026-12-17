@@ -20,6 +20,7 @@ local UI = {}
 P.LevelUI = UI
 
 local W, H = 380, 540
+local TIER_ICON = "Interface\\Icons\\INV_Misc_Book_11" -- palier à acheter chez le maître (étapes jusqu'à 300)
 local LIST_Y, LIST_BOTTOM = 158, 40
 local DIFF = { [0] = "diff0", [1] = "gold", [2] = "gain", [3] = "text3" }
 
@@ -563,15 +564,26 @@ local function showComponents(plan, stock)
 	panel.buyList = comp.buy
 	local entries = {}
 	local function add(e) entries[#entries + 1] = e end
-	if #comp.buy + #comp.learn > 0 then
-		add({ label = L.SF_COMP_BUY, money = comp.cost, cart = #comp.buy > 0 })
+	-- « À acheter » : seulement ce que vendent les marchands ; les recettes ont leur section (0.7.148)
+	local learnCost = 0
+	for _, l in ipairs(comp.learn) do learnCost = learnCost + (l.price or 0) end
+	if #comp.buy > 0 then
+		add({ label = L.SF_COMP_BUY, money = comp.cost - learnCost, cart = true })
 		for _, b in ipairs(comp.buy) do
 			add({ id = b.id, color = "gain", right = "×" .. b.n })
 		end
-		for _, l in ipairs(comp.learn) do
-			add({ icon = l.e.icon, name = L.SF_COMP_RECIPE:format(recipeName(l.e)), color = "gain",
+	end
+	-- recettes du maître : section « Recettes » ; recettes à trouver (butin, marchand, HV) : dans « À trouver », avec les
+	-- composants à trouver (liste de l'hôtel des ventes) (0.7.148)
+	local recipes, findRecipes = {}, {}
+	for _, l in ipairs(comp.learn) do
+		if l.find then
+			findRecipes[#findRecipes + 1] = { icon = l.e.icon, name = L.SF_COMP_RECIPE:format(recipeName(l.e)),
+				color = "text3", right = "×1", rightColor = "text3", sub = L.SF_LEARN_FIND_SUB }
+		else
+			recipes[#recipes + 1] = { icon = l.e.icon, name = recipeName(l.e), color = "gain",
 				right = l.price and Hydre:FormatMoney(l.price) or "", rightColor = "text2",
-				sub = l.find and L.SF_LEARN_FIND_SUB or L.SF_LEARN_SUB:format(state.prof) })
+				sub = L.SF_LEARN_SUB:format(state.prof) }
 		end
 	end
 	-- déjà sur le compte juste sous « À acheter » : la récupération se voit sans faire défiler (0.7.19)
@@ -593,8 +605,13 @@ local function showComponents(plan, stock)
 				sub = L.SF_COMP_MAKER:format(T:Wrap(Data:DisplayName(m.c), m.c.class or "text"), m.prof, m.rank) })
 		end
 	end
-	if #comp.find > 0 then
+	if #recipes > 0 then
+		add({ label = L.SF_COMP_RECIPES, money = learnCost > 0 and learnCost or nil })
+		for _, e in ipairs(recipes) do add(e) end
+	end
+	if #comp.find + #findRecipes > 0 then
 		add({ label = L.SF_COMP_FIND })
+		for _, e in ipairs(findRecipes) do add(e) end
 		local onAccount = {}
 		for _, a in ipairs(comp.account) do onAccount[a.id] = a.n end
 		for _, f in ipairs(comp.find) do
@@ -634,17 +651,6 @@ local function showComponents(plan, stock)
 			r.right:ClearAllPoints()
 			r.right:SetPoint("TOPRIGHT", 0, -6)
 			r.right:Show()
-			if e.cart then
-				panel.cart:ClearAllPoints()
-				panel.cart:SetPoint("LEFT", r.label, "RIGHT", 8, 0)
-				panel.cart:Show()
-			end
-			local repaire = Hydre.Modules and Hydre.Modules:Get("repaire")
-			if e.fetch and repaire and repaire.running then
-				panel.fetch:ClearAllPoints()
-				panel.fetch:SetPoint("LEFT", r.label, "RIGHT", 8, 0)
-				panel.fetch:Show()
-			end
 			h = 30
 		else
 			r.label:Hide()
@@ -664,6 +670,18 @@ local function showComponents(plan, stock)
 			h = e.sub and 36 or 22
 		end
 		if y + h > avail and shown > 0 then break end
+		-- icônes du titre (panier, récupérer) : seulement si sa ligne est montrée (sinon elles flottaient en bas)
+		if e.cart then
+			panel.cart:ClearAllPoints()
+			panel.cart:SetPoint("LEFT", r.label, "RIGHT", 8, 0)
+			panel.cart:Show()
+		end
+		local repaire = Hydre.Modules and Hydre.Modules:Get("repaire")
+		if e.fetch and repaire and repaire.running then
+			panel.fetch:ClearAllPoints()
+			panel.fetch:SetPoint("LEFT", r.label, "RIGHT", 8, 0)
+			panel.fetch:Show()
+		end
 		r:SetHeight(h)
 		r:ClearAllPoints()
 		r:SetPoint("TOPLEFT", 0, -y)
@@ -756,13 +774,14 @@ function UI:Refresh(reset)
 		placeSecure(nil)
 		panel.goal:SetText(L.SF_GOAL_BUY:format(nextTier))
 		panel.goal:SetTextColor(T:RGB("accent"))
-		return
+	else
+		panel.goal:SetTextColor(T:RGB("text2"))
+		panel.goal:SetText(kind == "tier" and L.SF_GOAL_TIER:format(target, nextTier) or L.SF_GOAL_MAX:format(target))
 	end
-	panel.goal:SetTextColor(T:RGB("text2"))
-	panel.goal:SetText(kind == "tier" and L.SF_GOAL_TIER:format(target, nextTier) or L.SF_GOAL_MAX:format(target))
+	-- au maximum du palier (« buy ») : rien à faire d'ici là, mais les étapes et composants jusqu'à 300 restent utiles
 	local stock = accountStock(state.prof)
 	local plan = Plan:Build(db, state.key, state.prof, rank, target, { stock = stock, price = vendorPrice })
-	panel.total:SetText((plan.exact and "%d" or L.SF_ABOUT):format(plan.crafts))
+	panel.total:SetText(kind == "buy" and "" or (plan.exact and "%d" or L.SF_ABOUT):format(plan.crafts))
 	for _, b in ipairs(panel.tabs) do
 		local on = b.key == panel.tabKey
 		b.text:SetTextColor(T:RGB(on and "white" or "text2"))
@@ -774,8 +793,24 @@ function UI:Refresh(reset)
 	panel.comp:SetShown(comp)
 	panel.craft:SetShown(craft)
 	if not craft then placeSecure(nil) end
+	if craft then
+		if kind == "buy" then return panel.craft:Hide() end -- rien à fabriquer avant d'acheter le palier
+		return showCraft(plan)
+	end
+	-- Étapes et Composants : tout le chemin jusqu'à 300 quand le guide couvre le métier, paliers du maître compris
+	-- (0.7.146, 0.7.147) ; Fabrication et le total restent sur le prochain but
+	local full = rank < 300 and Plan:Build(db, state.key, state.prof, rank, 300,
+		{ stock = stock, price = vendorPrice, max = max }) or nil
+	if full and full.guide and #full.steps > 0 then
+		plan = full
+		kind = "full"
+	elseif kind == "buy" then
+		-- sans le guide, pas de chemin au-delà du palier : comme avant, le seul but affiché
+		panel.list:Hide()
+		panel.comp:Hide()
+		return
+	end
 	if comp then return showComponents(plan, stock) end
-	if craft then return showCraft(plan) end
 	if #plan.steps == 0 then
 		panel.none:SetText(L.SF_LEVEL_NONE)
 		panel.none:Show()
@@ -790,6 +825,24 @@ function UI:Refresh(reset)
 		local s = plan.steps[i]
 		local r = row(shown + 1)
 		local h
+		if s.kind == "tier" then
+			-- palier à acheter chez le maître, à son niveau dans le chemin
+			r.out = nil
+			r.hover:Hide()
+			r.icon:SetItem(TIER_ICON, "accent")
+			r.range:SetText(s.at)
+			r.range:SetTextColor(T:RGB("text2"))
+			r.dot:Hide()
+			r.name:SetWidth(W - 28 - 94)
+			r.name:SetText(L.SF_STEP_TIER:format(tiers[s.tier] or "", s.max))
+			r.name:SetTextColor(T:RGB("accent"))
+			r.n:SetText("")
+			r.reag:SetText(L.SF_LEARN_SUB:format(state.prof))
+			r.reag:SetTextColor(T:RGB("text3"))
+			r.sub:SetText("")
+			r.right:SetText("")
+			h = 40
+		else
 		r.out = s.e.out
 		r.hover:SetShown(s.kind == "craft" and rank >= s.from and rank < s.to)
 		r.icon:SetItem(s.e.icon or (s.e.out and itemIcon(s.e.out)), s.kind == "learn" and "line2" or itemColor(s.e.out))
@@ -848,6 +901,7 @@ function UI:Refresh(reset)
 			r.right:ClearAllPoints()
 			r.right:SetPoint("TOPRIGHT", 0, -subY)
 			h = math.max(#subs > 0 and 54 or 40, subY + (#subs > 0 and math.ceil(r.sub:GetStringHeight()) + 7 or 6))
+		end
 		end
 		if y + h > avail and shown > 0 then break end
 		r:SetHeight(h)

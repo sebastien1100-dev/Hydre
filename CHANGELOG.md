@@ -2,6 +2,25 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.148 · 17/12/2026
+
+- Métiers, onglet Composants : « À acheter » ne montre plus que les composants vendus par un marchand ; les recettes
+  du maître ont leur section « Recettes » (avec leur prix) ; celles qu'on ne trouve pas chez le maître (butin,
+  marchand, hôtel des ventes) vont dans « À trouver », avec les composants à trouver.
+- L'icône « récupérer » ne flotte plus en bas de la liste quand sa section n'est pas encore visible.
+
+## 0.7.147 · 17/12/2026
+
+- Métiers, panneau « monter le métier », onglet Composants : tout ce qu'il faut jusqu'à 300 (à acheter chez le
+  marchand, déjà sur le compte à récupérer, à trouver), et la liste d'achat du marchand avec. Au maximum d'un
+  palier (150 / 150...), les étapes et composants jusqu'à 300 restent affichés.
+
+## 0.7.146 · 17/12/2026
+
+- Métiers, panneau « monter le métier », onglet Étapes : toutes les étapes jusqu'à 300 (quand le guide couvre le
+  métier), avec une ligne « Palier ... chez le maître » à chaque palier à acheter (125, 200...). Fabrication,
+  Composants et le nombre de fabrications restent sur le prochain but.
+
 ## 0.7.145 · 17/12/2026
 
 - Métiers : la case « Chercher une recette » ne touche plus le titre « RECETTES » (placée d'après la largeur du
