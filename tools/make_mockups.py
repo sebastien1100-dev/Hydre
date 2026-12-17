@@ -9652,8 +9652,9 @@ def _terrain(w, h, seed=3):
     return img.filter(ImageFilter.GaussianBlur(w / 70))
 
 
-def _mm_icon(cv, kind, cx, cy, r, color="text"):
-    """Petites icônes fines à nous (proposées) : courrier, suivi (loupe), file d'attente (œil), tiroir (4 carrés)."""
+def _ui_mm_icon(cv, kind, cx, cy, r, color="text"):
+    """Petites icônes fines à nous (proposées) : courrier, suivi (loupe), file d'attente (œil), tiroir (4 carrés).
+    Nom à part : _mm_icon est celle du micro-menu d'Hydre (elles se masquaient, corrigé le 17/12/2026)."""
     d, c = cv.d, rgb(color)
     if kind == "mail":
         d.rectangle((cx - r, cy - r * 0.7, cx + r, cy + r * 0.7), outline=c, width=3)
@@ -9678,7 +9679,7 @@ def _mm_button(cv, kind, cx, cy, r=17, color="text", dot=None):
     """Bouton d'un coin : petite case sombre à liseré fin ; dot : pastille (ex. courrier en attente)."""
     cv.rrect((cx - r, cy - r, cx + r, cy + r), 6, "line2")
     cv.rrect((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), 5, "#111214")
-    _mm_icon(cv, kind, cx, cy, r * 0.5, color)
+    _ui_mm_icon(cv, kind, cx, cy, r * 0.5, color)
     if dot:
         cv.dot(int(cx + r - 4), int(cy - r + 4), 5, dot)
 
