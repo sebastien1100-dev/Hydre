@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.152 · 17/12/2026
+
+- Métiers, onglet Composants, avec Auctionator installé : « À trouver » montre le prix de chaque objet (dernier
+  relevé d'Auctionator) et le total. Nouvelle icône (marteau d'enchères) à côté de « À trouver » : crée ou remet à
+  jour dans Auctionator la liste d'achat « Hydre · métier · perso » (recettes à trouver et composants, quantités qui
+  manquent) ; à l'hôtel des ventes, onglet Achats d'Auctionator. Sans Auctionator : ni prix ni icône.
+- `/hydre auctionator` : essai du lien avec Auctionator.
+- Métiers, onglet Composants, « À trouver » : plus de légende sous les recettes ; à la place, leur prix d'Auctionator.
+  Hydre retient le numéro de l'objet d'une recette dès qu'il l'a vu (infobulle : sacs, marchand, résultats
+  d'Auctionator) : son vrai nom, son prix, et une recherche exacte dans la liste d'achat. Pas encore vue : « × 1 »
+  et une recherche large par son nom.
+
 ## 0.7.151 · 17/12/2026
 
 - Désenchanter : l'objet qui partira au prochain clic est marqué par quatre coins dorés autour de sa case, à la

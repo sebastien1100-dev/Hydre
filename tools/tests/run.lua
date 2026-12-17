@@ -16,6 +16,7 @@ local FILES = {
 	"Hydre/Core/DataMail.lua",
 	"Hydre/Core/DataProfessions.lua",
 	"Hydre/Core/Fetch.lua",
+	"Hydre/Core/Auctionator.lua", -- lien avec Auctionator (prix, listes d'achat)
 	"Hydre/Core/Slash.lua",
 	"Hydre/Core/EditMode.lua", -- mode édition (calculs de place et d'accroche)
 	"Hydre/Modules/Personnages/Calc.lua", -- calculs du module Personnages (sans interface)
@@ -1278,6 +1279,48 @@ test("savoir-faire : recettes, qui les connaît, filtres, paliers", function()
 	eq(R:Tier(150), 2, "compagnon")
 	eq(R:NextTierAt(150), 125, "expert dès 125")
 	eq(R:NextTierAt(300), nil, "dernier palier")
+end)
+
+test("savoir-faire : objet « recette » retenu sous le nom de la recette (0.7.150)", function()
+	local H = load()
+	local R = H.SavoirFaire.Recipes
+	local db = {}
+	eq(R:LearnItem(db, 12232, "Recette : Sagerelle fumée", true), true, "retenue")
+	eq(R:ItemFor(db, "Sagerelle fumée"), 12232, "trouvée par le nom de la recette")
+	eq(R:LearnItem(db, 12232, "Recette : Sagerelle fumée", true), false, "déjà connue")
+	eq(R:LearnItem(db, 3770, "Sagerelle fumée", false), false, "pas un objet « recette »")
+	eq(R:LearnItem(db, 7978, "Plans : Bottes en bronze", true), true, "autre préfixe (Forge)")
+	eq(R:ItemFor(db, "Bottes en bronze"), 7978, "Plans :")
+	eq(R:ItemFor(db, "Inconnue"), nil, "pas vue")
+end)
+
+test("Auctionator : prix et liste d'achat, sans en dépendre (0.7.149)", function()
+	local H = load()
+	eq(H.AH:Available(), false, "sans Auctionator : rien")
+	eq(H.AH:Price(2589), nil, "pas de prix")
+	local made
+	_G.Auctionator = { API = { v1 = {
+		GetAuctionPriceByItemID = function(_, id) return id == 2589 and 23 or nil end,
+		ConvertToSearchString = function(_, t) return '"' .. t.searchString .. '";' .. tostring(t.isExact) .. ";" .. t.quantity end,
+		CreateShoppingList = function(_, name, list) made = { name = name, list = list } end,
+	} } }
+	eq(H.AH:Available(), true, "Auctionator là")
+	eq(H.AH:Price(2589), 23, "prix lu")
+	local names = { [2589] = "Etoffe de lin" }
+	local terms, missing = H.AH:Terms({ { id = 2589, n = 20 }, { id = 9999, n = 3 }, { name = "Sagerelle fumée", n = 1, exact = false },
+		{ id = 2589, n = 0 } }, function(id) return names[id] end)
+	eq(#terms, 2, "deux recherches")
+	eq(missing, 1, "un nom pas encore connu")
+	eq(terms[1].isExact, true, "objet : recherche exacte")
+	eq(terms[2].isExact, false, "recette : recherche large")
+	_G.C_Item = _G.C_Item or {}
+	local old = _G.C_Item.GetItemNameByID
+	_G.C_Item.GetItemNameByID = function(id) return names[id] end
+	H.AH:SetList("Hydre · Cuisine · Nestor", { { id = 2589, n = 20 } })
+	eq(made and made.name, "Hydre · Cuisine · Nestor", "liste créée")
+	eq(made and made.list[1], '"Etoffe de lin";true;20', "recherche avec la quantité")
+	_G.C_Item.GetItemNameByID = old
+	_G.Auctionator = nil
 end)
 
 test("savoir-faire : étapes du guide jusqu'à 300, paliers du maître intercalés (0.7.146)", function()

@@ -896,6 +896,28 @@ local function readLoot()
 	Gather:Record(module.db, kind, map, items, p and p.rank, key, time())
 end
 
+-- Objet « recette » vu en jeu : retenu sous le nom de la recette qu'il apprend (Recipes:LearnItem, 0.7.150).
+local RECIPE_CLASS = 9 -- classe d'objet « recette » du jeu (Enum.ItemClass.Recipe)
+function P.LearnRecipeItem(id)
+	if not (module and module.db) then return end
+	local CI = _G.C_Item
+	local okI, _, _, _, _, _, classID = pcall(CI and CI.GetItemInfoInstant, id)
+	if not (okI and classID == RECIPE_CLASS) then return end
+	local okN, name = pcall(CI.GetItemNameByID, id)
+	if not okN or type(name) ~= "string" or (_G.issecretvalue and _G.issecretvalue(name)) then
+		name = Hydre.db.itemNames and Hydre.db.itemNames[id]
+	end
+	Recipes:LearnItem(module.db, id, name, true)
+end
+
+-- Recettes déjà connues d'Hydre sans infobulle : objets des sacs, banques et courrier du compte, marchands relevés.
+function P.ScanRecipeItems()
+	if not (module and module.db) then return end
+	for id in pairs(Hydre.db.itemNames or {}) do P.LearnRecipeItem(id) end
+	for id in pairs(module.db.vendor or {}) do P.LearnRecipeItem(id) end
+	for id in pairs(P.VendorData or {}) do P.LearnRecipeItem(id) end
+end
+
 local function on(self, event, fn)
 	local util = _G.C_EventUtils
 	if util and util.IsEventValid and not util.IsEventValid(event) then return end
@@ -918,6 +940,7 @@ module = Hydre:RegisterModule({
 		deKeep = {},   -- [n° d'objet] = true : « à garder », jamais proposé au désenchantement (DisenchantUI.lua)
 		deRare = true, -- proposer aussi les objets bleus et violets au désenchantement
 		deSeen = {},   -- [« tranche:qualité:sorte »] = ce que les désenchantements ont vraiment donné
+		recipeItems = {}, -- [nom de la recette] = n° de l'objet « recette » vu en jeu (Recipes:LearnItem, 0.7.150)
 		-- shop = { key, prof, items = { [n° d'objet] = quantité } } : liste d'achat (créée à la demande)
 	},
 	pages = {
@@ -939,6 +962,18 @@ module = Hydre:RegisterModule({
 		on(self, "TRAINER_SHOW", function() Hydre:After(0.3, readTrainer) end)
 		on(self, "TRAINER_UPDATE", readTrainer)
 		P.LevelUI:SetModule(self)
+		-- objets « recette » vus dans une infobulle (hôtel des ventes, Auctionator, butin, marchand...) : retenus pour
+		-- leur prix. Le crochet du jeu ne se retire pas : il ne fait rien quand le module est coupé.
+		local TDP, Enum = _G.TooltipDataProcessor, _G.Enum
+		if TDP and TDP.AddTooltipPostCall and Enum and Enum.TooltipDataType and not P.tipHooked then
+			P.tipHooked = true
+			TDP.AddTooltipPostCall(Enum.TooltipDataType.Item, function(_, data)
+				if not (module and module.running and type(data) == "table") then return end
+				local id = data.id
+				if type(id) ~= "number" or (_G.issecretvalue and _G.issecretvalue(id)) then return end
+				P.LearnRecipeItem(id)
+			end)
+		end
 		-- pour Repaire (par le noyau) : quels métiers se servent d'un objet ; index refait à chaque relevé de métier
 		local idx
 		Hydre:SetReagentSource("savoirfaire", function(id)

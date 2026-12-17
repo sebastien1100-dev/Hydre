@@ -2430,3 +2430,133 @@ function Dev:ProbeRepair()
 	end))))
 	Hydre:Print(L.PROBE_REPAIR)
 end
+
+-- /hydre auctionator : Auctionator est-il là, et que donne-t-il aux autres addons (Auctionator.API.v1) ? Liste ses
+-- fonctions, lit le prix de quelques objets courants, crée une liste d'achat d'essai « Hydre · essai » (à regarder
+-- à l'hôtel des ventes, onglet Achats d'Auctionator). Relevé gardé dans HydreDB.probe.auctionator (puis /reload).
+-- Rien de copié d'Auctionator : ses fonctions publiques seulement, appelées en jeu.
+function Dev:ProbeAuctionator()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.auctionator = lines
+	local A = _G.Auctionator
+	local loaded = _G.C_AddOns and _G.C_AddOns.IsAddOnLoaded and select(2, pcall(_G.C_AddOns.IsAddOnLoaded, "Auctionator"))
+	out(lines, ("Auctionator chargé : %s · table globale : %s"):format(show(loaded), type(A)))
+	local api = type(A) == "table" and type(A.API) == "table" and A.API.v1
+	if type(api) ~= "table" then
+		out(lines, "pas d'Auctionator.API.v1")
+		Hydre:Print(L.PROBE_AUCTIONATOR)
+		return
+	end
+	local names = {}
+	for k, v in pairs(api) do names[#names + 1] = k .. (type(v) == "function" and "()" or (" = " .. show(v))) end
+	table.sort(names)
+	out(lines, "API v1 : " .. table.concat(names, ", "))
+	local ME = "Hydre"
+	-- prix connus d'Auctionator (son dernier relevé) : Étoffe de lin, Étoffe de laine, Minerai de cuivre, Viande de loup
+	for _, id in ipairs({ 2589, 2592, 2770, 2672 }) do
+		local name = select(2, call(_G.C_Item and _G.C_Item.GetItemNameByID, id))
+		local okP, price = call(api.GetAuctionPriceByItemID, ME, id)
+		local okA, age = call(api.GetAuctionAgeByItemID, ME, id)
+		out(lines, ("  %d %s : prix %s%s · âge %s"):format(id, show(name), okP and show(price) or "erreur ",
+			okP and "" or show(price), okA and show(age) or "?"))
+	end
+	-- liste d'achat d'essai : recherches exactes, avec la quantité voulue si Auctionator la prend. Les noms d'objets
+	-- arrivent du serveur un peu plus tard (nil au premier essai) : demandés d'abord, liste faite une seconde après.
+	local items = { { 2589, 20 }, { 2770, 10 }, { 2592, 5 } }
+	for _, t in ipairs(items) do call(_G.C_Item and _G.C_Item.RequestLoadItemDataByID, t[1]) end
+	Hydre:After(1.5, function()
+		local terms = {}
+		for _, t in ipairs(items) do
+			local name = select(2, call(_G.C_Item and _G.C_Item.GetItemNameByID, t[1]))
+			if type(name) == "string" then
+				local okS, s = call(api.ConvertToSearchString, ME, { searchString = name, isExact = true, quantity = t[2] })
+				terms[#terms + 1] = okS and type(s) == "string" and s or ('"' .. name .. '"')
+				out(lines, ("  recherche : %s (%s)"):format(terms[#terms], okS and "ConvertToSearchString" or
+					("à la main, " .. show(s))))
+			else
+				out(lines, ("  %d : nom toujours inconnu"):format(t[1]))
+			end
+		end
+		local okL, err = call(api.CreateShoppingList, ME, "Hydre · essai", terms)
+		out(lines, ("CreateShoppingList (%d recherches) : %s %s"):format(#terms, show(okL), okL and "" or show(err)))
+		local okG, got = call(api.GetShoppingListItems, ME, "Hydre · essai")
+		if okG and type(got) == "table" then
+			local parts = {}
+			for i, v in ipairs(got) do parts[i] = show(v) end
+			out(lines, ("GetShoppingListItems : %d · %s"):format(#got, table.concat(parts, " | ")))
+		else
+			out(lines, "GetShoppingListItems : " .. show(got))
+		end
+		Hydre:Print(L.PROBE_AUCTIONATOR)
+	end)
+end
+
+-- /hydre plaques : comment sont faites les barres de nom visibles (celles du jeu, ou d'un addon comme Platynator) :
+-- pour chaque barre de nom d'un joueur allié, sa place à l'écran et ses cadres enfants (nom, taille, haut, montré).
+-- Sert à poser les icônes du module Buffs au-dessus de la barre vraiment visible. Relevé : HydreDB.probe.plates.
+function Dev:ProbePlates()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.plates = lines
+	local P = _G.Platynator
+	local keys = {}
+	if type(P) == "table" then
+		for k in pairs(P) do keys[#keys + 1] = tostring(k) end
+		table.sort(keys)
+	end
+	out(lines, ("Platynator : %s %s"):format(type(P), table.concat(keys, ", ")))
+	local NP = _G.C_NamePlate
+	local okA, plates = call(NP and NP.GetNamePlates)
+	out(lines, ("barres de nom visibles : %s"):format(okA and type(plates) == "table" and #plates or "?"))
+	local function desc(f)
+		local okN, name = pcall(f.GetName, f)
+		local okT, typ = pcall(f.GetObjectType, f)
+		local okS, shown = pcall(f.IsShown, f)
+		local okW, w, h = pcall(f.GetSize, f)
+		local okP, top = pcall(f.GetTop, f)
+		local okB, bottom = pcall(f.GetBottom, f)
+		local okC, cx = pcall(f.GetCenter, f)
+		return ("%s %s montré %s · %s x %s · haut %s bas %s centre x %s"):format(okT and show(typ) or "?",
+			okN and show(name) or "?", okS and show(shown) or "?", okW and show(w and math.floor(w)) or "?",
+			okW and show(h and math.floor(h)) or "?", okP and show(top and math.floor(top)) or "?",
+			okB and show(bottom and math.floor(bottom)) or "?", okC and show(cx and math.floor(cx)) or "?")
+	end
+	local seen = 0
+	for idx, plate in ipairs(okA and type(plates) == "table" and plates or {}) do
+		if seen >= 4 then break end
+		seen = seen + 1
+		local okF, forbidden = pcall(plate.IsForbidden, plate)
+		local token = plate.namePlateUnitToken
+		local uf = plate.UnitFrame
+		local ufUnit = type(uf) == "table" and uf.unit or nil
+		local unit = token or ufUnit
+		out(lines, ("-- barre %d : interdite %s · namePlateUnitToken %s · UnitFrame.unit %s"):format(idx,
+			okF and show(forbidden) or "?", show(token), show(ufUnit)))
+		if unit then
+			out(lines, ("  %s · ami %s · joueur %s"):format(show(select(2, call(_G.UnitName, unit))),
+				show(select(2, call(_G.UnitIsFriend, "player", unit))), show(select(2, call(_G.UnitIsPlayer, unit)))))
+		end
+		if okF and not forbidden then
+			out(lines, "  barre : " .. desc(plate))
+			local okK, kids = pcall(function() return { plate:GetChildren() } end)
+			for _, k in ipairs(okK and kids or {}) do
+				out(lines, "    enfant : " .. desc(k))
+				local okG, grand = pcall(function() return { k:GetChildren() } end)
+				for i, g in ipairs(okG and grand or {}) do
+					if i > 6 then break end
+					out(lines, "      petit-enfant : " .. desc(g))
+				end
+			end
+		end
+	end
+	local api = type(P) == "table" and type(P.API) == "table" and P.API
+	if api then
+		local names = {}
+		for k, v in pairs(api) do names[#names + 1] = tostring(k) .. (type(v) == "function" and "()" or "") end
+		table.sort(names)
+		out(lines, "Platynator.API : " .. table.concat(names, ", "))
+	end
+	if seen == 0 then out(lines, "aucun joueur allié avec une barre de nom lisible : se mettre près d'autres joueurs") end
+	Hydre:Print(L.PROBE_PLATES)
+end

@@ -144,6 +144,8 @@ local COMMANDS = {
 	heritage = function()
 		Hydre.Dev:ProbeHeritage()
 	end,
+	plaques = function() Hydre.Dev:ProbePlates() end,
+	auctionator = function() Hydre.Dev:ProbeAuctionator() end,
 	reparation = function()
 		Hydre.Dev:ProbeRepair()
 	end,

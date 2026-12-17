@@ -3,9 +3,9 @@
 ## Notes: Account management: all your characters seen and managed from one place.
 ## Notes-frFR: Gestion de compte : tous vos personnages vus et gérés d'un seul endroit.
 ## Author: sebastien1100-dev
-## Version: 0.7.151
+## Version: 0.7.152
 ## IconTexture: Interface\AddOns\Hydre\Media\Textures\Logo64
-## OptionalDeps: QuestieDB
+## OptionalDeps: QuestieDB, Auctionator
 ## SavedVariables: HydreDB
 ## SavedVariablesPerCharacter: HydreCharDB
 
@@ -19,6 +19,7 @@ Core\DataInventory.lua
 Core\DataMail.lua
 Core\DataProfessions.lua
 Core\Fetch.lua
+Core\Auctionator.lua
 Core\Theme.lua
 Core\Widgets.lua
 Core\EditMode.lua

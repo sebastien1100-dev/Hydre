@@ -249,3 +249,9 @@
     à trouver) ; panier chez le marchand : la même liste. Au maximum d'un palier : étapes et composants toujours là.
 13. Désenchanter (0.7.151) : l'objet choisi a quatre coins dorés autour de sa case, plus de carré gris ; un clic sur un autre
     objet déplace les coins.
+14. Auctionator (0.7.149) : onglet Composants, « À trouver » : prix et total (« pas de prix » si Auctionator ne
+    connaît pas l'objet) ; marteau à côté du titre : message « liste ... prête » ; à l'hôtel des ventes, onglet Achats
+    d'Auctionator : liste « Hydre · Cuisine · Nestor » avec les quantités ; nouveau clic : liste remise à jour. Auctionator
+    coupé (et /reload) : ni prix ni marteau, le reste inchangé.
+15. Recettes à trouver (0.7.150) : plus de légende dessous ; recette vue une fois (survol dans les résultats
+    d'Auctionator, les sacs ou chez un marchand) : son nom d'objet et son prix ; la liste d'achat la cherche exactement.

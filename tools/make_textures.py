@@ -643,6 +643,26 @@ def cart_icon(size):
     return white_shape(size, draw)
 
 
+def gavel_icon(size):
+    """Marteau d'enchères au trait plein (liste d'achat dans Auctionator, 0.7.149) : tête en travers, manche en biais,
+    petit socle."""
+    import math
+
+    def draw(d, b):
+        ang = math.radians(-45)
+
+        def rect(px, py, w, h):
+            pts = []
+            for dx, dy in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)):
+                pts.append((px + dx * math.cos(ang) - dy * math.sin(ang), py + dx * math.sin(ang) + dy * math.cos(ang)))
+            d.polygon(pts, fill=255)
+        cx, cy = b * 0.40, b * 0.38
+        rect(cx, cy, b * 0.60, b * 0.28)  # tête
+        rect(cx + b * 0.28, cy + b * 0.28, b * 0.13, b * 0.60)  # manche
+        d.rounded_rectangle((b * 0.50, b * 0.80, b * 0.96, b * 0.94), b * 0.05, fill=255)  # socle
+    return white_shape(size, draw)
+
+
 def fetch_icon(size):
     """Récupérer : petit sac au trait, flèche qui y entre par le haut."""
     def draw(d, b):
@@ -1238,6 +1258,7 @@ def textures():
         "Search32": search_icon(32),
         "Cart32": cart_icon(32),
         "Fetch32": fetch_icon(32),
+        "Gavel32": gavel_icon(32),
         "Gear32": gear_icon(32),
         "Puzzle32": puzzle_icon(32),
         # interrupteur : piste, coche (activé), trait (coupé) ; le bouton rond est Dot32

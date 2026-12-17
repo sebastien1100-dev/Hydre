@@ -231,6 +231,8 @@ Idées notées pendant le travail, pas encore commencées.
       lisant les prix d'Auctionator s'il est installé (lu en jeu, jamais copié, comme QuestieDB). À discuter le moment
       venu. Il servira à la règle « vaut plus de X po : au perso HV » (Rangement, maquette-rangement-roles.png), au
       désenchantement (« mieux vaut le vendre / le désenchanter ») et aux prix d'achat des composants (Métiers).
+      Choix du joueur (17/12/2026) : Auctionator, lu par ses fonctions publiques (Core/Auctionator.lua). Fait : prix et
+      liste d'achat dans Métiers » Composants (0.7.149). Reste : Désenchanter, règle du perso HV (Rangement).
 
   12. Barre d'XP personnalisable (Leveling, demande du joueur, 03/12/2026) : une barre d'expérience d'Hydre, aux
       couleurs de l'addon, qu'on règle soi-même (place, largeur, hauteur, textes affichés : niveau, %, XP restante,

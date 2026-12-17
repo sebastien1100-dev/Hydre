@@ -312,3 +312,22 @@ function Recipes:NextTierAt(max)
 	if t >= 4 then return nil end
 	return t * 75 - 25
 end
+
+-- Objets « recette » (« Recette : Sagerelle fumée », « Plans : ... ») retenus en jeu (0.7.150) : quand Hydre en voit
+-- un (infobulle, sacs et banques du compte, marchands relevés), il note son n° sous le nom de la recette qu'il
+-- apprend, pour son prix (Auctionator) et une recherche exacte. db.recipeItems[nom de la recette] = n° d'objet.
+-- isRecipe : l'objet est de la classe « recette » du jeu (C_Item.GetItemInfoInstant, classe 9).
+function Recipes:LearnItem(db, id, name, isRecipe)
+	if not (isRecipe and type(id) == "number" and type(name) == "string") then return false end
+	local short = name:match("^[^:]+:%s*(.+)$")
+	if not short or short == "" then return false end
+	db.recipeItems = db.recipeItems or {}
+	if db.recipeItems[short] == id then return false end
+	db.recipeItems[short] = id
+	return true
+end
+
+-- N° de l'objet qui apprend la recette nommée recipeName, ou nil.
+function Recipes:ItemFor(db, recipeName)
+	return db.recipeItems and recipeName and db.recipeItems[recipeName] or nil
+end

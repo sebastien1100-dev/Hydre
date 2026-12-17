@@ -5107,6 +5107,149 @@ def mockup_repairs():
     return cv.img
 
 
+def mockup_ah_list():
+    """Métiers, liste d'achat pour l'hôtel des ventes (demande du joueur, 17/12/2026), par Auctionator (essai
+    /hydre auctionator réussi : prix lus, liste d'achat créée avec les quantités). Onglet Composants : « À trouver »
+    montre le prix d'Auctionator de chaque objet et le total ; l'icône (marteau d'enchères) crée ou remplace dans
+    Auctionator la liste « Hydre · métier · perso » (recherches exactes, quantités qui manquent). L'achat se fait dans
+    Auctionator (onglet Achats). Sans Auctionator : pas de prix, pas d'icône. Persos inventés."""
+    W2, H2 = 1960, 920
+    TX, T2, T3 = "#e4dccd", "#a89c88", "#8a7f6e"
+    ACC = C["SHAMAN"] if "SHAMAN" in C else "#9cc8f5"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), (60, 52, 46))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    for k in range(40):
+        cv.d.line(((k * 97) % W2, (k * 53) % H2, (k * 97) % W2 + 60, (k * 53) % H2 + 30), fill=(70, 61, 54), width=6)
+    cv.text((60, 56), "Métiers · liste d'achat pour l'hôtel des ventes", 22, "#d9c7a8", weight="Medium")
+
+    def gavel(x, y, s, col):
+        """Marteau d'enchères : tête en travers, manche en biais, petit socle."""
+        big = Image.new("L", (s * 4, s * 4), 0)
+        d = ImageDraw.Draw(big)
+        k = 4
+        import math
+        cx, cy, ang = s * 0.42 * k, s * 0.40 * k, math.radians(-45)
+
+        def rect(px, py, w, h, a):
+            pts = []
+            for dx, dy in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)):
+                pts.append((px + dx * math.cos(a) - dy * math.sin(a), py + dx * math.sin(a) + dy * math.cos(a)))
+            d.polygon(pts, fill=255)
+        rect(cx, cy, s * 0.62 * k, s * 0.30 * k, ang)  # tête
+        hx, hy = cx + s * 0.30 * k, cy + s * 0.30 * k
+        rect(hx, hy, s * 0.13 * k, s * 0.62 * k, ang)  # manche
+        d.rounded_rectangle((s * 0.50 * k, s * 0.80 * k, s * 0.96 * k, s * 0.94 * k), radius=s * 0.05 * k, fill=255)
+        m = big.resize((s, s), Image.LANCZOS)
+        cv.img.paste(Image.new("RGB", (s, s), rgb(col) if isinstance(col, str) and not col.startswith("#") else col),
+                     (x, y), m)
+
+    def item_icon(x, y, n, base):
+        im = Image.new("RGB", (n, n), base)
+        dd = ImageDraw.Draw(im)
+        dd.ellipse((n * 0.2, n * 0.2, n * 0.8, n * 0.8), fill=tuple(min(255, v + 50) for v in base))
+        cv.img.paste(im, (x, y))
+        cv.d.rectangle((x, y, x + n, y + n), outline=(20, 18, 15), width=1)
+
+    def panel_bg(x0, y0, x1, y1, seed):
+        pad = 14
+        pp = parchment(x1 - x0 + 2 * pad, y1 - y0 + 2 * pad, seed)
+        cv.img.paste(pp, (x0 - pad, y0 - pad), pp)
+
+    def head(x0, y0, x1, title):
+        cv.logo(x0 + 18, y0 + 16, 26, )
+        cv.dot(x0 + 58, y0 + 30, 4, ACC)
+        w = cv.label((x0 + 70, y0 + 36), title, 15, ACC)
+        cv.d.line((x0 + 70 + w + 24, y0 + 30, x1 - 52, y0 + 30), fill=ACC, width=1)
+        cv.text((x1 - 22, y0 + 38), "x", 18, ACC, anchor="rs")
+
+    # --- 1 : panneau « monter le métier », onglet Composants --------------------------------------------------------
+    X0, Y0, X1, Y1 = 60, 110, 560, 800
+    panel_bg(X0, Y0, X1, Y1, 21)
+    head(X0, Y0, X1, "Hydre · monter le métier")
+    cv.text((X0 + 22, Y0 + 86), "Orage Grondant", 20, ACC)
+    cv.text((X1 - 22, Y0 + 86), "104 / 150", 20, TX, anchor="rs")
+    cv.d.rectangle((X0 + 22, Y0 + 100, X1 - 22, Y0 + 102), fill=(60, 54, 44))
+    cv.d.rectangle((X0 + 22, Y0 + 100, X0 + 22 + int((X1 - X0 - 44) * 0.69), Y0 + 102), fill=ACC)
+    cv.text((X0 + 22, Y0 + 134), "Prochain but : 125, palier Expert chez le maître", 16, T2)
+    for k, (t, on) in enumerate((("Étapes", False), ("Fabrication", False), ("Composants", True))):
+        x = X0 + 22 + k * 130
+        cv.text((x, Y0 + 178), t, 19, "white" if on else T2)
+        if on:
+            cv.d.line((x, Y0 + 188, x + cv.width(t, 19), Y0 + 188), fill=TX, width=1)
+    cv.d.line((X0 + 22, Y0 + 198, X1 - 22, Y0 + 198), fill=(70, 62, 50))
+    y = Y0 + 240
+    w = cv.label((X0 + 22, y), "À acheter", 13, T2)
+    cv.icon("Cart32", int(X0 + 22 + w + 10), y - 15, 18, ACC)
+    money_text(cv, X1 - 22, y + 2, [("1", "silver"), ("40", "copper")], size=17)
+    cv.d.line((X0 + 22, y + 10, X1 - 22, y + 10), fill=(70, 62, 50))
+    y += 40
+    for name, n in (("Épices douces", "×52"), ("Sel raffiné", "×20")):
+        item_icon(X0 + 22, y - 16, 22, (120, 96, 60))
+        cv.text((X0 + 52, y), name, 18, "gain")
+        cv.text((X1 - 22, y), n, 18, TX, anchor="rs")
+        y += 32
+    y += 16
+    w = cv.label((X0 + 22, y), "Déjà sur le compte", 13, T2)
+    cv.icon("Fetch32", int(X0 + 22 + w + 10), y - 15, 18, ACC)
+    cv.d.line((X0 + 22, y + 10, X1 - 22, y + 10), fill=(70, 62, 50))
+    y += 40
+    item_icon(X0 + 22, y - 16, 22, (130, 70, 60))
+    cv.text((X0 + 52, y), "Viande de loup", 18, TX)
+    cv.text((X1 - 22, y), "×6", 18, TX, anchor="rs")
+    cv.text((X0 + 52, y + 24), "Basile Givre · banque", 14, T3)
+    y += 64
+    w = cv.label((X0 + 22, y), "À trouver", 13, T2)
+    gx = int(X0 + 22 + w + 10)
+    cv.d.rounded_rectangle((gx - 5, y - 20, gx + 25, y + 6), radius=4, fill=(52, 46, 38))
+    gavel(gx, y - 17, 20, "white")
+    cv.d.line((X0 + 22, y + 10, X1 - 22, y + 10), fill=(70, 62, 50))
+    y += 40
+    money_text(cv, X1 - 22, y - 38, [("6", "silver"), ("12", "copper")], size=17)
+    for name, n, col, pr in (("Recette : Sagerelle fumée", "×1", (70, 100, 120), [("1", "silver"), ("50", "copper")]),
+                             ("Sagerelle crue", "×22", (90, 120, 110), [("2", "silver"), ("64", "copper")]),
+                             ("Viande de loup", "×8", (130, 70, 60), [("60", "copper")]),
+                             ("Chair de raptor", "×30", (140, 90, 70), [("1", "silver"), ("38", "copper")]),
+                             ("Œuf de busard", "×12", (160, 150, 120), None)):
+        item_icon(X0 + 22, y - 16, 22, col)
+        cv.text((X0 + 52, y), name, 18, T3)
+        cv.text((X1 - 132, y), n, 18, T3, anchor="rs")
+        if pr:
+            money_text(cv, X1 - 22, y, pr, size=16, color=T2)
+        else:
+            cv.text((X1 - 22, y), "pas de prix", 15, T3, anchor="rs")
+        y += 32
+    # infobulle de l'icône
+    tx0, ty0 = X1 + 24, Y0 + 430
+    tb = (24, 21, 17)
+    cv.d.rectangle((tx0, ty0, tx0 + 380, ty0 + 92), fill=tb, outline=(105, 107, 114))
+    cv.text((tx0 + 16, ty0 + 32), "Liste d'achat dans Auctionator", 17, "white")
+    cv.text((tx0 + 16, ty0 + 60), "« Hydre · Cuisine · Orage » : ce qui manque", 14, T2)
+    cv.text((tx0 + 16, ty0 + 80), "prix : dernier relevé d'Auctionator", 14, T2)
+
+    # --- 2 : Auctionator, onglet Achats (fenêtre de l'addon, jamais modifiée) ----------------------------------------
+    AX0, AY0, AX1, AY1 = 1010, 110, 1900, 800
+    cv.d.rectangle((AX0, AY0, AX1, AY1), fill=(46, 38, 30), outline=(110, 90, 60), width=4)
+    cv.text(((AX0 + AX1) // 2, AY0 + 50), "Auctionator · Achats", 24, "#c8b48a", anchor="ms")
+    cv.text(((AX0 + AX1) // 2, AY0 + 82), "(fenêtre d'Auctionator, rien n'y est changé)", 18, "#8a7a5a", anchor="ms")
+    cv.d.rectangle((AX0 + 30, AY0 + 120, AX0 + 340, AY1 - 30), outline=(80, 66, 46), width=1)
+    for k2, (ln, on) in enumerate((("Hydre · Cuisine · Orage", True), ("Hydre · Forge · Aube", False),
+                                   ("Mes potions", False))):
+        yy = AY0 + 160 + k2 * 44
+        if on:
+            cv.d.rectangle((AX0 + 34, yy - 26, AX0 + 336, yy + 14), fill=(70, 58, 42))
+        cv.text((AX0 + 50, yy), ln, 17, "#e8d6a8" if on else "#c8b48a")
+    for k2, (nm, q) in enumerate((("Recette : Sagerelle fumée", "1"), ("Sagerelle crue", "22"), ("Viande de loup", "8"),
+                                  ("Chair de raptor", "30"), ("Œuf de busard", "12"))):
+        yy = AY0 + 160 + k2 * 44
+        cv.d.rectangle((AX0 + 360, yy - 26, AX1 - 30, yy + 14), outline=(80, 66, 46), width=1)
+        cv.text((AX0 + 376, yy), nm, 17, "#c8b48a")
+        cv.text((AX1 - 50, yy), "× " + q, 17, "#c8b48a", anchor="rs")
+    cv.text(((AX0 + 360 + AX1) // 2, AY0 + 420), "Rechercher, acheter : boutons d'Auctionator", 16, "#8a7a5a", anchor="ms")
+    return cv.img
+
+
 def _hydra_neck(cv, p0, p3, w0=4, w1=8, head=62, flare=22, flare_len=130):
     """Cou d'hydre qui ne fait qu'un avec la tuile du logo : il part à l'horizontale du bord de la tuile (p0), avec
     deux congés en creux qui se fondent dans le liseré, se resserre jusqu'à l'épaisseur des autres cous, puis
@@ -12783,7 +12926,7 @@ def main() -> int:
                      ("maquette-mode-edition-test.png", mockup_edit_test),
                      ("maquette-progression-barre-xp-parchemin.png", mockup_xp_bar_parchment),
                      ("maquette-icones-rongees.png", mockup_icons_grunge),
-                     ("maquette-reparations.png", mockup_repairs),
+                     ("maquette-reparations.png", mockup_repairs), ("maquette-metiers-hv.png", mockup_ah_list),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-fenetres-style.png", mockup_window_style),

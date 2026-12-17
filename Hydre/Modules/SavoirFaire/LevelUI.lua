@@ -263,11 +263,22 @@ local function build()
 		UI:Refresh()
 	end)
 	Widgets:SetTooltip(panel.fetch, L.SF_FETCH, L.SF_FETCH_TIP)
+	-- liste d'achat dans Auctionator (docs/maquette-metiers-hv.png, 0.7.149) : « À trouver », quantités qui manquent ;
+	-- sans Auctionator, pas d'icône
+	panel.ah = Widgets:IconButton(panel.comp, T.tex.gavel, 16, "accent")
+	panel.ah:SetScript("OnClick", function()
+		if panel.ahList then Hydre.AH:SetList(panel.ahList.name, panel.ahList.entries) end
+	end)
+	panel.ah:SetScript("OnEnter", function(self)
+		Widgets:ShowTooltip(self, L.SF_AH_LIST, L.SF_AH_LIST_TIP:format(panel.ahList and panel.ahList.name or ""))
+	end)
+	panel.ah:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
 	-- au-dessus des lignes de la liste (elles prennent la souris pour leurs infobulles et cachaient une partie des
 	-- clics : il fallait cliquer plusieurs fois, 0.7.20)
 	local top = panel.comp:GetFrameLevel() + 20
 	panel.cart:SetFrameLevel(top)
 	panel.fetch:SetFrameLevel(top)
+	panel.ah:SetFrameLevel(top)
 end
 
 ---------------------------------------------------------------------------
@@ -575,11 +586,10 @@ local function showComponents(plan, stock)
 	end
 	-- recettes du maître : section « Recettes » ; recettes à trouver (butin, marchand, HV) : dans « À trouver », avec les
 	-- composants à trouver (liste de l'hôtel des ventes) (0.7.148)
-	local recipes, findRecipes = {}, {}
+	local recipes, findRecipes, toFind = {}, {}, {}
 	for _, l in ipairs(comp.learn) do
 		if l.find then
-			findRecipes[#findRecipes + 1] = { icon = l.e.icon, name = L.SF_COMP_RECIPE:format(recipeName(l.e)),
-				color = "text3", right = "×1", rightColor = "text3", sub = L.SF_LEARN_FIND_SUB }
+			toFind[#toFind + 1] = l
 		else
 			recipes[#recipes + 1] = { icon = l.e.icon, name = recipeName(l.e), color = "gain",
 				right = l.price and Hydre:FormatMoney(l.price) or "", rightColor = "text2",
@@ -609,12 +619,47 @@ local function showComponents(plan, stock)
 		add({ label = L.SF_COMP_RECIPES, money = learnCost > 0 and learnCost or nil })
 		for _, e in ipairs(recipes) do add(e) end
 	end
+	-- prix d'Auctionator (dernier relevé) et liste d'achat pour lui
+	local AH = Hydre.AH
+	local withAH = AH and AH:Available()
+	local ahEntries, ahTotal = {}, 0
+	-- recettes à trouver : leur objet (« Recette : ... ») est retenu quand Hydre l'a vu en jeu (0.7.150) ; alors son
+	-- prix et une recherche exacte, sinon une recherche large sur le nom de la recette
+	if not P.recipeItemsScanned and P.ScanRecipeItems then
+		P.recipeItemsScanned = true
+		P.ScanRecipeItems()
+	end
+	local recipeItems = {}
+	for k, l in ipairs(toFind) do
+		local rid = P.Recipes:ItemFor(module.db, recipeName(l.e))
+		recipeItems[k] = rid
+		ahEntries[#ahEntries + 1] = rid and { id = rid, n = 1 } or { name = recipeName(l.e), n = 1, exact = false }
+	end
+	for _, f in ipairs(comp.find) do ahEntries[#ahEntries + 1] = { id = f.id, n = f.n } end
+	panel.ahList = withAH and #ahEntries > 0 and {
+		name = L.SF_AH_LIST_NAME:format(state.prof, Data:ShortName(c)), entries = ahEntries } or nil
+	local function priced(id, n)
+		local p = withAH and AH:Price(id)
+		if p then
+			ahTotal = ahTotal + p * n
+			return "×" .. n .. "   " .. Hydre:FormatMoney(p * n)
+		end
+		return "×" .. n .. (withAH and ("   " .. L.SF_AH_NOPRICE) or "")
+	end
+	for k, l in ipairs(toFind) do
+		local rid = recipeItems[k]
+		findRecipes[#findRecipes + 1] = { icon = l.e.icon,
+			name = rid and itemName(rid) or L.SF_COMP_RECIPE:format(recipeName(l.e)),
+			color = "text3", right = rid and priced(rid, 1) or "×1", rightColor = "text3" }
+	end
+	local findRows = {}
+	for _, f in ipairs(comp.find) do findRows[#findRows + 1] = priced(f.id, f.n) end
 	if #comp.find + #findRecipes > 0 then
-		add({ label = L.SF_COMP_FIND })
+		add({ label = L.SF_COMP_FIND, money = ahTotal > 0 and ahTotal or nil, ah = panel.ahList ~= nil })
 		for _, e in ipairs(findRecipes) do add(e) end
 		local onAccount = {}
 		for _, a in ipairs(comp.account) do onAccount[a.id] = a.n end
-		for _, f in ipairs(comp.find) do
+		for k, f in ipairs(comp.find) do
 			local have = stock[f.id] or 0
 			local sub
 			if (onAccount[f.id] or 0) > 0 then
@@ -623,7 +668,7 @@ local function showComponents(plan, stock)
 			elseif have > 0 then
 				sub = L.SF_COMP_HAVE:format(have)
 			end
-			add({ id = f.id, color = "text3", right = "×" .. f.n, rightColor = "text3", sub = sub })
+			add({ id = f.id, color = "text3", right = findRows[k], rightColor = "text3", sub = sub })
 		end
 	end
 	if #entries == 0 then add({ label = L.SF_COMP_NONE }) end
@@ -631,6 +676,7 @@ local function showComponents(plan, stock)
 	for _, r in ipairs(panel.compRows) do r:Hide() end
 	panel.cart:Hide()
 	panel.fetch:Hide()
+	panel.ah:Hide()
 	local avail = panel.comp:GetHeight() or 300
 	panel.compOffset = math.max(0, math.min(panel.compOffset or 0, #entries - 1))
 	local y, shown = 0, 0
@@ -665,6 +711,8 @@ local function showComponents(plan, stock)
 			r.right:ClearAllPoints()
 			r.right:SetPoint("TOPRIGHT", 0, -2)
 			r.right:Show()
+			-- le nom s'arrête avant la quantité (et son prix d'Auctionator, plus large)
+			r.name:SetWidth(W - 28 - 22 - math.max(110, math.ceil(r.right:GetStringWidth()) + 12))
 			r.sub:SetText(e.sub or "")
 			r.sub:SetShown(e.sub ~= nil)
 			h = e.sub and 36 or 22
@@ -675,6 +723,11 @@ local function showComponents(plan, stock)
 			panel.cart:ClearAllPoints()
 			panel.cart:SetPoint("LEFT", r.label, "RIGHT", 8, 0)
 			panel.cart:Show()
+		end
+		if e.ah then
+			panel.ah:ClearAllPoints()
+			panel.ah:SetPoint("LEFT", r.label, "RIGHT", 8, 0)
+			panel.ah:Show()
 		end
 		local repaire = Hydre.Modules and Hydre.Modules:Get("repaire")
 		if e.fetch and repaire and repaire.running then

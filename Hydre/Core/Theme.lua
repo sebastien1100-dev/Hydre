@@ -162,6 +162,7 @@ T.tex = {
 	play        = MEDIA .. "Textures\\Play32",   -- mode test du mode édition (0.7.141)
 	search      = MEDIA .. "Textures\\Search32", -- loupe du champ de recherche
 	cart        = MEDIA .. "Textures\\Cart32",
+	gavel       = MEDIA .. "Textures\\Gavel32", -- marteau d'enchères : liste d'achat dans Auctionator (0.7.149)
 	fetch       = MEDIA .. "Textures\\Fetch32",  -- sac et flèche : récupérer des composants (Savoir-faire)   -- panier : liste d'achat (Savoir-faire)
 	gear        = MEDIA .. "Textures\\Gear32",   -- roue dentée : Réglages (bas du menu)
 	puzzle      = MEDIA .. "Textures\\Puzzle32",   -- pièce de puzzle : Modules (bas du menu)
