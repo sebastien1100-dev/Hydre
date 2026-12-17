@@ -281,7 +281,7 @@ local function fillRow(r, key, c, now, current, worstKey)
 	r.pct:SetText(maxed and L.CHARS_MAX or L.PERCENT:format(math.floor(frac * 100)))
 	-- XP du repos (turquoise) dans la barre, et « +1 niv. » quand le repos couvre la fin du niveau
 	local rested = maxed and 0 or Calc:Rested(c, now, live)
-	r.bar:SetExtra((c.xpMax and c.xpMax > 0) and rested / c.xpMax or 0, "accent")
+	r.bar:SetExtra((c.xpMax and c.xpMax > 0) and rested / c.xpMax or 0, "rested", true) -- repos : bleu hachuré (0.7.163)
 	local covers = not maxed and c.xpMax and c.xpMax > 0 and (c.xp or 0) + rested >= c.xpMax
 	r.up:SetText(covers and L.CHARS_REST_LEVEL or "")
 

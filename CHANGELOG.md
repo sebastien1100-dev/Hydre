@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.163 · 17/12/2026
+
+- Personnages : dans la barre de niveau de chaque perso, l'XP de repos est en bleu hachuré (avant : la couleur de
+  classe du perso en jeu, qu'on ne distinguait pas sur un chaman).
+
 ## 0.7.162 · 17/12/2026
 
 - Leveling : le repos est en bleu aussi sur la page (part reposée de la barre du niveau, texte sous « Repos »,

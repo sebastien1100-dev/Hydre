@@ -1077,11 +1077,18 @@ function Widgets:Bar(parent, width, height)
 	local fill = f:CreateTexture(nil, "ARTWORK")
 	fill:SetPoint("TOPLEFT")
 	fill:SetPoint("BOTTOMLEFT")
-	-- part en plus, juste après la partie remplie (ex. XP du repos) : bar:SetExtra(0.2, "accent")
+	-- part en plus, juste après la partie remplie (ex. XP du repos) : bar:SetExtra(0.2, "accent") ; hachurée :
+	-- bar:SetExtra(0.2, "rested", true), rayures sur un fond pâle de la même couleur (0.7.163)
 	local extra = f:CreateTexture(nil, "ARTWORK", nil, 1)
 	extra:SetPoint("TOPLEFT", fill, "TOPRIGHT")
 	extra:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT")
 	extra:Hide()
+	local hatch = f:CreateTexture(nil, "ARTWORK", nil, 2)
+	hatch:SetTexture(T.tex.stripes, "REPEAT", "REPEAT")
+	hatch:SetHorizTile(true)
+	hatch:SetVertTile(true)
+	hatch:SetAllPoints(extra)
+	hatch:Hide()
 	function f:SetValue(frac, color)
 		frac = math.max(0, math.min(1, frac or 0))
 		self.frac = frac
@@ -1089,11 +1096,18 @@ function Widgets:Bar(parent, width, height)
 		fill:SetWidth(math.max(1, self:GetWidth() * frac))
 		fill:SetShown(frac > 0)
 	end
-	function f:SetExtra(frac, color)
+	function f:SetExtra(frac, color, hatched)
 		frac = math.max(0, math.min(1 - (self.frac or 0), frac or 0))
-		extra:SetColorTexture(T:RGB(color or "accent"))
+		local r, g, b = T:RGB(color or "accent")
+		if hatched then
+			extra:SetColorTexture(r, g, b, 0.3)
+			hatch:SetVertexColor(r, g, b, 1)
+		else
+			extra:SetColorTexture(r, g, b)
+		end
 		extra:SetWidth(math.max(1, self:GetWidth() * frac))
 		extra:SetShown(frac > 0)
+		hatch:SetShown(hatched and frac > 0 or false)
 	end
 	f:SetValue(0)
 	return f

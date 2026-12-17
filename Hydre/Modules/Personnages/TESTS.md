@@ -116,3 +116,5 @@ Maquette : `docs/maquette-personnages.png`.
 23. Inventaire et Auctionator (0.7.157) : survoler un objet vendable (Étoffe de lin) : lignes « Prix HV (Auctionator) »
     et « Vente estimée » (prix x total du compte, en or) ; un objet lié ou jamais vu à l'HV : « pas de prix », pas
     d'estimation ; un seul exemplaire : pas de « Vente estimée ». Auctionator coupé : aucune de ces lignes.
+24. Barre de niveau (0.7.163) : la part de repos est en bleu hachuré, après l'XP faite ; bien visible sur un
+    chaman (barre bleue) comme sur les autres classes.
