@@ -341,6 +341,10 @@ SC = {
 	-- fenêtre « Suivi de la progression » du jeu (points d'héritage, touche Y ; relevé /hydre heritage, 0.7.139)
 	heritage = { name = L.MM_HERITAGE, icon = T.tex.microHeritage, micro = { "LegacyMicroButton" },
 		bind = "TOGGLELEGACYSYSTEM", tip = L.MM_HERITAGE_TIP },
+	-- addon Curator (cartes des créatures, 0.7.167, docs/maquette-micro-menu-curator.png) : son album, par la fonction
+	-- qu'il donne au menu des addons de la minicarte ; absent quand Curator n'est pas chargé
+	curator = { name = L.MM_CURATOR, icon = T.tex.microCurator, addon = "Curator", tip = L.MM_CURATOR_TIP,
+		func = function() call(_G.Curator_OnAddonCompartmentClick) end },
 	-- offert par Rangement, par le noyau (Hydre:SetShortcut) : absent quand Rangement est coupé
 	tidy = { name = L.MM_TIDY, icon = T.tex.microTidy, shortcut = "tidy",
 		func = function()
@@ -367,6 +371,11 @@ function MM.Available(key)
 	if not s then return false end
 	if s.shortcut then return Hydre:Shortcut(s.shortcut) ~= nil end
 	if s.hydreui then return type(_G.HydreUI) == "table" and _G.HydreUI.Window ~= nil end
+	if s.addon then
+		local A = _G.C_AddOns
+		local ok, loaded = pcall(A and A.IsAddOnLoaded, s.addon)
+		return ok and loaded == true and type(_G.Curator_OnAddonCompartmentClick) == "function"
+	end
 	if s.micro then return microButton(s.micro) ~= nil or s.func ~= nil end
 	return true
 end

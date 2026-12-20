@@ -6,11 +6,11 @@ Hydre.Interface = Hydre.Interface or {}
 Hydre.Interface.Calc = C
 
 -- Raccourcis par défaut, de l'heure vers l'extérieur pour chaque côté (maquette docs/maquette-micro-menu.png).
-C.LEFT = { "hydre", "hydreui", "char", "book", "talents", "quests", "map", "heritage" }
+C.LEFT = { "hydre", "hydreui", "char", "book", "talents", "quests", "map", "heritage", "curator" }
 C.RIGHT = { "mail", "hearth", "social", "guild", "bags", "reload", "menu" }
 -- Tous les raccourcis connus, dans l'ordre de la ligne « Raccourcis possibles ».
 C.ALL = { "hydre", "hydreui", "char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags", "reload",
-	"menu", "group", "prof", "help", "tidy", "lfg", "heritage" }
+	"menu", "group", "prof", "help", "tidy", "lfg", "heritage", "curator" }
 
 local function copy(list)
 	local out = {}
@@ -54,6 +54,11 @@ function C:Normalize(db)
 	if not db.heritageAdded then
 		db.heritageAdded = true
 		if not seen.heritage then table.insert(db.left, "heritage") end
+	end
+	-- raccourci Curator (0.7.167, demande du joueur) : pareil ; montré seulement quand l'addon Curator est là
+	if not db.curatorAdded then
+		db.curatorAdded = true
+		if not seen.curator then table.insert(db.left, "curator") end
 	end
 	return db
 end

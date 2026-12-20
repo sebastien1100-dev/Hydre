@@ -9228,6 +9228,98 @@ def mockup_micro_heritage_icon():
     return cv.img
 
 
+def mockup_micro_curator_icon():
+    """Icône « Curator » du micro-menu (maquette, 20/12/2026) : raccourci vers l'album de l'addon Curator (cartes des
+    créatures), s'il est installé ; ses images sont réservées par son auteur, l'icône est dessinée ici. Quatre essais au même trait que les autres icônes (make_textures.micro_icon),
+    sur la barre en parchemin, à côté de la guilde et du LFG ; en grand puis à la taille du jeu. Chaman inventé."""
+    from PIL import ImageChops
+    import make_textures as MT
+
+    def cur_draw(kind):
+        def draw(d, b):
+            w, c, r = b * MT.STROKE, b / 2, b * 0.36
+
+            def P(x, y):
+                return (c + x * r, c + y * r)
+
+            def ring(x0, y0, x1, y1):
+                a, z = P(x0, y0), P(x1, y1)
+                d.ellipse((a[0] - w / 2, a[1] - w / 2, z[0] + w / 2, z[1] + w / 2), fill=255)
+                d.ellipse((a[0] + w / 2, a[1] + w / 2, z[0] - w / 2, z[1] - w / 2), fill=0)
+
+            def path(*pts):
+                for i in range(len(pts) - 1):
+                    MT._round_line(d, P(*pts[i]), P(*pts[i + 1]), w)
+
+            def dot(x, y, k=0.75):
+                x, y = P(x, y)
+                d.ellipse((x - w * k, y - w * k, x + w * k, y + w * k), fill=255)
+
+            if kind == "a":  # une carte, coins arrondis, losange au milieu
+                path((-0.62, -0.95), (0.62, -0.95), (0.62, 0.95), (-0.62, 0.95), (-0.62, -0.95))
+                path((0, -0.5), (0.34, 0), (0, 0.5), (-0.34, 0), (0, -0.5))
+            elif kind == "b":  # trois cartes en éventail, losange de A (retenue : make_textures.micro_icon)
+                return MT.micro_icon("curator")(d, b)
+            elif kind == "c":  # album ouvert, une carte sur chaque page
+                path((0, -0.7), (-0.95, -0.9), (-0.95, 0.7), (0, 0.9), (0.95, 0.7), (0.95, -0.9), (0, -0.7), (0, 0.9))
+                path((-0.72, -0.5), (-0.25, -0.42), (-0.25, 0.25), (-0.72, 0.17), (-0.72, -0.5))
+                path((0.25, -0.42), (0.72, -0.5), (0.72, 0.17), (0.25, 0.25), (0.25, -0.42))
+            elif kind == "d":  # gemme taillée, comme un joyau de collection
+                path((-0.95, -0.3), (-0.5, -0.85), (0.5, -0.85), (0.95, -0.3), (0, 0.95), (-0.95, -0.3))
+                path((-0.95, -0.3), (0.95, -0.3))
+                path((-0.3, -0.85), (-0.42, -0.3), (0, 0.95))
+                path((0.3, -0.85), (0.42, -0.3), (0, 0.95))
+        return draw
+
+    W2, H2 = 1800, 1120
+    CL, TX, T2 = C["SHAMAN"], "#e4dccd", "#a89c88"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.label((80, 64), "Micro-menu · raccourci Curator (si l'addon est installé)")
+    cv.hline(80, W2 - 80, 82)
+    cv.d.rectangle((0, 110, W2, H2), fill=(58, 62, 66))
+    cv.d.ellipse((-300, 600, 1100, H2 + 400), fill=(66, 60, 50))
+
+    def paste_icon(img, cx, cy, color):
+        col = Image.new("RGB", img.size, rgb(color))
+        cv.img.paste(ImageChops.multiply(img.convert("RGB"), col), (int(cx - img.width / 2), int(cy - img.height / 2)),
+                     img.getchannel("A"))
+
+    def tex(name, n):
+        t = Image.open(REPO / "Hydre" / "Media" / "Textures" / f"{name}.tga").convert("RGBA")
+        return t.resize((n, n), Image.LANCZOS)
+
+    variants = [("A · une carte", "a", "une carte à collectionner"),
+                ("B · trois cartes en éventail (retenue, avec le losange de A)", "b", "une main de cartes, la collection"),
+                ("C · album ouvert", "c", "l'album qu'on remplit zone par zone"),
+                ("D · gemme taillée", "d", "un joyau, proche du bouton de Curator près de la minicarte")]
+    for i, (title, k, hint) in enumerate(variants):
+        col, row = i % 2, i // 2
+        x0, y0 = 80 + col * 840, 150 + row * 470
+        cv.text((x0, y0), title, 22, TX, weight="Medium")
+        cv.text((x0, y0 + 30), hint, 17, T2)
+        big = MT.white_shape(160, cur_draw(k))
+        paste_icon(big, x0 + 110, y0 + 170, CL)
+        bw, bh = 520, 70
+        bx, by = x0 + 240, y0 + 125
+        bar = MT.parchment_bar(1024, 128, 23).resize((bw + 20, bh + 16), Image.LANCZOS)
+        cv.img.paste(bar, (bx - 10, by - 8), bar)
+        N, step = 44, 84
+        items = [tex("MicroLfg32", N), tex("MicroHeritage32", N), MT.white_shape(N, cur_draw(k))]
+        for j, im in enumerate(items):
+            paste_icon(im, bx + 50 + j * step, by + bh / 2, CL)
+        cv.text((bx + 50 + 3 * step + 70, by + bh / 2), "12:23", 36, TX, weight="Medium", anchor="mm")
+        cv.text((bx, y0 + 250), "taille réelle", 15, T2)
+        sb = MT.parchment_bar(1024, 128, 23).resize((150, 40), Image.LANCZOS)
+        cv.img.paste(sb, (bx, y0 + 265), sb)
+        for j, im in enumerate([tex("MicroLfg32", 22), tex("MicroHeritage32", 22), MT.white_shape(22, cur_draw(k))]):
+            paste_icon(im, bx + 30 + j * 44, y0 + 285, CL)
+    cv.text((80, H2 - 50), "Clic : ouvre l'album de Curator (comme /curator) ; infobulle : « Curator » ; "
+            "absent de la barre quand Curator n'est pas installé.", 18, TX)
+    return cv.img
+
+
 def mockup_buff_button_style():
     """Bouton des buffs à la volée, nouvel habillage (maquette, 14/12/2026, 2e essai, idée vue dans AishCore : rien
     repris, masque dessiné ici) : icône aux bords rongés, posée sur une ombre noire rongée un peu plus grande, touche
@@ -13032,6 +13124,7 @@ def main() -> int:
                      ("maquette-bandeau-composants.png", mockup_header_components),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
+                     ("maquette-micro-menu-curator.png", mockup_micro_curator_icon),
                      ("maquette-fenetres-style.png", mockup_window_style),
                      ("maquette-rangement-or.png", mockup_gold),
                      ("maquette-rangement-or-courrier.png", mockup_gold_mail),

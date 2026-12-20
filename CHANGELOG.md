@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.167 · 20/12/2026
+
+- Micro-menu : raccourci « Curator » (trois cartes en éventail) quand l'addon Curator est installé : un clic ouvre son
+  album, comme /curator. Posé d'office au bout de la barre, à gauche (une seule fois : retiré, il n'y revient pas).
+
 ## 0.7.164 · 17/12/2026
 
 - Personnages : « plein » (colonne Repos) et « +1 niv. » (sous la barre de niveau) en bleu, comme le repos partout.

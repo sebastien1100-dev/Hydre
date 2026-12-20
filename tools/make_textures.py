@@ -866,6 +866,20 @@ def micro_icon(kind):
             # (0.7.139, docs/maquette-micro-menu-heritage.png, D)
             path((-0.7, -0.3), (0.7, -0.3), (0.7, 0.35), (0, 0.95), (-0.7, 0.35), (-0.7, -0.3))
             path((-0.7, -0.45), (-0.7, -0.95), (-0.25, -0.65), (0, -1.0), (0.25, -0.65), (0.7, -0.95), (0.7, -0.45))
+        elif kind == "curator":  # addon Curator : trois cartes en éventail, losange sur celle de devant (0.7.167,
+            # docs/maquette-micro-menu-curator.png, B avec le losange de A ; dessinée ici, rien repris de Curator)
+            def card(ang):
+                t = math.radians(ang)
+                pts = []
+                for x, y in ((-0.45, -0.95), (0.45, -0.95), (0.45, 0.55), (-0.45, 0.55)):
+                    y2 = y - 0.25
+                    pts.append((x * math.cos(t) - y2 * math.sin(t), x * math.sin(t) + y2 * math.cos(t) + 0.45))
+                return pts
+            for ang in (-24, 24, 0):
+                pts = card(ang)
+                d.polygon([P(*q) for q in pts], fill=0)
+                path(*(pts + [pts[0]]))
+            path((0, -0.62), (0.24, -0.25), (0, 0.12), (-0.24, -0.25), (0, -0.62))
         elif kind == "help":  # point d'interrogation dans un rond
             ring(-0.95, -0.95, 0.95, 0.95)
             a, z = P(-0.35, -0.6), P(0.35, 0.1)
@@ -1281,7 +1295,7 @@ def textures():
         # icônes du micro-menu (module Interface, docs/maquette-micro-menu.png)
         **{"Micro" + k.capitalize() + "32": white_shape(32, micro_icon(k)) for k in
            ("char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags",
-            "menu", "prof", "help", "tidy", "lfg", "heritage")},
+            "menu", "prof", "help", "tidy", "lfg", "heritage", "curator")},
     }
 
 

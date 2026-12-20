@@ -1104,12 +1104,13 @@ test("interface : micro-menu (côtés, raccourcis possibles, latence, heure)", f
 	local H = load()
 	local C = H.Interface.Calc
 	local db = C:Normalize({})
-	eq(#db.left, 8, "huit raccourcis à gauche par défaut")
-	eq(db.left[8], "heritage", "Héritage au bout de gauche")
+	eq(#db.left, 9, "neuf raccourcis à gauche par défaut")
+	eq(db.left[8], "heritage", "Héritage avant Curator")
+	eq(db.left[9], "curator", "Curator au bout de gauche")
 	eq(db.left[2], "hydreui", "HydreUI juste après Hydre")
 	eq(db.right[1], "mail", "courrier contre l'heure à droite")
 	db = C:Normalize({ left = { "char", "char", "inconnu", "map" }, right = { "map", "bags" }, hydreuiAdded = true,
-		heritageAdded = true })
+		heritageAdded = true, curatorAdded = true })
 	eq(table.concat(db.left, ","), "char,map", "doublons et inconnus retirés")
 	eq(table.concat(db.right, ","), "bags", "un raccourci n'est que d'un côté")
 	local function avail(k) return k ~= "prof" end
@@ -1125,13 +1126,20 @@ test("interface : micro-menu (côtés, raccourcis possibles, latence, heure)", f
 	db = C:Normalize({ left = { "char" }, right = { "mail" } })
 	eq(db.left[1], "hydreui", "sans Hydre sur la barre : en tête de gauche")
 	-- barre déjà réglée avant 0.7.140 : Héritage posé une fois au bout de gauche, puis laissé où le joueur le met
-	db = C:Normalize({ left = { "char", "map" }, right = { "mail" }, hydreuiAdded = true })
+	db = C:Normalize({ left = { "char", "map" }, right = { "mail" }, hydreuiAdded = true, curatorAdded = true })
 	eq(table.concat(db.left, ","), "char,map,heritage", "Héritage ajouté au bout de gauche")
 	db.left = { "char", "map" }
 	db = C:Normalize(db)
 	eq(table.concat(db.left, ","), "char,map", "retiré par le joueur : pas remis")
-	db = C:Normalize({ left = { "char" }, right = { "heritage", "mail" }, hydreuiAdded = true })
+	db = C:Normalize({ left = { "char" }, right = { "heritage", "mail" }, hydreuiAdded = true, curatorAdded = true })
 	eq(table.concat(db.right, ","), "heritage,mail", "déjà sur la barre : pas en double")
+	-- barre déjà réglée avant 0.7.167 : Curator posé une fois au bout de gauche (montré seulement si l'addon est là)
+	db = C:Normalize({ left = { "char" }, right = { "mail" }, hydreuiAdded = true, heritageAdded = true })
+	eq(table.concat(db.left, ","), "char,curator", "Curator ajouté au bout de gauche")
+	db.left = { "char" }
+	eq(table.concat(C:Normalize(db).left, ","), "char", "Curator retiré par le joueur : pas remis")
+	eq(table.concat(C:Shown({ "char", "curator" }, function(k) return k ~= "curator" end), ","), "char",
+		"Curator absent : pas montré")
 	eq(C:LatencyColor(48), "gain", "latence basse")
 	eq(C:LatencyColor(220), "gold", "latence moyenne")
 	eq(C:LatencyColor(400), "loss", "latence haute")

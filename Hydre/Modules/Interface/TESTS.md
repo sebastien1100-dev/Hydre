@@ -96,6 +96,14 @@
 3. Survol : « Héritage », « touche Y », la phrase d'aide ; icône en couleur de classe, blanche au survol. Aucune
    erreur Lua, aussi en combat.
 
+## Raccourci Curator (0.7.167)
+
+1. Curator installé : trois cartes en éventail, losange sur celle de devant, au bout de la barre à gauche ; couleur de
+   classe, blanche au survol. Survol : « Curator » et la phrase d'aide.
+2. Clic : l'album de Curator s'ouvre (comme /curator) ; nouveau clic : il se ferme. Aucune erreur Lua.
+3. Retiré de la barre puis /reload : il n'y revient pas. Curator coupé (liste des addons) : le raccourci disparaît,
+   de la barre et des raccourcis possibles.
+
 ## Héritage sur la barre (0.7.140)
 
 1. /reload : « Héritage » apparaît au bout de la barre, à gauche ; clic : la fenêtre du jeu s'ouvre.
