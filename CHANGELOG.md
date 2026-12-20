@@ -2,6 +2,12 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.173 · 20/12/2026
+
+- Métiers de récolte : les récoltes sont de nouveau relevées avec un ramassage rapide (HydreUI ou un autre addon) ;
+  « Où monter » passe une zone à « confirmé » dès qu'un perso du compte y récolte. Les récoltes d'avant ne sont pas
+  connues : chaque zone se confirme à la prochaine récolte. Le relevé des désenchantements en profite aussi.
+
 ## 0.7.172 · 20/12/2026
 
 - Désenchanter, avec Auctionator installé : une pièce marque les objets qui rapportent plus à l'hôtel des ventes que

@@ -260,3 +260,8 @@
     des ventes, désenchanté, marchand, le meilleur en or ; objet lié : « lié : impossible ». « Les envoyer à l'HV »
     (perso HV choisi dans Rangement) : ils quittent le panneau et portent « HV » dans l'Inventaire. « Tout mettre à
     vendre » ne les prend pas. Que des objets à pièce : bouton grisé. Auctionator coupé : panneau comme avant.
+
+## Récolte relevée avec le ramassage rapide (0.7.173)
+
+1. Ramassage rapide actif (HydreUI « ramasser tout de suite » ou autre) : dépecer une bête, Métiers, Dépeçage, « Où
+   monter » : la zone où l'on est passe à « confirmé » (vert). Pareil en minant ou en cueillant. Aucune erreur Lua.

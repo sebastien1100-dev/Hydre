@@ -863,8 +863,13 @@ local function readTrainer()
 end
 
 -- Récolte : à l'ouverture d'un butin, minerai, herbe, cuir ou poisson (pêche) : sorte, zone, niveau du métier.
+-- Lu dès LOOT_READY (0.7.173) : avec un ramassage rapide (HydreUI, autre addon, celui du jeu), tout est déjà pris
+-- à LOOT_OPENED et rien n'était relevé. LOOT_OPENED reste en secours ; un butin n'est lu qu'une fois (lootRead : heure de la lecture,
+-- oubliée à LOOT_CLOSED ou au bout de 2 s si le jeu ne l'envoie pas).
+local lootRead
 local function readLoot()
 	if not (module and module.running) then return end
+	if lootRead and _G.GetTime() - lootRead < 2 then return end
 	local okN, n = call(_G.GetNumLootItems)
 	n = okN and safe(n) or 0
 	local items = {}
@@ -879,6 +884,7 @@ local function readLoot()
 		end
 	end
 	if not next(items) then return end
+	lootRead = _G.GetTime()
 	P.DisenchantUI:Loot(items) -- juste après un désenchantement : relevé de ce qu'il a donné
 	local okF, fishing = call(_G.IsFishingLoot)
 	local kind = Gather:KindOfLoot(items, P.GatherData or {}, okF and safe(fishing))
@@ -1043,7 +1049,9 @@ module = Hydre:RegisterModule({
 			return e and { e } or nil
 		end)
 		on(self, "MERCHANT_SHOW", function() P.ShopUI:MerchantShown() end)
+		on(self, "LOOT_READY", readLoot)
 		on(self, "LOOT_OPENED", readLoot)
+		on(self, "LOOT_CLOSED", function() lootRead = nil end)
 		-- fabrication lancée par le bouton « Fabriquer la suite » (ou le jeu) : début, fin
 		on(self, "TRADE_SKILL_CRAFT_BEGIN", function(id) P.LevelUI:CraftBegin(id) end)
 		for _, ev in ipairs({ "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }) do
