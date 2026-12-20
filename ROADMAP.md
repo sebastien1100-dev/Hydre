@@ -161,6 +161,31 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
 
 Idées notées pendant le travail, pas encore commencées.
 
+- Hydre sur WoW Retail, en plus de Forever (demande du joueur, 20/12/2026 ; le joueur a un accès Retail pour les
+  relevés et les tests). Le même addon pour les deux jeux : le .toc déclare les deux versions, Hydre sait sur lequel
+  il tourne. Forever utilise déjà l'API de Retail (talents en « traits », valeurs secrètes, C_Item, C_Container) : le
+  travail porte sur le contenu du jeu. Chaque lecture nouvelle passe d'abord par un relevé en jeu, chaque écran
+  nouveau par une maquette.
+  1. Socle : version du jeu détectée ; données propres à Forever (TrainerData, GuideData, VendorData, GatherData,
+     ExploredData) chargées seulement sur Forever ; imitation de Retail pour les tests hors du jeu ; client PC qui
+     trouve aussi `_retail_` (CurseForge ou Wago : à décider).
+  2. Personnages, Trésor, Inventaire : presque tels quels ; banque de bataillon (banque du compte) dans l'inventaire ;
+     niveau maximum lu dans le jeu (pas 60).
+  3. LFG pour le Mythique+ : niveau de la clé, score M+ du chef et des candidats, rôles qui manquent ; filtres (donjon,
+     niveau de clé, score minimum) ; vue du compte : clé, score et coffre de la semaine de chaque perso. Recherche,
+     inscription et retrait toujours dans un clic du joueur ; informations secrètes en instance à vérifier.
+  4. Marchand (tel quel), Micro-menu (boutons du jeu renommés, Collections, Guide de l'aventurier ; pas d'Héritage),
+     Désenchanter (matériaux et tables de chaque extension ; Auctionator existe sur Retail).
+  5. Rangement repensé autour de la banque de bataillon (plus besoin du courrier entre persos).
+  6. Leveling : système différent. Pas de maîtres de classe ni de dressage (les sorts s'apprennent seuls) ; talents de
+     classe, de spécialisation et héroïques, plusieurs configurations : arbres et plans à refaire ; barre d'XP et
+     repos gardés.
+  7. Métiers : à refaire en bonne partie (savoir-faire par extension, points de connaissance, qualité, commandes).
+  8. Buffs et auras (bénédictions, aspects, PallyPower absents : buffs de raid seulement, ou coupé sur Retail) et
+     Macros (plus de rangs de sorts : coupé ou réduit) : à décider.
+  9. Quêtes : supprimé sur Retail (demande du joueur ; QuestieDB ne couvre pas Retail). Chaque jour : toujours
+     reporté.
+
 - (en pause avec HydreUI) Hydre, Désenchanter : se coller aussi à la fenêtre des sacs d'HydreUI (`HydreUIBags`), comme à celles du jeu et
   d'EllesmereUI (noté le 11/12/2026, sacs d'HydreUI 0.24.0).
 
