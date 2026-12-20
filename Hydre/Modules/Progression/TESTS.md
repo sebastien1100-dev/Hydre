@@ -215,3 +215,9 @@
    « repos » en bleu ; beaucoup de repos : les quêtes restent visibles, le repos est rogné au bout de la barre.
 6. Page Leveling (0.7.162) : part reposée de la barre du niveau en bleu, texte sous « Repos » en bleu ; vue du
    compte : texte sous « Repos plein » en bleu.
+
+## Description au premier survol (0.7.170)
+
+1. Après un redémarrage du jeu, Leveling, Talents : survoler un talent jamais survolé (ex. « Vague de soins améliorée »)
+   : la description apparaît dans l'infobulle sans repasser dessus (au plus un court instant après). Idem dans les
+   autres arbres et avec un objet jamais vu dans l'Inventaire.

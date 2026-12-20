@@ -1462,6 +1462,31 @@ local function requestData(kind, id)
 	end
 end
 
+-- Description pas encore chargée ? Un talent passif pas encore vu ne donne que « nom, Passive » au premier survol
+-- (0.7.170) : on demande au jeu si le sort est en mémoire et si sa description est là, pas seulement le nombre de lignes.
+local function incomplete(kind, id, lines)
+	if #lines <= 2 then return true end
+	if kind == "spell" then
+		local S = _G.C_Spell
+		if S and S.IsSpellDataCached then
+			local ok, cached = pcall(S.IsSpellDataCached, id)
+			if ok and readable(cached) == false then return true end
+		end
+		if S and S.GetSpellDescription then
+			local ok, desc = pcall(S.GetSpellDescription, id)
+			local text = ok and readable(desc)
+			if text == "" then return true end
+		end
+	elseif kind == "item" then
+		local CI = _G.C_Item
+		if CI and CI.IsItemDataCachedByID then
+			local ok, cached = pcall(CI.IsItemDataCachedByID, id)
+			if ok and readable(cached) == false then return true end
+		end
+	end
+	return false
+end
+
 -- Tête d'un objet : icône, couleur de qualité, sous-titre (« Cuir · Pieds · niveau 21 », « Artisanat · Cuir »), et
 -- la ligne du jeu qui redit l'emplacement et le type (« Pieds    Cuir »), à ne pas répéter.
 local function itemHead(id)
@@ -1551,7 +1576,7 @@ end
 function Widgets:ShowGameTip(owner, kind, id, anchor, extra, retry)
 	local lines = id and gameLines(kind, id)
 	if not lines then return nil end
-	if #lines <= 2 and (kind == "spell" or kind == "item") and (retry or 0) < 3 then
+	if (kind == "spell" or kind == "item") and (retry or 0) < 8 and incomplete(kind, id, lines) then
 		requestData(kind, id)
 		_G.C_Timer.After(0.25, function()
 			if owner:IsVisible() and owner:IsMouseOver() and gameTip and gameTip.owner == owner then

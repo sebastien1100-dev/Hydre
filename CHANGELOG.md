@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.170 · 20/12/2026
+
+- Leveling, Talents : au premier survol d'un talent, l'infobulle attend que le jeu ait chargé sa description et se
+  complète d'elle-même (avant : seulement « Passive », la description n'apparaissait qu'au survol suivant).
+
 ## 0.7.167 · 20/12/2026
 
 - Micro-menu : raccourci « Curator » (trois cartes en éventail) quand l'addon Curator est installé : un clic ouvre son
