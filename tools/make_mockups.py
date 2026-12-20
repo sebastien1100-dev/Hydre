@@ -5209,6 +5209,144 @@ def mockup_header_components():
     return cv.img
 
 
+def mockup_disenchant_value():
+    """Vendre ou désenchanter (idée 11 de la ROADMAP, maquette du 17/12/2026) : panneau Désenchanter avec les prix
+    d'Auctionator (relevé /hydre deprix : valeur désenchantée donnée par Auctionator, prix de tous les matériaux).
+    A : une pièce sur les objets qu'il vaut mieux vendre ; B : deux groupes, avec la valeur sous chaque objet ;
+    C : une ligne pour l'objet choisi. Infobulle commune : les trois valeurs, la meilleure en or. Objets inventés."""
+    from make_textures import grunge_mask
+    W2, H2 = 1900, 1330
+    TX, T2, T3, CL, GOLD = "#e4dccd", "#a89c88", "#8a7f6e", "MAGE", C["gold"]
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), (58, 50, 44))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.text((80, 64), "Désenchanter · vendre ou désenchanter ?", 24, TX, weight="Medium")
+    cv.text((80, 98), "prix d'Auctionator ; objets inventés", 17, T2)
+    S, G, PW = 62, 18, 520
+    MASK, SHADOW = grunge_mask(256, 7), grunge_mask(256, 11)
+    # couleur de l'icône, qualité, mieux : « de » désenchanter, « hv » hôtel des ventes ; valeur
+    ITEMS = [((92, 74, 112), "Q2", "de", "14 pa"), ((70, 92, 110), "Q2", "de", "9 pa"), ((112, 84, 54), "Q2", "de", "9 pa"),
+             ((62, 98, 78), "Q2", "de", "6 pa"), ((104, 62, 58), "Q2", "de", "4 pa"), ((58, 78, 122), "Q3", "hv", "2 po 40"),
+             ((120, 100, 60), "Q2", "hv", "38 pa"), ((88, 88, 94), "Q2", "hv", "21 pa")]
+
+    def bg(x, y, w, h, seed):
+        pp = parchment(w, h, seed)
+        cv.img.paste(pp, (x, y), pp)
+
+    def icon(x, y, it, chosen=False, coin=False):
+        e = 6
+        sh = SHADOW.resize((S + 2 * e, S + 2 * e), Image.LANCZOS)
+        cv.img.paste(Image.new("RGB", sh.size, (0, 0, 0)), (x - e, y - e), sh.point(lambda v: v * 0.85))
+        im = Image.new("RGB", (S, S), it[0])
+        d = ImageDraw.Draw(im)
+        light = tuple(min(255, int(c * 1.7)) for c in it[0])
+        d.polygon([(S * .5, S * .16), (S * .8, S * .4), (S * .66, S * .84), (S * .34, S * .84), (S * .2, S * .4)], fill=light)
+        cv.img.paste(im, (x, y), MASK.resize((S, S), Image.LANCZOS))
+        cv.d.line((x + 6, y + S + 6, x + S - 6, y + S + 6), fill=rgb(it[1]), width=3)
+        if chosen:  # coins dorés (0.7.151)
+            a, b, n = -8, S + 12, 13
+            for cx, cy, sx, sy in ((a, a, 1, 1), (b - 4, a, -1, 1), (a, b, 1, -1), (b - 4, b, -1, -1)):
+                cv.d.line((x + cx, y + cy, x + cx + sx * n, y + cy), fill=rgb(GOLD), width=3)
+                cv.d.line((x + cx, y + cy, x + cx, y + cy + sy * n), fill=rgb(GOLD), width=3)
+        if coin:
+            cv.d.ellipse((x + S - 19, y + S - 19, x + S + 7, y + S + 7), fill=(12, 11, 9))
+            cv.coin(x + S - 6, y + S - 6, 10, "gold")
+
+    def head(x, y, title, right=None, size=18):
+        cv.dot(x + 6, y - 6, 4, CL)
+        cv.text((x + 20, y), title.upper(), size, TX, weight="Medium")
+        x0 = int(x + 34 + cv.width(title.upper(), size, "Medium"))
+        x1 = x + PW - 48
+        if right:
+            cv.text((x1, y), right, 17, T2, anchor="rs")
+            x1 -= int(cv.width(right, 17)) + 14
+        cv.d.line((x0, y - 6, x1, y - 6), fill=rgb(CL), width=1)
+
+    def button(x, y, w, label, color=CL):
+        cv.d.rectangle((x, y, x + w, y + 46), fill=(16, 14, 12), outline=rgb(color), width=1)
+        cv.text((x + w / 2, y + 30), label, 20, TX, weight="Medium", anchor="ms")
+
+    def foot(x, y):
+        cv.text((x, y), "Proposer aussi les bleus et violets", 17, T2)
+        cx = x + PW - 70
+        cv.d.rectangle((cx, y - 18, cx + 22, y + 4), fill=(214, 170, 80))
+        cv.d.line((cx + 5, y - 7, cx + 10, y - 2, cx + 18, y - 13), fill=(20, 18, 14), width=3)
+
+    def grid(x, y, items, chosen=None, coin=False, values=False):
+        for k, it in enumerate(items):
+            ix, iy = x + 34 + (k % 5) * (S + G), y + (k // 5) * (S + G + 8)
+            icon(ix, iy, it, chosen == k, coin and it[2] == "hv")
+            if values:
+                cv.text((ix + S / 2, iy + S + 30), it[3], 16, GOLD if it[2] == "hv" else T2, anchor="ms")
+
+    X = [80, 690, 1300]
+    Y = 190
+    for x, t in zip(X, ("A · une pièce sur ceux à vendre", "B · deux groupes, avec la valeur", "C · une ligne pour l'objet choisi")):
+        cv.text((x, Y - 26), t, 20, TX, weight="Medium")
+
+    # A
+    x = X[0]
+    bg(x, Y, PW, 440, 21)
+    head(x + 24, Y + 48, "Désenchanter · 8", "Ench. 176")
+    grid(x + 24, Y + 86, ITEMS, 0, coin=True)
+    button(x + 24, Y + 262, PW - 48, "Désenchanter")
+    cv.text((x + 24, Y + 344), "3 à vendre plutôt", 17, T2)
+    cv.text((x + PW - 24, Y + 344), "Les envoyer à l'HV", 17, GOLD, anchor="rs")
+    foot(x + 24, Y + 400)
+
+    # B
+    x = X[1]
+    bg(x, Y, PW, 590, 22)
+    head(x + 24, Y + 48, "Désenchanter · 5", "Ench. 176")
+    grid(x + 24, Y + 86, ITEMS[:5], 0, values=True)
+    button(x + 24, Y + 202, PW - 48, "Désenchanter")
+    head(x + 24, Y + 300, "Plutôt vendre · 3", "env. 2 po 99")
+    grid(x + 24, Y + 336, ITEMS[5:], values=True)
+    cv.text((x + PW - 24, Y + 486), "Les envoyer à l'HV", 17, GOLD, anchor="rs")
+    foot(x + 24, Y + 548)
+
+    # C
+    x = X[2]
+    bg(x, Y, PW, 440, 23)
+    head(x + 24, Y + 48, "Désenchanter · 8", "Ench. 176")
+    grid(x + 24, Y + 86, ITEMS, 6)
+    cv.text((x + 24, Y + 278), "Plutôt vendre : 38 pa", 18, GOLD)
+    cv.text((x + PW - 24, Y + 278), "désenchanté 11 pa", 17, T2, anchor="rs")
+    button(x + 24, Y + 300, PW - 48, "Désenchanter")
+    foot(x + 24, Y + 400)
+
+    # infobulles
+    def tip(x, y, name, q, sub, rows, note, seed):
+        w, h = 560, 356
+        bg(x, y, w, h, seed)
+        cv.text((x + 26, y + 46), name, 21, q, weight="Medium")
+        cv.text((x + 26, y + 74), sub, 16, T3)
+        cv.label((x + 26, y + 114), "Ce qu'il rapporte", 13, T2)
+        yy = y + 150
+        for lab, val, best in rows:
+            cv.text((x + 26, yy), lab, 18, GOLD if best else T2)
+            cv.text((x + w - 26, yy), val, 18, GOLD if best else (TX if val[0].isdigit() else T3), anchor="rs")
+            yy += 34
+        cv.d.line((x + 26, yy - 10, x + w - 26, yy - 10), fill=(70, 62, 50), width=1)
+        for i, t in enumerate(note):
+            cv.text((x + 26, yy + 18 + i * 28), t, 16, T2 if i == 0 else T3)
+
+    ty = 890
+    cv.text((80, ty - 26), "Au survol d'un objet (A, B et C) : la meilleure solution en or", 20, TX, weight="Medium")
+    tip(80, ty, "Anneau de cuivre ciselé", "Q2", "niv. 24 · requis 25",
+        (("Hôtel des ventes (- 5 %)", "38 pa", True), ("Désenchanté", "11 pa", False), ("Marchand", "4 pa", False)),
+        ("donnerait env. Poussière étrange x 4-6", "prix d'Auctionator du jour"), 31)
+    tip(690, ty, "Bottes de laine grise", "Q2", "niv. 19 · requis 1 · lié",
+        (("Hôtel des ventes", "lié : impossible", False), ("Désenchanté", "4 pa", True), ("Marchand", "3 pa", False)),
+        ("donnerait env. Poussière étrange x 2-3", "prix d'Auctionator du jour"), 32)
+    for i, t in enumerate(("Égalité ou presque (moins de 10 % d'écart) :", "on désenchante, c'est plus simple.", "",
+                           "Pas de prix connu pour l'objet :", "rien n'est conseillé, il reste à désenchanter.", "",
+                           "Sans Auctionator :", "le panneau reste comme aujourd'hui.")):
+        cv.text((1310, ty + 50 + i * 32), t, 18, TX if t.endswith(":") else T2)
+    return cv.img
+
+
 def mockup_ah_list():
     """Métiers, liste d'achat pour l'hôtel des ventes (demande du joueur, 17/12/2026), par Auctionator (essai
     /hydre auctionator réussi : prix lus, liste d'achat créée avec les quantités). Onglet Composants : « À trouver »
@@ -13121,7 +13259,7 @@ def main() -> int:
                      ("maquette-progression-barre-xp-parchemin.png", mockup_xp_bar_parchment),
                      ("maquette-icones-rongees.png", mockup_icons_grunge),
                      ("maquette-reparations.png", mockup_repairs), ("maquette-metiers-hv.png", mockup_ah_list),
-                     ("maquette-bandeau-composants.png", mockup_header_components),
+                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-micro-menu-curator.png", mockup_micro_curator_icon),

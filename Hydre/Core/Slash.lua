@@ -146,6 +146,7 @@ local COMMANDS = {
 	end,
 	plaques = function() Hydre.Dev:ProbePlates() end,
 	auctionator = function() Hydre.Dev:ProbeAuctionator() end,
+	deprix = function() Hydre.Dev:ProbeDisenchantPrice() end,
 	reparation = function()
 		Hydre.Dev:ProbeRepair()
 	end,

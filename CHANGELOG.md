@@ -2,6 +2,20 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.172 · 20/12/2026
+
+- Désenchanter, avec Auctionator installé : une pièce marque les objets qui rapportent plus à l'hôtel des ventes que
+  désenchantés (commission de 5 % déduite, au moins 10 % d'écart). Le bouton les laisse de côté ; un clic sur l'un
+  d'eux permet de le désenchanter quand même. « Les envoyer à l'HV » les désigne pour ton perso HV (Rangement).
+- Infobulle du panneau : ce que l'objet rapporte à l'hôtel des ventes, désenchanté et chez le marchand, le meilleur en
+  or. Objet lié ou sans prix connu : dit, et rien n'est conseillé sans prix.
+- « Tout mettre à vendre » laisse les objets marqués d'une pièce : le marchand les paierait moins.
+
+## 0.7.171 · 20/12/2026
+
+- `/hydre deprix` : essai pour « vendre ou désenchanter » (prix à l'hôtel des ventes et valeur désenchantée des objets
+  des sacs, avec Auctionator).
+
 ## 0.7.170 · 20/12/2026
 
 - Leveling, Talents : au premier survol d'un talent, l'infobulle attend que le jeu ait chargé sa description et se

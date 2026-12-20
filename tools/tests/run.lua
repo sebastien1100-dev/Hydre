@@ -1360,6 +1360,60 @@ test("inventaire : prix d'Auctionator et vente estimée dans la carte de l'objet
 	_G.Auctionator = nil
 end)
 
+test("désenchanter : vendre ou désenchanter, au prix d'Auctionator (0.7.172)", function()
+	local H = load()
+	local DE = H.SavoirFaire.Disenchant
+	local best, net = DE:Best(4000, 1100, 400, false)
+	eq(best, "hv", "l'hôtel des ventes rapporte plus")
+	eq(net, 3800, "commission de 5 % déduite")
+	eq(DE:Best(1200, 1100, 400, false), "de", "presque pareil : désenchanter")
+	eq(DE:Best(4000, 392, 275, true), "de", "objet lié : pas d'hôtel des ventes")
+	eq(select(2, DE:Best(4000, 392, 275, true)), nil, "objet lié : pas de prix à l'hôtel des ventes")
+	eq(DE:Best(nil, 392, 900, true), "vendor", "objet lié, mieux payé par le marchand")
+	eq(DE:Best(nil, 392, 275, false), nil, "pas de prix : rien de conseillé")
+	eq(DE:Best(4000, nil, 275, false), nil, "valeur désenchantée inconnue : rien de conseillé")
+	local list, n = DE:SellLast({ { id = 1, best = "hv" }, { id = 2, best = "de" }, { id = 3 }, { id = 4, best = "hv", kept = true } })
+	eq(n, 1, "un objet à vendre plutôt (celui à garder ne compte pas)")
+	eq(list[1].id .. list[2].id .. list[3].id .. list[4].id, "2314", "à vendre plutôt après les autres, à garder à la fin")
+	eq(H.AH:DisenchantPrice("[x]", 5), nil, "sans Auctionator : rien")
+	_G.Auctionator = { API = { v1 = {
+		GetAuctionPriceByItemID = function() return 500 end,
+		GetAuctionPriceByItemLink = function(_, link) return link == "[de l'ours]" and 900 or nil end,
+		GetDisenchantPriceByItemID = function() return 392 end,
+		GetDisenchantPriceByItemLink = function() error("refusé") end,
+		CreateShoppingList = function() end,
+	} } }
+	eq(H.AH:LinkPrice("[de l'ours]", 5), 900, "prix de la variante, par son lien")
+	eq(H.AH:LinkPrice("[autre]", 5), 500, "sinon par son numéro")
+	eq(H.AH:DisenchantPrice("[x]", 5), 392, "lien refusé : par son numéro")
+	_G.Auctionator = nil
+end)
+
+test("essai /hydre deprix : prix de vente et valeur désenchantée des objets des sacs (0.7.171)", function()
+	local H = load()
+	assert(loadfile(ROOT .. "/Hydre/Core/Dev.lua"))("Hydre", {})
+	slash("deprix")
+	assert(table.concat(H.db.probe.deprix, "\n"):find("pas d'Auctionator", 1, true), "sans Auctionator : dit, sans erreur")
+	local oldUI = H.SavoirFaire.DisenchantUI
+	H.SavoirFaire.DisenchantUI = { ReadBags = function()
+		return { { id = 5000, link = "[Épée d'essai]", quality = 2, ilvl = 20, weapon = true, price = 300, bound = false } }
+	end }
+	_G.Auctionator = { API = { v1 = {
+		GetAuctionPriceByItemID = function(_, id) return id == 5000 and 1200 or 100 end,
+		GetAuctionPriceByItemLink = function() error("lien refusé") end,
+		GetDisenchantPriceByItemID = function() return 777 end,
+		CreateShoppingList = function() end,
+	} } }
+	slash("deprix")
+	_G.Auctionator = nil
+	H.SavoirFaire.DisenchantUI = oldUI
+	local text = table.concat(H.db.probe.deprix, "\n")
+	assert(text:find("par n° 1200", 1, true), "prix à l'hôtel des ventes")
+	assert(text:find("désenchanté, Auctionator : par n° 777 · par lien absente", 1, true), "fonction absente dite")
+	assert(text:find("par lien erreur", 1, true), "erreur d'Auctionator notée, pas lancée")
+	assert(text:find("= 150", 1, true), "estimation d'Hydre : 1 à 2 essences à 100")
+end)
+
 test("bandeau : valeur des composants du compte au prix de l'HV (0.7.156)", function()
 	local H = load()
 	local Calc = H.Personnages.Calc

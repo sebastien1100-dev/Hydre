@@ -30,6 +30,29 @@ function AH:Price(id)
 	return nil
 end
 
+-- Par le lien de l'objet (un objet « de l'ours » a le même numéro que ses variantes), sinon par son numéro : prix à
+-- l'hôtel des ventes, et valeur moyenne une fois désenchanté (Auctionator tient compte des chances de chaque
+-- résultat ; relevé /hydre deprix, 0.7.171). nil si inconnu.
+local function byLink(nameLink, nameId, link, id)
+	local a = api()
+	if not a then return nil end
+	for _, q in ipairs({ { nameLink, link or false }, { nameId, id or false } }) do
+		if q[2] and type(a[q[1]]) == "function" then
+			local ok, p = pcall(a[q[1]], ME, q[2])
+			if ok and type(p) == "number" and not (_G.issecretvalue and _G.issecretvalue(p)) and p > 0 then return p end
+		end
+	end
+	return nil
+end
+
+function AH:LinkPrice(link, id)
+	return byLink("GetAuctionPriceByItemLink", "GetAuctionPriceByItemID", link, id)
+end
+
+function AH:DisenchantPrice(link, id)
+	return byLink("GetDisenchantPriceByItemLink", "GetDisenchantPriceByItemID", link, id)
+end
+
 -- Âge du prix d'un objet, en jours (dernier relevé d'Auctionator), ou nil.
 function AH:Age(id)
 	local a = api()

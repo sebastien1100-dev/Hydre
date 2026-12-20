@@ -255,3 +255,8 @@
     coupé (et /reload) : ni prix ni marteau, le reste inchangé.
 15. Recettes à trouver (0.7.150) : plus de légende dessous ; recette vue une fois (survol dans les résultats
     d'Auctionator, les sacs ou chez un marchand) : son nom d'objet et son prix ; la liste d'achat la cherche exactement.
+16. Vendre ou désenchanter (0.7.172, avec Auctionator) : une pièce sur les objets verts non liés qui rapportent plus à
+    l'hôtel des ventes, rangés après les autres ; « Désenchanter » ne les prend pas, sauf clic dessus. Infobulle : hôtel
+    des ventes, désenchanté, marchand, le meilleur en or ; objet lié : « lié : impossible ». « Les envoyer à l'HV »
+    (perso HV choisi dans Rangement) : ils quittent le panneau et portent « HV » dans l'Inventaire. « Tout mettre à
+    vendre » ne les prend pas. Que des objets à pièce : bouton grisé. Auctionator coupé : panneau comme avant.

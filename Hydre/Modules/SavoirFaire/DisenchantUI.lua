@@ -7,6 +7,9 @@
 -- une seule ligne discrète sous les sacs (« 5 objets à envoyer à ... »), qu'on déplie d'un clic (choix du joueur,
 -- 01/12/2026). Clic sur une icône : la désenchanter au prochain clic ; clic droit : « à garder » (plus jamais
 -- proposé ; clic droit à nouveau : rendu). Bleu et violet : un premier clic pour confirmer.
+-- Avec Auctionator (docs/maquette-desenchanter-valeur.png, A, 0.7.172) : une pièce sur les objets qui rapportent plus à
+-- l'hôtel des ventes ; le bouton les laisse de côté (sauf choisis d'un clic), « Les envoyer à l'HV » les désigne
+-- pour le perso HV (Hydre:SetItemDest) ; l'infobulle compare hôtel des ventes, désenchantement et marchand.
 local Hydre = _G.Hydre
 local L = Hydre.L
 local T = Hydre.Theme
@@ -72,6 +75,11 @@ local function bagFrame()
 	end
 end
 
+-- Objet parti pour le perso HV (clic droit dans l'Inventaire, ou « Les envoyer à l'HV ») : il quitte le panneau.
+local function goesToAH(id, bound)
+	return not bound and Hydre.AH:Available() and Hydre:Roles() ~= nil and Hydre:ItemDest(id) == "hv"
+end
+
 -- Objets des sacs : armes et armures vertes, bleues, violettes, et les autres objets désenchantables.
 local function readBags()
 	local C, CI = _G.C_Container, _G.C_Item
@@ -87,7 +95,7 @@ local function readBags()
 				local okT, _, _, _, _, _, classID = call(CI and CI.GetItemInfoInstant, id)
 				-- un objet mis « à vendre » quitte le panneau (liste du noyau, 0.7.77)
 				if okT and (classID == 2 or classID == 4 or Hydre:OtherDisenchantable(id)) and not Hydre:NotDisenchantable(id)
-					and not Hydre:IsMarkedSell(id) then
+					and not Hydre:IsMarkedSell(id) and not goesToAH(id, safe(info.isBound)) then
 					local link = safe(info.hyperlink)
 					local okL, ilvl = call(CI and CI.GetDetailedItemLevelInfo, link or id)
 					local okP, _, _, _, _, _, _, _, _, _, _, sell = call(CI and CI.GetItemInfo, id)
@@ -178,13 +186,29 @@ end
 local function tipLines(it, skill)
 	if it.kept then return { { L.SF_DE_KEPT_TIP, "gold" }, { L.SF_DE_KEPT_BACK, "text2" } } end
 	local main, second = DE:Result(it.ilvl, it.quality, it.weapon)
-	local lines = {
-		{ T:SmallCaps(L.SF_DE_TIP_GIVES), "text2" },
-		{ resText(main), "text" },
-	}
+	local lines = {}
+	local priced = it.ahNet or it.deValue -- au moins un prix d'Auctionator
+	if priced then
+		local function value(label, copper, none, key)
+			local best = it.best == key
+			lines[#lines + 1] = { label, best and "gold" or "text2", right = copper and Hydre:FormatMoney(copper) or none,
+				rightColor = best and "gold" or (copper and "text" or "text3") }
+		end
+		lines[1] = { label = L.SF_DE_V_TITLE }
+		value(it.bound and L.SF_DE_V_AH or L.SF_DE_V_AH_NET, it.ahNet, it.bound and L.SF_DE_V_BOUND or L.SF_AH_NOPRICE, "hv")
+		value(L.SF_DE_V_DE, it.deValue, L.SF_AH_NOPRICE, "de")
+		value(L.SF_DE_V_VENDOR, it.price > 0 and it.price or nil, "-", "vendor")
+		lines[#lines + 1] = { false }
+		lines[#lines + 1] = { L.SF_DE_V_GIVES:format(resText(main)), "text2" }
+	else
+		lines[1] = { T:SmallCaps(L.SF_DE_TIP_GIVES), "text2" }
+		lines[2] = { resText(main), "text" }
+	end
 	if second then lines[#lines + 1] = { L.SF_DE_TIP_OR:format(resText(second)), "text2" } end
+	local age = it.ahNet and Hydre.AH:Age(it.id)
+	if age then lines[#lines + 1] = { age < 1 and L.STAT_COMP_AGE0 or L.STAT_COMP_AGE:format(age), "text3" } end
 	local info = L.SF_DE_TIP_INFO:format(it.ilvl, it.req)
-	if it.price > 0 then info = info .. " · " .. Hydre:FormatMoney(it.price) end
+	if it.price > 0 and not priced then info = info .. " · " .. Hydre:FormatMoney(it.price) end
 	lines[#lines + 1] = { info, (skill ~= nil and not it.ok) and "gold" or "text3" }
 	if skill ~= nil then lines[#lines + 1] = { L.SF_DE_PICK_TIP, "text3" } end
 	lines[#lines + 1] = { L.SF_DE_KEEP_TIP, "text3" }
@@ -216,6 +240,21 @@ local function cell(i)
 	-- case aux bords rongés, trait de la qualité dessous (fenêtre en parchemin, 0.7.119)
 	r.icon = Widgets:GrungeIcon(r, S - 6, true)
 	r.icon:SetPoint("CENTER")
+	-- à vendre plutôt : une pièce sur un rond sombre, en bas à droite de l'icône (0.7.172)
+	r.coin = CreateFrame("Frame", nil, r)
+	r.coin:SetFrameLevel(r.icon:GetFrameLevel() + 3)
+	r.coin:SetSize(15, 15)
+	r.coin:SetPoint("BOTTOMRIGHT", 2, 1)
+	local back = r.coin:CreateTexture(nil, "ARTWORK")
+	back:SetTexture(T.tex.dot)
+	back:SetVertexColor(T:RGB("outer"))
+	back:SetAllPoints()
+	local coin = r.coin:CreateTexture(nil, "OVERLAY")
+	coin:SetTexture(T.tex.coin)
+	coin:SetVertexColor(T:RGB("gold"))
+	coin:SetSize(11, 11)
+	coin:SetPoint("CENTER")
+	r.coin:Hide()
 	r:SetScript("OnClick", function(self, button)
 		local it = self.it
 		if not it then return end
@@ -322,7 +361,8 @@ local function build()
 	panel.allSell:SetSize(math.ceil(panel.allSell.text:GetStringWidth()) + 4, 16)
 	panel.allSell:SetScript("OnClick", function(self)
 		for _, it in ipairs(panel.list or {}) do
-			if not it.kept then Hydre:MarkSell(it.id, "de") end
+			-- ceux qui rapportent plus à l'hôtel des ventes restent : le marchand les paierait moins (0.7.172)
+			if not it.kept and it.best ~= "hv" then Hydre:MarkSell(it.id, "de") end
 		end
 		Widgets:HideTooltip(self)
 		UI:Refresh()
@@ -332,6 +372,30 @@ local function build()
 		Widgets:ShowTooltip(self, L.SF_DE_ALL_SELL, L.SF_DE_ALL_SELL_TIP)
 	end)
 	panel.allSell:SetScript("OnLeave", function(self)
+		self.text:SetTextColor(T:RGB("gold"))
+		Widgets:HideTooltip(self)
+	end)
+	-- « 3 à vendre plutôt · Les envoyer à l'HV » (Auctionator, 0.7.172)
+	panel.better = Widgets:Text(panel, "small", "text2")
+	panel.better:SetJustifyH("LEFT")
+	panel.toAH = CreateFrame("Button", nil, panel)
+	panel.toAH.text = Widgets:Text(panel.toAH, "small", "gold", L.SF_DE_TO_AH)
+	panel.toAH.text:SetPoint("RIGHT")
+	panel.toAH:SetSize(math.ceil(panel.toAH.text:GetStringWidth()) + 4, 16)
+	panel.toAH:SetScript("OnClick", function(self)
+		for _, it in ipairs(panel.list or {}) do
+			if not it.kept and it.best == "hv" then Hydre:SetItemDest(it.id, "hv") end
+		end
+		Widgets:HideTooltip(self)
+		UI:Refresh()
+	end)
+	panel.toAH:SetScript("OnEnter", function(self)
+		local roles = Hydre:Roles()
+		local c = roles and roles.hv and Hydre.db.chars[roles.hv]
+		self.text:SetTextColor(T:RGB("white"))
+		Widgets:ShowTooltip(self, L.SF_DE_TO_AH, L.SF_DE_TO_AH_TIP:format(c and Data:DisplayName(c) or "?"))
+	end)
+	panel.toAH:SetScript("OnLeave", function(self)
 		self.text:SetTextColor(T:RGB("gold"))
 		Widgets:HideTooltip(self)
 	end)
@@ -469,13 +533,22 @@ function UI:Refresh(reset)
 	local skill = p and p.rank or nil
 	panel.skillRank = skill
 	local list = DE:List(readBags(), skill, db.deKeep, db.deRare)
-	-- objet qui part au prochain clic : celui choisi d'un clic, sinon le premier faisable
+	-- vendre ou désenchanter : prix d'Auctionator, s'il est là
+	if Hydre.AH:Available() then
+		for _, it in ipairs(list) do
+			it.deValue = Hydre.AH:DisenchantPrice(it.link, it.id)
+			it.best, it.ahNet = DE:Best(Hydre.AH:LinkPrice(it.link, it.id), it.deValue, it.price, it.bound)
+		end
+	end
+	local betterN
+	list, betterN = DE:SellLast(list)
+	-- objet qui part au prochain clic : celui choisi d'un clic, sinon le premier faisable qu'il ne vaut pas mieux vendre
 	local count, nextIt, first, keptN = 0, nil, nil, 0
 	for _, it in ipairs(list) do
 		if it.kept then keptN = keptN + 1 end
 		if not it.kept and (it.ok or skill == nil) then
 			count = count + 1
-			first = first or it
+			if it.best ~= "hv" then first = first or it end
 			if chosen and itemKey(it) == chosen then nextIt = it end
 		end
 	end
@@ -512,6 +585,7 @@ function UI:Refresh(reset)
 		r.icon:SetItem(okIc and safe(icon) or nil, dim and "line2" or ("q" .. it.quality))
 		r.icon:SetAlpha(dim and 0.35 or 1)
 		r.hl:SetShown(it == nextIt)
+		r.coin:SetShown(it.best == "hv" and not it.kept)
 		r:ClearAllPoints()
 		r:SetPoint("TOPLEFT", ((k - 1) % PER) * (S + GAP), -math.floor((k - 1) / PER) * (S + GAP))
 		r:Show()
@@ -547,7 +621,7 @@ function UI:Refresh(reset)
 		bottom = y + 26
 		local why
 		if not nextIt then
-			why = L.SF_DE_NOTHING
+			why = count > 0 and L.SF_DE_ONLY_SELL or L.SF_DE_NOTHING
 		elseif inCombat() then
 			why = L.SF_DE_COMBAT
 		end
@@ -573,6 +647,18 @@ function UI:Refresh(reset)
 		panel.sendTo:Show()
 		bottom = y + math.ceil(panel.sendTo:GetStringHeight())
 	end
+	-- ligne « 3 à vendre plutôt · Les envoyer à l'HV » (le lien : Rangement activé et perso HV choisi)
+	local roles = Hydre:Roles()
+	panel.better:SetShown(betterN > 0)
+	panel.toAH:SetShown(betterN > 0 and roles ~= nil and roles.hv ~= nil)
+	if betterN > 0 then
+		panel.better:SetText(L.SF_DE_BETTER:format(betterN))
+		panel.better:ClearAllPoints()
+		panel.better:SetPoint("TOPLEFT", 12, -(bottom + 11))
+		panel.toAH:ClearAllPoints()
+		panel.toAH:SetPoint("TOPRIGHT", -12, -(bottom + 10))
+		bottom = bottom + 24
+	end
 	-- ligne « N objets impossibles à désenchanter · Mettre à vendre », au-dessus de l'interrupteur
 	local showNot = notN > 0
 	panel.notDE:SetShown(showNot)
@@ -592,7 +678,11 @@ function UI:Refresh(reset)
 		bottom = bottom + 32
 	end
 	-- « Tout mettre à vendre », à droite, sous le reste (Marchand activé, au moins un objet pas « à garder »)
-	local showAll = count > 0 and Hydre:CanSell()
+	local vendorN = 0
+	for _, it in ipairs(list) do
+		if not it.kept and it.best ~= "hv" then vendorN = vendorN + 1 end
+	end
+	local showAll = count > 0 and vendorN > 0 and Hydre:CanSell()
 	panel.allSell:SetShown(showAll)
 	if showAll then
 		panel.allSell:ClearAllPoints()

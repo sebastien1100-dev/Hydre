@@ -3,9 +3,7 @@
 -- jeu classique (niveau d'objet et qualité » poussière, essence, éclat), pas copiée d'un site ; corrigée par ce que
 -- les persos obtiennent vraiment (relevé : db.deSeen).
 --
--- Prix : Disenchant:Value(id, prices) » { vendor = prix chez le marchand, ah = prix à l'hôtel des ventes ou nil }.
--- Porte ouverte : prices.ah(id) (guide de wowtbc.gg, tools/export_guide.py --prices) servira à dire « mieux vaut le
--- vendre » ou « mieux vaut le désenchanter ».
+-- Vendre ou désenchanter : DE:Best, avec les prix d'Auctionator (docs/maquette-desenchanter-valeur.png, A, 0.7.172).
 local Hydre = _G.Hydre
 
 local P = Hydre.SavoirFaire or {}
@@ -92,10 +90,33 @@ function DE:List(items, skill, keep, rare)
 	return out, total
 end
 
--- Valeur d'un objet : prix chez le marchand, et à l'hôtel des ventes quand on l'aura (porte ouverte).
-function DE:Value(id, prices)
-	prices = prices or {}
-	return { vendor = prices.vendor and prices.vendor(id) or nil, ah = prices.ah and prices.ah(id) or nil }
+-- Ce qui rapporte le plus : "hv" (hôtel des ventes), "de" (désenchanté) ou "vendor" (marchand), et ce que l'hôtel des
+-- ventes laisse une fois sa commission prise (5 %). Vendre doit rapporter nettement plus (10 %), sinon on
+-- désenchante. Un objet lié ne va pas à l'hôtel des ventes. Prix inconnu : nil, rien n'est conseillé.
+DE.AH_CUT, DE.MARGIN = 0.05, 1.1
+function DE:Best(ah, value, vendor, bound)
+	local net = not bound and ah and math.floor(ah * (1 - self.AH_CUT) + 0.5) or nil
+	if not value or not (bound or net) then return nil, net end
+	local best, top = "de", value * self.MARGIN
+	if net and net > top then best, top = "hv", net end
+	if vendor and vendor > top then best = "vendor" end
+	return best, net
+end
+
+-- Les objets à vendre plutôt (it.best == "hv") après les autres, ceux « à garder » toujours à la fin ; l'ordre ne
+-- change pas à l'intérieur. Rend la liste et le nombre d'objets à vendre plutôt.
+function DE:SellLast(list)
+	local out, n = {}, 0
+	local function rank(it) return it.kept and 3 or (it.best == "hv" and 2 or 1) end
+	for r = 1, 3 do
+		for _, it in ipairs(list) do
+			if rank(it) == r then
+				out[#out + 1] = it
+				if r == 2 then n = n + 1 end
+			end
+		end
+	end
+	return out, n
 end
 
 -- Relevé : ce qu'un désenchantement a vraiment donné, par tranche, qualité et sorte d'objet.

@@ -2560,3 +2560,68 @@ function Dev:ProbePlates()
 	if seen == 0 then out(lines, "aucun joueur allié avec une barre de nom lisible : se mettre près d'autres joueurs") end
 	Hydre:Print(L.PROBE_PLATES)
 end
+
+-- /hydre deprix : vendre ou désenchanter ? Essai avant la maquette (idée 11 de la ROADMAP). Avec Auctionator : prix des
+-- poussières, essences et éclats ; puis, pour chaque objet que le panneau Désenchanter propose, son prix à l'hôtel
+-- des ventes et sa valeur désenchantée selon Auctionator (par numéro et par lien : un objet « de l'ours » a le même
+-- numéro que ses variantes), à côté de l'estimation d'Hydre et du prix du marchand. Rien lancé ni changé. Relevé :
+-- HydreDB.probe.deprix.
+function Dev:ProbeDisenchantPrice()
+	local lines = {}
+	Hydre.db.probe = Hydre.db.probe or {}
+	Hydre.db.probe.deprix = lines
+	local A = _G.Auctionator
+	local api = type(A) == "table" and type(A.API) == "table" and A.API.v1
+	if type(api) ~= "table" then
+		out(lines, "pas d'Auctionator.API.v1")
+		Hydre:Print(L.PROBE_DEPRIX)
+		return
+	end
+	local function ask(name, arg)
+		if type(api[name]) ~= "function" then return "absente" end
+		if arg == nil then return "-" end
+		local ok, v = call(api[name], "Hydre", arg)
+		if not ok then return "erreur " .. show(v) end
+		return show(v)
+	end
+	local CI = _G.C_Item
+	out(lines, "-- matériaux : n° nom · prix HV · âge (jours)")
+	for _, id in ipairs({ 10940, 11083, 11137, 11176, 16204, 10938, 10939, 10998, 11082, 11134, 11135, 11174, 11175,
+		16202, 16203, 10978, 11084, 11138, 11139, 11177, 11178, 14343, 14344, 20725 }) do
+		local okN, name = call(CI and CI.GetItemNameByID, id)
+		out(lines, ("  %d %s · %s · %s"):format(id, okN and show(name) or "?", ask("GetAuctionPriceByItemID", id),
+			ask("GetAuctionAgeByItemID", id)))
+	end
+	local S = Hydre.SavoirFaire
+	local UI, DE = S and S.DisenchantUI, S and S.Disenchant
+	if not (UI and UI.ReadBags and DE) then
+		out(lines, "module Métiers coupé : pas d'objets lus")
+		Hydre:Print(L.PROBE_DEPRIX)
+		return
+	end
+	local okR, items = pcall(UI.ReadBags)
+	if not okR then
+		out(lines, "lecture des sacs : erreur (" .. tostring(items) .. ")")
+		items = {}
+	end
+	-- estimation d'Hydre : résultat principal de sa table, quantité moyenne, au prix d'Auctionator
+	local function estimate(r)
+		local price = r and Hydre.AH:Price(r.id)
+		return price and math.floor(price * DE:Avg(r) + 0.5) or nil
+	end
+	out(lines, ("-- objets des sacs : %d"):format(#items))
+	for _, it in ipairs(items) do
+		local main, second = DE:Result(it.ilvl, it.quality, it.weapon)
+		out(lines, ("  %s · n° %d · qualité %s · niv. d'objet %s · arme %s · lié %s · marchand %s"):format(show(it.link), it.id,
+			show(it.quality), show(it.ilvl), show(it.weapon), show(it.bound), show(it.price)))
+		out(lines, ("    HV : par n° %s · par lien %s · âge %s"):format(ask("GetAuctionPriceByItemID", it.id),
+			ask("GetAuctionPriceByItemLink", it.link), ask("GetAuctionAgeByItemID", it.id)))
+		out(lines, ("    désenchanté, Auctionator : par n° %s · par lien %s"):format(ask("GetDisenchantPriceByItemID", it.id),
+			ask("GetDisenchantPriceByItemLink", it.link)))
+		out(lines, ("    désenchanté, Hydre : surtout %d x %s-%s = %s · sinon %s"):format(main.id, show(main.min), show(main.max),
+			show(estimate(main)), second and ("%d x %s-%s = %s"):format(second.id, show(second.min), show(second.max),
+				show(estimate(second))) or "-"))
+	end
+	if #items == 0 then out(lines, "aucun objet vert ou mieux à désenchanter dans les sacs") end
+	Hydre:Print(L.PROBE_DEPRIX)
+end
