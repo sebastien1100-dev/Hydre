@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.175 · 22/12/2026
+
+- Barre d'XP : la ligne du haut (niveau, pourcentage, XP à faire) s'affiche dès le démarrage du jeu (avant : vide
+  jusqu'au prochain changement d'XP).
+
 ## 0.7.174 · 22/12/2026
 
 - Leveling, onglet Barre : largeur et hauteur de la barre d'XP réglables par deux curseurs (la même taille que dans le

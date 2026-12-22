@@ -232,6 +232,9 @@ local function newBar(parent, name)
 		end
 		local p = pieces(d)
 		for i, spot in ipairs(SPOTS) do
+			-- texte vidé puis remis (0.7.175) : écrit avant que la police soit prête (au démarrage), il restait vide, et
+			-- le jeu ne redessine pas un texte inchangé (la ligne du haut ne revenait pas)
+			self.texts[i]:SetText("")
 			self.texts[i]:SetText(side(p, spot[3], s))
 			self.texts[i]:SetShown(texts)
 		end
@@ -559,6 +562,7 @@ function UI:Start(mod)
 	-- temps de la séance et temps avant le niveau : remis à jour chaque minute
 	ticker = Hydre:Ticker(60, function() request(false) end)
 	request(true)
+	Hydre:After(5, function() request(true) end) -- après le chargement de la police et des quêtes (0.7.175)
 end
 
 function UI:Stop()
