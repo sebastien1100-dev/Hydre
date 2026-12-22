@@ -2,6 +2,10 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.176 · 22/12/2026
+
+- Métiers : le panneau « Monter le métier » se colle maintenant à gauche de la fenêtre du métier (avant : à droite).
+
 ## 0.7.175 · 22/12/2026
 
 - Barre d'XP : la ligne du haut (niveau, pourcentage, XP à faire) s'affiche dès le démarrage du jeu (avant : vide

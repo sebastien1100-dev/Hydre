@@ -265,3 +265,8 @@
 
 1. Ramassage rapide actif (HydreUI « ramasser tout de suite » ou autre) : dépecer une bête, Métiers, Dépeçage, « Où
    monter » : la zone où l'on est passe à « confirmé » (vert). Pareil en minant ou en cueillant. Aucune erreur Lua.
+
+## Monter le métier à gauche (0.7.176)
+
+1. Ouvrir un métier pas encore au maximum : le panneau « Monter le métier » est collé à gauche de la fenêtre du métier,
+   alignée en haut ; il suit la fenêtre et se ferme avec elle.

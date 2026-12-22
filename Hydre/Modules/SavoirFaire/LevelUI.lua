@@ -765,7 +765,7 @@ function UI:Show(key, c, data)
 	panel:ClearAllPoints()
 	local f = gameFrame()
 	if f then
-		panel:SetPoint("TOPLEFT", f, "TOPRIGHT", 8, 0)
+		panel:SetPoint("TOPRIGHT", f, "TOPLEFT", -8, 0) -- à gauche de la fenêtre du métier (0.7.176, demande du joueur)
 	else
 		panel:SetPoint("RIGHT", _G.UIParent, "RIGHT", -60, 0)
 	end
