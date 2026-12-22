@@ -221,3 +221,9 @@
 1. Après un redémarrage du jeu, Leveling, Talents : survoler un talent jamais survolé (ex. « Vague de soins améliorée »)
    : la description apparaît dans l'infobulle sans repasser dessus (au plus un court instant après). Idem dans les
    autres arbres et avec un objet jamais vu dans l'Inventaire.
+
+## Taille de la barre d'XP dans l'onglet Barre (0.7.174)
+
+1. Leveling, Barre : « Largeur » (150 à 2400 px) et « Hauteur » (2 à 24 px) changent la barre en jeu tout de suite,
+   centrée à sa place ; l'aperçu suit la hauteur. Taille gardée après /reload ; le mode édition montre la même.
+2. Taille changée au mode édition : les curseurs la reprennent en revenant dans l'onglet.

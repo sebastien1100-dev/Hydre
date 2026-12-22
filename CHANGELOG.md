@@ -2,6 +2,11 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.174 · 22/12/2026
+
+- Leveling, onglet Barre : largeur et hauteur de la barre d'XP réglables par deux curseurs (la même taille que dans le
+  mode édition).
+
 ## 0.7.173 · 20/12/2026
 
 - Métiers de récolte : les récoltes sont de nouveau relevées avec un ramassage rapide (HydreUI ou un autre addon) ;

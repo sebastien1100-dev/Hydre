@@ -416,6 +416,27 @@ function UI:Build(root)
 		UI:Update()
 	end)
 	row(L.PROG_BAR_BG, nil, view.bg)
+	-- taille de la barre (0.7.174, demande du joueur) : la même que celle du mode édition (Hydre.db.layout.xpbar)
+	local function setSize(w, h)
+		local lay = Hydre.db.layout
+		local p = lay.xpbar or {}
+		lay.xpbar = p
+		p.w, p.h = w or p.w or DEF_W, h or p.h or DEF_H
+		if bar then Hydre.Edit:Place("xpbar") end
+		UI:RefreshView()
+	end
+	view.width = Widgets:Slider(view, {
+		min = 150, max = 2400, step = 10, width = 150, value = DEF_W,
+		format = function(v) return L.BUF_PX:format(v) end,
+		onChange = function(v) setSize(v, nil) end,
+	})
+	row(L.PROG_BAR_WIDTH, nil, view.width)
+	view.height = Widgets:Slider(view, {
+		min = 2, max = 24, step = 1, width = 150, value = DEF_H,
+		format = function(v) return L.BUF_PX:format(v) end,
+		onChange = function(v) setSize(nil, v) end,
+	})
+	row(L.PROG_BAR_HEIGHT, nil, view.height)
 
 	-- colonne « Textes affichés »
 	local tl = Widgets:Section(view, L.PROG_BAR_COL_TEXTS)
@@ -473,6 +494,9 @@ refreshView = function(d)
 		r.ex:SetText(d and example(t[1], d, p) or "")
 	end
 	local h = Hydre.db.layout.xpbar and Hydre.db.layout.xpbar.h or DEF_H
+	local w = Hydre.db.layout.xpbar and Hydre.db.layout.xpbar.w or DEF_W
+	view.width:SetValue(w)
+	view.height:SetValue(h)
 	view.preview:SetHeight(math.max(2, math.min(24, h)))
 	if d then
 		view.preview:Show()
