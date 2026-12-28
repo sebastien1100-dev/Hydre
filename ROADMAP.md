@@ -223,7 +223,8 @@ Idées notées pendant le travail, pas encore commencées.
      relevés) : 0.7.43 ; M3 onglet Vente (idée 6) : 0.7.44. Plus tard dans « Suggéré » : poisons du voleur, munitions du chasseur.
   6. Vendre les objets gris (et ceux marqués « à vendre ») à l'ouverture d'un marchand ; total gagné au Trésor.
   7. Rappels du compte dans le bandeau : courrier qui expire, sacs presque pleins, repos plein, talent à placer,
-     métier qui peut monter.
+     métier qui peut monter. Maquette validée le 28/12/2026 (docs/maquette-bandeau-rappels.png, B : cloche à côté du
+     perso en jeu) ; fait en 0.7.177.
   8. ~~Réparations : coût relevé par perso, le plus abîmé signalé.~~ (fait 0.7.144, colonne « Réparations »)
   9. Résumé à la connexion d'un perso : ce qui l'attend au courrier, ce qu'il peut apprendre, ce qu'il doit envoyer.
   10. Buffs à la volée (demande du joueur) : bouton protégé flottant (touche attachable) qui propose le buff absent

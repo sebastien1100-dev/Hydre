@@ -708,6 +708,40 @@ test("repos estimé : auberge, dehors, plein, prochain perso", function()
 	eq(nextC, inn, "prochain perso plein")
 end)
 
+test("rappels du compte : sortes, seuils, ordre, perso en jeu seul (0.7.177)", function()
+	local H = load()
+	local Calc = H.Personnages.Calc
+	local now = W.clock
+	local all = { mail = true, bags = true, talents = true, rest = true, prof = true, mailDays = 3, bagSlots = 4 }
+	local chars = {
+		a = { level = 20, maxLevel = 60, xpMax = 1000, rested = 0, lastSeen = now,
+			mail = { letters = 2, expires = now + 12 * HOUR }, slots = { bags = { free = 10, total = 40 } },
+			professions = { Forge = { rank = 150, max = 150 }, Minage = { rank = 120, max = 150 },
+				Cuisine = { rank = 300, max = 300 } } },
+		b = { level = 30, maxLevel = 60, xpMax = 1000, rested = 1500, lastSeen = now,
+			mail = { letters = 1, expires = now + 2 * DAY }, slots = { bags = { free = 2, total = 40 } },
+			talentPoints = 2 },
+		c = { level = 40, maxLevel = 60, xpMax = 1000, rested = 0, lastSeen = now,
+			mail = { letters = 1, expires = now + 5 * DAY }, slots = { bags = { free = 0, total = 40 } } },
+		d = { level = 10, maxLevel = 60, xpMax = 1000, rested = 0, lastSeen = now,
+			mail = { letters = 3, expires = now - HOUR } }, -- courrier déjà parti : pas de rappel
+	}
+	local list = Calc:Reminders(chars, now, "a", all)
+	local got = {}
+	for _, r in ipairs(list) do got[#got + 1] = r.kind .. ":" .. r.key .. (r.prof and (":" .. r.prof) or "") end
+	eq(table.concat(got, " "), "mail:a bags:c mail:b bags:b talents:b rest:b prof:a:Forge",
+		"urgents d'abord (courrier sous 1 j, sacs pleins), puis par sorte")
+	eq(list[1].urgent, true, "courrier sous 1 j : urgent")
+	eq(list[1].letters, 2, "nombre de lettres")
+	all.mailDays, all.bagSlots, all.rest = 1, 1, false
+	eq(#Calc:Reminders(chars, now, "a", all), 4, "seuils plus courts, repos coupé")
+	all.onlyCurrent = true
+	list = Calc:Reminders(chars, now, "b", all)
+	eq(#list, 1, "seulement le perso en jeu")
+	eq(list[1].kind, "talents", "ses talents")
+	eq(#Calc:Reminders(chars, now, "a", {}), 0, "rien de coché : aucun rappel")
+end)
+
 test("or du compte sur 7 jours", function()
 	local H = load()
 	local Calc = H.Personnages.Calc

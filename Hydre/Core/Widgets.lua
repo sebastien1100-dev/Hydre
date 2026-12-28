@@ -116,6 +116,42 @@ function Widgets:BaganatorFrames(kind)
 	return bagaScan(kind, #(baga.list[kind] or {}) == 0)
 end
 
+-- Fenêtres de NaowhForever (sacs et banque, addon NaowhForever_Bags, 0.7.178), kind : "Backpack" ou "Bank".
+-- Rend la fenêtre (affichée ou non ; nil tant qu'il ne l'a pas créée, à sa première ouverture) et si l'addon a pris
+-- la main sur les sacs du jeu (il les garde alors ouverts en transparence, à ne pas suivre).
+-- Sacs : donnés par l'addon (NaowhForever.Bags.Window.Frame). Banque : pas de nom ni de fonction ; repérée parmi les
+-- cadres posés sur l'écran par la clé de place qu'il lui donne (positionKey « bagsBankWindow »), puis gardée.
+local naowh = {}
+function Widgets:NaowhFrame(kind)
+	local ns = _G.NaowhForever
+	local B = type(ns) == "table" and ns.Bags
+	if type(B) ~= "table" then return nil, false end
+	local function call(fn, ...)
+		if type(fn) ~= "function" then return false end
+		return pcall(fn, ...)
+	end
+	local okA, active = call(type(B.Takeover) == "table" and B.Takeover.Active)
+	active = okA and active == true
+	if kind == "Backpack" then
+		local ok, f = call(type(B.Window) == "table" and B.Window.Frame)
+		return ok and type(f) == "table" and f.IsShown and f or nil, active
+	end
+	if not naowh.bank then
+		local now = _G.GetTime()
+		if naowh.at and now - naowh.at < 0.2 then return nil, active end -- recherche au plus 5 fois par seconde
+		naowh.at = now
+		local ok, list = pcall(function() return { _G.UIParent:GetChildren() } end)
+		for _, f in ipairs(ok and list or {}) do
+			local okK, key = pcall(function() return not (f.IsForbidden and f:IsForbidden()) and rawget(f, "positionKey") end)
+			if okK and key == "bagsBankWindow" then
+				naowh.bank = f
+				break
+			end
+		end
+	end
+	return naowh.bank, active
+end
+
 -- Panneau collé à une fenêtre du jeu : il se ferme dès qu'elle n'est plus affichée, quelle que soit la façon de la
 -- fermer (règle du joueur, 01/12/2026). getTarget() » la fenêtre si elle est affichée, sinon nil ; onLost() : fermer.
 -- Widgets:Follow(panel, function() return _G.MailFrame:IsShown() and _G.MailFrame end, function() UI:Hide() end)

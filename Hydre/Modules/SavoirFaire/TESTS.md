@@ -270,3 +270,11 @@
 
 1. Ouvrir un métier pas encore au maximum : le panneau « Monter le métier » est collé à gauche de la fenêtre du métier,
    alignée en haut ; il suit la fenêtre et se ferme avec elle.
+
+## Avec les sacs de NaowhForever (0.7.178)
+
+1. NaowhForever_Bags actif, perso enchanteur, un objet désenchantable dans les sacs : ouvrir les sacs (touche B) :
+   le panneau Désenchanter est collé à gauche de la fenêtre de NaowhForever, aligné en haut ; déplacer la fenêtre :
+   il suit ; fermer les sacs : il se ferme.
+2. Perso sans enchanteur : la ligne « à envoyer » est sous la fenêtre de NaowhForever.
+3. Dès la première ouverture après le démarrage, le panneau apparaît (pas seulement à la deuxième). Aucune erreur Lua.

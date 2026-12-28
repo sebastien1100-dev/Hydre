@@ -418,6 +418,9 @@ module = Hydre:RegisterModule({
 	defaults = {
 		period = 30,   -- Trésor : période de la courbe (7, 30 ou 60 jours)
 		place = "all", -- Inventaire : où chercher (all, bags, bank, worn, mail)
+		-- rappels du compte, cloche du bandeau (0.7.177) : sortes, seuils, perso en jeu seul, ligne dans le chat
+		remMail = true, remBags = true, remTalents = true, remRest = true, remProf = true,
+		remMailDays = 3, remBagSlots = 4, remOnly = false, remChat = true,
 	},
 	pages = {
 		{
@@ -453,6 +456,10 @@ module = Hydre:RegisterModule({
 		self:On("HYDRE_WINDOW_SHOWN", refreshAll)
 		self:On("HYDRE_THEME_CHANGED", request)
 		self:On("HYDRE_ITEMDEST_CHANGED", request) -- pastille « banque » / « HV » / « gardé » de l'Inventaire
+		-- rappels dans le chat à l'arrivée en jeu (pas après un /reload), une fois les relevés faits
+		self:On("PLAYER_ENTERING_WORLD", function(isLogin)
+			if isLogin then Hydre:After(8, function() Header:Announce() end) end
+		end)
 		-- « depuis 42 min », « il y a 3 h », repos estimé : remis à jour chaque minute, fenêtre ouverte
 		self.ticker = Hydre:Ticker(60, refreshAll)
 		-- Inventaire : qualité d'un objet pas encore connue du jeu, arrivée plus tard

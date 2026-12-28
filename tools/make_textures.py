@@ -609,6 +609,29 @@ def gear_icon(size):
     return white_shape(size, draw)
 
 
+def bell_icon(size):
+    """Cloche au trait (rappels du compte, bandeau, 0.7.177) : dôme, bord évasé, battant, anneau en haut."""
+    def draw(d, b):
+        w = b * STROKE
+        c = b / 2
+        # corps : contour plein puis creusé
+        outer = [(c - b * 0.08, b * 0.17), (c + b * 0.08, b * 0.17), (c + b * 0.25, b * 0.32), (c + b * 0.27, b * 0.58),
+                 (c + b * 0.38, b * 0.72), (c - b * 0.38, b * 0.72), (c - b * 0.27, b * 0.58), (c - b * 0.25, b * 0.32)]
+        d.polygon(outer, fill=255)
+        k = w * 1.05
+        inner = [(c - b * 0.08 + k * 0.4, b * 0.17 + k), (c + b * 0.08 - k * 0.4, b * 0.17 + k),
+                 (c + b * 0.25 - k, b * 0.32 + k * 0.3), (c + b * 0.27 - k, b * 0.58 + k * 0.4),
+                 (c + b * 0.38 - k * 2.2, b * 0.72 - k), (c - b * 0.38 + k * 2.2, b * 0.72 - k),
+                 (c - b * 0.27 + k, b * 0.58 + k * 0.4), (c - b * 0.25 + k, b * 0.32 + k * 0.3)]
+        d.polygon(inner, fill=0)
+        # anneau du haut, battant en bas
+        r = b * 0.05
+        d.ellipse((c - r, b * 0.17 - 2 * r, c + r, b * 0.17), fill=255)
+        r = b * 0.075
+        d.ellipse((c - r, b * 0.76, c + r, b * 0.76 + 2 * r), fill=255)
+    return white_shape(size, draw)
+
+
 def puzzle_icon(size):
     """Pièce de puzzle au trait (Modules) : carré, tenons ronds en haut et à droite, contour d'un seul tenant."""
     def draw(d, b):
@@ -1275,6 +1298,7 @@ def textures():
         "Gavel32": gavel_icon(32),
         "Gear32": gear_icon(32),
         "Puzzle32": puzzle_icon(32),
+        "Bell32": bell_icon(32),  # rappels du compte (bandeau, 0.7.177)
         # interrupteur : piste, coche (activé), trait (coupé) ; le bouton rond est Dot32
         "Pill64": pill(64, 32),
         "Check32": check_icon(32),

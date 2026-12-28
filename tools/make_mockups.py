@@ -5209,6 +5209,178 @@ def mockup_header_components():
     return cv.img
 
 
+def mockup_header_reminders():
+    """Rappels du compte dans le bandeau du haut (idée 7 de la ROADMAP, maquette du 22/12/2026) : courrier qui expire,
+    sacs presque pleins, repos plein, talent à placer, métier qui peut monter. A : une ligne de rappels en bas du
+    bandeau ; B : une cloche à côté du perso en jeu, avec le nombre ; C : un repère « Rappels » de plus. Infobulle
+    commune (clic sur une ligne : la rubrique qui va avec) et réglages (rubrique Personnages). Persos inventés."""
+    import make_textures as MT
+    W2, H2 = 2000, 1700
+    TX, T2, T3, CL = "#e4dccd", "#a89c88", "#8a7f6e", "SHAMAN"
+    URG, SOON = C["loss"], C["gold"]
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.label((80, 64), "Bandeau du haut · rappels du compte")
+    cv.hline(80, W2 - 80, 82)
+    MASK, SHADOW = MT.grunge_mask(256, 7), MT.grunge_mask(256, 11)
+
+    def icon(x, y, n, c1, c2):
+        im = Image.new("RGB", (n, n), c1)
+        d = ImageDraw.Draw(im)
+        for i in range(14):
+            k = i / 14
+            col = tuple(int(c1[j] + (c2[j] - c1[j]) * k) for j in range(3))
+            d.ellipse((n * (0.02 + k * 0.3), n * (0.02 + k * 0.3), n * (0.98 - k * 0.3), n * (0.98 - k * 0.3)), fill=col)
+        e = int(n * 0.1)
+        sm = SHADOW.resize((n + 2 * e, n + 2 * e), Image.LANCZOS)
+        cv.img.paste(Image.new("RGB", sm.size, (0, 0, 0)), (x - e, y - e), sm.point(lambda v: v * 0.85))
+        cv.img.paste(im, (x, y), MASK.resize((n, n), Image.LANCZOS))
+
+    def bell(cx, cy, s, color):
+        # cloche au trait : dôme, bord évasé, battant
+        col = rgb(color)
+        cv.d.arc((cx - s, cy - s, cx + s, cy + s * 1.1), 180, 360, fill=col, width=3)
+        cv.d.line((cx - s, cy + s * 0.05, cx - s * 1.25, cy + s * 0.8), fill=col, width=3)
+        cv.d.line((cx + s, cy + s * 0.05, cx + s * 1.25, cy + s * 0.8), fill=col, width=3)
+        cv.d.line((cx - s * 1.3, cy + s * 0.8, cx + s * 1.3, cy + s * 0.8), fill=col, width=3)
+        cv.d.ellipse((cx - s * 0.28, cy + s * 0.95, cx + s * 0.28, cy + s * 1.45), fill=col)
+        cv.d.line((cx, cy - s * 1.2, cx, cy - s), fill=col, width=3)
+
+    def big(x, y, value, coin=True):
+        cv.text((x, y), value, 40, TX, weight="Medium")
+        if coin:
+            cv.coin(int(x + cv.width(value, 40, "Medium") + 16), y - 14, 9, "gold")
+
+    def band(y0, h, title, stats, bell_n=None):
+        X0, X1 = 80, W2 - 80
+        pp = parchment(X1 - X0, h, 71 + y0)
+        cv.img.paste(pp, (X0, y0), pp)
+        cv.text((X0 + 30, y0 + 44), title, 22, TX, weight="Medium")
+        yb = y0 + 90
+        icon(X0 + 30, yb, 92, (40, 60, 90), (120, 170, 230))
+        cv.label((X0 + 150, yb + 18), "En jeu", 14, T2)
+        cv.text((X0 + 150, yb + 56), "Orage Grondant", 30, CL)
+        cv.text((X0 + 150, yb + 86), "niv. 22 · Forgefer · depuis 6 min", 18, T2)
+        if bell_n:
+            bx = int(X0 + 150 + cv.width("Orage Grondant", 30) + 40)
+            bell(bx, yb + 38, 11, CL)
+            cv.d.ellipse((bx + 8, yb + 18, bx + 34, yb + 44), fill=rgb(URG))
+            cv.text((bx + 21, yb + 38), str(bell_n), 16, "#1a1b1d", weight="Medium", anchor="ms")
+        for x, lab, value, coin, sub, sc in stats:
+            cv.label((x, yb + 18), lab, 14, T2)
+            if value:
+                big(x, yb + 62, value, coin)
+            cv.text((x, yb + 92), sub, 18, sc)
+        return X0, X1, yb
+
+    TRE = (700, "Trésor · 7 j", "31", True, "+8 po 26 pa", "gain")
+    COM = (960, "Composants · HV", "412", True, "1 284 objets", T2)
+    SEM = (1230, "Cette semaine", "20 h 40", False, "de jeu, 8 perso(s)", T2)
+    REP = (1500, "Repos plein", "4 / 8", False, "Brindille dans 1 h 21", CL)
+
+    # A : une ligne en bas du bandeau, les trois plus urgents, puis « + 2 »
+    X0, X1, yb = band(120, 300, "A · une ligne de rappels en bas du bandeau, les plus urgents d'abord", [TRE, COM, SEM, REP])
+    yl = yb + 160
+    cv.d.line((X0 + 30, yl - 30, X1 - 30, yl - 30), fill=(70, 62, 50), width=1)
+    x = X0 + 30
+    for dot, txt, color in ((URG, "Courrier : 3 objets d'Aube Claire expirent dans 1 j", TX),
+                            (SOON, "Sacs : Orage Grondant, 2 cases libres", TX),
+                            (SOON, "Talent à placer : Cendre Noire, 2 points", TX)):
+        cv.dot(x + 6, yl - 6, 5, dot)
+        cv.text((x + 20, yl), txt, 18, color)
+        x += int(cv.width(txt, 18)) + 56
+    cv.text((X1 - 30, yl), "+ 2", 18, T2, anchor="rs")
+
+    # B : une cloche à côté du nom, le nombre dans une pastille
+    X0, X1, yb = band(450, 250, "B · une cloche à côté du perso en jeu, avec le nombre de rappels", [TRE, COM, SEM, REP], bell_n=5)
+
+    # C : un repère de plus, « Rappels »
+    X0, X1, yb = band(730, 250, "C · un repère « Rappels » de plus, le plus urgent dessous", [
+        (660, "Trésor · 7 j", "31", True, "+8 po 26 pa", "gain"),
+        (900, "Composants · HV", "412", True, "1 284 objets", T2),
+        (1140, "Cette semaine", "20 h 40", False, "de jeu, 8 perso(s)", T2),
+        (1380, "Repos plein", "4 / 8", False, "Brindille dans 1 h 21", CL),
+        (1620, "Rappels", "5", False, "courrier d'Aube : 1 j", URG)])
+
+    # infobulle commune
+    tx0, ty0, tx1 = 80, 1030, 900
+    ty1 = ty0 + 570
+    cv.d.rectangle((tx0 + 6, ty0 + 6, tx1 - 6, ty1 - 6), fill=(18, 16, 13))
+    tp = parchment(tx1 - tx0, ty1 - ty0, 97)
+    cv.img.paste(tp, (tx0, ty0), tp)
+    cv.text((tx0 + 24, ty0 + 40), "Rappels du compte", 20, TX, weight="Medium")
+    cv.text((tx0 + 24, ty0 + 68), "clic sur une ligne : la rubrique qui va avec", 15, T2)
+    yy = ty0 + 112
+    GROUPS = [
+        ("Courrier qui expire", [("Aube Claire", "PALADIN", "3 objets · 1 j", URG),
+                                 ("Brindille Vive", "HUNTER", "12 po · 4 j", SOON)]),
+        ("Sacs presque pleins", [("Orage Grondant", "SHAMAN", "2 cases libres", SOON)]),
+        ("Talent à placer", [("Cendre Noire", "WARLOCK", "2 points", SOON)]),
+        ("Repos plein", [("Brindille Vive", "HUNTER", "depuis 3 j", CL)]),
+        ("Métier qui peut monter", [("Aube Claire", "PALADIN", "Forge 150 / 150 · palier Expert", SOON)]),
+    ]
+    for title, rows in GROUPS:
+        cv.label((tx0 + 24, yy), title, 13, T2)
+        yy += 30
+        for name, cls, what, color in rows:
+            cv.dot(tx0 + 32, yy - 6, 4, color)
+            cv.text((tx0 + 46, yy), name, 17, cls)
+            cv.text((tx1 - 24, yy), what, 17, TX, anchor="rs")
+            yy += 28
+        yy += 12
+    cv.text((tx0 + 24, ty1 - 24), "rouge : à faire vite · or : bientôt", 14, T3)
+
+    # réglages (rubrique Réglages de Personnages)
+    sx0, sy0, sx1 = 980, 1030, W2 - 80
+    sy1 = sy0 + 570
+    sp = parchment(sx1 - sx0, sy1 - sy0, 103)
+    cv.img.paste(sp, (sx0, sy0), sp)
+    cv.text((sx0 + 30, sy0 + 44), "Réglages · Personnages · Rappels", 20, TX, weight="Medium")
+    cv.d.line((sx0 + 30, sy0 + 62, sx1 - 30, sy0 + 62), fill=(70, 62, 50), width=1)
+
+    def check(x, y, on):
+        if on:
+            cv.d.rectangle((x, y - 18, x + 22, y + 4), fill=(214, 170, 80))
+            cv.d.line((x + 5, y - 7, x + 10, y - 2, x + 18, y - 13), fill=(20, 18, 14), width=3)
+        else:
+            cv.d.rectangle((x, y - 18, x + 22, y + 4), fill=(16, 14, 12), outline=(214, 170, 80), width=1)
+
+    def slider(x, y, w, k, val):
+        cv.d.rounded_rectangle((x, y - 3, x + w, y + 3), 3, fill=rgb("label"))
+        cv.d.rounded_rectangle((x, y - 3, int(x + w * k), y + 3), 3, fill=rgb(CL))
+        cv.d.ellipse((int(x + w * k) - 9, y - 9, int(x + w * k) + 9, y + 9), fill=(240, 240, 240))
+        cv.d.rectangle((x + w + 20, y - 18, x + w + 100, y + 16), fill=rgb("#252629"))
+        cv.text((x + w + 60, y + 7), val, 17, TX, anchor="ms")
+
+    yy = sy0 + 110
+    ROWS = [("Courrier qui expire", True, ("moins de", 0.3, "3 j")),
+            ("Sacs presque pleins", True, ("moins de", 0.25, "4 cases")),
+            ("Talent à placer", True, None),
+            ("Repos plein", True, None),
+            ("Métier qui peut monter", True, None)]
+    for name, on, sl in ROWS:
+        check(sx0 + 30, yy, on)
+        cv.text((sx0 + 68, yy), name, 18, TX)
+        if sl:
+            cv.text((sx0 + 380, yy), sl[0], 16, T2)
+            slider(sx0 + 470, yy - 6, 260, sl[1], sl[2])
+        yy += 58
+    yy += 10
+    cv.d.line((sx0 + 30, yy - 24, sx1 - 30, yy - 24), fill=(70, 62, 50), width=1)
+    check(sx0 + 30, yy + 10, False)
+    cv.text((sx0 + 68, yy + 10), "Seulement le perso en jeu", 18, TX)
+    cv.text((sx0 + 68, yy + 40), "sinon : tous les persos du compte", 15, T3)
+    check(sx0 + 30, yy + 96, True)
+    cv.text((sx0 + 68, yy + 96), "Le dire dans le chat à la connexion", 18, TX)
+    cv.text((sx0 + 68, yy + 126), "une ligne : « Hydre : 5 rappels, le courrier d'Aube Claire expire dans 1 j »", 15, T3)
+
+    cv.text((80, H2 - 70), "Repos plein reste aussi dans son repère ; un rappel disparaît dès que c'est fait "
+            "(courrier relevé, sacs vidés, talent placé...).", 17, T2)
+    return cv.img
+
+
 def mockup_disenchant_value():
     """Vendre ou désenchanter (idée 11 de la ROADMAP, maquette du 17/12/2026) : panneau Désenchanter avec les prix
     d'Auctionator (relevé /hydre deprix : valeur désenchantée donnée par Auctionator, prix de tous les matériaux).
@@ -13259,7 +13431,7 @@ def main() -> int:
                      ("maquette-progression-barre-xp-parchemin.png", mockup_xp_bar_parchment),
                      ("maquette-icones-rongees.png", mockup_icons_grunge),
                      ("maquette-reparations.png", mockup_repairs), ("maquette-metiers-hv.png", mockup_ah_list),
-                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
+                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-bandeau-rappels.png", mockup_header_reminders), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-micro-menu-curator.png", mockup_micro_curator_icon),

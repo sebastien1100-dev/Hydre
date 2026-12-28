@@ -10,7 +10,9 @@
 --   played, playedLevel (secondes), playedAt
 --   sessions = { { s = début, e = fin }, ... }  (35 jours)
 --   repair = { cost = cuivre, worst = %, worstName, avg = %, n, at = time() }  (objets portés, 0.7.144)
--- Messages : HYDRE_DATA_CHANGED (clé du perso, partie changée : "basics", "money", "xp", "zone", "played", "repair")
+--   talentPoints = points de talent pas encore placés (0.7.177, rappels du bandeau)
+-- Messages : HYDRE_DATA_CHANGED (clé du perso, partie changée : "basics", "money", "xp", "zone", "played", "repair",
+-- "talents")
 local Hydre = _G.Hydre
 local L = Hydre.L
 
@@ -201,11 +203,55 @@ function Data:QueueRepair()
 	end)
 end
 
+-- Points de talent pas encore placés : talents en « traits » (monnaie de l'arbre actif), sinon UnitCharacterPoints.
+local function call(fn, ...)
+	if type(fn) ~= "function" then return false end
+	return pcall(fn, ...)
+end
+
+function Data:ReadTalentPoints()
+	local CT, TR = _G.C_ClassTalents, _G.C_Traits
+	local ok, cfg = call(CT and CT.GetActiveConfigID)
+	cfg = ok and safe(cfg)
+	if type(cfg) == "number" and TR then
+		local okI, info = call(TR.GetConfigInfo, cfg)
+		local n = 0
+		for _, tree in ipairs(okI and type(info) == "table" and info.treeIDs or {}) do
+			local okC, cur = call(TR.GetTreeCurrencyInfo, cfg, tree, false)
+			for _, c in ipairs(okC and type(cur) == "table" and cur or {}) do
+				local q = safe(c.quantity)
+				n = n + (type(q) == "number" and q or 0)
+			end
+		end
+		return n
+	end
+	local okP, pts = call(_G.UnitCharacterPoints, "player")
+	pts = okP and safe(pts)
+	return type(pts) == "number" and pts or nil
+end
+
+-- Regroupé, et un peu après l'évènement : l'arbre n'est pas toujours prêt à la connexion ni au passage de niveau.
+local talentsQueued = false
+function Data:QueueTalents()
+	if talentsQueued then return end
+	talentsQueued = true
+	Hydre:After(2, function()
+		talentsQueued = false
+		local c = Data:Current()
+		local n = c and Data:ReadTalentPoints()
+		if n and n ~= c.talentPoints then
+			c.talentPoints = n
+			changed("talents")
+		end
+	end)
+end
+
 function Data:ScanAll()
 	self:ScanBasics()
 	self:ScanMoney()
 	self:ScanZone()
 	self:QueueRepair()
+	self:QueueTalents()
 end
 
 ---------------------------------------------------------------------------
@@ -431,12 +477,16 @@ Hydre:On("PLAYER_UPDATE_RESTING", "Hydre.Data", function() Data:ScanXP() end)
 Hydre:On("PLAYER_LEVEL_UP", "Hydre.Data", function(level)
 	-- UnitLevel peut encore rendre l'ancien niveau à cet instant : celui de l'évènement fait foi
 	Data:ScanXP(tonumber(safe(level)))
+	Data:QueueTalents()
 end)
 Hydre:On("ZONE_CHANGED_NEW_AREA", "Hydre.Data", function() Data:ScanZone() end)
 Hydre:On("ZONE_CHANGED", "Hydre.Data", function() Data:ScanZone() end)
 Hydre:On("UPDATE_INVENTORY_DURABILITY", "Hydre.Data", function() Data:QueueRepair() end)
 Hydre:On("PLAYER_EQUIPMENT_CHANGED", "Hydre.Data", function() Data:QueueRepair() end)
 Hydre:On("ZONE_CHANGED_INDOORS", "Hydre.Data", function() Data:ScanZone() end)
+for _, event in ipairs({ "CHARACTER_POINTS_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE" }) do
+	Hydre:On(event, "Hydre.Data", function() Data:QueueTalents() end)
+end
 
 ---------------------------------------------------------------------------
 -- Mise en forme commune (chat, écrans)

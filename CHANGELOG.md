@@ -2,6 +2,22 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.178 · 28/12/2026
+
+- Métiers, Désenchanter : le panneau (ou la ligne, sans enchanteur) se colle aux sacs de NaowhForever, s'ouvre et se
+  ferme avec eux (avant : collé aux sacs du jeu, que NaowhForever garde ouverts en transparence).
+- Rangement : les panneaux « ranger en banque » et « à récupérer » se collent à la banque de NaowhForever.
+
+## 0.7.177 · 28/12/2026
+
+- Personnages, bandeau du haut : une cloche à côté du perso en jeu, avec le nombre de rappels du compte (pastille
+  rouge si l'un presse). Rappels : courrier qui expire, sacs presque pleins, talent à placer, repos plein, métier au
+  bout de son palier (à monter chez le maître).
+- Survol de la cloche : les rappels par sorte et par perso. Clic : la même liste, chaque ligne ouvre la rubrique qui
+  va avec, et les réglages (sortes à suivre, seuils du courrier et des sacs, seulement le perso en jeu, une ligne dans
+  le chat à l'arrivée en jeu).
+- Le noyau relève les points de talent pas encore placés de chaque perso.
+
 ## 0.7.176 · 22/12/2026
 
 - Métiers : le panneau « Monter le métier » se colle maintenant à gauche de la fenêtre du métier (avant : à droite).

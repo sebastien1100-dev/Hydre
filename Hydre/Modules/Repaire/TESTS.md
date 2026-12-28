@@ -279,3 +279,10 @@ Redémarrer le jeu (nouveau fichier).
 1. Baganator activé : ouvrir la banque : les panneaux Ranger et Récupérer se collent à la fenêtre de banque de
    Baganator.
 2. Fermer la banque : les panneaux se ferment aussi. Aucune erreur Lua.
+
+## Avec la banque de NaowhForever (0.7.178)
+
+1. NaowhForever_Bags actif (sa banque aussi) : parler au banquier : le panneau « ranger en banque » est collé à
+   gauche de la fenêtre de banque de NaowhForever, aligné en haut ; il suit la fenêtre et se ferme avec elle.
+2. Une récupération en cours (« à récupérer ») : son panneau se colle aussi à la banque de NaowhForever.
+3. Dès la première visite au banquier après le démarrage. Aucune erreur Lua.

@@ -119,3 +119,18 @@ Maquette : `docs/maquette-personnages.png`.
 24. Barre de niveau (0.7.163) : la part de repos est en bleu hachuré, après l'XP faite ; bien visible sur un
     chaman (barre bleue) comme sur les autres classes.
 25. Repos en bleu (0.7.164) : « plein » dans la colonne Repos et « +1 niv. » sous la barre de niveau en bleu.
+
+## Rappels du compte, cloche du bandeau (0.7.177, redémarrer le jeu : nouvelle texture)
+
+1. Ouvrir Hydre : une cloche après le nom du perso en jeu, avec le nombre de rappels dans une pastille (rouge si
+   un courrier expire dans moins d'un jour ou si des sacs sont pleins, or sinon). Aucun rappel : pas de cloche.
+2. Survol : les rappels rangés par sorte (courrier, sacs, talent, repos, métier), le perso en couleur de classe et
+   le détail à droite.
+3. Clic : un panneau sous la cloche. Clic sur une ligne : la rubrique qui va avec (Rangement, Leveling,
+   Personnages, Métiers) ; rubrique d'un module coupé : rien ne s'ouvre. La croix ou un 2e clic le ferment.
+4. Réglages du panneau : décocher une sorte la retire ; seuils du courrier (1 à 7 j) et des sacs (1 à 10 cases) ;
+   « Seulement le perso en jeu » ; le nombre de la pastille suit.
+5. Un perso avec des points de talent à placer : se connecter avec lui, puis avec un autre : il apparaît dans
+   « Talent à placer ». Placer les points : le rappel disparaît.
+6. Arrivée en jeu (pas un /reload) : quelques secondes après, une ligne « Hydre : 5 rappel(s), ... » dans le chat
+   (coupée par « Le dire dans le chat à la connexion »). Aucune erreur Lua.

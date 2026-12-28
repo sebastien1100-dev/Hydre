@@ -67,6 +67,10 @@ local function bagFrame()
 	-- sacs de Baganator (0.7.116) : la fenêtre que le joueur voit
 	local bg = Widgets:BaganatorFrame("Backpack")
 	if bg then return bg end
+	-- sacs de NaowhForever (0.7.178) : les siens ; ceux du jeu, gardés ouverts en transparence, ne comptent pas
+	local nw, naowh = Widgets:NaowhFrame("Backpack")
+	if nw and nw:IsShown() then return nw end
+	if naowh then return nil end
 	local eui = _G.EUI_MainBagFrame
 	if eui and eui.IsShown then return eui:IsShown() and eui or nil end
 	for _, name in ipairs(BAG_FRAMES) do
@@ -718,6 +722,8 @@ function UI:HookBags()
 	for _, name in ipairs(BAG_FRAMES) do frames[#frames + 1] = _G[name] end
 	-- sacs de Baganator (0.7.117) : il remplace l'ouverture des sacs du jeu, on suit donc ses fenêtres
 	for _, f in ipairs(Widgets:BaganatorFrames("Backpack")) do frames[#frames + 1] = f end
+	local nw = Widgets:NaowhFrame("Backpack") -- NaowhForever (0.7.178) : fenêtre créée à sa première ouverture
+	if nw then frames[#frames + 1] = nw end
 	for _, f in ipairs(frames) do
 		if f.HookScript and not f.hydreDE then
 			f.hydreDE = true

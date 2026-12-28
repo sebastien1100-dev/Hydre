@@ -167,6 +167,7 @@ T.tex = {
 	fetch       = MEDIA .. "Textures\\Fetch32",  -- sac et flèche : récupérer des composants (Savoir-faire)   -- panier : liste d'achat (Savoir-faire)
 	gear        = MEDIA .. "Textures\\Gear32",   -- roue dentée : Réglages (bas du menu)
 	puzzle      = MEDIA .. "Textures\\Puzzle32",   -- pièce de puzzle : Modules (bas du menu)
+	bell        = MEDIA .. "Textures\\Bell32",     -- cloche : rappels du compte (bandeau, 0.7.177)
 	pill        = MEDIA .. "Textures\\Pill64",   -- 64 x 32 : piste d'interrupteur
 	check       = MEDIA .. "Textures\\Check32",
 	send        = MEDIA .. "Textures\\Send32",    -- or envoyé (Rangement, 0.7.35)

@@ -363,3 +363,60 @@ function Calc:Components(chars, isComp, price)
 	end)
 	return out
 end
+
+---------------------------------------------------------------------------
+-- Rappels du compte (cloche du bandeau, docs/maquette-bandeau-rappels.png, B, 0.7.177)
+---------------------------------------------------------------------------
+Calc.REMIND_KINDS = { "mail", "bags", "talents", "rest", "prof" }
+local REMIND_ORDER = {}
+for i, k in ipairs(Calc.REMIND_KINDS) do REMIND_ORDER[k] = i end
+local PROF_CAP = 300 -- au-dessous, un métier au bout de son palier peut monter chez le maître
+
+-- o : réglages du module (o.mail, o.bags, o.talents, o.rest, o.prof : sortes cochées ; o.mailDays, o.bagSlots :
+-- seuils ; o.onlyCurrent : seulement le perso en jeu).
+-- Rend { { kind, key, c, urgent, left (courrier : secondes), letters, free (cases), points, prof, rank, max } },
+-- les urgents d'abord, puis dans l'ordre des sortes, puis le plus pressé.
+function Calc:Reminders(chars, now, currentKey, o)
+	local out = {}
+	local function add(r)
+		out[#out + 1] = r
+	end
+	for key, c in pairs(chars) do
+		if not o.onlyCurrent or key == currentKey then
+			local m = c.mail
+			if o.mail and m and m.expires and (m.letters or 0) > 0 then
+				local left = m.expires - now
+				if left > 0 and left < (o.mailDays or 3) * DAY then
+					add({ kind = "mail", key = key, c = c, urgent = left < DAY, left = left, letters = m.letters, sort = left })
+				end
+			end
+			local bags = c.slots and c.slots.bags
+			if o.bags and bags and (bags.total or 0) > 0 and (bags.free or 0) < (o.bagSlots or 4) then
+				add({ kind = "bags", key = key, c = c, urgent = (bags.free or 0) == 0, free = bags.free or 0,
+					sort = bags.free or 0 })
+			end
+			if o.talents and (c.talentPoints or 0) > 0 then
+				add({ kind = "talents", key = key, c = c, points = c.talentPoints, sort = -c.talentPoints })
+			end
+			if o.rest and self:TimeToFull(c, now, key == currentKey) == 0 then
+				add({ kind = "rest", key = key, c = c, sort = 0 })
+			end
+			if o.prof then
+				for name, p in pairs(c.professions or {}) do
+					if (p.max or 0) > 0 and p.max < PROF_CAP and (p.rank or 0) >= p.max then
+						add({ kind = "prof", key = key, c = c, prof = name, rank = p.rank, max = p.max, sort = -p.max })
+					end
+				end
+			end
+		end
+	end
+	table.sort(out, function(a, b)
+		local ua, ub = a.urgent and true or false, b.urgent and true or false
+		if ua ~= ub then return ua end
+		if a.kind ~= b.kind then return REMIND_ORDER[a.kind] < REMIND_ORDER[b.kind] end
+		if a.sort ~= b.sort then return a.sort < b.sort end
+		if a.key ~= b.key then return a.key < b.key end
+		return (a.prof or "") < (b.prof or "")
+	end)
+	return out
+end
