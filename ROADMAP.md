@@ -323,3 +323,7 @@ Idées notées pendant le travail, pas encore commencées.
   et son nombre, un clic en ouvre un (bouton protégé, macro « /use sac case », jamais en combat). Liste des objets
   reconnus par le jeu (`hasLoot` de C_Container), objets à ignorer, place dans le mode édition. Maquettes
   avant le code.
+
+- (fait en 0.7.183, maquette docs/maquette-consommables.png, A) Barre des consommables (demande du joueur,
+  29/12/2026) : consommables des sacs ajoutés tout seuls, clic pour utiliser, clic droit pour retirer, liste des
+  retirés pour annuler, ordre glissé au mode édition.

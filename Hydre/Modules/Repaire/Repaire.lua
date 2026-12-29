@@ -73,8 +73,8 @@ local function build(root)
 	local x = 0
 	-- onglet « Or » (0.7.34, docs/maquette-rangement-or.png) : centraliser l'or du compte (GoldUI.lua)
 	-- onglet « Journal » (0.7.94, docs/maquette-rangement-journal.png) : lettres envoyées et reçues (LogUI.lua)
-	for i, t in ipairs({ { "log", L.REP_TAB_LOG }, { "gold", L.REP_TAB_GOLD }, { "recv", L.REP_TAB_RECV },
-		{ "place", L.REP_TAB_PLACE } }) do
+	for i, t in ipairs({ { "log", L.REP_TAB_LOG }, { "gold", L.REP_TAB_GOLD }, { "conso", L.REP_TAB_CONSO },
+		{ "recv", L.REP_TAB_RECV }, { "place", L.REP_TAB_PLACE } }) do
 		local tb = CreateFrame("Button", nil, root)
 		tb.text = Widgets:Text(tb, "text", "text2", t[2])
 		tb.text:SetPoint("RIGHT")
@@ -165,6 +165,7 @@ local function build(root)
 	buildRecv(root)
 	R.GoldUI:Build(root)
 	R.LogUI:Build(root)
+	R.ConsoUI:Build(root) -- onglet « Consommables » (0.7.183)
 end
 
 ---------------------------------------------------------------------------
@@ -539,11 +540,13 @@ function R.Refresh()
 	page.recv:SetShown(page.tab == "recv")
 	page.gold:SetShown(page.tab == "gold")
 	page.log:SetShown(page.tab == "log")
+	page.conso:SetShown(page.tab == "conso")
 	local steps, nChars = R.TidyUI:Count()
 	page.tidyN:SetText(steps > 0 and L.REP_TIDY_COUNT:format(steps, nChars) or L.REP_TIDY_NONE)
 	if page.tab == "recv" then return refreshRecv() end
 	if page.tab == "gold" then return R.GoldUI:Refresh() end
 	if page.tab == "log" then return R.LogUI:Refresh() end
+	if page.tab == "conso" then return R.ConsoUI:Refresh() end
 	local now = time()
 	local sum = Stock:Summary(Hydre.db.chars, now)
 	page.sBags.big:SetText(("%d / %d"):format(sum.free, sum.total))
@@ -642,6 +645,11 @@ module = Hydre:RegisterModule({
 		goldCover = true,   -- or : le perso central envoie aux persos ce qui manque pour leurs besoins (0.7.35)
 		openShow = true,    -- bouton des objets à ouvrir (OpenUI.lua, 0.7.181)
 		openIgnore = {},    -- [n° d'objet] = true : objet à ouvrir qui n'est plus proposé
+		consoShow = true,   -- barre des consommables (ConsoUI.lua, 0.7.183)
+		consoAuto = true,   -- un consommable jamais vu s'ajoute tout seul au bout de la barre
+		consoCombatHide = false, -- barre cachée en combat
+		consoOrder = {},    -- n° des consommables, dans l'ordre de la barre
+		consoRemoved = {},  -- n° retirés de la barre (le dernier retiré à la fin)
 		-- goldAhead : niveaux couverts d'avance pour tous (Gold.lua, 2 par défaut) ; goldUpTo[clé] : niveau d'un perso
 		-- goldReserveBy[clé] = réserve propre à un perso ; goldLog = envois réussis (60 jours)
 		-- tidy = { at, plan } : ranger tout le compte en cours (TidyUI.lua) ; tidyMin : réduite (place : mode édition)
@@ -683,6 +691,7 @@ module = Hydre:RegisterModule({
 		R.GoldUI:SetModule(self)
 		R.LogUI:SetModule(self)
 		R.OpenUI:SetModule(self)
+		R.ConsoUI:SetModule(self)
 		-- raccourci du micro-menu (module Interface, par le noyau) : ranger tout le compte
 		Hydre:SetShortcut("tidy", {
 			run = function() R.TidyUI:Start() end,
@@ -736,6 +745,7 @@ module = Hydre:RegisterModule({
 		end)
 		self:On("BAG_UPDATE_DELAYED", function()
 			R.OpenUI:Update()
+			R.ConsoUI:Update()
 			R.StashUI:BagsChanged()
 			R.MailUI:BagsChanged()
 			R.FetchUI:Changed()
@@ -749,13 +759,19 @@ module = Hydre:RegisterModule({
 		end)
 		self:On("PLAYER_REGEN_DISABLED", function()
 			R.OpenUI:CombatStart()
+			R.ConsoUI:CombatStart()
 			R.Refresh()
 		end)
 		self:On("PLAYER_REGEN_ENABLED", function()
 			R.OpenUI:CombatEnd()
+			R.ConsoUI:CombatEnd()
 			R.Refresh()
 		end)
-		Hydre:After(2, function() R.OpenUI:Update() end)
+		Hydre:After(2, function()
+			R.OpenUI:Update()
+			R.ConsoUI:Update()
+		end)
+		self:On("BAG_UPDATE_COOLDOWN", function() R.ConsoUI:Cooldowns() end)
 		self:On("HYDRE_DATA_CHANGED", function()
 			R.Refresh()
 			R.TidyUI:Changed()
@@ -772,5 +788,6 @@ module = Hydre:RegisterModule({
 		R.AuctionUI:Stop()
 		R.TidyUI:Stop()
 		R.OpenUI:Stop()
+		R.ConsoUI:Stop()
 	end,
 })

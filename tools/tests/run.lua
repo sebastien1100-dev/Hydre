@@ -3024,6 +3024,62 @@ test("objets à ouvrir : regroupés, ignorés et coffres fermés à clé retiré
 	eq(list[1].name, "Palourde", "nom")
 end)
 
+test("barre des consommables : ajout au bout, retrait, remise, annulation, ordre (0.7.183)", function()
+	local H = load()
+	assert(loadfile(ROOT .. "/Hydre/Modules/Repaire/ConsoUI.lua"))("Hydre", {}) -- fichier d'interface : chargé ici seulement
+	local UI = H.Repaire.ConsoUI
+	-- lecture des sacs : consommables avec un effet, ni « à ouvrir » ni autre classe
+	W.bags[0].size = 6
+	W.bags[0][1] = { 118, 3, "Potion" }
+	W.bags[0][2] = { 2589, 12, "Étoffe de lin" }
+	W.bags[0][3] = { 118, 2, "Potion" }
+	W.bags[0][4] = { 5523, 1, "Palourde", nil, true }
+	W.bags[0][5] = { 4540, 10, "Pain" }
+	W.bags[0][6] = { 6948, 1, "Pierre de foyer" }
+	local was = _G.C_Item
+	local class = { [118] = 0, [2589] = 7, [5523] = 0, [4540] = 0, [6948] = 15 }
+	_G.C_Item = {
+		GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, class[id] end,
+		GetItemSpell = function(id) return (id ~= 2589) and "Effet" or nil end,
+	}
+	local have = UI:ReadBags()
+	_G.C_Item = was
+	eq(have[118], 5, "potions regroupées")
+	eq(have[4540], 10, "pain")
+	eq(have[2589] == nil and have[5523] == nil and have[6948] == nil, true, "ni étoffe, ni palourde, ni foyer")
+	-- ordre : nouveaux au bout (par n°), retrait, remise à sa place, annulation, glisser
+	local d = { consoOrder = { 4540 }, consoRemoved = {} }
+	local shown = UI:Sync(d, { [118] = 5, [4540] = 10, [159] = 4 })
+	eq(table.concat(shown, ","), "4540,118,159", "le connu d'abord, les nouveaux au bout")
+	UI:Remove(d, 118)
+	UI:Remove(d, 159)
+	eq(table.concat(UI:Sync(d, { [118] = 5, [4540] = 10, [159] = 4 }), ","), "4540", "retirés")
+	UI:Undo(d)
+	eq(table.concat(UI:Sync(d, { [118] = 5, [4540] = 10, [159] = 4 }), ","), "4540,159", "le dernier retrait annulé")
+	UI:Restore(d, 118)
+	eq(table.concat(UI:Sync(d, { [118] = 5, [4540] = 10, [159] = 4 }), ","), "4540,118,159", "remis à sa place")
+	UI:Move(d, 159, 4540)
+	eq(table.concat(UI:Sync(d, { [118] = 5, [4540] = 10, [159] = 4 }), ","), "159,4540,118", "glissé devant")
+	UI:Move(d, 159, nil)
+	eq(table.concat(UI:Sync(d, { [118] = 5, [4540] = 10, [159] = 4 }), ","), "4540,118,159", "glissé au bout")
+	eq(table.concat(UI:Sync(d, { [118] = 5, [159] = 4 }), ","), "118,159", "plus de pain : il garde sa place, caché")
+	d.consoAuto = false
+	UI:Sync(d, { [118] = 5, [2287] = 1 })
+	eq(d.consoRemoved[#d.consoRemoved], 2287, "sans ajout automatique : dans les retirés")
+	UI:RestoreAll(d)
+	eq(#d.consoRemoved, 0, "tout remis")
+	-- glissé sur la barre : ajouté devant, épinglé (reste à 0), retiré : plus épinglé
+	d = { consoOrder = { 118, 4540 }, consoRemoved = { 159 } }
+	UI:Add(d, 159, 4540)
+	eq(table.concat(UI:Sync(d, { [118] = 5, [4540] = 10 }), ","), "118,159,4540", "ajouté devant le pain, reste à 0")
+	UI:Add(d, 6948, nil)
+	eq(table.concat(UI:Sync(d, { [118] = 5, [4540] = 10 }), ","), "118,159,4540,6948", "au bout")
+	UI:Remove(d, 159)
+	eq(table.concat(UI:Sync(d, { [118] = 5, [4540] = 10 }), ","), "118,4540,6948", "retiré")
+	UI:Restore(d, 159)
+	eq(table.concat(UI:Sync(d, { [118] = 5, [4540] = 10 }), ","), "118,4540,6948", "remis mais plus épinglé : caché à 0")
+end)
+
 ---------------------------------------------------------------------------
 -- Lancement
 ---------------------------------------------------------------------------

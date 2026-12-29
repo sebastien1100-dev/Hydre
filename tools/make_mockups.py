@@ -5628,6 +5628,167 @@ def mockup_open_items():
     return cv.img
 
 
+def mockup_consumables():
+    """Barre des consommables (demande du joueur, 29/12/2026) : les consommables des sacs s'y ajoutent tout seuls
+    (potions, nourriture, boissons, bandages, élixirs, pierres...) ; clic : l'utiliser ; clic droit : le retirer de
+    la barre ; liste des retirés pour annuler. Mode édition : placer la barre et changer l'ordre. A : une ligne ;
+    B : une colonne ; C : par sorte, avec un petit titre. Objets inventés."""
+    from make_textures import grunge_mask
+    W2, H2 = 1960, 1180
+    TX, T2, T3, GOLD = "#e4dccd", "#a89c88", "#8a7f6e", C["gold"]
+    CL = "SHAMAN"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.label((80, 64), "Barre des consommables · ajoutés tout seuls, retirés d'un clic droit")
+    cv.hline(80, W2 - 80, 82)
+    MASK, SHADOW = grunge_mask(256, 7), grunge_mask(256, 11)
+    # (nom, sorte, couleur, forme, nombre)
+    ITEMS = [("Potion de soins supérieure", "Soins", (190, 60, 60), "potion", 6),
+             ("Potion de mana", "Mana", (70, 100, 200), "potion", 4),
+             ("Pain de seigle", "Nourriture", (190, 150, 90), "bread", 20),
+             ("Eau de source", "Boisson", (120, 170, 210), "potion", 18),
+             ("Bandage en laine épais", "Bandages", (210, 200, 180), "bandage", 9),
+             ("Élixir de défense", "Élixirs", (110, 170, 90), "potion", 2),
+             ("Pierre à aiguiser solide", "Pierres", (150, 150, 160), "stone", 5)]
+
+    def icon(x, y, S, it, count=True):
+        e = max(4, S // 12)
+        sh = SHADOW.resize((S + 2 * e, S + 2 * e), Image.LANCZOS)
+        cv.img.paste(Image.new("RGB", sh.size, (0, 0, 0)), (x - e, y - e), sh.point(lambda v: v * 0.85))
+        col = it[2]
+        im = Image.new("RGB", (S, S), tuple(int(c * 0.35) for c in col))
+        d = ImageDraw.Draw(im)
+        light = tuple(min(255, int(c * 1.25)) for c in col)
+        if it[3] == "potion":
+            d.ellipse((S * .24, S * .36, S * .76, S * .88), fill=light)
+            d.rectangle((S * .42, S * .16, S * .58, S * .40), fill=(200, 190, 170))
+        elif it[3] == "bread":
+            d.ellipse((S * .14, S * .32, S * .86, S * .80), fill=light)
+            d.line((S * .34, S * .44, S * .42, S * .66), fill=col, width=max(2, S // 16))
+            d.line((S * .56, S * .42, S * .64, S * .64), fill=col, width=max(2, S // 16))
+        elif it[3] == "bandage":
+            d.ellipse((S * .2, S * .2, S * .8, S * .8), fill=light)
+            d.ellipse((S * .38, S * .38, S * .62, S * .62), fill=tuple(int(c * 0.6) for c in col))
+        else:
+            d.polygon([(S * .2, S * .7), (S * .5, S * .22), (S * .82, S * .5), (S * .55, S * .84)], fill=light)
+        cv.img.paste(im, (x, y), MASK.resize((S, S), Image.LANCZOS))
+        if count:
+            cv.text((x + S - 4, y + S - 5), str(it[4]), max(13, S // 4), TX, weight="Medium", anchor="rs")
+
+    def scene(x0, y0, w, h, seed):
+        cv.d.rectangle((x0, y0, x0 + w, y0 + h), fill=(30, 33, 30))
+        for k in range(9):
+            r = 40 + (seed * 7 + k * 37) % 90
+            cx, cy = x0 + (seed * 13 + k * 97) % w, y0 + (seed * 5 + k * 61) % h
+            cv.d.ellipse((max(x0, cx - r), max(y0, cy - r), min(x0 + w, cx + r), min(y0 + h, cy + r)),
+                         fill=(34 + k % 3 * 3, 38 + k % 2 * 4, 33))
+
+    def strip(x, y, w, h, seed):
+        pp = parchment(w, h, seed)
+        cv.img.paste(pp, (x, y), pp)
+
+    S, G, PY, PH = 44, 8, 160, 380
+    # A : une ligne
+    xa, wa = 80, 640
+    cv.text((xa, PY - 26), "A · une ligne", 20, TX, weight="Medium")
+    scene(xa, PY, wa, PH, 3)
+    bw = len(ITEMS) * (S + G) - G + 24
+    bx, by = xa + (wa - bw) // 2, PY + 150
+    strip(bx, by, bw, S + 24, 51)
+    for k, it in enumerate(ITEMS):
+        icon(bx + 12 + k * (S + G), by + 12, S, it)
+    cv.text((xa + wa // 2, by + S + 60), "un consommable de plus dans les sacs : il s'ajoute au bout", 14, T3,
+            anchor="ms")
+    cv.text((xa + 16, PY + PH - 16), "s'allonge et se raccourcit tout seul ; cachée s'il n'y a rien", 14, T3)
+    # B : une colonne
+    xb, wb = xa + wa + 40, 300
+    cv.text((xb, PY - 26), "B · une colonne", 20, TX, weight="Medium")
+    scene(xb, PY, wb, PH, 8)
+    bh = len(ITEMS) * (S + G) - G + 24
+    bx, by = xb + (wb - S - 24) // 2, PY + (PH - bh) // 2
+    strip(bx, by, S + 24, bh, 53)
+    for k, it in enumerate(ITEMS):
+        icon(bx + 12, by + 12 + k * (S + G), S, it)
+    # C : par sorte
+    xc, wc = xb + wb + 40, W2 - 80 - (xb + wb + 40)
+    cv.text((xc, PY - 26), "C · par sorte, avec un petit titre", 20, TX, weight="Medium")
+    scene(xc, PY, wc, PH, 13)
+    groups = [("Soins", ITEMS[0:2]), ("Nourriture", ITEMS[2:4]), ("Bandages", ITEMS[4:5]),
+              ("Élixirs", ITEMS[5:7])]
+    gw = sum(len(g[1]) * (S + G) - G + 30 for g in groups) + 16
+    bx, by = xc + (wc - gw) // 2, PY + 140
+    strip(bx, by, gw, S + 50, 57)
+    x = bx + 16
+    for title, its in groups:
+        cv.text((x, by + 22), title.upper(), 11, T2)
+        for k, it in enumerate(its):
+            icon(x + k * (S + G), by + 32, S, it)
+        x += len(its) * (S + G) - G + 30
+    cv.text((xc + 16, PY + PH - 16), "les sortes vides ne prennent pas de place", 14, T3)
+
+    # infobulle commune
+    tx0, ty0, tx1 = 80, 600, 660
+    ty1 = ty0 + 250
+    cv.d.rectangle((tx0 + 6, ty0 + 6, tx1 - 6, ty1 - 6), fill=(18, 16, 13))
+    tp = parchment(tx1 - tx0, ty1 - ty0, 95)
+    cv.img.paste(tp, (tx0, ty0), tp)
+    cv.text((tx0 + 24, ty0 + 40), "Potion de soins supérieure", 20, "Q1", weight="Medium")
+    cv.text((tx0 + 24, ty0 + 68), "Soins · 6 dans les sacs", 16, T2)
+    cv.d.line((tx0 + 24, ty0 + 90, tx1 - 24, ty0 + 90), fill=(70, 62, 50), width=1)
+    yy = ty0 + 126
+    for k, v in (("Clic", "l'utiliser"), ("Clic droit", "la retirer de la barre"),
+                 ("Mode édition", "la glisser pour changer l'ordre")):
+        cv.text((tx0 + 24, yy), k, 17, CL)
+        cv.text((tx0 + 190, yy), v, 17, TX)
+        yy += 30
+    cv.text((tx0 + 24, ty1 - 22), "la même infobulle pour A, B et C", 14, T3)
+
+    # mode édition : la barre et l'ordre
+    ex0, ey0 = 720, 600
+    cv.text((ex0, ey0 + 16), "Mode édition", 20, TX, weight="Medium")
+    cv.text((ex0, ey0 + 44), "la barre se place comme les autres éléments ; ses consommables se glissent", 15, T2)
+    bw = 5 * (S + G) - G + 24
+    bx, by = ex0, ey0 + 80
+    cv.d.rectangle((bx - 8, by - 8, bx + bw + 8, by + S + 32), outline=rgb(CL), width=1)
+    cv.text((bx - 8, by - 16), "BARRE DES CONSOMMABLES", 11, CL)
+    strip(bx, by, bw, S + 24, 59)
+    order = [ITEMS[0], ITEMS[2], ITEMS[3], ITEMS[4], ITEMS[6]]
+    for k, it in enumerate(order):
+        if k == 1:
+            cv.d.rectangle((bx + 12 + k * (S + G), by + 12, bx + 12 + k * (S + G) + S, by + 12 + S),
+                           outline=rgb(CL), width=1)
+            continue
+        icon(bx + 12 + k * (S + G), by + 12, S, it)
+    icon(bx + 12 + (S + G) + 18, by + 12 + 30, S, ITEMS[2])  # le pain, glissé
+    cv.text((bx + bw + 30, by + 36), "le pain, glissé à sa nouvelle place", 14, T3)
+
+    # réglages : retirés de la barre
+    sx0, sy0, sx1 = 720, 800, W2 - 80
+    sy1 = H2 - 60
+    cv.d.rectangle((sx0, sy0, sx1, sy1), fill=rgb("bg"))
+    cv.label((sx0 + 24, sy0 + 34), "Réglages · barre des consommables")
+    cv.hline(sx0 + 24, sx1 - 24, sy0 + 48)
+    yy = sy0 + 84
+    for k, (lab, on) in enumerate((("Montrer la barre", True), ("Ajouter tout seul les nouveaux consommables", True),
+                                   ("Cachée en combat", False))):
+        cv.d.rectangle((sx0 + 24, yy - 14, sx0 + 38, yy), fill=GOLD if on else None, outline=GOLD)
+        cv.text((sx0 + 50, yy), lab, 16, TX)
+        yy += 32
+    rx = sx0 + 620
+    cv.label((rx, sy0 + 84), "Retirés de la barre · 3")
+    yy = sy0 + 116
+    for it in (ITEMS[1], ITEMS[5], ("Eau gazeuse", "Boisson", (140, 190, 220), "potion", 3)):
+        icon(rx, yy - 20, 26, it, count=False)
+        cv.text((rx + 38, yy - 2), it[0], 16, TX)
+        cv.text((sx1 - 24, yy - 2), "remettre", 15, CL, anchor="rs")
+        yy += 34
+    cv.text((rx, yy + 14), "annuler le dernier retrait", 15, CL)
+    cv.text((sx1 - 24, yy + 14), "tout remettre", 15, CL, anchor="rs")
+    return cv.img
+
+
 def mockup_disenchant_value():
     """Vendre ou désenchanter (idée 11 de la ROADMAP, maquette du 17/12/2026) : panneau Désenchanter avec les prix
     d'Auctionator (relevé /hydre deprix : valeur désenchantée donnée par Auctionator, prix de tous les matériaux).
@@ -13678,7 +13839,7 @@ def main() -> int:
                      ("maquette-progression-barre-xp-parchemin.png", mockup_xp_bar_parchment),
                      ("maquette-icones-rongees.png", mockup_icons_grunge),
                      ("maquette-reparations.png", mockup_repairs), ("maquette-metiers-hv.png", mockup_ah_list),
-                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-bandeau-rappels.png", mockup_header_reminders), ("maquette-sacs-artisanat.png", mockup_bag_crafting), ("maquette-objets-a-ouvrir.png", mockup_open_items), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
+                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-bandeau-rappels.png", mockup_header_reminders), ("maquette-sacs-artisanat.png", mockup_bag_crafting), ("maquette-objets-a-ouvrir.png", mockup_open_items), ("maquette-consommables.png", mockup_consumables), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-micro-menu-curator.png", mockup_micro_curator_icon),

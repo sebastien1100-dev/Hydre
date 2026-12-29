@@ -2,6 +2,17 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.183 · 29/12/2026
+
+- Rangement : barre des consommables à l'écran. Les consommables des sacs (potions, nourriture, boissons, bandages,
+  élixirs...) s'y ajoutent tout seuls, au bout ; clic : l'utiliser (aussi en combat), avec le nombre et la recharge ;
+  clic droit : le retirer de la barre.
+- Le nombre de chaque consommable s'affiche sur son icône. Un objet des sacs ou de la banque lâché sur la barre
+  s'y ajoute, là où il est lâché ; il y reste, grisé à 0, quand il n'y en a plus dans les sacs.
+- Mode édition : la barre se place, et ses consommables se glissent pour changer l'ordre.
+- Nouvel onglet « Consommables » de Rangement : montrer la barre, ajouter tout seul les nouveaux, cachée en combat ;
+  liste des retirés, avec « remettre », « annuler le dernier retrait » et « tout remettre ».
+
 ## 0.7.182 · 29/12/2026
 
 - Métiers : plus d'erreur Lua avec le marteau quand la banque est ouverte (sacs et banque d'EllesmereUI).

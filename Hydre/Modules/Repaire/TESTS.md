@@ -300,3 +300,20 @@ Redémarrer le jeu (nouveau fichier).
 6. Coffre fermé à clé : pas proposé ; une fois crocheté : proposé.
 7. Mode édition : « Objets à ouvrir » se place ; mode test : une palourde en exemple, le clic n'ouvre rien.
 8. Décocher « Bouton des objets à ouvrir » : le bouton disparaît ; recocher : il revient.
+
+## Barre des consommables (0.7.183)
+
+1. Redémarrer le jeu (nouveau fichier). Avec des potions, de la nourriture ou des bandages dans les sacs : la barre
+   apparaît, chaque consommable avec son nombre ; ni étoffe, ni palourde, ni pierre de foyer.
+2. Clic sur une potion ou une nourriture : elle s'utilise ; le nombre baisse ; la recharge s'affiche.
+3. En combat : clic sur une potion : elle s'utilise. Le nombre suit. Pas d'erreur Lua.
+4. Clic droit : le consommable quitte la barre. Rangement, onglet Consommables : il est dans « Retirés de la
+   barre » ; « remettre » le remet à sa place d'avant ; « annuler le dernier retrait », « tout remettre ».
+5. Nouveau consommable dans les sacs (acheté, ramassé) : il s'ajoute au bout de la barre. Décocher « Ajouter tout
+   seul » : un nouveau va dans les retirés.
+6. Mode édition : la barre se déplace par son bord ; glisser un consommable sur un autre : il prend sa place, et
+   l'ordre est gardé après un /reload. Mode test : exemples, rien ne s'utilise.
+7. Glisser un objet des sacs sur la barre (entre deux consommables) : il s'y ajoute à cet endroit. Depuis la banque :
+   il s'ajoute, grisé à 0 tant qu'il n'est pas dans les sacs. Le nombre est lisible sur chaque icône.
+8. « Cachée en combat » cochée : la barre disparaît en combat et revient après. « Montrer la barre » décochée : plus
+   de barre.
