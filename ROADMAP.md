@@ -318,7 +318,7 @@ Idées notées pendant le travail, pas encore commencées.
 - Réglage « Langue » dans Réglages (Automatique / Français / English) : choisir la langue d'Hydre sans changer celle du
   jeu, par exemple pour vérifier les textes anglais sur un jeu en français.
 
-- Objets à ouvrir (demande du joueur, 29/12/2026) : palourdes, sacs, coffres, boîtes... Ouvrir tout seul est impossible
+- (fait en 0.7.181, maquette docs/maquette-objets-a-ouvrir.png, A) Objets à ouvrir (demande du joueur, 29/12/2026) : palourdes, sacs, coffres, boîtes... Ouvrir tout seul est impossible
   (le jeu réserve l'usage d'un objet des sacs à un clic du joueur) : un petit bouton à l'écran montre l'objet à ouvrir
   et son nombre, un clic en ouvre un (bouton protégé, macro « /use sac case », jamais en combat). Liste des objets
   reconnus par le jeu (`hasLoot` de C_Container), objets à ignorer, place dans le mode édition. Maquettes

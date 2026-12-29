@@ -2999,6 +2999,31 @@ test("désenchantement : objet que le jeu dit non désenchantable écarté", fun
 	_G.C_TooltipInfo = was
 end)
 
+test("objets à ouvrir : regroupés, ignorés et coffres fermés à clé retirés (0.7.181)", function()
+	local H = load()
+	assert(loadfile(ROOT .. "/Hydre/Modules/Repaire/OpenUI.lua"))("Hydre", {}) -- fichier d'interface : chargé ici seulement
+	local UI = H.Repaire.OpenUI
+	UI:SetModule({ running = true, db = { openShow = true, openIgnore = { [20] = true } } })
+	W.bags[0].size, W.bags[1].size = 6, 4
+	W.bags[0][1] = { 2589, 12, "Étoffe de lin" }
+	W.bags[0][2] = { 5523, 3, "Palourde", nil, true }
+	W.bags[0][3] = { 20, 1, "Sac ignoré", nil, true }
+	W.bags[0][4] = { 30, 1, "Coffre fermé", nil, true }
+	W.bags[0][5] = { 5523, 2, "Palourde", nil, true }
+	W.bags[1][2] = { 40, 1, "Sac de butin", nil, true }
+	local was, wasLocked = _G.C_TooltipInfo, _G.LOCKED
+	_G.LOCKED = "Verrouillé"
+	_G.C_TooltipInfo = { GetBagItem = function(bag, slot)
+		return { lines = { { leftText = "?" }, { leftText = (bag == 0 and slot == 4) and "Verrouillé" or "Clic droit" } } }
+	end }
+	local list = UI:Read()
+	_G.C_TooltipInfo, _G.LOCKED = was, wasLocked
+	eq(#list, 2, "palourdes et sac de butin")
+	eq(list[1].id .. ":" .. list[1].count .. ":" .. list[1].bag .. ":" .. list[1].slot, "5523:5:0:2", "palourdes regroupées")
+	eq(list[2].id, 40, "puis le sac de butin")
+	eq(list[1].name, "Palourde", "nom")
+end)
+
 ---------------------------------------------------------------------------
 -- Lancement
 ---------------------------------------------------------------------------

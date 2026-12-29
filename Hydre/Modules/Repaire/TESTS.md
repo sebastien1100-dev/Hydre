@@ -286,3 +286,17 @@ Redémarrer le jeu (nouveau fichier).
    gauche de la fenêtre de banque de NaowhForever, aligné en haut ; il suit la fenêtre et se ferme avec elle.
 2. Une récupération en cours (« à récupérer ») : son panneau se colle aussi à la banque de NaowhForever.
 3. Dès la première visite au banquier après le démarrage. Aucune erreur Lua.
+
+## Objets à ouvrir (0.7.181)
+
+1. Redémarrer le jeu (nouveau fichier). Avec une palourde, un sac ou un coffre dans les sacs : le bouton apparaît,
+   avec l'icône, le nombre, le nom dessous et « puis N autres objets » s'il y en a d'autres.
+2. Clic : un objet s'ouvre (butin du jeu) ; le nombre baisse ; le dernier ouvert, le bouton passe au suivant, puis
+   disparaît.
+3. Survol : infobulle (nom, nombre dans les sacs, Clic, Clic droit, Ensuite).
+4. Clic droit : message « ne sera plus proposé » ; l'objet disparaît du bouton. Rangement, onglet Place : « 1 objets
+   ignorés · tout remettre » ; clic : il revient.
+5. Entrer en combat : le bouton disparaît ; il revient après le combat. Pas d'erreur Lua.
+6. Coffre fermé à clé : pas proposé ; une fois crocheté : proposé.
+7. Mode édition : « Objets à ouvrir » se place ; mode test : une palourde en exemple, le clic n'ouvre rien.
+8. Décocher « Bouton des objets à ouvrir » : le bouton disparaît ; recocher : il revient.

@@ -2,6 +2,13 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.181 · 29/12/2026
+
+- Rangement : un bouton à l'écran montre le prochain objet des sacs à ouvrir (palourdes, sacs, coffres...) et son
+  nombre ; un clic en ouvre un. Clic droit : l'objet n'est plus proposé. Caché en combat ; un coffre fermé à clé
+  n'est proposé qu'une fois crocheté. Sa place : mode édition.
+- Réglages en bas de l'onglet Place de Rangement : montrer le bouton ; objets ignorés, à remettre d'un clic.
+
 ## 0.7.180 · 29/12/2026
 
 - Métiers : un petit marteau sur les objets des sacs et de la banque qui servent à l'artisanat du compte, dans la

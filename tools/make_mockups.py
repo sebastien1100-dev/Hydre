@@ -5494,6 +5494,140 @@ def mockup_bag_crafting():
     return cv.img
 
 
+def mockup_open_items():
+    """Objets à ouvrir (demande du joueur, 29/12/2026) : palourdes, sacs, coffres, boîtes. Ouvrir tout seul est
+    impossible (le jeu réserve l'usage d'un objet des sacs à un clic du joueur) : Hydre montre l'objet, un clic en
+    ouvre un (bouton protégé, jamais en combat). A : un seul bouton, le prochain objet ; B : une petite barre, un
+    bouton par objet ; C : une ligne sous les sacs, comme celle de Désenchanter. Objets inventés."""
+    from make_textures import grunge_mask
+    W2, H2 = 1960, 1010
+    TX, T2, T3 = "#e4dccd", "#a89c88", "#8a7f6e"
+    CL = "SHAMAN"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.label((80, 64), "Objets à ouvrir · un clic, un objet ouvert")
+    cv.hline(80, W2 - 80, 82)
+    MASK, SHADOW = grunge_mask(256, 7), grunge_mask(256, 11)
+    # (nom, couleur de l'icône, forme, nombre)
+    ITEMS = [("Palourde fermée", (150, 140, 120), "clam", 7), ("Sac de butin usé", (140, 105, 70), "sack", 2),
+             ("Petit coffre ouvragé", (120, 90, 60), "box", 1)]
+
+    def icon(x, y, S, it, count=True):
+        e = max(4, S // 12)
+        sh = SHADOW.resize((S + 2 * e, S + 2 * e), Image.LANCZOS)
+        cv.img.paste(Image.new("RGB", sh.size, (0, 0, 0)), (x - e, y - e), sh.point(lambda v: v * 0.85))
+        im = Image.new("RGB", (S, S), tuple(int(c * 0.55) for c in it[1]))
+        d = ImageDraw.Draw(im)
+        light = tuple(min(255, int(c * 1.45)) for c in it[1])
+        if it[2] == "clam":
+            d.chord((S * .16, S * .28, S * .84, S * .86), 180, 360, fill=light)
+            d.chord((S * .16, S * .46, S * .84, S * .80), 0, 180, fill=it[1])
+        elif it[2] == "sack":
+            d.ellipse((S * .2, S * .34, S * .8, S * .88), fill=light)
+            d.polygon([(S * .36, S * .38), (S * .64, S * .38), (S * .58, S * .18), (S * .42, S * .18)], fill=it[1])
+        else:
+            d.rectangle((S * .18, S * .38, S * .82, S * .82), fill=light)
+            d.rectangle((S * .18, S * .26, S * .82, S * .42), fill=it[1])
+            d.rectangle((S * .45, S * .38, S * .55, S * .52), fill=(230, 200, 120))
+        cv.img.paste(im, (x, y), MASK.resize((S, S), Image.LANCZOS))
+        if count:
+            cv.text((x + S - 5, y + S - 6), str(it[3]), max(14, S // 4), TX, weight="Medium", anchor="rs")
+
+    def scene(x0, y0, w, h, seed):
+        # un bout d'écran de jeu, sombre, pour poser le bouton
+        cv.d.rectangle((x0, y0, x0 + w, y0 + h), fill=(30, 33, 30))
+        for k in range(9):
+            r = 40 + (seed * 7 + k * 37) % 90
+            cx, cy = x0 + (seed * 13 + k * 97) % w, y0 + (seed * 5 + k * 61) % h
+            cv.d.ellipse((max(x0, cx - r), max(y0, cy - r), min(x0 + w, cx + r), min(y0 + h, cy + r)),
+                         fill=(34 + k % 3 * 3, 38 + k % 2 * 4, 33))
+
+    PW, PH, PY = 560, 330, 160
+    # A : un seul bouton
+    xa = 80
+    cv.text((xa, PY - 26), "A · un seul bouton : le prochain objet", 20, TX, weight="Medium")
+    scene(xa, PY, PW, PH, 3)
+    bx, by, S = xa + 242, PY + 100, 76
+    icon(bx, by, S, ITEMS[0])
+    cv.text((bx + S // 2, by + S + 34), "Palourde fermée", 16, TX, anchor="ms")
+    cv.text((bx + S // 2, by + S + 58), "puis 2 autres objets", 14, T3, anchor="ms")
+    cv.text((xa + 16, PY + PH - 16), "dans le mode édition : placé où l'on veut", 14, T3)
+    # B : une barre
+    xb = xa + PW + 60
+    cv.text((xb, PY - 26), "B · une petite barre : un bouton par objet", 20, TX, weight="Medium")
+    scene(xb, PY, PW, PH, 8)
+    S = 60
+    bw = 3 * S + 2 * 14 + 32
+    pp = parchment(bw, S + 32, 57)
+    bx0, by0 = xb + (PW - bw) // 2, PY + 110
+    cv.img.paste(pp, (bx0, by0), pp)
+    for k, it in enumerate(ITEMS):
+        icon(bx0 + 16 + k * (S + 14), by0 + 16, S, it)
+    cv.text((bx0 + bw // 2, by0 + S + 72), "la barre disparaît quand il n'y a rien à ouvrir", 14, T3, anchor="ms")
+    cv.text((xb + 16, PY + PH - 16), "dans le mode édition : placée où l'on veut", 14, T3)
+    # C : la ligne sous les sacs
+    xc = xb + PW + 60
+    cv.text((xc, PY - 26), "C · une ligne sous les sacs", 20, TX, weight="Medium")
+    scene(xc, PY, PW, PH, 13)
+    gx, gy, gw = xc + 40, PY + 24, PW - 80
+    cv.d.rectangle((gx, gy, gx + gw, gy + 170), fill=(24, 22, 20), outline=(60, 54, 46))
+    cv.text((gx + 14, gy + 26), "Sacs", 15, T2)
+    for k in range(16):
+        c = (70 + (k * 23) % 60, 60 + (k * 31) % 50, 50 + (k * 17) % 40)
+        cx0, cy0 = gx + 14 + (k % 8) * 50, gy + 44 + (k // 8) * 54
+        cv.d.rectangle((cx0, cy0, cx0 + 42, cy0 + 42), fill=c)
+    ly = gy + 178
+    lp = parchment(gw, 42, 71)
+    cv.img.paste(lp, (gx, ly), lp)
+    icon(gx + 12, ly + 7, 28, ITEMS[0], count=False)
+    cv.text((gx + 52, ly + 27), "10 objets à ouvrir · palourde, sac, coffre", 15, TX)
+    cv.text((gx + gw - 14, ly + 27), "ouvrir", 15, CL, anchor="rs")
+    cv.text((xc + 16, PY + PH - 16), "collée aux sacs, comme Désenchanter ; « ouvrir » en ouvre un", 14, T3)
+
+    # infobulle commune
+    tx0, ty0, tx1 = 80, 560, 760
+    ty1 = ty0 + 360
+    cv.d.rectangle((tx0 + 6, ty0 + 6, tx1 - 6, ty1 - 6), fill=(18, 16, 13))
+    tp = parchment(tx1 - tx0, ty1 - ty0, 93)
+    cv.img.paste(tp, (tx0, ty0), tp)
+    cv.text((tx0 + 24, ty0 + 40), "Palourde fermée", 20, "Q1", weight="Medium")
+    cv.text((tx0 + 24, ty0 + 68), "7 dans les sacs", 16, T2)
+    cv.d.line((tx0 + 24, ty0 + 90, tx1 - 24, ty0 + 90), fill=(70, 62, 50), width=1)
+    yy = ty0 + 124
+    for k, v in (("Clic", "en ouvrir une"), ("Clic droit", "ne plus proposer cet objet")):
+        cv.text((tx0 + 24, yy), k, 17, CL)
+        cv.text((tx0 + 170, yy), v, 17, TX)
+        yy += 30
+    yy += 14
+    cv.text((tx0 + 24, yy), "Ensuite", 15, T3)
+    yy += 32
+    for it in ITEMS[1:]:
+        icon(tx0 + 24, yy - 20, 26, it, count=False)
+        cv.text((tx0 + 62, yy), it[0], 16, TX)
+        cv.text((tx1 - 24, yy), "x %d" % it[3], 16, T3, anchor="rs")
+        yy += 36
+    cv.text((tx0 + 24, ty1 - 22), "la même infobulle pour A, B et C", 14, T3)
+
+    # règles
+    rx = 860
+    cv.text((rx, 600), "Quels objets ?", 20, TX, weight="Medium")
+    lines = [
+        "Ceux que le jeu dit « à ouvrir » (clic droit pour ouvrir) : palourdes, sacs, coffres, boîtes.",
+        "Un coffre fermé à clé n'est proposé qu'une fois crocheté.",
+        "Un clic = un objet ouvert : le jeu refuse qu'un addon les ouvre tout seul.",
+        "En combat : rien (le bouton s'efface, il revient après le combat).",
+        "Le butin s'ouvre comme d'habitude (fenêtre du jeu, ou butin automatique).",
+        "Réglages (Rangement) : montrer le bouton ; objets ignorés, avec « ne plus ignorer ».",
+    ]
+    yy = 640
+    for t in lines:
+        cv.text((rx, yy), t, 17, TX)
+        yy += 30
+    return cv.img
+
+
 def mockup_disenchant_value():
     """Vendre ou désenchanter (idée 11 de la ROADMAP, maquette du 17/12/2026) : panneau Désenchanter avec les prix
     d'Auctionator (relevé /hydre deprix : valeur désenchantée donnée par Auctionator, prix de tous les matériaux).
@@ -13544,7 +13678,7 @@ def main() -> int:
                      ("maquette-progression-barre-xp-parchemin.png", mockup_xp_bar_parchment),
                      ("maquette-icones-rongees.png", mockup_icons_grunge),
                      ("maquette-reparations.png", mockup_repairs), ("maquette-metiers-hv.png", mockup_ah_list),
-                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-bandeau-rappels.png", mockup_header_reminders), ("maquette-sacs-artisanat.png", mockup_bag_crafting), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
+                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-bandeau-rappels.png", mockup_header_reminders), ("maquette-sacs-artisanat.png", mockup_bag_crafting), ("maquette-objets-a-ouvrir.png", mockup_open_items), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-micro-menu-curator.png", mockup_micro_curator_icon),
