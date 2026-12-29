@@ -121,6 +121,17 @@ local function hideFrom(n)
 	used = n
 end
 
+-- Le bouton est-il dans cette fenêtre ? (pas de IsDescendantOf sur Forever : on remonte les parents)
+local function within(f, win)
+	for _ = 1, 20 do
+		if not f then return false end
+		if f == win then return true end
+		local ok, p = pcall(f.GetParent, f)
+		f = ok and p or nil
+	end
+	return false
+end
+
 -- Case hors de la fenêtre (défilée hors de vue) : son marteau ne déborde pas.
 local function inside(btn, win)
 	local okB, x, y = pcall(btn.GetCenter, btn)
@@ -155,7 +166,7 @@ function UI:Refresh()
 		if users then
 			n = n + 1
 			local m = mark(n)
-			m.btn, m.win = btn, (bank and btn:IsDescendantOf(bank)) and bank or bags
+			m.btn, m.win = btn, (bank and within(btn, bank)) and bank or bags
 			local okW, w = pcall(btn.GetWidth, btn)
 			local size = math.max(MARK_MIN, math.min(MARK_MAX, math.floor((okW and w or 37) * MARK + 0.5)))
 			if m.size ~= size then

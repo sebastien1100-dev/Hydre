@@ -2,6 +2,10 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.182 · 29/12/2026
+
+- Métiers : plus d'erreur Lua avec le marteau quand la banque est ouverte (sacs et banque d'EllesmereUI).
+
 ## 0.7.181 · 29/12/2026
 
 - Rangement : un bouton à l'écran montre le prochain objet des sacs à ouvrir (palourdes, sacs, coffres...) et son

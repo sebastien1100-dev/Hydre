@@ -240,7 +240,7 @@ d'ici là.
   `FocusFrameSpellBar`. `UnitCastingInfo("player")` lisible même en combat (nom, icône, début et fin en ms,
   ininterruptible, n° du sort), mais seulement après `UNIT_SPELLCAST_START` (la ligne suivante d'une macro `/cast`
   arrive trop tôt). Sort d'un monstre : pas encore relevé.
-- **Fonctions absentes** (`GetMerchantItemInfo`, `GetItemInfo` global, `GetContainerItemInfo` global…) : passer par
+- **Fonctions absentes** (`GetMerchantItemInfo`, `GetItemInfo` global, `GetContainerItemInfo` global, `Frame:IsDescendantOf` (0.7.182 : remonter les `GetParent`)…) : passer par
   `C_Item`, `C_Container`, `C_MerchantFrame`, avec de petites fonctions d'accès dans le noyau.
 - **`SendChatMessage` vers un canal public** est protégé : préparer le message, le joueur appuie sur Entrée.
 - **Ne jamais remplacer une fonction du jeu** (`SetItemRef`…) : `hooksecurefunc` ou `EventRegistry` seulement.
