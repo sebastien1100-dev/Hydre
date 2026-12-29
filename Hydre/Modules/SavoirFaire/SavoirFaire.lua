@@ -572,11 +572,31 @@ local function build(frame)
 	frame.gNone:SetPoint("TOPLEFT", 0, -8)
 	frame:HookScript("OnHide", function() frame.search.box:ClearFocus() end)
 	frame:SetScript("OnSizeChanged", function() P.Refresh() end)
+
+	-- marteau sur les objets d'artisanat dans les sacs (0.7.180) : en bas de la colonne de gauche
+	local cm = Widgets:Section(frame, L.SF_CM_SECTION)
+	cm:SetPoint("BOTTOMLEFT", 0, 62)
+	cm:SetWidth(LEFT_W)
+	local function check(key, text, tip, y)
+		local c = Widgets:Check(frame, function(on)
+			module.db[key] = on
+			P.CraftMarks:Refresh()
+		end)
+		c:SetPoint("BOTTOMLEFT", 0, y)
+		local t = Widgets:Text(frame, "small", "text", text)
+		t:SetPoint("LEFT", c, "RIGHT", 8, 0)
+		Widgets:SetTooltip(c, text, tip)
+		return c
+	end
+	frame.cmShow = check("craftMark", L.SF_CM_SHOW, L.SF_CM_SHOW_TIP, 30)
+	frame.cmMine = check("craftMine", L.SF_CM_MINE, L.SF_CM_MINE_TIP, 4)
 end
 
 function P.Refresh()
 	if not (page and page:IsVisible()) then return end
 	local db = module.db
+	page.cmShow:SetChecked(db.craftMark ~= false)
+	page.cmMine:SetChecked(db.craftMine == true)
 	local profs = professions()
 	if not page.prof then page.prof = profs[1] and profs[1].name end
 	local current
@@ -947,6 +967,8 @@ module = Hydre:RegisterModule({
 		deRare = true, -- proposer aussi les objets bleus et violets au désenchantement
 		deSeen = {},   -- [« tranche:qualité:sorte »] = ce que les désenchantements ont vraiment donné
 		recipeItems = {}, -- [nom de la recette] = n° de l'objet « recette » vu en jeu (Recipes:LearnItem, 0.7.150)
+		craftMark = true,  -- marteau sur les objets des sacs qui servent à l'artisanat, ligne d'infobulle (0.7.180)
+		craftMine = false, -- seulement les métiers du perso en jeu
 		-- shop = { key, prof, items = { [n° d'objet] = quantité } } : liste d'achat (créée à la demande)
 	},
 	pages = {
@@ -973,11 +995,12 @@ module = Hydre:RegisterModule({
 		local TDP, Enum = _G.TooltipDataProcessor, _G.Enum
 		if TDP and TDP.AddTooltipPostCall and Enum and Enum.TooltipDataType and not P.tipHooked then
 			P.tipHooked = true
-			TDP.AddTooltipPostCall(Enum.TooltipDataType.Item, function(_, data)
+			TDP.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data)
 				if not (module and module.running and type(data) == "table") then return end
 				local id = data.id
 				if type(id) ~= "number" or (_G.issecretvalue and _G.issecretvalue(id)) then return end
 				P.LearnRecipeItem(id)
+				P.CraftMarks:AddTooltip(tip, id)
 			end)
 		end
 		-- pour Repaire (par le noyau) : quels métiers se servent d'un objet ; index refait à chaque relevé de métier
@@ -1063,6 +1086,8 @@ module = Hydre:RegisterModule({
 		end)
 		-- désenchantement : panneau collé aux sacs (ouverts et fermés par le jeu)
 		P.DisenchantUI:SetModule(self)
+		P.CraftMarks:SetModule(self)
+		P.CraftMarks:Start()
 		P.DisenchantUI:HookBags()
 		-- un addon de sacs (Baganator) crée ses fenêtres après nous : on les suit un peu plus tard (0.7.117)
 		Hydre:After(5, function() if self.running then P.DisenchantUI:HookBags() end end)
@@ -1096,6 +1121,7 @@ module = Hydre:RegisterModule({
 		Hydre:SetGoldNeedSource("savoirfaire", nil)
 		P.LevelUI:Hide()
 		P.DisenchantUI:Hide()
+		P.CraftMarks:Stop()
 		P.ShopUI:MerchantClosed()
 	end,
 })

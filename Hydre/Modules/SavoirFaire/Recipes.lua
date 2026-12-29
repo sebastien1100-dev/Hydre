@@ -331,3 +331,31 @@ end
 function Recipes:ItemFor(db, recipeName)
 	return db.recipeItems and recipeName and db.recipeItems[recipeName] or nil
 end
+
+-- Qui se sert d'un composant (marteau dans les sacs, docs/maquette-sacs-artisanat.png, A, 0.7.180).
+-- uses = { [métier] = nombre de recettes qui le demandent } (ReagentIndex) ; chars = fiches du compte.
+-- Rend { { prof, n, key, c, mine } } : un perso par métier pratiqué sur le compte (le perso en jeu s'il l'a, sinon
+-- le premier par clé), les métiers du perso en jeu d'abord, puis par nom. onlyMine : seulement ceux du perso en jeu.
+function Recipes:CraftUsers(uses, chars, currentKey, onlyMine)
+	local out = {}
+	local cur = currentKey and chars[currentKey]
+	for prof, n in pairs(uses or {}) do
+		local key
+		if cur and cur.professions and cur.professions[prof] then
+			key = currentKey
+		elseif not onlyMine then
+			for k, c in pairs(chars) do
+				if c.professions and c.professions[prof] and (not key or k < key) then key = k end
+			end
+		end
+		if key then
+			out[#out + 1] = { prof = prof, n = type(n) == "number" and n or 0, key = key, c = chars[key],
+				mine = key == currentKey }
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.mine ~= b.mine then return a.mine end
+		return a.prof < b.prof
+	end)
+	return out
+end

@@ -1267,6 +1267,27 @@ test("progression : anciens rangs sur les barres d'action", function()
 	eq(case, 2, "case 14 : case 2")
 end)
 
+test("marteau des sacs : qui se sert d'un composant (0.7.180)", function()
+	local H = load()
+	local R = H.SavoirFaire.Recipes
+	local chars = {
+		["b-"] = { class = "PALADIN", professions = { Couture = {}, Secourisme = {} } },
+		["a-"] = { class = "HUNTER", professions = { Couture = {} } },
+		["c-"] = { class = "SHAMAN", professions = { Cuisine = {} } },
+	}
+	local uses = { Couture = 12, Secourisme = 4, Alchimie = 2 }
+	local list = R:CraftUsers(uses, chars, "c-", false)
+	eq(#list, 2, "Alchimie : personne sur le compte")
+	eq(list[1].prof .. ":" .. list[1].key, "Couture:a-", "premier perso par clé")
+	eq(list[2].prof .. ":" .. list[2].key, "Secourisme:b-", "puis par nom de métier")
+	eq(list[1].n, 12, "nombre de recettes")
+	list = R:CraftUsers(uses, chars, "b-", false)
+	eq(list[1].key, "b-", "le perso en jeu d'abord")
+	eq(list[1].mine, true, "le mien")
+	eq(#R:CraftUsers(uses, chars, "c-", true), 0, "seulement mes métiers : rien pour le cuisinier")
+	eq(#R:CraftUsers({ Cuisine = 3 }, chars, "c-", true), 1, "seulement mes métiers : la cuisine")
+end)
+
 test("savoir-faire : recettes, qui les connaît, filtres, paliers", function()
 	local H = load()
 	local R = H.SavoirFaire.Recipes

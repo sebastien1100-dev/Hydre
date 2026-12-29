@@ -5381,6 +5381,119 @@ def mockup_header_reminders():
     return cv.img
 
 
+def mockup_bag_crafting():
+    """Objets qui servent à l'artisanat du compte (demande du joueur, 29/12/2026) : un repère sur les cases des sacs
+    (posé par Hydre par-dessus, jamais dans la fenêtre du jeu ni celle d'un addon de sacs), et une ligne dans
+    l'infobulle. A : petit marteau dans le coin, couleur de classe du perso qui s'en sert ; B : coin coloré en haut
+    à gauche ; C : rien sur les cases, seulement l'infobulle. Objets et persos inventés."""
+    from make_textures import grunge_mask
+    W2, H2 = 1960, 960
+    TX, T2, T3 = "#e4dccd", "#a89c88", "#8a7f6e"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.label((80, 64), "Sacs · objets qui servent à l'artisanat du compte")
+    cv.hline(80, W2 - 80, 82)
+    S, G = 64, 10
+    MASK, SHADOW = grunge_mask(256, 7), grunge_mask(256, 11)
+    # (couleur de l'icône, qualité, perso qui s'en sert : classe ou None, moi ?)
+    ITEMS = [((150, 120, 90), "Q1", "PALADIN", False), ((90, 90, 100), "Q0", None, False),
+             ((120, 150, 170), "Q1", "SHAMAN", True), ((160, 90, 70), "Q2", None, False),
+             ((110, 140, 90), "Q1", "SHAMAN", True), ((170, 150, 110), "Q1", "HUNTER", False),
+             ((80, 100, 150), "Q3", None, False), ((140, 110, 150), "Q1", "PALADIN", False),
+             ((100, 100, 90), "Q1", None, False), ((150, 140, 80), "Q1", "SHAMAN", True),
+             ((90, 120, 110), "Q2", None, False), ((130, 90, 90), "Q1", "HUNTER", False),
+             ((120, 120, 130), "Q1", None, False), ((160, 130, 90), "Q1", "SHAMAN", True),
+             ((90, 90, 90), "Q0", None, False)]
+
+    def hammer(x, y, s, color):
+        # petit marteau au trait plein : tête en travers, manche en biais, sur une pastille sombre
+        cv.d.ellipse((x - s, y - s, x + s, y + s), fill=(14, 12, 10))
+        col = rgb(color)
+        k = s * 0.62
+        cv.d.line((x - k * 0.7, y + k * 0.8, x + k * 0.35, y - k * 0.25), fill=col, width=max(2, int(s * 0.28)))
+        cv.d.polygon([(x - k * 0.05, y - k * 0.95), (x + k * 0.95, y + k * 0.05), (x + k * 0.6, y + k * 0.4),
+                      (x - k * 0.4, y - k * 0.6)], fill=col)
+
+    def slot(x, y, it, mark):
+        e = 5
+        sh = SHADOW.resize((S + 2 * e, S + 2 * e), Image.LANCZOS)
+        cv.img.paste(Image.new("RGB", sh.size, (0, 0, 0)), (x - e, y - e), sh.point(lambda v: v * 0.85))
+        im = Image.new("RGB", (S, S), it[0])
+        d = ImageDraw.Draw(im)
+        light = tuple(min(255, int(c * 1.6)) for c in it[0])
+        d.ellipse((S * .22, S * .22, S * .78, S * .78), fill=light)
+        cv.img.paste(im, (x, y), MASK.resize((S, S), Image.LANCZOS))
+        cv.d.line((x + 6, y + S + 5, x + S - 6, y + S + 5), fill=rgb(it[1]), width=3)
+        who = it[2]
+        if not who:
+            return
+        if mark == "A":
+            hammer(x + 15, y + S - 15, 15, who)
+        elif mark == "B":
+            n = 20
+            cv.d.polygon([(x, y), (x + n, y), (x, y + n)], fill=rgb(who))
+
+    def bags(x0, y0, mark, title, sub):
+        w = 5 * (S + G) - G + 48
+        h = 3 * (S + G + 6) + 120
+        pp = parchment(w, h, 41 + x0)
+        cv.img.paste(pp, (x0, y0), pp)
+        cv.text((x0 + 24, y0 + 40), title, 20, TX, weight="Medium")
+        cv.text((x0 + 24, y0 + 66), sub, 15, T2)
+        for k, it in enumerate(ITEMS):
+            slot(x0 + 24 + (k % 5) * (S + G), y0 + 96 + (k // 5) * (S + G + 6), it, mark)
+        return w
+
+    x = 80
+    w = bags(x, 120, "A", "A · un petit marteau dans le coin", "couleur de classe du perso qui s'en sert")
+    bags(x + w + 60, 120, "B", "B · un coin coloré en haut à gauche", "couleur de classe du perso qui s'en sert")
+    bags(x + 2 * (w + 60), 120, "C", "C · rien sur les cases", "seulement la ligne dans l'infobulle")
+
+    # infobulle commune : le nom de l'objet, puis une ligne « Artisanat »
+    tx0, ty0, tx1 = 80, 560, 760
+    ty1 = ty0 + 330
+    cv.d.rectangle((tx0 + 6, ty0 + 6, tx1 - 6, ty1 - 6), fill=(18, 16, 13))
+    tp = parchment(tx1 - tx0, ty1 - ty0, 91)
+    cv.img.paste(tp, (tx0, ty0), tp)
+    cv.text((tx0 + 24, ty0 + 40), "Étoffe de laine", 20, "Q1", weight="Medium")
+    cv.text((tx0 + 24, ty0 + 68), "Artisanat", 16, T2)
+    cv.text((tx0 + 24, ty0 + 94), "Pile de 20", 16, T2)
+    cv.d.line((tx0 + 24, ty0 + 116, tx1 - 24, ty0 + 116), fill=(70, 62, 50), width=1)
+    yy = ty0 + 150
+    hammer(tx0 + 36, yy - 6, 13, "gold")
+    cv.text((tx0 + 56, yy), "Sert à l'artisanat du compte", 17, TX, weight="Medium")
+    yy += 32
+    for prof, name, cls, note in (("Couture", "Orage Grondant", "SHAMAN", "toi · 12 recettes"),
+                                  ("Secourisme", "Aube Claire", "PALADIN", "4 recettes")):
+        cv.text((tx0 + 56, yy), prof, 17, TX)
+        cv.text((tx0 + 210, yy), name, 17, cls)
+        cv.text((tx1 - 24, yy), note, 16, T3, anchor="rs")
+        yy += 28
+    yy += 10
+    cv.text((tx0 + 56, yy), "en tout sur le compte : 86 (sacs 20, banque 66)", 15, T3)
+    cv.text((tx0 + 24, ty1 - 22), "la même ligne pour A, B et C", 14, T3)
+
+    # règles de la marque
+    rx = 860
+    cv.text((rx, 600), "Quels objets ?", 20, TX, weight="Medium")
+    lines = [
+        ("Un composant d'une recette connue d'un perso du compte (Métiers), ou d'une étape", TX),
+        ("du guide pour monter un métier du compte.", TX),
+        ("Couleur : celle du perso qui s'en sert ; plusieurs persos : celui qui est en jeu", TX),
+        ("d'abord, sinon le premier.", TX),
+        ("Les cases sont celles des sacs du jeu, de NaowhForever, de Baganator ou", TX),
+        ("d'EllesmereUI : Hydre pose sa marque par-dessus, rien n'est changé dans leurs fenêtres.", TX),
+        ("Réglages (Métiers) : montrer la marque ; seulement mes métiers ou tout le compte.", TX),
+    ]
+    yy = 640
+    for t, c in lines:
+        cv.text((rx, yy), t, 17, c)
+        yy += 30
+    return cv.img
+
+
 def mockup_disenchant_value():
     """Vendre ou désenchanter (idée 11 de la ROADMAP, maquette du 17/12/2026) : panneau Désenchanter avec les prix
     d'Auctionator (relevé /hydre deprix : valeur désenchantée donnée par Auctionator, prix de tous les matériaux).
@@ -13431,7 +13544,7 @@ def main() -> int:
                      ("maquette-progression-barre-xp-parchemin.png", mockup_xp_bar_parchment),
                      ("maquette-icones-rongees.png", mockup_icons_grunge),
                      ("maquette-reparations.png", mockup_repairs), ("maquette-metiers-hv.png", mockup_ah_list),
-                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-bandeau-rappels.png", mockup_header_reminders), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
+                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-bandeau-rappels.png", mockup_header_reminders), ("maquette-sacs-artisanat.png", mockup_bag_crafting), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-micro-menu-curator.png", mockup_micro_curator_icon),

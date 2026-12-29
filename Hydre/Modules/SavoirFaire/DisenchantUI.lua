@@ -79,6 +79,8 @@ local function bagFrame()
 	end
 end
 
+P.BagFrame = bagFrame -- fenêtre des sacs affichée, pour le marteau des objets d'artisanat (CraftMarks.lua, 0.7.180)
+
 -- Objet parti pour le perso HV (clic droit dans l'Inventaire, ou « Les envoyer à l'HV ») : il quitte le panneau.
 local function goesToAH(id, bound)
 	return not bound and Hydre.AH:Available() and Hydre:Roles() ~= nil and Hydre:ItemDest(id) == "hv"

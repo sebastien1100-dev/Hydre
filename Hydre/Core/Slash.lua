@@ -147,6 +147,10 @@ local COMMANDS = {
 	plaques = function() Hydre.Dev:ProbePlates() end,
 	auctionator = function() Hydre.Dev:ProbeAuctionator() end,
 	deprix = function() Hydre.Dev:ProbeDisenchantPrice() end,
+	marteau = function()
+		local P = Hydre.SavoirFaire
+		if P and P.CraftMarks then P.CraftMarks:Probe() end
+	end,
 	reparation = function()
 		Hydre.Dev:ProbeRepair()
 	end,

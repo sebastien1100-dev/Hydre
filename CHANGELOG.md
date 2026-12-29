@@ -2,6 +2,16 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.180 · 29/12/2026
+
+- Métiers : un petit marteau sur les objets des sacs et de la banque qui servent à l'artisanat du compte, dans la
+  couleur de classe du perso qui s'en sert (fenêtres du jeu, de NaowhForever, d'EllesmereUI ou d'HydreUI ; rien n'est
+  changé dans leurs fenêtres).
+- Infobulle de ces objets : « Sert à l'artisanat du compte », chaque métier avec son perso et le nombre de recettes,
+  puis ce qu'il y en a sur le compte (sacs, banque).
+- Réglages en bas de la page Métiers : montrer le marteau, seulement mes métiers.
+- `/hydre marteau` : relevé de ce que voit le marteau (fenêtre des sacs, cases, objets, marteaux posés).
+
 ## 0.7.178 · 28/12/2026
 
 - Métiers, Désenchanter : le panneau (ou la ligne, sans enchanteur) se colle aux sacs de NaowhForever, s'ouvre et se

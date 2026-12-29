@@ -278,3 +278,17 @@
    il suit ; fermer les sacs : il se ferme.
 2. Perso sans enchanteur : la ligne « à envoyer » est sous la fenêtre de NaowhForever.
 3. Dès la première ouverture après le démarrage, le panneau apparaît (pas seulement à la deuxième). Aucune erreur Lua.
+
+## Marteau des objets d'artisanat (0.7.180, redémarrer le jeu : nouveau fichier)
+
+1. Ouvrir les sacs (du jeu, puis NaowhForever, puis EllesmereUI si on les essaie) : un petit marteau en bas à gauche
+   des composants d'un métier du compte (tissu, minerai, herbes...), dans la couleur de classe du perso qui s'en
+   sert (le perso en jeu s'il a ce métier). Rien sur les autres objets.
+2. Trier les sacs, déplacer un composant : le marteau le suit (une demi-seconde au plus). Fermer les sacs : plus
+   aucun marteau à l'écran. Les clics sur les cases marchent comme avant.
+3. Survol d'un composant (sacs, banque, hôtel des ventes) : « Sert à l'artisanat du compte », un métier par ligne
+   (métier, perso en couleur de classe, « toi » pour le perso en jeu, nombre de recettes), puis le total du compte.
+4. Page Métiers, en bas à gauche : décocher « Montrer le marteau » : marteaux et ligne disparaissent ; « Seulement
+   mes métiers » : seuls les composants du perso en jeu restent marqués. Aucune erreur Lua, même en combat.
+5. Parler au banquier (banque du jeu, de NaowhForever...) : les composants de la banque ont aussi leur marteau ;
+   fermer la banque : ses marteaux disparaissent, ceux des sacs restent si les sacs sont ouverts.
