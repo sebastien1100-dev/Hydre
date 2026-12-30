@@ -2,6 +2,14 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.184 · 29/12/2026
+
+- Courrier : nouvel onglet « Carnet » dans le panneau d'Hydre à côté de la boîte aux lettres. Mes persos (niveau,
+  rôle Banque ou HV, métiers), mes amis (en ligne d'abord) et les derniers noms à qui j'ai écrit ; un clic écrit le
+  nom dans « À : ». Clic droit : épingler en haut (favoris) ; Maj + clic droit : retirer un envoi récent. Recherche.
+- Le panneau Courrier s'ouvre désormais toujours avec la boîte aux lettres (sur le carnet s'il n'y a rien à envoyer
+  ni à relever) ; l'onglet « Relever les composants » s'appelle « Relever ».
+
 ## 0.7.183 · 29/12/2026
 
 - Rangement : barre des consommables à l'écran. Les consommables des sacs (potions, nourriture, boissons, bandages,

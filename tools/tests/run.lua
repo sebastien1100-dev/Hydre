@@ -3080,6 +3080,47 @@ test("barre des consommables : ajout au bout, retrait, remise, annulation, ordre
 	eq(table.concat(UI:Sync(d, { [118] = 5, [4540] = 10 }), ","), "118,4540,6948", "remis mais plus épinglé : caché à 0")
 end)
 
+test("carnet du courrier : persos, amis, récents, favoris, recherche (0.7.184)", function()
+	local H = load()
+	assert(loadfile(ROOT .. "/Hydre/Modules/Repaire/BookUI.lua"))("Hydre", {}) -- fichier d'interface : chargé ici seulement
+	local UI = H.Repaire.BookUI
+	local chars = {
+		["moi-"] = { fullName = "Moi Même", class = "MAGE", level = 30 },
+		["ronce-"] = { fullName = "Ronce Sauvage", class = "DRUID", level = 60, professions = { Alchimie = {}, Herboristerie = {} } },
+		["sauge-"] = { fullName = "Sauge Vivace", class = "ROGUE", level = 42 },
+	}
+	local friends = { { name = "Torvik", class = "HUNTER", level = 47, online = false },
+		{ name = "Grimbald", class = "WARRIOR", level = 60, online = true, area = "Forge-Fer" } }
+	local now = 100 * 86400
+	local log = {
+		{ t = now - 2 * 86400, dir = "out", toName = "Mirelle", items = { { id = 2589, n = 20 } } },
+		{ t = now - 3600, dir = "out", to = "sauge-", toName = "Sauge Vivace" },
+		{ t = now - 86400, dir = "out", toName = "Grimbald", money = 1200 },
+		{ t = now - 5 * 86400, dir = "out", toName = "Mirelle" },
+		{ t = now - 86400, dir = "in", fromName = "Zed" },
+	}
+	local d = { bankChar = "ronce-", mailFav = {}, mailHide = {} }
+	local function names(list)
+		local out = {}
+		for _, e in ipairs(list) do out[#out + 1] = e.head and ("[" .. e.head .. "]") or e.name end
+		return table.concat(out, ",")
+	end
+	local e = UI:Entries(chars, "moi-", friends, log, d, now, "")
+	eq(names(e), "[" .. H.L.REP_BOOK_ALTS:format(2) .. "],Ronce Sauvage,Sauge Vivace,[" .. H.L.REP_BOOK_FRIENDS:format(1)
+		.. "],Grimbald,Torvik,[" .. H.L.REP_BOOK_RECENT .. "],Mirelle", "sections, tri, récents sans persos ni amis")
+	eq(e[2].role, H.L.REP_BOOK_BANK, "rôle Banque")
+	eq(e[2].sub, "Alchimie · Herboristerie", "métiers")
+	eq(e[#e].right, H.L.REP_BOOK_DAYS:format(2), "dernier envoi à Mirelle")
+	d.mailFav["Grimbald"] = true
+	d.mailHide["Mirelle"] = true
+	e = UI:Entries(chars, "moi-", friends, log, d, now, "")
+	eq(names(e), "[" .. H.L.REP_BOOK_FAVS .. "],Grimbald,[" .. H.L.REP_BOOK_ALTS:format(2) .. "],Ronce Sauvage,Sauge Vivace,["
+		.. H.L.REP_BOOK_FRIENDS:format(1) .. "],Torvik", "favori en haut, récent retiré")
+	e = UI:Entries(chars, "moi-", friends, log, d, now, "sau")
+	eq(names(e), "[" .. H.L.REP_BOOK_ALTS:format(2) .. "],Ronce Sauvage,Sauge Vivace", "recherche")
+	eq(UI:Ago(now - 86400, now), H.L.REP_BOOK_YESTERDAY, "hier")
+end)
+
 ---------------------------------------------------------------------------
 -- Lancement
 ---------------------------------------------------------------------------

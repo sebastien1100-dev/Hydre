@@ -5789,6 +5789,187 @@ def mockup_consumables():
     return cv.img
 
 
+def mockup_mail_book():
+    """Carnet d'adresses de la boîte aux lettres (demande du joueur, 29/12/2026) : mes persos (rerolls), mes amis,
+    envois récents (journal du courrier, Hydre.db.mailLog). Un clic sur un nom l'écrit dans « À : » du jeu.
+    A : un onglet « Carnet » dans le panneau Courrier d'Hydre (à droite de la boîte) ; B : une colonne à gauche de la
+    boîte, sur l'onglet « Envoyer » du jeu ; C : une petite liste sous le champ « À : », filtrée pendant qu'on tape.
+    Persos et amis inventés."""
+    W2, H2 = 2180, 1260
+    TX, T2, T3, GOLD = "#e4dccd", "#a89c88", "#8a7f6e", C["gold"]
+    CL = "MAGE"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.label((80, 64), "Courrier · carnet d'adresses : mes persos, mes amis, envois récents")
+    cv.hline(80, W2 - 80, 82)
+
+    ALTS = [("Ronce Sauvage", "DRUID", "60", "Banque", "Herboristerie · Alchimie"),
+            ("Sauge Vivace", "ROGUE", "42", "", "Travail du cuir · Dépeçage"),
+            ("Basile Givre", "MAGE", "38", "HV", "Enchantement · Couture"),
+            ("Aube Claire", "PALADIN", "25", "", "Forge · Minage")]
+    FRIENDS = [("Grimbald", "WARRIOR", "60", True, "Forge-Fer"), ("Lysandra", "PRIEST", "54", True, "Orneval"),
+               ("Torvik", "HUNTER", "47", False, "vu il y a 3 j")]
+    RECENT = [("Sauge Vivace", "ROGUE", "hier", "Peau légère x6"),
+              ("Grimbald", "WARRIOR", "il y a 2 j", "12 po"),
+              ("Mirelle", "WARLOCK", "il y a 5 j", "Étoffe de laine x20")]
+
+    def dot(x, y, r, col):
+        cv.d.ellipse((x - r, y - r, x + r, y + r), fill=rgb(col) if isinstance(col, str) else col)
+
+    def classicon(x, y, s, cls):
+        cv.d.rectangle((x, y, x + s, y + s), fill=(20, 18, 15))
+        cv.d.rectangle((x + 3, y + 3, x + s - 3, y + s - 3), fill=tuple(int(c * 0.55) for c in rgb(cls)))
+
+    def game_mail(x0, y0, w, h, field=True):
+        # fenêtre du jeu (boîte aux lettres, onglet Envoyer) : jamais modifiée
+        cv.d.rectangle((x0, y0, x0 + w, y0 + h), fill=(46, 36, 26), outline=(120, 96, 60), width=3)
+        cv.text((x0 + w // 2, y0 + 40), "Boîte aux lettres", 20, "#d8b878", anchor="ms")
+        cv.text((x0 + w // 2, y0 + 66), "(fenêtre du jeu, onglet Envoyer)", 14, "#a08860", anchor="ms")
+        if field:
+            cv.text((x0 + 24, y0 + 112), "À :", 16, "#d8b878")
+            cv.d.rectangle((x0 + 64, y0 + 94, x0 + w - 24, y0 + 120), fill=(22, 18, 14), outline=(110, 90, 60))
+        for k in range(3):
+            cv.d.rectangle((x0 + 24, y0 + 150 + k * 40, x0 + w - 24, y0 + 176 + k * 40), fill=(38, 30, 22))
+
+    def section(x, y, title, w):
+        cv.text((x, y), title.upper(), 12, T2)
+        cv.d.line((x, y + 8, x + w, y + 8), fill=(70, 62, 50), width=1)
+        return y + 34
+
+    def alt_row(x, y, w, a, compact=False):
+        classicon(x, y - 18, 22, a[1])
+        cv.text((x + 32, y), a[0], 16, a[1])
+        if a[3]:
+            tw = len(a[3]) * 8 + 14
+            nx = x + 32 + len(a[0]) * 9 + 10
+            cv.d.rounded_rectangle((nx, y - 15, nx + tw, y + 3), 4, outline=GOLD)
+            cv.text((nx + tw // 2, y - 2), a[3], 11, GOLD, anchor="ms")
+        cv.text((x + w, y), "niv. " + a[2], 14, T3, anchor="rs")
+        if not compact:
+            cv.text((x + 32, y + 20), a[4], 13, T3)
+            return y + 46
+        return y + 30
+
+    def friend_row(x, y, w, f, compact=False):
+        dot(x + 8, y - 6, 5, "gain" if f[3] else (90, 90, 90))
+        cv.text((x + 32, y), f[0], 16, f[1] if f[3] else T3)
+        cv.text((x + w, y), (("niv. " + f[2]) if compact else f[4]), 14, T3, anchor="rs")
+        return y + 30
+
+    def recent_row(x, y, w, r, compact=False):
+        cv.text((x + 32, y), r[0], 16, r[1])
+        cv.text((x + w, y), r[2], 14, T3, anchor="rs")
+        if not compact:
+            cv.text((x + 32, y + 20), r[3], 13, T3)
+            return y + 46
+        return y + 30
+
+    def search(x, y, w, text, ph=True):
+        cv.d.rectangle((x, y, x + w, y + 30), fill=(20, 18, 15), outline=(70, 62, 50))
+        cv.text((x + 12, y + 21), text, 15, T3 if ph else TX)
+
+    # ---- A : onglet du panneau Courrier
+    ax = 80
+    cv.text((ax, 128), "A · un onglet « Carnet » dans le panneau Courrier d'Hydre", 20, TX, weight="Medium")
+    game_mail(ax, 150, 300, 560)
+    px, pw, ph = ax + 312, 470, 900
+    pp = parchment(pw, ph, 61)
+    cv.img.paste(pp, (px, 150), pp)
+    cv.label((px + 24, 190), "Hydre · courrier", color=CL)
+    tx = px + 24
+    for t, n, on in (("Relever", "3", False), ("Envoyer aux persos", "2", False), ("Carnet", "", True)):
+        cv.text((tx, 232), t, 16, TX if on else T2)
+        tw = int(len(t) * 8.4)
+        if n:
+            cv.text((tx + tw + 6, 232), n, 13, CL)
+        if on:
+            cv.d.line((tx, 240, tx + tw, 240), fill=rgb(TX), width=2)
+        tx += tw + 34
+    search(px + 24, 260, pw - 48, "Chercher un nom...")
+    y = section(px + 24, 324, "Mes persos · 4", pw - 48)
+    for a in ALTS:
+        y = alt_row(px + 24, y, pw - 48, a)
+    y = section(px + 24, y + 8, "Amis · 2 en ligne", pw - 48)
+    for f in FRIENDS:
+        y = friend_row(px + 24, y, pw - 48, f)
+    y = section(px + 24, y + 8, "Envois récents", pw - 48)
+    for r in RECENT:
+        y = recent_row(px + 24, y, pw - 48, r)
+    cv.text((px + 24, 150 + ph - 22), "clic : le nom va dans « À : » ; le panneau s'ouvre toujours avec la boîte", 13,
+            T3)
+
+    # ---- B : colonne à gauche
+    bx = 960
+    cv.text((bx, 128), "B · une colonne à gauche de la boîte", 20, TX, weight="Medium")
+    cw = 340
+    pp = parchment(cw, 680, 63)
+    cv.img.paste(pp, (bx, 150), pp)
+    cv.label((bx + 20, 186), "Carnet", color=CL)
+    search(bx + 20, 202, cw - 40, "Chercher...")
+    y = section(bx + 20, 262, "Mes persos", cw - 40)
+    for a in ALTS:
+        y = alt_row(bx + 20, y, cw - 40, a, compact=True)
+    y = section(bx + 20, y + 6, "Amis", cw - 40)
+    for f in FRIENDS:
+        y = friend_row(bx + 20, y, cw - 40, f, compact=True)
+    y = section(bx + 20, y + 6, "Récents", cw - 40)
+    for r in RECENT:
+        y = recent_row(bx + 20, y, cw - 40, r, compact=True)
+    game_mail(bx + cw + 12, 150, 300, 560)
+    cv.text((bx, 860), "seulement sur l'onglet « Envoyer » du jeu ; plus étroit, une ligne par nom", 13, T3)
+
+    # ---- C : liste sous « À : »
+    cx = 80
+    cy = 1090 - 20
+    cv.text((1640 - 1640 + 960, 920), "C · une petite liste sous « À : », pendant qu'on tape", 20, TX,
+            weight="Medium")
+    gx, gy = 960, 945
+    game_mail(gx, gy, 380, 290)
+    cv.text((gx + 74, gy + 113), "sa", 16, TX)
+    lp = parchment(320, 134, 67)
+    lx, ly = gx + 64, gy + 126
+    cv.img.paste(lp, (lx, ly), lp)
+    yy = ly + 30
+    for name, cls, tag in (("Sauge Vivace", "ROGUE", "mon perso"), ("Saelis", "PRIEST", "amie, en ligne"),
+                           ("Sanderin", "SHAMAN", "envoyé il y a 4 j")):
+        cv.text((lx + 16, yy), name, 16, cls)
+        cv.text((lx + 304, yy), tag, 13, T3, anchor="rs")
+        yy += 30
+    cv.text((lx + 16, ly + 120), "flèches + Entrée, ou clic", 12, T3)
+    cv.text((gx + 400, gy + 120), "filtrée par ce qui est tapé :", 15, T2)
+    cv.text((gx + 400, gy + 146), "mes persos, puis amis, puis récents", 15, T2)
+    cv.text((gx + 400, gy + 172), "posée sous le champ, jamais dedans", 15, T2)
+
+    # règles
+    rx, ry = 1690, 160
+    cv.text((rx, ry), "Ce qui est repris", 20, TX, weight="Medium")
+    lines = [
+        "Mes persos : ceux du compte (même royaume),",
+        "couleur de classe, niveau, rôle Banque ou HV",
+        "(onglet « À recevoir ») et métiers.",
+        "Infobulle : place dans les sacs, et ce que",
+        "Hydre a à lui envoyer.",
+        "",
+        "Amis : la liste d'amis du jeu, en ligne d'abord.",
+        "",
+        "Récents : le journal du courrier (Rangement),",
+        "derniers noms écrits, ni persos ni amis en double.",
+        "",
+        "Un clic écrit le nom dans « À : » du jeu,",
+        "rien d'autre n'y change.",
+        "Clic droit : épingler en haut (favoris),",
+        "ou retirer un récent.",
+    ]
+    yy = ry + 40
+    for t in lines:
+        if t:
+            cv.text((rx, yy), t, 16, TX)
+        yy += 26
+    return cv.img
+
+
 def mockup_disenchant_value():
     """Vendre ou désenchanter (idée 11 de la ROADMAP, maquette du 17/12/2026) : panneau Désenchanter avec les prix
     d'Auctionator (relevé /hydre deprix : valeur désenchantée donnée par Auctionator, prix de tous les matériaux).
@@ -13839,7 +14020,7 @@ def main() -> int:
                      ("maquette-progression-barre-xp-parchemin.png", mockup_xp_bar_parchment),
                      ("maquette-icones-rongees.png", mockup_icons_grunge),
                      ("maquette-reparations.png", mockup_repairs), ("maquette-metiers-hv.png", mockup_ah_list),
-                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-bandeau-rappels.png", mockup_header_reminders), ("maquette-sacs-artisanat.png", mockup_bag_crafting), ("maquette-objets-a-ouvrir.png", mockup_open_items), ("maquette-consommables.png", mockup_consumables), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
+                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-bandeau-rappels.png", mockup_header_reminders), ("maquette-sacs-artisanat.png", mockup_bag_crafting), ("maquette-objets-a-ouvrir.png", mockup_open_items), ("maquette-consommables.png", mockup_consumables), ("maquette-courrier-carnet.png", mockup_mail_book), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-micro-menu-curator.png", mockup_micro_curator_icon),

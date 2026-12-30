@@ -650,6 +650,8 @@ module = Hydre:RegisterModule({
 		consoCombatHide = false, -- barre cachée en combat
 		consoOrder = {},    -- n° des consommables, dans l'ordre de la barre
 		consoRemoved = {},  -- n° retirés de la barre (le dernier retiré à la fin)
+		mailFav = {},       -- carnet du courrier (BookUI.lua, 0.7.184) : [nom] = true, épinglé en haut
+		mailHide = {},      -- [nom] = true : envoi récent retiré du carnet
 		-- goldAhead : niveaux couverts d'avance pour tous (Gold.lua, 2 par défaut) ; goldUpTo[clé] : niveau d'un perso
 		-- goldReserveBy[clé] = réserve propre à un perso ; goldLog = envois réussis (60 jours)
 		-- tidy = { at, plan } : ranger tout le compte en cours (TidyUI.lua) ; tidyMin : réduite (place : mode édition)
@@ -692,6 +694,8 @@ module = Hydre:RegisterModule({
 		R.LogUI:SetModule(self)
 		R.OpenUI:SetModule(self)
 		R.ConsoUI:SetModule(self)
+		R.BookUI:SetModule(self)
+		self:On("FRIENDLIST_UPDATE", function() R.BookUI:Refresh() end)
 		-- raccourci du micro-menu (module Interface, par le noyau) : ranger tout le compte
 		Hydre:SetShortcut("tidy", {
 			run = function() R.TidyUI:Start() end,

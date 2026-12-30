@@ -385,7 +385,9 @@ local function build()
 	end, L.REP_MAIL_CLOSE, L.REP_MAIL_CLOSE_TIP)
 	-- onglets : « Relever les composants » (seulement s'il y a des lettres à relever), « Envoyer aux persos »
 	panel.tabs = {}
-	for _, t in ipairs({ { "take", L.REP_TAB_TAKE, L.REP_TAB_TAKE_TIP }, { "send", L.REP_TAB_SEND, L.REP_TAB_SEND_TIP } }) do
+	-- « Carnet » (0.7.184, docs/maquette-courrier-carnet.png) : mes persos, amis, envois récents (BookUI.lua)
+	for _, t in ipairs({ { "take", L.REP_TAB_TAKE, L.REP_TAB_TAKE_TIP }, { "send", L.REP_TAB_SEND, L.REP_TAB_SEND_TIP },
+		{ "book", L.REP_TAB_BOOK, L.REP_TAB_BOOK_TIP } }) do
 		local b = CreateFrame("Button", nil, panel)
 		b.text = Widgets:Text(b, "text", "text2", t[2])
 		b.text:SetPoint("LEFT")
@@ -417,6 +419,10 @@ local function build()
 	panel.takeBox:SetPoint("TOPLEFT", 0, -TABS)
 	panel.takeBox:SetPoint("BOTTOMRIGHT", 0, 0)
 	R.InboxUI:Build(panel.takeBox)
+	panel.bookBox = CreateFrame("Frame", nil, panel)
+	panel.bookBox:SetPoint("TOPLEFT", 0, -TABS)
+	panel.bookBox:SetPoint("BOTTOMRIGHT", 0, 0)
+	R.BookUI:Build(panel.bookBox)
 	panel.who = Widgets:Text(sendBox, "text", "text")
 	panel.who:SetPoint("TOPLEFT", 14, -46)
 	panel.count = Widgets:Text(sendBox, "small", "text2")
@@ -473,25 +479,26 @@ function UI:Refresh(reset)
 	panel.who:SetTextColor(T:RGB(c.class or "text"))
 	local list = letters()
 	local inbox, others = R.InboxUI:Letters()
-	-- plus rien à envoyer ni à relever : le panneau s'en va (demande du joueur)
-	if #list == 0 and #inbox == 0 and not busy and not R.InboxUI:Busy() then
-		panel:Hide()
-		return
+	-- plus rien à envoyer ni à relever : le carnet (0.7.184 ; avant, le panneau s'en allait)
+	if #list == 0 and #inbox == 0 and not busy and not R.InboxUI:Busy() and panel.tab ~= "book" then
+		panel.tab = "book"
 	end
 	-- onglet affiché : « Relever » seulement s'il y a des lettres à relever (ou un relevé en cours)
 	local canTake = #inbox > 0 or R.InboxUI:Busy()
 	if panel.tab == "take" and not canTake then panel.tab = "send" end
 	if panel.tab == "send" and #list == 0 and not busy and canTake then panel.tab = "take" end
-	local tt, ts = panel.tabs.take, panel.tabs.send
+	local tt, ts, tb = panel.tabs.take, panel.tabs.send, panel.tabs.book
 	tt:SetShown(canTake)
 	tt.n:SetText(#inbox)
 	tt.n:SetTextColor(T:RGB("accent"))
-	ts.n:SetText(#list)
+	ts.n:SetText(#list > 0 and #list or "")
 	tt:ClearAllPoints()
 	ts:ClearAllPoints()
+	tb:ClearAllPoints()
 	tt:SetPoint("TOPLEFT", 14, -44)
 	ts:SetPoint("TOPLEFT", canTake and tt or panel, canTake and "TOPRIGHT" or "TOPLEFT", canTake and 22 or 14,
 		canTake and 0 or -44)
+	tb:SetPoint("TOPLEFT", ts, "TOPRIGHT", 22, 0)
 	for _, b in pairs(panel.tabs) do
 		local on = b.key == panel.tab
 		b:SetWidth(math.ceil(b.text:GetStringWidth() + 5 + b.n:GetStringWidth()) + 2)
@@ -500,8 +507,13 @@ function UI:Refresh(reset)
 	end
 	panel.takeBox:SetShown(panel.tab == "take")
 	panel.sendBox:SetShown(panel.tab == "send")
+	panel.bookBox:SetShown(panel.tab == "book")
 	if panel.tab == "take" then
 		R.InboxUI:Refresh(inbox, others)
+		return
+	end
+	if panel.tab == "book" then
+		R.BookUI:Refresh()
 		return
 	end
 	panel.count:SetText(L.REP_MAIL_LETTERS:format(#list))
@@ -608,11 +620,11 @@ function UI:Show()
 	local f = mailFrame()
 	if not (module and f) then return end
 	local inbox = R.InboxUI:Letters()
-	if #letters() == 0 and #inbox == 0 and not busy and not R.InboxUI:Busy() then return self:Hide() end
 	if not panel then build() end
 	if fresh then
-		-- ouverture de la boîte : sur « Relever les composants » quand il y a des lettres à relever
-		panel.tab = #inbox > 0 and "take" or "send"
+		-- ouverture de la boîte : « Relever » s'il y a des lettres à relever, « Envoyer » s'il y a à envoyer, sinon le
+		-- carnet (0.7.184 : le panneau s'ouvre toujours avec la boîte)
+		panel.tab = #inbox > 0 and "take" or (#letters() > 0 and "send" or "book")
 		fresh = false
 	end
 	panel:ClearAllPoints()
@@ -621,6 +633,15 @@ function UI:Show()
 	Widgets:Follow(panel, mailFrame, function() UI:Hide() end)
 	self:Refresh()
 	Hydre:After(0.3, function() Widgets:Redraw(panel) end)
+end
+
+-- Piles qu'Hydre a à envoyer à ce nom (infobulle du carnet).
+function UI:PendingFor(name)
+	local n = 0
+	for _, lt in ipairs(letters()) do
+		if lt.to == name then n = n + #lt.stacks end
+	end
+	return n
 end
 
 function UI:Hide()

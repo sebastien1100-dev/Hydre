@@ -327,3 +327,12 @@ Idées notées pendant le travail, pas encore commencées.
 - (fait en 0.7.183, maquette docs/maquette-consommables.png, A) Barre des consommables (demande du joueur,
   29/12/2026) : consommables des sacs ajoutés tout seuls, clic pour utiliser, clic droit pour retirer, liste des
   retirés pour annuler, ordre glissé au mode édition.
+
+- (fait en 0.7.184, maquette docs/maquette-courrier-carnet.png, A) Carnet du courrier (demande du joueur,
+  29/12/2026) : onglet « Carnet » du panneau Courrier, mes persos, amis, envois récents, favoris. Plus tard peut-être :
+  la petite liste sous « À : » pendant qu'on tape (C de la maquette).
+
+- Mode pêche (demande du joueur, 30/12/2026) : un mode qu'on allume pour pêcher. Idées à trier avant les maquettes :
+  lancer d'un double-clic ou d'une touche (bouton protégé, jamais en combat), son du bouchon plus fort et musique
+  baissée pendant la pêche (CVars notées et rendues), butin automatique, canne et appât mis d'un clic (et l'équipement
+  d'avant remis en sortant), appât qui expire rappelé, niveau de pêche et prochain palier, prises notées par zone.

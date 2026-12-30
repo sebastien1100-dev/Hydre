@@ -317,3 +317,16 @@ Redémarrer le jeu (nouveau fichier).
    il s'ajoute, grisé à 0 tant qu'il n'est pas dans les sacs. Le nombre est lisible sur chaque icône.
 8. « Cachée en combat » cochée : la barre disparaît en combat et revient après. « Montrer la barre » décochée : plus
    de barre.
+
+## Carnet du courrier (0.7.184)
+
+1. Redémarrer le jeu (nouveau fichier). Ouvrir une boîte aux lettres sans rien à envoyer : le panneau Hydre s'ouvre
+   sur « Carnet ». Onglets : Relever (s'il y a à relever), Envoyer aux persos, Carnet.
+2. Mes persos : tous sauf celui en jeu, du plus haut niveau au plus bas, couleur de classe, badge Banque / HV,
+   métiers dessous. Amis : en ligne d'abord (point vert, zone). Envois récents : derniers noms écrits hors persos et
+   amis, avec la date et ce qui est parti.
+3. Clic sur un nom : la boîte du jeu passe sur « Envoyer », le nom est dans « À : », le curseur dans « Objet ».
+4. Clic droit : le nom monte dans « Favoris » ; encore : il redescend. Maj + clic droit sur un récent : il disparaît.
+5. Recherche : « sau » ne garde que les noms qui le contiennent.
+6. Survol d'un perso : places libres dans ses sacs, piles qu'Hydre a à lui envoyer, métiers.
+7. Avec quelque chose à envoyer : le panneau s'ouvre sur « Envoyer aux persos » comme avant. Pas d'erreur Lua.
