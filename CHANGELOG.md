@@ -2,6 +2,10 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.187 · 31/12/2026
+
+- Micro-menu : un clic sur l'heure ouvre le calendrier du jeu, un nouveau clic le ferme (rappelé dans son infobulle).
+
 ## 0.7.186 · 30/12/2026
 
 - Nouveau module « Pêche » (rubrique Pêche, sous Métiers) : un mode pêche qu'on allume par l'icône du micro-menu

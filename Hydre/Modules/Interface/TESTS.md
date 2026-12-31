@@ -96,6 +96,12 @@
 3. Survol : « Héritage », « touche Y », la phrase d'aide ; icône en couleur de classe, blanche au survol. Aucune
    erreur Lua, aussi en combat.
 
+## Calendrier au clic sur l'heure (0.7.187)
+
+1. /reload, survol de l'heure : « Clic : le calendrier » en bas de l'infobulle.
+2. Clic : le calendrier du jeu s'ouvre ; nouveau clic : il se ferme. Aucune erreur Lua.
+3. Pareil en combat (aucune « action bloquée »), et avec la minicarte d'HydreUI allumée puis coupée.
+
 ## Raccourci Curator (0.7.167)
 
 1. Curator installé : trois cartes en éventail, losange sur celle de devant, au bout de la barre à gauche ; couleur de

@@ -448,7 +448,7 @@ local function showClockTip()
 	end
 	Widgets:ShowDetail(clock, { title = shown and realm or here, titleRole = "big", center = true, parchment = true,
 		subtitle = shown and L.MM_REALM_TIME or L.MM_LOCAL_TIME, anchor = below() and "BELOW_CENTER" or "ABOVE_CENTER",
-		y = 6, labelW = 90, valuesRight = true, rows = rows })
+		y = 6, labelW = 90, valuesRight = true, rows = rows, footer = L.MM_CLOCK_TIP })
 end
 
 ---------------------------------------------------------------------------
@@ -579,7 +579,16 @@ local function build()
 	root:SetSize(400, H)
 	root:SetClampedToScreen(true)
 
-	clock = CreateFrame("Button", nil, root)
+	-- clic sur l'heure : le calendrier du jeu (0.7.187), par son bouton de la minicarte (cliqué même caché)
+	local cal = microButton({ "GameTimeFrame" })
+	clock = CreateFrame("Button", "HydreMicroClock", root, cal and "SecureActionButtonTemplate" or nil)
+	if cal then
+		clock:RegisterForClicks("AnyUp", "AnyDown")
+		clock:SetAttribute("type", "click")
+		clock:SetAttribute("clickbutton", cal)
+	else
+		clock:SetScript("OnClick", function() call(_G.ToggleCalendar) end)
+	end
 	clock:SetSize(CLOCK_W, H)
 	clock:SetPoint("CENTER")
 	back = CreateFrame("Frame", nil, root)
