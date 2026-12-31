@@ -136,8 +136,9 @@ Un nouveau fichier `.lua` ou une nouvelle texture demande un **redémarrage comp
 
 ## HydreUI : second addon, même dépôt (décidé par le joueur le 05/12/2026)
 
-**En pause depuis le 17/12/2026** (décision du joueur) : on se concentre sur Hydre ; rien de nouveau dans HydreUI
-d'ici là.
+**Archivé le 31/12/2026** (décision du joueur ; en pause depuis le 17/12/2026) : on se concentre sur Hydre, HydreUI ne
+sera peut-être jamais fini. Le code reste dans le dépôt tel quel (0.49.0, carte du monde pas testée en jeu), jamais
+publié : ne rien y proposer, coder ni tester, sauf si le joueur relance le projet.
 
 - **Partage des rôles** : Hydre **ajoute des fonctions** et ne modifie toujours aucune fenêtre du jeu (règle
   inchangée) ; **HydreUI ne fait que modifier l'interface existante** du jeu (barres d'action, cadres de vie,
