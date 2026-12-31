@@ -2,6 +2,18 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.189 · 31/12/2026
+
+- Pêche : une seule touche, au choix, pour lancer puis relever sans viser le bouchon (rubrique Pêche, « Touche lancer /
+  relever »). Elle garde son usage normal en combat et quand le mode est éteint.
+- Pêche : une grande icône au-dessus du bouchon, pour le repérer tout de suite (réglage « Repère au-dessus du bouchon »).
+- Pêche : l'icône de l'appât clignote quand il y en a dans tes sacs et qu'aucun n'est posé sur la canne.
+- Pêche : barre un peu plus grande, textes plus gros et plus clairs, nombre d'appâts bien visible sur l'icône.
+- Pêche : le clic sur l'appât (et sur la canne) ne faisait rien quand le jeu est réglé pour lancer les sorts dès
+  l'appui sur la touche ; il marche maintenant avec les deux réglages.
+- Pêche : le bouchon s'entend vraiment. Le curseur règle maintenant le volume général du jeu pendant la pêche (avant,
+  seulement les effets, étouffés par un volume général bas) ; ton volume d'avant revient en éteignant le mode.
+
 ## 0.7.188 · 31/12/2026
 
 - Micro-menu : l'icône des Métiers est maintenant une enclume et son marteau (le marteau seul se reconnaissait mal).

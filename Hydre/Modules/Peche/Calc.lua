@@ -71,6 +71,11 @@ function C:LureAlert(before, now)
 	return nil
 end
 
+-- Appât à poser : il y en a dans les sacs, la canne est en main et n'en porte pas (l'icône clignote).
+function C:LureMissing(best, left, pole)
+	return best ~= nil and (left or 0) <= 0 and pole == true
+end
+
 -- Assez longtemps sans lancer pour éteindre le mode ?
 function C:Idle(lastCast, now)
 	return lastCast ~= nil and now - lastCast >= self.IDLE
@@ -82,11 +87,24 @@ function C:CVars(db)
 	if db.sound ~= false then
 		out.Sound_EnableAllSound = "1"
 		out.Sound_EnableSFX = "1"
-		out.Sound_SFXVolume = ("%.2f"):format(math.max(0, math.min(100, db.volume or 100)) / 100)
+		-- le volume général plafonne tous les autres : c'est lui que règle le curseur, effets à fond (0.7.189 ; avant,
+		-- un volume général à 30 % étouffait le bouchon)
+		out.Sound_MasterVolume = ("%.2f"):format(math.max(0, math.min(100, db.volume or 100)) / 100)
+		out.Sound_SFXVolume = "1"
 		out.Sound_MusicVolume = "0"
 		out.Sound_AmbienceVolume = "0"
 		out.Sound_EnableSoundWhenGameIsInBG = "1"
 	end
 	if db.loot ~= false then out.autoLootDefault = "1" end
+	-- touche unique (0.7.189) : « Interagir avec la cible » du jeu vise tout seul le bouchon, sans la souris
+	if db.key or db.mark ~= false then
+		out.SoftTargetInteract = "3"      -- toujours, pas seulement à la manette
+		out.SoftTargetInteractArc = "1"   -- devant soi (le bouchon l'est toujours)
+		out.SoftTargetInteractRange = "30"
+	end
+	if db.mark ~= false then -- repère au-dessus du bouchon : icône du jeu, et sa plaque où accrocher la nôtre
+		out.SoftTargetIconGameObject = "1"
+		out.SoftTargetNameplateInteract = "1"
+	end
 	return out
 end
