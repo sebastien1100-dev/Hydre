@@ -1047,7 +1047,84 @@ local function probeRows()
 	UI:Print(L.PROBE_ROWS_SAVE)
 end
 
+---------------------------------------------------------------------------
+-- /hui carte : plan de la carte du monde ouverte (WorldMapFrame et ses enfants, 5 niveaux) : nom ou clé, type,
+-- montré, taille, premier point d'ancrage, textures (fichier ou atlas, transparence) et textes. Rien n'est changé.
+-- Gardé dans la sauvegarde (HydreUIDB.probe.carte), pour habiller la carte (0.49.0).
+---------------------------------------------------------------------------
+local function probeMap()
+	local map = _G.WorldMapFrame
+	if not map then
+		UI:Print(L.PROBE_MAP_NONE)
+		return
+	end
+	local lines = { "relevé carte · version " .. UI.version }
+	local function keyOf(parent, child)
+		if parent then
+			for k, v in pairs(parent) do
+				if v == child and type(k) == "string" then return k end
+			end
+		end
+		local ok, n = pcall(child.GetName, child)
+		return ok and n or "?"
+	end
+	local function num(v) return type(v) == "number" and not isSecret(v) and math.floor(v + 0.5) or "?" end
+	local function anchor(r)
+		local ok, p, rel, rp, x, y = pcall(r.GetPoint, r, 1)
+		if not ok or not p then return "-" end
+		local relName = "écran"
+		if rel then
+			relName = rel == r:GetParent() and "parent" or keyOf(rel.GetParent and rel:GetParent(), rel)
+		end
+		return ("%s>%s.%s %s,%s"):format(p, tostring(relName), tostring(rp), num(x), num(y))
+	end
+	local function walk(f, parent, depth, path)
+		if depth > 8 or (f.IsForbidden and f:IsForbidden()) then return end
+		local name = path .. "." .. keyOf(parent, f)
+		lines[#lines + 1] = ("%s%s [%s] %s %sx%s %s lvl%s"):format(("  "):rep(depth), name, f:GetObjectType(),
+			f:IsShown() and "montré" or "caché", num(f:GetWidth()), num(f:GetHeight()), anchor(f), num(f:GetFrameLevel()))
+		for _, r in ipairs({ f:GetRegions() }) do
+			local t = r:GetObjectType()
+			local what
+			if t == "Texture" then
+				local atlas = r.GetAtlas and r:GetAtlas()
+				what = atlas and ("atlas " .. atlas) or ("tex " .. tostring(r:GetTexture()))
+			elseif t == "FontString" then
+				local s = r:GetText()
+				what = "texte « " .. (isSecret(s) and "SECRET" or tostring(s)) .. " »"
+			end
+			if what then
+				lines[#lines + 1] = ("%s  - %s %s %s a%.2f %sx%s %s"):format(("  "):rep(depth), keyOf(f, r), t, what,
+					r:GetAlpha() or 0, num(r:GetWidth()), num(r:GetHeight()), anchor(r))
+			end
+		end
+		-- repères sur la carte (des centaines) : pas détaillés
+		if parent == map.ScrollContainer then return end
+		for _, c in ipairs({ f:GetChildren() }) do walk(c, f, depth + 1, name) end
+	end
+	walk(map, nil, 0, "")
+	-- le cadre sous la souris (tape la commande la souris posée dessus) : ses parents, puis lui en détail
+	local foci = _G.GetMouseFoci and _G.GetMouseFoci()
+	local focus = type(foci) == "table" and foci[1] or (_G.GetMouseFocus and _G.GetMouseFocus())
+	if focus and focus.GetObjectType then
+		lines[#lines + 1] = "--- sous la souris"
+		local chain, f = {}, focus
+		while f and #chain < 12 do
+			local ok, n = pcall(f.GetName, f)
+			chain[#chain + 1] = (ok and n or "?") .. "[" .. f:GetObjectType() .. "]"
+			f = f.GetParent and f:GetParent()
+		end
+		lines[#lines + 1] = table.concat(chain, " < ")
+		pcall(walk, focus, focus:GetParent(), 0, "souris") -- un cadre (une simple texture : rien de plus)
+	end
+	UI.db.probe = type(UI.db.probe) == "table" and UI.db.probe or {}
+	UI.db.probe.carte = lines
+	UI:Print(L.PROBE_MAP_SAVE, #lines)
+end
+
 local COMMANDS = {
+	carte = probeMap,
+	map = probeMap,
 	[""] = function() UI.Window:Toggle() end,
 	liste = printList,
 	list = printList,

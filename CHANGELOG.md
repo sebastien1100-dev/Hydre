@@ -2,6 +2,23 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.186 · 30/12/2026
+
+- Nouveau module « Pêche » (rubrique Pêche, sous Métiers) : un mode pêche qu'on allume par l'icône du micro-menu
+  (canne et hameçon, ajoutée au bout de gauche), une touche (Raccourcis du jeu, rubrique Hydre), /hydre peche ou sa
+  rubrique. Allumé : une petite barre (clic sur la canne pour lancer, niveau de Pêche et points avant le plafond,
+  appât avec son temps ; clic sur l'appât pour le poser sur la canne), lancer d'un double-clic droit sur le monde,
+  son du bouchon plus fort (musique et ambiance coupées), butin automatique, canne mise. Éteint : réglages du jeu et
+  équipement d'avant rendus. Rappel 30 s avant la fin de l'appât ; arrêt tout seul après 5 min sans lancer (au
+  choix). Barre cachée en combat, placée au mode édition. Ferrer reste à toi : le jeu ne laisse aucun addon cliquer
+  le bouchon.
+
+## 0.7.185 · 29/12/2026
+
+- LFG : un druide qui demande à rejoindre un groupe en dégâts n'y arrive plus en tank. « Demander à rejoindre » donne
+  au jeu le rôle de la demande (à l'invitation, le jeu prend le rôle coché dans sa propre recherche de groupe) ; les
+  rôles cochés dans Hydre le sont aussi dans celle du jeu.
+
 ## 0.7.184 · 29/12/2026
 
 - Courrier : nouvel onglet « Carnet » dans le panneau d'Hydre à côté de la boîte aux lettres. Mes persos (niveau,

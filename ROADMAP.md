@@ -149,7 +149,10 @@ Un module à la fois, dans cet ordre. On ne passe au suivant qu'une fois le pré
     12/12/2026) : silhouette à plat à la place du bonhomme du jeu : 0.45.0. Icônes carrées partout (demande du
     joueur, 13/12/2026) : 0.45.1. Fenêtre de butin (demande du joueur ; maquette docs/maquette-ui-fenetre-butin.png,
     B, validée le 13/12/2026) : 0.46.0. Fenêtre des marchands (demande du joueur ; maquette
-    docs/maquette-ui-marchand.png, A, validée le 13/12/2026) : 0.47.0.
+    docs/maquette-ui-marchand.png, A, validée le 13/12/2026) : 0.47.0. Tiroir « Habillage » (Minimap, Durabilité,
+    Infobulles, Jets et Fenêtre de butin ; demande du joueur, 13/12/2026) : 0.48.0. Carte du monde (demande du
+    joueur ; maquette docs/maquette-ui-carte.png, A, validée le 13/12/2026) : 0.49.0 ; la placer au mode édition :
+    plus tard (le jeu place lui-même sa carte).
     Idée d'origine (demande du joueur, 12/12/2026) : filtre à la main, ajouter ou retirer des buffs et débuffs (soins,
     défensifs, débuffs) ; le conteneur du jeu accepte includeSpellIDs et excludeSpellIDs (vus dans EllesmereUI) ;
     réglé hors combat ; un nom de sort a un n° par rang : tous les garder (rangs bas lancés par les autres et pour
@@ -332,7 +335,5 @@ Idées notées pendant le travail, pas encore commencées.
   29/12/2026) : onglet « Carnet » du panneau Courrier, mes persos, amis, envois récents, favoris. Plus tard peut-être :
   la petite liste sous « À : » pendant qu'on tape (C de la maquette).
 
-- Mode pêche (demande du joueur, 30/12/2026) : un mode qu'on allume pour pêcher. Idées à trier avant les maquettes :
-  lancer d'un double-clic ou d'une touche (bouton protégé, jamais en combat), son du bouchon plus fort et musique
-  baissée pendant la pêche (CVars notées et rendues), butin automatique, canne et appât mis d'un clic (et l'équipement
-  d'avant remis en sortant), appât qui expire rappelé, niveau de pêche et prochain palier, prises notées par zone.
+- Mode pêche (demande du joueur, 30/12/2026) : fait en 0.7.186 (A de docs/maquette-mode-peche.png, module Pêche,
+  raccourci du micro-menu). Reste pour plus tard : les prises notées par séance et par zone (C de la maquette).

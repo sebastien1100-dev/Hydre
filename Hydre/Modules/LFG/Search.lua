@@ -380,9 +380,19 @@ function S:Message(activity, role, fr)
 	return M:Message(template, c.class, c.level, role, a and a.full, fr)
 end
 
+-- Mes rôles cochés dans la recherche de groupe du jeu (dans un clic du joueur), « chef » gardé tel quel : à
+-- l'invitation, le jeu donne le rôle coché chez lui (druide : tank, quand Hydre le voyait en dégâts, 0.7.185).
+-- roles = { tank = true, heal = true, dps = true }.
+function S:SetMyLFGRoles(roles)
+	if type(_G.SetLFGRoles) ~= "function" or not (roles and (roles.tank or roles.heal or roles.dps)) then return end
+	local okL, leader = call(_G.GetLFGRoles)
+	call(_G.SetLFGRoles, okL and readable(leader) == true, roles.tank == true, roles.heal == true, roles.dps == true)
+end
+
 -- Demander à rejoindre : chuchotement préparé au chef (dans le clic du joueur).
 function S:Ask(r, role, fr)
 	if not r.leader or self:Requests()[r.leader] then return end -- déjà demandé (double clic)
+	if role then self:SetMyLFGRoles({ [role] = true }) end -- le rôle demandé, donné par le jeu à l'invitation
 	if not whisper(r.leader, self:Message(r.activity, role, fr)) then
 		Hydre:Print(L.LFG_ASK_FAILED)
 		openTell(r.leader)

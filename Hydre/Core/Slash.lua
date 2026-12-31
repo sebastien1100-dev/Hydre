@@ -154,6 +154,11 @@ local COMMANDS = {
 	reparation = function()
 		Hydre.Dev:ProbeRepair()
 	end,
+	-- mode pêche (module Pêche, 0.7.186)
+	peche = function()
+		local sc = Hydre:Shortcut("peche")
+		if sc then sc.run() else Hydre:Print(L.FISH_MODULE_OFF) end
+	end,
 	aide = printHelp,
 	help = printHelp,
 }
@@ -162,6 +167,7 @@ COMMANDS.data = COMMANDS.donnees
 COMMANDS.name = COMMANDS.nom
 COMMANDS.item = COMMANDS.objet
 COMMANDS.trainer = COMMANDS.maitre
+COMMANDS.fish = COMMANDS.peche
 
 _G.SLASH_HYDRE1 = "/hydre"
 _G.SLASH_HYDRE2 = "/hy"

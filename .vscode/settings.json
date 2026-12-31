@@ -21,6 +21,15 @@
         "ChatEdit_InsertLink",
         "ChatFrameUtil",
         "RAID_CLASS_COLORS",
-        "ClassTrainerTrainButton"
+        "ClassTrainerTrainButton",
+        "ScrollUtil",
+        "CreateTreeDataProvider",
+        "CreateScrollBoxListTreeListView",
+        "CLASS_SORT_ORDER",
+        "TreeDataProviderConstants",
+        "ScrollBoxConstants",
+        "GameTooltip_Hide",
+        "GetUnitName",
+        "class"
     ]
 }

@@ -835,6 +835,39 @@ Avant : couper tout autre addon qui change les barres d'action (EllesmereUIActio
       ligne dans la discussion à la fin du jet.
 - [ ] /reload pendant un jet : la ligne revient. Aucune erreur (BugSack).
 
+## Carte du monde (0.49.0)
+
+- [ ] Redémarrage complet du jeu (nouveaux fichiers). « Habillage » : « Carte du monde », « Montrer » coupé au départ ;
+      allumée : /reload demandé.
+- [ ] Carte ouverte (M) : fond sombre à liseré fin, plus de cadre ni de portrait du jeu ; nom de la zone en haut à
+      gauche, chemin (Azeroth › ...) à côté, clic sur un morceau : la carte y va. Fermer et agrandir en turquoise
+      (blancs au survol), marchent.
+- [ ] Bas : « TOI » et tes coordonnées, « SOURIS » et celles de la souris sur la carte (« - » hors de la carte, en
+      instance). Coordonnées coupées : la ligne disparaît.
+- [ ] Taille : la carte grandit et rapetisse en direct ; agrandie (plein écran) : taille du jeu, ligne du bas dans la
+      carte.
+- [ ] En marchant, souris hors de la carte : elle devient transparente (opacité réglée), redevient pleine à
+      l'arrêt ou au survol. Coupée : plus de fondu. Clic droit, repères, quêtes : comme avant.
+- [ ] Plus de barre de navigation du jeu ni de « Personnage : x, y » du jeu en bas. Filtres de la carte : un œil dans
+      l'en-tête, à gauche d'agrandir ; ses choix marchent ; filtre changé : petite croix pour revenir.
+- [ ] Journal des quêtes à droite : fond sombre, plus de parchemin ni de cadre doré ; zones sans barre dorée, un trait
+      fin dessous (aussi après avoir replié, déplié, accepté une quête) ; recherche et compteur dans une case à
+      liseré ; onglets de droite en cases sombres. Fiche d'une quête : lisible.
+
+## Habillage : marchands (0.48.1)
+
+- [ ] /reload. « Habillage » ouvert : « Fenêtre des marchands » en sous-rubrique, « Montrer » en tête, état juste ;
+      coupée : /reload demandé, puis la fenêtre du jeu revient. Plus de ligne à elle dans « Éléments ».
+
+## Habillage (0.48.0)
+
+- [ ] Redémarrage complet du jeu (nouveau fichier). Menu de gauche : « Habillage » (avec « + ») à la place de
+      Minimap, Durabilité, Infobulles, Jets de butin, Fenêtre de butin ; ouvert : ces cinq sous-rubriques.
+- [ ] Chaque sous-rubrique : « Montrer » en tête, état juste ; coupé puis rallumé : l'élément suit (/reload demandé
+      pour ceux qui en ont besoin). Les réglages en dessous marchent comme avant.
+- [ ] « Éléments » : une ligne « Habillage » (les cinq n'y sont plus) ; coupée : les cinq se coupent ; rallumée :
+      ils reviennent comme avant.
+
 ## Fenêtre d'HydreUI : Éléments et menu (0.47.4)
 
 - [ ] /reload, /hui. « Éléments » : la liste s'arrête au bas de la fenêtre, la molette la fait défiler (trait fin à

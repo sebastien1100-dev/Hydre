@@ -670,6 +670,12 @@ local function buildPage(frame)
 			UI:AfterCombat(applyAll)
 		end
 	end
+	-- rangé sous « Habillage » : l'élément s'allume en tête de sa page
+	c.on = Widgets:Switch(frame, function(v)
+		if UI.Elements:Set("minicarte", v) then UI:Print(L.RELOAD_NEEDED) end
+	end)
+	rows:Row(L.UF_SHOW, nil, c.on)
+	rows:Gap()
 	rows:Section(L.MM_NAME)
 	c.size = Widgets:Slider(frame, { min = 120, max = 400, step = 10, width = SLIDER_W, value = S().size or 200,
 		onChange = set("size") })
@@ -687,6 +693,7 @@ end
 
 local function showPage(frame)
 	local s, c = S(), frame.controls
+	c.on:SetChecked(UI.Elements:IsWanted("minicarte"))
 	c.size:SetValue(s.size or 200)
 	c.zoom:SetChecked(s.zoom ~= false)
 	c.zone:SetChecked(s.zone ~= false)
@@ -702,6 +709,7 @@ el = UI.Elements:Register({
 	name = L.MM_NAME,
 	desc = L.MM_DESC,
 	order = 30,
+	parent = "habillage", -- rangée sous « Habillage » (0.48.0)
 	default = false,
 	reload = true, -- la minicarte du jeu ne reprend sa forme qu'après un /reload
 	settings = { size = 200, zoom = true, zone = true, coords = true, drawer = true },

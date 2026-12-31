@@ -412,6 +412,21 @@ local function onClosed()
 end
 
 ---------------------------------------------------------------------------
+-- Page (rangée sous « Habillage », 0.48.1) : l'élément s'allume en tête ; pas d'autre réglage
+---------------------------------------------------------------------------
+local function buildPage(frame)
+	local rows = Widgets:Rows(frame, 450, 44, 22)
+	frame.on = Widgets:Switch(frame, function(v)
+		if UI.Elements:Set("marchand", v) then UI:Print(L.RELOAD_NEEDED) end
+	end)
+	rows:Row(L.UF_SHOW, nil, frame.on)
+end
+
+local function showPage(frame)
+	frame.on:SetChecked(UI.Elements:IsWanted("marchand"))
+end
+
+---------------------------------------------------------------------------
 -- Déclaration
 ---------------------------------------------------------------------------
 el = UI.Elements:Register({
@@ -419,9 +434,11 @@ el = UI.Elements:Register({
 	name = L.MC_NAME,
 	desc = L.MC_DESC,
 	order = 47,
+	parent = "habillage", -- rangée sous « Habillage » (0.48.1)
 	default = false,
 	reload = true, -- fenêtre du jeu rendue après un /reload
 	settings = {},
+	page = { build = buildPage, onShow = showPage },
 	Enable = function()
 		muteGame()
 		UI:On("MERCHANT_SHOW", el, onShow)

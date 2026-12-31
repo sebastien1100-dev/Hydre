@@ -193,6 +193,12 @@ local COL_W, ROW_H, GAP_ROWS, SLIDER_W = 450, 44, 22, 140
 local function buildPage(frame)
 	local c = {}
 	local rows = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
+	-- rangé sous « Habillage » : l'élément s'allume en tête de sa page
+	c.on = Widgets:Switch(frame, function(v)
+		if UI.Elements:Set("durabilite", v) then UI:Print(L.RELOAD_NEEDED) end
+	end)
+	rows:Row(L.UF_SHOW, nil, c.on)
+	rows:Gap()
 	rows:Section(L.DU_NAME)
 	c.show = Widgets:Choice(frame, { { "worn", L.DU_SHOW_WORN }, { "always", L.DU_SHOW_ALWAYS } }, function(v)
 		S().show = v
@@ -223,6 +229,7 @@ end
 
 local function showPage(frame)
 	local c = frame.controls
+	c.on:SetChecked(UI.Elements:IsWanted("durabilite"))
 	c.show:SetValue(S().show)
 	c.threshold:SetValue(S().threshold)
 	c.size:SetValue(S().size)
@@ -237,6 +244,7 @@ el = UI.Elements:Register({
 	name = L.DU_NAME,
 	desc = L.DU_DESC,
 	order = 32,
+	parent = "habillage", -- rangé sous « Habillage » (0.48.0)
 	default = false,
 	reload = false,
 	settings = { show = "worn", threshold = 25, size = 100, percent = true }, -- et pos = { point, x, y, relPoint }

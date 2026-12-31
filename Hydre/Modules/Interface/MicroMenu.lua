@@ -356,6 +356,21 @@ SC = {
 			local ok, t = pcall(sc and sc.tip or function() end)
 			return ok and t or nil
 		end },
+	-- offert par le module Pêche (0.7.186) : allume ou éteint le mode pêche ; point quand il est allumé
+	fish = { name = L.MM_FISH, icon = T.tex.microFish, shortcut = "peche",
+		func = function()
+			local sc = Hydre:Shortcut("peche")
+			if sc then sc.run() end
+		end,
+		mark = function()
+			local sc = Hydre:Shortcut("peche")
+			return sc and sc.on and sc.on() and { "dot", "accent" } or nil
+		end,
+		tip = function()
+			local sc = Hydre:Shortcut("peche")
+			local ok, t = pcall(sc and sc.tip or function() end)
+			return ok and t or nil
+		end },
 	-- offert par le module LFG, par le noyau : sa page dans la fenêtre d'Hydre ; absent quand LFG est coupé
 	lfg = { name = L.MM_LFG, icon = T.tex.microLfg, shortcut = "lfg", tip = L.MM_LFG_TIP,
 		func = function()

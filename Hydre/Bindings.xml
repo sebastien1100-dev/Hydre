@@ -1,0 +1,6 @@
+<Bindings>
+	<Binding name="HYDRE_FISH" header="HYDRE" category="ADDONS">
+		local sc = Hydre:Shortcut("peche")
+		if sc then sc.run() else Hydre:Print(Hydre.L.FISH_MODULE_OFF) end
+	</Binding>
+</Bindings>

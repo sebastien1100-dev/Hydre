@@ -525,9 +525,18 @@ end
 
 local function buildPage(frame)
 	local c = {}
-	local rows1 = Widgets:Rows(frame, COL_W, ROW_H, GAP_ROWS)
-	local right = CreateFrame("Frame", nil, frame)
-	right:SetPoint("TOPLEFT", frame, "TOPLEFT", COL_W + COL_GAP, 0)
+	-- rangé sous « Habillage » : l'élément s'allume en tête de sa page
+	local top = Widgets:Rows(frame, COL_W * 2 + COL_GAP, ROW_H, GAP_ROWS)
+	c.on = Widgets:Switch(frame, function(v)
+		if UI.Elements:Set("fenetrebutin", v) then UI:Print(L.RELOAD_NEEDED) end
+	end)
+	top:Row(L.UF_SHOW, el.desc, c.on)
+	local body = CreateFrame("Frame", nil, frame)
+	body:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -(ROW_H + GAP_ROWS))
+	body:SetSize(COL_W * 2 + COL_GAP, 10)
+	local rows1 = Widgets:Rows(body, COL_W, ROW_H, GAP_ROWS)
+	local right = CreateFrame("Frame", nil, body)
+	right:SetPoint("TOPLEFT", body, "TOPLEFT", COL_W + COL_GAP, 0)
 	right:SetSize(COL_W, 10)
 	local rows2 = Widgets:Rows(right, COL_W, ROW_H, GAP_ROWS)
 	rows1:Section(L.LW_NAME)
@@ -567,6 +576,7 @@ end
 
 local function showPage(frame)
 	local c = frame.controls
+	c.on:SetChecked(UI.Elements:IsWanted("fenetrebutin"))
 	c.place:SetValue(S().place)
 	c.iconSize:SetValue(S().iconSize)
 	c.alpha:SetValue(S().alpha)
@@ -583,6 +593,7 @@ el = UI.Elements:Register({
 	name = L.LW_NAME,
 	desc = L.LW_DESC,
 	order = 49,
+	parent = "habillage", -- rangé sous « Habillage » (0.48.0)
 	default = false,
 	reload = true, -- fenêtre du jeu rendue après un /reload
 	settings = { place = "game", iconSize = 40, alpha = 95, takeAll = true, greyLast = true, fastLoot = true },

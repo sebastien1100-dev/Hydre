@@ -142,6 +142,7 @@ local function chip(parent, role, text)
 		local r = myRoles()
 		r[self.role] = not r[self.role] or nil
 		module.db.roles[key] = r
+		S:SetMyLFGRoles(myRoles()) -- les mêmes dans la recherche de groupe du jeu (0.7.185)
 		Hydre.LFG.Refresh()
 	end)
 	b:SetScript("OnEnter", function(self)

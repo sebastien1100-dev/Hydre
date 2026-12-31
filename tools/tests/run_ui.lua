@@ -27,6 +27,7 @@ local FILES = {
 	"HydreUI/Elements/Durability/Logic.lua", -- calculs de la durabilité
 	"HydreUI/Elements/LootWindow/Logic.lua", -- calculs de la fenêtre de butin
 	"HydreUI/Elements/Merchant/Logic.lua", -- calculs de la fenêtre des marchands
+	"HydreUI/Elements/WorldMap/Logic.lua", -- calculs de la carte du monde
 }
 
 -- CVars du faux jeu
@@ -892,6 +893,26 @@ test("fenêtre des marchands : lot, stock, trop cher, cases", function()
 	r, c = ML.Cell(4, 2)
 	eq(r, 1, "2e rangée")
 	eq(c, 1, "2e colonne")
+end)
+
+test("carte du monde : coordonnées, chemin, fondu", function()
+	local UI = load()
+	local WM = UI.WorldMapLogic
+	eq(WM.Coords(0.426, 0.653), "42.6 · 65.3", "coordonnées")
+	eq(WM.Coords(0, 0), nil, "instance")
+	eq(WM.Coords(1.2, 0.5), nil, "hors de la carte")
+	eq(WM.Coords(nil, 0.5), nil, "rien")
+	local maps = { [1] = { name = "Azeroth" }, [2] = { name = "Royaumes de l'Est", parentMapID = 1 },
+		[3] = { name = "Elwynn", parentMapID = 2 }, [4] = { name = "Boucle", parentMapID = 5 },
+		[5] = { name = "Boucle 2", parentMapID = 4 } }
+	local chain = WM.Chain(function(id) return maps[id] end, 3)
+	eq(#chain, 2, "deux parents")
+	eq(chain[1].name, "Azeroth", "le plus large d'abord")
+	eq(chain[2].id, 2, "puis le plus proche")
+	eq(#WM.Chain(function(id) return maps[id] end, 1), 0, "sans parent")
+	eq(#WM.Chain(function(id) return maps[id] end, 4) <= 2, true, "boucle arrêtée")
+	eq(WM.Step(1, 0.5, 0.1, 4), 0.6, "pas vers la cible")
+	eq(WM.Step(0.55, 0.5, 0.1, 4), 0.5, "cible atteinte")
 end)
 
 ---------------------------------------------------------------------------

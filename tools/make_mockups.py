@@ -5970,6 +5970,173 @@ def mockup_mail_book():
     return cv.img
 
 
+def mockup_fishing():
+    """Mode pêche (demande du joueur, 30/12/2026, ROADMAP) : un mode qu'on allume pour pêcher. A : une petite barre
+    (lancer, niveau, appât, canne) ; B : le double-clic seul, avec un repère discret ; C : un panneau avec les prises
+    de la séance et de la zone. Réglages communs : double-clic, son du bouchon, butin automatique, canne et appât,
+    équipement remis en sortant. Prises et zone inventées."""
+    from make_textures import grunge_mask
+    W2, H2 = 1960, 1090
+    TX, T2, T3, GOLD = "#e4dccd", "#a89c88", "#8a7f6e", C["gold"]
+    CL = "SHAMAN"
+    cv = Canvas()
+    cv.img = Image.new("RGB", (W2, H2), rgb("outer"))
+    cv.d = ImageDraw.Draw(cv.img)
+    cv.coins = True
+    cv.label((80, 64), "Mode pêche · lancer d'un double-clic, son du bouchon, appât, prises")
+    cv.hline(80, W2 - 80, 82)
+    MASK, SHADOW = grunge_mask(256, 7), grunge_mask(256, 11)
+
+    def icon(x, y, S, col, shape, count=None):
+        e = max(4, S // 12)
+        sh = SHADOW.resize((S + 2 * e, S + 2 * e), Image.LANCZOS)
+        cv.img.paste(Image.new("RGB", sh.size, (0, 0, 0)), (x - e, y - e), sh.point(lambda v: v * 0.85))
+        im = Image.new("RGB", (S, S), tuple(int(c * 0.35) for c in col))
+        d = ImageDraw.Draw(im)
+        light = tuple(min(255, int(c * 1.25)) for c in col)
+        if shape == "rod":
+            d.line((S * .2, S * .85, S * .82, S * .15), fill=light, width=max(2, S // 10))
+            d.line((S * .82, S * .15, S * .82, S * .6), fill=(220, 220, 220), width=1)
+            d.ellipse((S * .76, S * .58, S * .88, S * .7), fill=(220, 80, 70))
+        elif shape == "fish":
+            d.ellipse((S * .14, S * .34, S * .72, S * .70), fill=light)
+            d.polygon([(S * .68, S * .52), (S * .9, S * .32), (S * .9, S * .72)], fill=light)
+        else:  # appât
+            d.ellipse((S * .28, S * .28, S * .72, S * .72), fill=light)
+            d.line((S * .5, S * .1, S * .5, S * .3), fill=(220, 220, 220), width=1)
+        cv.img.paste(im, (x, y), MASK.resize((S, S), Image.LANCZOS))
+        if count is not None:
+            cv.text((x + S - 4, y + S - 5), str(count), max(13, S // 3), TX, weight="Medium", anchor="rs")
+
+    def water(x0, y0, w, h, seed):
+        cv.d.rectangle((x0, y0, x0 + w, y0 + h), fill=(22, 34, 40))
+        for k in range(14):
+            yy = y0 + 20 + (seed * 11 + k * 29) % (h - 40)
+            xx = x0 + (seed * 37 + k * 71) % (w - 120)
+            cv.d.line((xx, yy, xx + 60 + k % 4 * 15, yy), fill=(36, 54, 62), width=2)
+        # bouchon
+        bx, by = x0 + w // 2 + 40, y0 + h // 2 + 30
+        cv.d.ellipse((bx - 7, by - 7, bx + 7, by + 7), fill=(210, 70, 60))
+        cv.d.ellipse((bx - 7, by - 2, bx + 7, by + 7), fill=(230, 225, 215))
+
+    def bar(x, y, w, val, mx, col):
+        cv.d.rectangle((x, y, x + w, y + 4), fill=(50, 46, 40))
+        cv.d.rectangle((x, y, x + int(w * val / mx), y + 4), fill=rgb(col))
+
+    def strip(x, y, w, h, seed):
+        pp = parchment(w, h, seed)
+        cv.img.paste(pp, (x, y), pp)
+
+    PW, PH, PY = 560, 420, 160
+    # ---- A : petite barre
+    xa = 80
+    cv.text((xa, PY - 26), "A · une petite barre", 20, TX, weight="Medium")
+    water(xa, PY, PW, PH, 2)
+    bw, bh = 400, 92
+    bx, by = xa + (PW - bw) // 2, PY + 40
+    strip(bx, by, bw, bh, 71)
+    icon(bx + 14, by + 14, 64, (120, 150, 110), "rod")
+    cv.text((bx + 14 + 32, by + 14 + 62), "", 12, TX)
+    cv.text((bx + 92, by + 34), "Pêche  142 / 225", 16, TX, weight="Medium")
+    bar(bx + 92, by + 44, 180, 142, 225, CL)
+    cv.text((bx + 92, by + 72), "palier 150 dans 8 points", 13, T3)
+    icon(bx + bw - 74, by + 22, 40, (200, 170, 90), "lure")
+    cv.text((bx + bw - 54, by + 82), "6:12", 14, GOLD, anchor="ms")
+    cv.text((bx + bw - 14, by + 34), "", 12, TX)
+    cv.text((xa + PW // 2, by + bh + 28), "clic sur la canne : lancer · double-clic sur l'eau aussi", 14, T3,
+            anchor="ms")
+    cv.text((xa + 16, PY + PH - 16), "allumée : la barre apparaît ; éteinte : plus rien à l'écran", 14, T3)
+
+    # ---- B : double-clic seul
+    xb = xa + PW + 40
+    cv.text((xb, PY - 26), "B · le double-clic seul, un repère discret", 20, TX, weight="Medium")
+    water(xb, PY, PW, PH, 7)
+    tw = 260
+    tx0, ty0 = xb + (PW - tw) // 2, PY + 30
+    strip(tx0, ty0, tw, 40, 73)
+    cv.d.ellipse((tx0 + 14, ty0 + 15, tx0 + 24, ty0 + 25), fill=rgb(CL))
+    cv.text((tx0 + 34, ty0 + 26), "PÊCHE · 142 · appât 6:12", 13, TX)
+    cv.text((xb + PW // 2, PY + PH - 60), "double-clic droit n'importe où : lancer", 15, T2, anchor="ms")
+    cv.text((xb + 16, PY + PH - 16), "le plus léger : rien d'autre à l'écran", 14, T3)
+
+    # ---- C : panneau avec les prises
+    xc = xb + PW + 40
+    cw = W2 - 80 - xc
+    cv.text((xc, PY - 26), "C · un panneau avec les prises", 20, TX, weight="Medium")
+    water(xc, PY, cw, PH, 13)
+    pw, ph = 380, 360
+    px, py = xc + cw - pw - 20, PY + 30
+    strip(px, py, pw, ph, 75)
+    cv.label((px + 20, py + 34), "Hydre · pêche", color=CL)
+    icon(px + 20, py + 52, 52, (120, 150, 110), "rod")
+    cv.text((px + 86, py + 70), "Pêche  142 / 225", 16, TX, weight="Medium")
+    bar(px + 86, py + 80, 160, 142, 225, CL)
+    icon(px + pw - 62, py + 54, 36, (200, 170, 90), "lure")
+    cv.text((px + pw - 44, py + 106), "6:12", 13, GOLD, anchor="ms")
+    cv.text((px + 20, py + 140), "CETTE SÉANCE · 23 PRISES · 18 MIN", 11, T2)
+    cv.d.line((px + 20, py + 148, px + pw - 20, py + 148), fill=(70, 62, 50))
+    yy = py + 176
+    for name, n, col, q in (("Poisson-chat visqueux", 12, (150, 140, 110), "Q1"),
+                            ("Saumon d'argent", 7, (170, 180, 190), "Q1"),
+                            ("Huître solide", 3, (160, 150, 140), "Q1"),
+                            ("Coffre en fer cabossé", 1, (140, 110, 70), "Q2")):
+        icon(px + 20, yy - 20, 26, col, "fish")
+        cv.text((px + 56, yy - 2), name, 15, q)
+        cv.text((px + pw - 20, yy - 2), "x %d" % n, 14, T3, anchor="rs")
+        yy += 32
+    cv.text((px + 20, yy + 14), "zone : Côte des Murmures · eau de niveau 150", 13, T3)
+
+    # ---- réglages communs
+    sx0, sy0, sx1 = 80, 640, 1180
+    sy1 = H2 - 60
+    cv.d.rectangle((sx0, sy0, sx1, sy1), fill=rgb("bg"))
+    cv.label((sx0 + 24, sy0 + 34), "Réglages · mode pêche")
+    cv.hline(sx0 + 24, sx1 - 24, sy0 + 48)
+    yy = sy0 + 86
+    for lab, on in (("Lancer d'un double-clic droit", True),
+                    ("Son du bouchon plus fort, musique et ambiance baissées", True),
+                    ("Butin automatique pendant la pêche", True),
+                    ("Mettre la canne et l'appât en allumant", True),
+                    ("Remettre l'équipement d'avant en éteignant", True),
+                    ("Rappeler l'appât 30 s avant la fin", True),
+                    ("Éteindre seul après 5 min sans lancer", False)):
+        cv.d.rectangle((sx0 + 24, yy - 14, sx0 + 38, yy), fill=GOLD if on else None, outline=GOLD)
+        cv.text((sx0 + 50, yy), lab, 16, TX)
+        yy += 34
+    yy += 10
+    cv.text((sx0 + 24, yy), "Volume des effets pendant la pêche", 15, T2)
+    cv.d.line((sx0 + 330, yy - 5, sx0 + 630, yy - 5), fill=rgb("label"), width=2)
+    cv.d.line((sx0 + 330, yy - 5, sx0 + 600, yy - 5), fill=rgb(CL), width=2)
+    cv.d.ellipse((sx0 + 593, yy - 12, sx0 + 607, yy + 2), fill=(240, 240, 240))
+    cv.text((sx0 + 660, yy), "100 %", 15, TX)
+    cv.text((sx0 + 24, sy1 - 24), "Allumer : touche au choix (Raccourcis du jeu), clic sur l'icône du micro-menu, ou "
+            "/hydre peche", 14, T3)
+
+    # règles
+    rx = 1240
+    cv.text((rx, sy0 + 20), "Ce que le jeu permet", 20, TX, weight="Medium")
+    lines = [
+        "Lancer : un bouton protégé (sort Pêche) ; le double-clic",
+        "l'appelle le temps de la pêche, jamais en combat.",
+        "Le jeu ne laisse pas un addon ferrer seul :",
+        "le clic sur le bouchon reste au joueur.",
+        "",
+        "Son et butin : réglages du jeu notés et rendus",
+        "en éteignant le mode (ou en coupant le module).",
+        "",
+        "Canne et appât : hors combat seulement ;",
+        "l'équipement d'avant est remis en sortant.",
+        "",
+        "En combat : le mode se met en veille.",
+    ]
+    yy = sy0 + 60
+    for t in lines:
+        if t:
+            cv.text((rx, yy), t, 16, TX)
+        yy += 28
+    return cv.img
+
+
 def mockup_disenchant_value():
     """Vendre ou désenchanter (idée 11 de la ROADMAP, maquette du 17/12/2026) : panneau Désenchanter avec les prix
     d'Auctionator (relevé /hydre deprix : valeur désenchantée donnée par Auctionator, prix de tous les matériaux).
@@ -6442,7 +6609,6 @@ def mockup_edit_mode():
     cv.text((PX0 + 24, PY0 + 404), "Remettre à sa place", 20, "text2")
     cv.text((PX0 + 24, PY0 + 442), "Ses réglages (Leveling · Barre)", 20, "accent")
     return cv.img
-
 
 
 def mockup_edit_test():
@@ -13963,6 +14129,83 @@ def mockup_ui_merchant():
     return cv.img
 
 
+def _worldmap(cv, x, y, w, h):
+    """Fond de la carte du monde (maquette) : terrain, quelques repères, la flèche du joueur."""
+    cv.img.paste(_terrain(w, h), (x, y))
+    for px, py, col in ((0.32, 0.3, "gold"), (0.7, 0.24, "gold"), (0.55, 0.62, "gold"), (0.22, 0.7, "SHAMAN")):
+        cv.dot(int(x + w * px), int(y + h * py), 6, col)
+    cx, cy = x + w * 0.45, y + h * 0.52
+    cv.shape((cx - 12, cy - 14, cx + 13, cy + 15),
+             lambda d, ww, hh: d.polygon([(ww / 2, 0), (ww, hh), (ww / 2, hh * 0.72), (0, hh)], fill=255), "white")
+    cv.text((x + w * 0.62, y + h * 0.4), "Comté-du-Lac", 16, "white", anchor="ms")
+    cv.text((x + w * 0.3, y + h * 0.8), "Mine de Fargodeep", 14, "white", anchor="ms")
+
+
+def mockup_ui_worldmap():
+    """HydreUI : carte du monde (demande du joueur, 13/12/2026), rangée dans « Habillage » : la carte du jeu (WorldMapFrame)
+    habillée au style d'HydreUI ; la carte elle-même, ses repères et ses boutons restent ceux du jeu."""
+    W2, H2 = 1900, 1360
+    cv = _ui_canvas(W2, H2)
+    cv.label((60, 56), "HydreUI · carte du monde · à valider")
+    cv.hline(60, W2 - 60, 74)
+    cv.text((60, 124), "La carte du jeu habillée : cadre sombre fin, en-tête en petites capitales, coordonnées. Les "
+            "repères, les quêtes et le clic droit (revenir en arrière) restent ceux du jeu.", 17, "text2")
+
+    # A : fenêtre habillée
+    ax, ay = 80, 200
+    cv.text((ax, ay), "A  fenêtre : en-tête, chemin, coordonnées en bas", 22, "text")
+    wx, wy, ww, wh = ax, ay + 40, 820, 620
+    cv.d.rectangle((wx, wy, wx + ww, wy + wh), fill=rgb("bg"), outline=rgb("line2"), width=2)
+    cv.label((wx + 24, wy + 41), "Forêt d'Elwynn", 15)
+    # chemin cliquable (le jeu : menus de navigation)
+    cv.text((wx + 330, wy + 42), "Azeroth  ›  Royaumes de l'Est  ›  Elwynn",
+            15, "text3")
+    for i, (name, size) in enumerate((("Close32", 18), ("Move32", 18))):
+        cv.icon(name, int(wx + ww - 32 - i * 40 - size / 2), int(wy + 34 - size / 2), size, "accent")
+    cv.hline(wx + 2, wx + ww - 2, wy + 68, "line2")
+    mx, my, mw, mh = wx + 2, wy + 70, ww - 4, wh - 70 - 46
+    _worldmap(cv, mx, my, mw, mh)
+    cv.hline(wx + 2, wx + ww - 2, wy + wh - 46, "line2")
+    fy = wy + wh - 16
+    cv.label((wx + 24, fy), "Toi", 13)
+    cv.text((wx + 70, fy), "42.6 · 65.3", 16, "text")
+    cv.label((wx + 200, fy), "Souris", 13)
+    cv.text((wx + 280, fy), "51.2 · 30.8", 16, "text")
+    cv.text((wx + ww - 24, fy), "niv. 10 à 20", 15, "text3", anchor="rs")
+
+    # B : carte seule
+    bx, by = 980, 200
+    cv.text((bx, by), "B  carte seule : liseré fin, textes posés sur la carte", 22, "text")
+    bw, bh = 820, 620
+    cv.d.rectangle((bx - 2, by + 38, bx + bw + 2, by + 40 + bh + 2), fill=rgb("line2"))
+    _worldmap(cv, bx, by + 40, bw, bh)
+    cv.rrect((bx + 12, by + 52, bx + 330, by + 96), 6, "#060607", alpha=170)
+    cv.label((bx + 26, by + 81), "Forêt d'Elwynn", 15, color="text")
+    cv.text((bx + 230, by + 81), "niv. 10 à 20", 13, "text3")
+    cv.rrect((bx + bw - 52, by + 52, bx + bw - 12, by + 92), 6, "#060607", alpha=170)
+    cv.icon("Close32", bx + bw - 41, by + 62, 18, "accent")
+    cv.rrect((bx + bw - 270, by + 40 + bh - 46, bx + bw - 12, by + 40 + bh - 12), 6, "#060607", alpha=170)
+    cv.text((bx + bw - 24, by + 40 + bh - 22), "toi 42.6 · 65.3   souris 51.2 · 30.8", 15, "text", anchor="rs")
+    cv.text((bx, by + bh + 74), "chemin (Azeroth › ...) : au survol de l'en-tête", 15, "text3")
+
+    # réglages
+    y = 960
+    cv.hline(60, W2 - 60, y - 30, "line")
+    r = _Rows(cv, 80, 900, y)
+    r.section("Carte du monde", first=True)
+    r.row("Montrer", None, _ui_switch, True)
+    r.row("Taille", "la carte du jeu en fenêtre", _ui_slider, 0.5, "80 %")
+    r.row("Coordonnées", "toi et la souris", _ui_switch, True)
+    r2 = _Rows(cv, 1000, W2 - 80, y)
+    r2.section("Quand tu bouges", first=True)
+    r2.row("Plus transparente", "on voit le jeu à travers", _ui_switch, True)
+    r2.row("Opacité", "en mouvement", _ui_slider, 0.5, "50 %")
+
+    cv.text((60, H2 - 30), "Se place et se règle au mode édition. Couper l'élément : /reload, la carte du jeu revient "
+            "telle quelle.", 16, "text3")
+    return cv.img
+
+
 def main() -> int:
     for name, fn in (("maquette-modules.png", mockup_modules), ("maquette-reglages.png", mockup_settings),
                      ("maquette-personnages.png", mockup_characters), ("maquette-tresor.png", mockup_treasure),
@@ -14020,7 +14263,7 @@ def main() -> int:
                      ("maquette-progression-barre-xp-parchemin.png", mockup_xp_bar_parchment),
                      ("maquette-icones-rongees.png", mockup_icons_grunge),
                      ("maquette-reparations.png", mockup_repairs), ("maquette-metiers-hv.png", mockup_ah_list),
-                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-bandeau-rappels.png", mockup_header_reminders), ("maquette-sacs-artisanat.png", mockup_bag_crafting), ("maquette-objets-a-ouvrir.png", mockup_open_items), ("maquette-consommables.png", mockup_consumables), ("maquette-courrier-carnet.png", mockup_mail_book), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
+                     ("maquette-bandeau-composants.png", mockup_header_components), ("maquette-bandeau-rappels.png", mockup_header_reminders), ("maquette-sacs-artisanat.png", mockup_bag_crafting), ("maquette-objets-a-ouvrir.png", mockup_open_items), ("maquette-consommables.png", mockup_consumables), ("maquette-courrier-carnet.png", mockup_mail_book), ("maquette-mode-peche.png", mockup_fishing), ("maquette-desenchanter-valeur.png", mockup_disenchant_value),
                      ("maquette-micro-menu-lfg.png", mockup_micro_lfg_icon),
                      ("maquette-micro-menu-heritage.png", mockup_micro_heritage_icon),
                      ("maquette-micro-menu-curator.png", mockup_micro_curator_icon),
@@ -14087,7 +14330,8 @@ def main() -> int:
                      ("maquette-ui-groupes-onglets.png", mockup_ui_group_tabs),
                      ("maquette-ui-durabilite.png", mockup_ui_durability),
                      ("maquette-ui-fenetre-butin.png", mockup_ui_loot_window),
-                     ("maquette-ui-marchand.png", mockup_ui_merchant)):
+                     ("maquette-ui-marchand.png", mockup_ui_merchant),
+                     ("maquette-ui-carte.png", mockup_ui_worldmap)):
         # noms donnés en arguments : seulement ces maquettes (ex. make_mockups.py ui-cadres-sous)
         if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
             continue

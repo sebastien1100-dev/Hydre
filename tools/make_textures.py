@@ -903,6 +903,12 @@ def micro_icon(kind):
                 d.polygon([P(*q) for q in pts], fill=0)
                 path(*(pts + [pts[0]]))
             path((0, -0.62), (0.24, -0.25), (0, 0.12), (-0.24, -0.25), (0, -0.62))
+        elif kind == "fish":  # mode pêche : canne, ligne et hameçon (0.7.186, docs/maquette-mode-peche.png, A)
+            path((-0.95, 0.95), (0.75, -0.95))
+            path((0.75, -0.95), (0.75, 0.25))
+            a, z = P(0.35, 0.05), P(0.75, 0.55)
+            d.arc((a[0], a[1], z[0], z[1]), 0, 180, fill=255, width=round(w))
+            path((0.35, 0.3), (0.35, 0.12))
         elif kind == "help":  # point d'interrogation dans un rond
             ring(-0.95, -0.95, 0.95, 0.95)
             a, z = P(-0.35, -0.6), P(0.35, 0.1)
@@ -1319,7 +1325,7 @@ def textures():
         # icônes du micro-menu (module Interface, docs/maquette-micro-menu.png)
         **{"Micro" + k.capitalize() + "32": white_shape(32, micro_icon(k)) for k in
            ("char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags",
-            "menu", "prof", "help", "tidy", "lfg", "heritage", "curator")},
+            "menu", "prof", "help", "tidy", "lfg", "heritage", "curator", "fish")},
     }
 
 

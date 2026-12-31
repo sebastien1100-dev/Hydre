@@ -78,3 +78,10 @@
 1. Page LFG ouverte quelques minutes (mises à jour toutes les 20 s), sans être inscrit : survoler « Inscrire ».
    Une seule infobulle, avec le donjon choisi ; sans donjon choisi, l'infobulle dit d'en choisir un. Changer de
    donjon : l'infobulle suit. Aucune erreur Lua.
+
+## Rôle du druide à l'invitation (0.7.185)
+
+1. Druide, dégâts seul coché dans LFG : « Demander à rejoindre » un groupe ; invité : il arrive en dégâts (pas en
+   tank), dans le cadre du groupe et dans « Ton groupe ».
+2. Cocher tank et dégâts dans LFG, puis ouvrir la recherche de groupe du jeu : les mêmes rôles y sont cochés.
+3. Une classe sans tank (mage) : rien ne change. Aucune erreur Lua, aucun message « action bloquée ».

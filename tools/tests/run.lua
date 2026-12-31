@@ -38,6 +38,7 @@ local FILES = {
 	"Hydre/Modules/LFG/Calc.lua", -- recherche de groupe (calculs sans interface)
 	"Hydre/Modules/Buffs/Calc.lua", -- buffs à la volée (calculs sans interface)
 	"Hydre/Modules/Macros/Calc.lua", -- macros (calculs sans interface)
+	"Hydre/Modules/Peche/Calc.lua", -- mode pêche (calculs sans interface)
 }
 
 -- Charge l'addon et connecte le perso de W.state. keepDB : garde les sauvegardes (changement de perso).
@@ -1134,17 +1135,53 @@ test("progression : barre d'XP (parts de la barre, XP par heure de la séance)",
 	eq(X:SessionLength({}, 9000, false), 0, "aucune séance")
 end)
 
+test("pêche : appât, canne, niveau, double-clic, rappels, réglages du jeu", function()
+	local H = load()
+	local C = H.Peche.Calc
+	eq(C:BestLure({}), nil, "aucun appât dans les sacs")
+	local id, bonus = C:BestLure({ [6530] = 3, [6533] = 1, [6529] = 9 })
+	eq(id, 6533, "le meilleur appât des sacs")
+	eq(bonus, 100, "son bonus")
+	eq(C:BestLure({ [6533] = 0, [6530] = 2 }), 6530, "un appât à 0 n'est pas proposé")
+	eq(C:IsPole(2, 20), true, "canne à pêche")
+	eq(C:IsPole(2, 7), false, "épée : pas une canne")
+	local k, n = C:Skill(142, 225)
+	eq(k, "left", "sous le plafond")
+	eq(n, 83, "points avant le plafond")
+	eq(C:Skill(225, 225), "cap", "plafond atteint")
+	eq(C:Skill(375, 375), "max", "dernier rang plein")
+	eq(C:Skill(nil, nil), nil, "Pêche non apprise")
+	eq(C:IsDouble(10, 10.3), true, "deux clics en 0,3 s")
+	eq(C:IsDouble(10, 10.6), false, "trop lents")
+	eq(C:IsDouble(nil, 10), false, "premier clic")
+	eq(C:Clock(372), "6:12", "temps de l'appât")
+	eq(C:Clock(-4), "0:00", "jamais négatif")
+	eq(C:LureAlert(31, 29), "soon", "passe sous 30 s")
+	eq(C:LureAlert(29, 28), nil, "rappel une seule fois")
+	eq(C:LureAlert(1, 0), "gone", "appât terminé")
+	eq(C:LureAlert(0, 600), nil, "appât posé")
+	eq(C:Idle(100, 399), false, "moins de 5 min")
+	eq(C:Idle(100, 400), true, "5 min sans lancer")
+	local cv = C:CVars({ volume = 50 })
+	eq(cv.Sound_SFXVolume, "0.50", "volume des effets")
+	eq(cv.Sound_MusicVolume, "0", "musique coupée")
+	eq(cv.autoLootDefault, "1", "butin automatique")
+	cv = C:CVars({ sound = false, loot = false })
+	eq(next(cv), nil, "rien de changé si tout est décoché")
+end)
+
 test("interface : micro-menu (côtés, raccourcis possibles, latence, heure)", function()
 	local H = load()
 	local C = H.Interface.Calc
 	local db = C:Normalize({})
-	eq(#db.left, 9, "neuf raccourcis à gauche par défaut")
+	eq(#db.left, 10, "dix raccourcis à gauche par défaut")
 	eq(db.left[8], "heritage", "Héritage avant Curator")
-	eq(db.left[9], "curator", "Curator au bout de gauche")
+	eq(db.left[9], "curator", "Curator avant la pêche")
+	eq(db.left[10], "fish", "pêche au bout de gauche")
 	eq(db.left[2], "hydreui", "HydreUI juste après Hydre")
 	eq(db.right[1], "mail", "courrier contre l'heure à droite")
 	db = C:Normalize({ left = { "char", "char", "inconnu", "map" }, right = { "map", "bags" }, hydreuiAdded = true,
-		heritageAdded = true, curatorAdded = true })
+		heritageAdded = true, curatorAdded = true, fishAdded = true })
 	eq(table.concat(db.left, ","), "char,map", "doublons et inconnus retirés")
 	eq(table.concat(db.right, ","), "bags", "un raccourci n'est que d'un côté")
 	local function avail(k) return k ~= "prof" end
@@ -1152,28 +1189,37 @@ test("interface : micro-menu (côtés, raccourcis possibles, latence, heure)", f
 	local p = C:Possible(C:Normalize({}), avail)
 	eq(table.concat(p, ","), "group,help,tidy,lfg", "possibles : ni sur la barre ni absents")
 	-- barre déjà réglée avant 0.7.98 : HydreUI posé une fois après Hydre, puis laissé où le joueur le met
-	db = C:Normalize({ left = { "char" }, right = { "mail", "hydre", "bags" } })
+	db = C:Normalize({ left = { "char" }, right = { "mail", "hydre", "bags" }, fishAdded = true })
 	eq(table.concat(db.right, ","), "mail,hydre,hydreui,bags", "HydreUI ajouté après Hydre, du même côté")
 	table.remove(db.right, 3)
 	db = C:Normalize(db)
 	eq(table.concat(db.right, ","), "mail,hydre,bags", "retiré par le joueur : pas remis")
-	db = C:Normalize({ left = { "char" }, right = { "mail" } })
+	db = C:Normalize({ left = { "char" }, right = { "mail" }, fishAdded = true })
 	eq(db.left[1], "hydreui", "sans Hydre sur la barre : en tête de gauche")
 	-- barre déjà réglée avant 0.7.140 : Héritage posé une fois au bout de gauche, puis laissé où le joueur le met
-	db = C:Normalize({ left = { "char", "map" }, right = { "mail" }, hydreuiAdded = true, curatorAdded = true })
+	db = C:Normalize({ left = { "char", "map" }, right = { "mail" }, hydreuiAdded = true, curatorAdded = true,
+		fishAdded = true })
 	eq(table.concat(db.left, ","), "char,map,heritage", "Héritage ajouté au bout de gauche")
 	db.left = { "char", "map" }
 	db = C:Normalize(db)
 	eq(table.concat(db.left, ","), "char,map", "retiré par le joueur : pas remis")
-	db = C:Normalize({ left = { "char" }, right = { "heritage", "mail" }, hydreuiAdded = true, curatorAdded = true })
+	db = C:Normalize({ left = { "char" }, right = { "heritage", "mail" }, hydreuiAdded = true, curatorAdded = true,
+		fishAdded = true })
 	eq(table.concat(db.right, ","), "heritage,mail", "déjà sur la barre : pas en double")
 	-- barre déjà réglée avant 0.7.167 : Curator posé une fois au bout de gauche (montré seulement si l'addon est là)
-	db = C:Normalize({ left = { "char" }, right = { "mail" }, hydreuiAdded = true, heritageAdded = true })
+	db = C:Normalize({ left = { "char" }, right = { "mail" }, hydreuiAdded = true, heritageAdded = true,
+		fishAdded = true })
 	eq(table.concat(db.left, ","), "char,curator", "Curator ajouté au bout de gauche")
 	db.left = { "char" }
 	eq(table.concat(C:Normalize(db).left, ","), "char", "Curator retiré par le joueur : pas remis")
 	eq(table.concat(C:Shown({ "char", "curator" }, function(k) return k ~= "curator" end), ","), "char",
 		"Curator absent : pas montré")
+	-- barre déjà réglée avant 0.7.186 : la pêche posée une fois au bout de gauche
+	db = C:Normalize({ left = { "char" }, right = { "mail" }, hydreuiAdded = true, heritageAdded = true,
+		curatorAdded = true })
+	eq(table.concat(db.left, ","), "char,fish", "pêche ajoutée au bout de gauche")
+	db.left = { "char" }
+	eq(table.concat(C:Normalize(db).left, ","), "char", "pêche retirée par le joueur : pas remise")
 	eq(C:LatencyColor(48), "gain", "latence basse")
 	eq(C:LatencyColor(220), "gold", "latence moyenne")
 	eq(C:LatencyColor(400), "loss", "latence haute")

@@ -399,6 +399,12 @@ local function buildPage(frame)
 			if key == "scale" then applyFonts() end
 		end
 	end
+	-- rangé sous « Habillage » : l'élément s'allume en tête de sa page
+	c.on = Widgets:Switch(frame, function(v)
+		if UI.Elements:Set("infobulles", v) then UI:Print(L.RELOAD_NEEDED) end
+	end)
+	rows:Row(L.UF_SHOW, nil, c.on)
+	rows:Gap()
 	rows:Section(L.TT_NAME)
 	c.unit = Widgets:Switch(frame, set("unit"))
 	rows:Row(L.TT_UNIT, L.TT_UNIT_DESC, c.unit)
@@ -416,6 +422,7 @@ end
 
 local function showPage(frame)
 	local s, c = S(), frame.controls
+	c.on:SetChecked(UI.Elements:IsWanted("infobulles"))
 	c.unit:SetChecked(s.unit and true or false)
 	c.ids:SetChecked(s.ids and true or false)
 	c.scale:SetValue(s.scale or 100)
@@ -430,6 +437,7 @@ el = UI.Elements:Register({
 	name = L.TT_NAME,
 	desc = L.TT_DESC,
 	order = 35,
+	parent = "habillage", -- rangées sous « Habillage » (0.48.0)
 	default = false,
 	reload = true, -- l'habillage du jeu ne revient qu'après un /reload
 	settings = { unit = true, ids = false, scale = 100, menus = true }, -- et pos = { point, x, y }

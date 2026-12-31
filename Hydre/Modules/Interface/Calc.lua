@@ -10,7 +10,7 @@ C.LEFT = { "hydre", "hydreui", "char", "book", "talents", "quests", "map", "heri
 C.RIGHT = { "mail", "hearth", "social", "guild", "bags", "reload", "menu" }
 -- Tous les raccourcis connus, dans l'ordre de la ligne « Raccourcis possibles ».
 C.ALL = { "hydre", "hydreui", "char", "book", "talents", "quests", "map", "mail", "hearth", "social", "guild", "bags", "reload",
-	"menu", "group", "prof", "help", "tidy", "lfg", "heritage", "curator" }
+	"menu", "group", "prof", "help", "tidy", "lfg", "heritage", "curator", "fish" }
 
 local function copy(list)
 	local out = {}
@@ -59,6 +59,11 @@ function C:Normalize(db)
 	if not db.curatorAdded then
 		db.curatorAdded = true
 		if not seen.curator then table.insert(db.left, "curator") end
+	end
+	-- raccourci du mode pêche (0.7.186, demande du joueur) : pareil ; montré seulement quand le module Pêche est actif
+	if not db.fishAdded then
+		db.fishAdded = true
+		if not seen.fish then table.insert(db.left, "fish") end
 	end
 	return db
 end

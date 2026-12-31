@@ -2,6 +2,25 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.49.0 · 13/12/2026
+
+- Nouvelle « Carte du monde », rangée dans « Habillage » (coupée au départ) : la carte du jeu dans un cadre sombre à
+  liseré fin, le nom de la zone en petites capitales et le chemin cliquable (Azeroth › ...) en haut, nos icônes
+  fermer et agrandir, tes coordonnées et celles de la souris en bas. Réglages : taille, coordonnées, plus
+  transparente quand tu bouges (avec son opacité). Le journal des quêtes collé à la carte prend le même habillage
+  (sans parchemin ni cadre doré), le bouton des filtres de la carte passe dans l'en-tête.
+- Nouvelle commande /hui carte : relève le plan de la carte ouverte dans la sauvegarde.
+
+## 0.48.1 · 13/12/2026
+
+- La Fenêtre des marchands est rangée aussi dans « Habillage », avec sa page (« Montrer »).
+
+## 0.48.0 · 13/12/2026
+
+- Nouveau tiroir « Habillage » dans le menu de gauche : Minimap, Durabilité, Infobulles, Jets de butin et Fenêtre de
+  butin y sont rangés ; chacun s'allume en tête de sa page (« Montrer »). Couper « Habillage » dans « Éléments »
+  les coupe tous.
+
 ## 0.47.4 · 13/12/2026
 
 - Fenêtre d'HydreUI : la liste « Éléments » dépassait sous la fenêtre ; elle défile maintenant à la molette. Le menu
