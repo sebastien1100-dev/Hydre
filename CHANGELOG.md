@@ -2,6 +2,10 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.188 · 31/12/2026
+
+- Micro-menu : l'icône des Métiers est maintenant une enclume et son marteau (le marteau seul se reconnaissait mal).
+
 ## 0.7.187 · 31/12/2026
 
 - Micro-menu : un clic sur l'heure ouvre le calendrier du jeu, un nouveau clic le ferme (rappelé dans son infobulle).

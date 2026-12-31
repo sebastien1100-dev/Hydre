@@ -96,6 +96,11 @@
 3. Survol : « Héritage », « touche Y », la phrase d'aide ; icône en couleur de classe, blanche au survol. Aucune
    erreur Lua, aussi en combat.
 
+## Icône des Métiers (0.7.188)
+
+1. Raccourci Métiers du micro-menu : une enclume et son marteau, couleur de classe, blanche au survol ; lisible à 20 px comme
+   à 50 px. Clic : la fenêtre des métiers du jeu s'ouvre toujours.
+
 ## Calendrier au clic sur l'heure (0.7.187)
 
 1. /reload, survol de l'heure : « Clic : le calendrier » en bas de l'infobulle.

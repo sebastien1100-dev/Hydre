@@ -869,9 +869,16 @@ def micro_icon(kind):
         elif kind == "menu":  # trois traits
             for y in (-0.55, 0, 0.55):
                 path((-0.82, y), (0.82, y))
-        elif kind == "prof":  # marteau
-            path((-0.62, 0.88), (0.2, -0.1))
-            path((-0.05, -0.75), (0.55, -0.95), (0.95, -0.35), (0.35, -0.15), (-0.05, -0.75))
+        elif kind == "prof":  # enclume pleine et marteau (0.7.188, docs/maquette-micro-menu-metiers.png, C ; avant, un
+            # marteau seul, peu lisible)
+            pts = [(x, y * 0.72 + 0.36) for x, y in (
+                (-0.42, -0.62), (0.98, -0.62), (0.98, -0.2), (0.38, 0.02), (0.38, 0.38), (0.72, 0.8), (-0.6, 0.8),
+                (-0.26, 0.38), (-0.26, 0.08), (-0.62, -0.08), (-1.0, -0.5), (-0.42, -0.5))]
+            d.polygon([P(*q) for q in pts], fill=255)
+            for i, q in enumerate(pts):  # coins arrondis
+                _round_line(d, P(*q), P(*pts[(i + 1) % len(pts)]), w * 0.6)
+            path((-0.15, -0.62), (0.8, -0.98))
+            _round_line(d, P(-0.42, -0.8), P(-0.22, -0.36), w * 2)
         elif kind == "tidy":  # ranger le compte : deux caisses et une flèche de l'une à l'autre
             for x0 in (-0.95, 0.25):
                 path((x0, 0.2), (x0 + 0.7, 0.2), (x0 + 0.7, 0.9), (x0, 0.9), (x0, 0.2))
