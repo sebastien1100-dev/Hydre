@@ -19,7 +19,7 @@ local LW, CX, CW, RX = 200, 225, 395, 645 -- colonne de gauche ; colonne du mili
 local COL_Y = 128                         -- étiquettes des colonnes
 local CARD_H, SOLO_H, ROW_H, SIDE_H, OTHER_H = 82, 42, 22, 34, 26
 local TILE, TILE_STEP = 28, 33 -- membres et places libres des cartes (agrandis à la demande du joueur)
-local MAX_REQ, MAX_MET = 3, 4
+local MAX_REQ = 3
 -- cartes montrées au plus (le titre garde le nombre total) : des centaines de groupes avec plusieurs langues
 local MAX_FIT, MAX_OTHER, MAX_SOLO = 30, 20, 30
 local ROLE_TEX = { tank = "roleTank", heal = "roleHeal", dps = "roleDps" }
@@ -267,6 +267,7 @@ local function buildParty(root)
 	band:SetSize(PARTY_W, 48)
 	band.label = Widgets:Label(band, "")
 	band.label:SetPoint("TOPLEFT", 0, 0)
+	fit(band.label, PARTY_W) -- nom du chef trop long : coupé avant « Je cherche » (0.7.191)
 	band.tiles, band.slots = {}, {}
 	band.need = Widgets:Text(band, "text", "text")
 	-- ton rôle dans le groupe : clic, menu des rôles de ta classe
@@ -526,13 +527,31 @@ local function tile(card, i, size)
 	return t
 end
 
+-- Clic droit : message privé vers le joueur de la ligne (0.7.192). frame.tell = son nom, remis à chaque remplissage ;
+-- nil quand le jeu ne le donne pas (le clic ne fait rien et l'infobulle n'en parle pas).
+local function tellOnRightClick(frame)
+	frame:SetScript("OnMouseUp", function(self, button)
+		if button == "RightButton" and self.tell and self:IsMouseOver() then
+			Widgets:HideTooltip(self)
+			S:Tell(self.tell)
+		end
+	end)
+end
+
+-- Texte d'infobulle suivi de « Clic droit : lui écrire », si c'est possible.
+local function withTellHint(self, text)
+	if not self.tell then return text end
+	return (text and text ~= "") and (text .. "\n\n" .. L.LFG_TELL_TIP) or L.LFG_TELL_TIP
+end
+
 local function partyTip(self)
 	local e = self.e
 	if not e then return end
 	local cls = e.class and (_G.LOCALIZED_CLASS_NAMES_MALE or {})[e.class] or "?"
 	local role = L["LFG_ROLE_" .. e.role:upper()] .. (e.guessed and (" " .. L.LFG_PARTY_GUESSED) or "")
 	Widgets:ShowTooltip(self, T:Wrap(e.name or L.LFG_UNKNOWN, e.class or "text"),
-		L.LFG_PARTY_TIP:format(cls, e.level or 0, role))
+		L.LFG_PARTY_TIP:format(cls, e.level or 0, role)
+		.. (e.name and ("\n\n" .. (e.me and L.LFG_PARTY_CLICK_ME or L.LFG_PARTY_CLICK)) or ""))
 end
 
 local function partyTile(band, i)
@@ -560,11 +579,17 @@ local function partyTile(band, i)
 	b.dot:SetSize(4, 4)
 	b.dot:SetPoint("TOP", b, "BOTTOM", -3, -1)
 	b.dot:SetColorTexture(T:RGB("accent"))
-	-- clic : rôle suivant que sa classe peut tenir ; clic droit : rôle du jeu ou deviné
+	-- clic : rôle suivant que sa classe peut tenir ; Maj + clic (clic droit sur toi) : rôle du jeu ou deviné ;
+	-- clic droit sur un autre : message privé (0.7.192)
 	b:SetScript("OnClick", function(self, button)
 		local e = self.e
 		if not (e and e.name) then return end
-		if button == "RightButton" then
+		if button == "RightButton" and not e.me then
+			Widgets:HideTooltip(self)
+			S:Tell(e.name)
+			return
+		end
+		if button == "RightButton" or _G.IsShiftKeyDown() then
 			module.db.partyRoles[e.name] = nil
 		else
 			local k = M.ORDER[e.role] or 0
@@ -647,7 +672,7 @@ local function cardTip(self)
 		lines[#lines + 1] = "\n" .. T:Wrap(L.LFG_BUFFS_TIP:format(table.concat(names, ", ")), "gain")
 	end
 	local a = S:Activity(r.activity)
-	Widgets:ShowTooltip(self, a and a.full or L.LFG_TITLE, table.concat(lines, "\n"))
+	Widgets:ShowTooltip(self, a and a.full or L.LFG_TITLE, withTellHint(self, table.concat(lines, "\n")))
 end
 
 local function card(i)
@@ -694,6 +719,7 @@ local function card(i)
 	fade:SetDuration(0.45)
 	c.pulse = pulse
 	c:EnableMouse(true)
+	tellOnRightClick(c)
 	c:SetScript("OnEnter", cardTip)
 	c:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
 	Widgets:SetTooltip(c.ask, L.LFG_ASK, L.LFG_ASK_TIP)
@@ -713,7 +739,7 @@ local function flash(c, r)
 end
 
 local function fillCard(c, r, roles, dim, requests)
-	c.r = r
+	c.r, c.tell = r, r.leader
 	local new = r.new and not dim
 	c:SetBorderColor(new and "accent" or "line2")
 	c.newTag:SetShown(new)
@@ -785,6 +811,7 @@ local function otherRow(i)
 	o.line:SetPoint("BOTTOMLEFT")
 	o.line:SetPoint("BOTTOMRIGHT")
 	o:EnableMouse(true)
+	tellOnRightClick(o)
 	o:SetScript("OnEnter", cardTip)
 	o:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
 	list[i] = o
@@ -792,7 +819,7 @@ local function otherRow(i)
 end
 
 local function fillOther(o, r, party)
-	o.r, o.buffList = r, nil
+	o.r, o.buffList, o.tell = r, nil, r.leader
 	o.leader:SetText(r.leader or r.leaderSecret or L.LFG_UNKNOWN)
 	for _, t in ipairs(o.tiles) do t:Hide() end
 	for _, s in ipairs(o.slots) do s:Hide() end
@@ -828,13 +855,13 @@ local function soloRow(i)
 	r.icon:SetPoint("LEFT", 0, 0)
 	r.name = Widgets:Text(r, "text", "text")
 	r.name:SetPoint("TOPLEFT", 32, -5)
-	fit(r.name, 170)
+	fit(r.name, 160)
 	r.sub = Widgets:Text(r, "small", "text3")
 	r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
-	r.roles = {}
+	r.roles = {} -- sur la ligne du nom : le texte du dessous peut passer sous les icônes (0.7.191)
 	for k = 1, 3 do
 		r.roles[k] = roleIcon(r, 11)
-		r.roles[k]:SetPoint("LEFT", 200 + (k - 1) * 16, 0)
+		r.roles[k]:SetPoint("LEFT", r, "TOPLEFT", 200 + (k - 1) * 16, -12)
 	end
 	r.invite = Widgets:Button(r, L.LFG_INVITE, false, function(self)
 		local row = self:GetParent()
@@ -860,8 +887,11 @@ local function soloRow(i)
 	r.line:SetPoint("BOTTOMLEFT")
 	r.line:SetPoint("BOTTOMRIGHT")
 	r:EnableMouse(true)
+	tellOnRightClick(r)
 	r:SetScript("OnEnter", function(self)
-		if self.r and self.r.comment ~= "" then Widgets:ShowTooltip(self, self.r.leader or "?", self.r.comment) end
+		if not self.r then return end
+		local text = withTellHint(self, self.r.comment)
+		if text and text ~= "" then Widgets:ShowTooltip(self, self.r.leader or "?", text) end
 	end)
 	r:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
 	list[i] = r
@@ -951,14 +981,13 @@ local function refreshCentre(roles, requests, party)
 		for i, r in ipairs(split.solo) do
 			if i > MAX_SOLO then break end
 			local row = soloRow(i)
-			row.r = r
+			row.r, row.tell = r, r.leader
 			-- en groupe : trait vert s'il comble un rôle qui manque, grisé si ses rôles sont pris ou s'il est trop bas
 			local good = party and r.forUs == "need"
 			local dimmed = party and (r.forUs == "have" or r.forUs == "low")
 			row.hl:SetShown(r.new == true)
 			row.bar:SetShown(r.new == true or good == true)
 			row.bar:SetColorTexture(T:RGB(r.new and "accent" or "gain"))
-			row.newTag:SetShown(r.new == true)
 			row.icon:SetClass(r.class)
 			row.icon:SetAlpha(dimmed and 0.5 or 1)
 			row.name:SetText(r.leader or r.leaderSecret or L.LFG_UNKNOWN)
@@ -975,7 +1004,6 @@ local function refreshCentre(roles, requests, party)
 					tag = L.LFG_SOLO_LOW:format(a and a.name or "?")
 				end
 				row.sub:SetText(L.LFG_LEVEL_N:format(r.level or 0) .. (tag and (" · " .. tag) or ""))
-				fit(row.sub, 195)
 			else
 				row.sub:SetText(L.LFG_SOLO_SUB:format(cls:lower(), r.level or 0))
 			end
@@ -990,6 +1018,18 @@ local function refreshCentre(roles, requests, party)
 			local done = r.leader and requests[r.leader]
 			row.invite:SetShown(canInvite and r.leader ~= nil and not done)
 			row.invited:SetShown(done ~= nil)
+			-- texte coupé avant « nouveau », « Inviter » ou « invité », jamais dessous (0.7.191)
+			local right = CW
+			if row.invite:IsShown() then
+				row.invite:SetWidth(math.ceil(row.invite.label:GetStringWidth()) + 28) -- la taille du texte a pu changer
+				right = right - row.invite:GetWidth()
+			end
+			if done then right = right - 12 - row.invited:GetStringWidth() end
+			-- grands textes : « nouveau » caché s'il n'a pas la place (le fond éclairé et le trait restent)
+			local tag = r.new == true and 260 + row.newTag:GetStringWidth() + 8 <= right
+			row.newTag:SetShown(tag)
+			if tag then right = 260 end
+			fit(row.sub, right - 32 - 8)
 			row:ClearAllPoints()
 			row:SetPoint("TOPLEFT", 0, -y)
 			row:SetPoint("TOPRIGHT", 0, -y)
@@ -1031,6 +1071,7 @@ local function sideRow(list, i)
 	line:SetPoint("BOTTOMLEFT")
 	line:SetPoint("BOTTOMRIGHT")
 	r:EnableMouse(true)
+	tellOnRightClick(r)
 	r:SetScript("OnLeave", function(self) Widgets:HideTooltip(self) end)
 	list[i] = r
 	return r
@@ -1059,6 +1100,7 @@ local function refreshRight()
 		if i > MAX_REQ then break end
 		local r = sideRow(page.reqRows, i)
 		local q = e.r
+		r.tell = e.name
 		r.name:SetText(e.name)
 		r.name:SetTextColor(T:RGB(q.class or "text"))
 		local since = Hydre:FormatDuration(now - (q.t or now))
@@ -1076,7 +1118,7 @@ local function refreshRight()
 		local where = a and a.name or ""
 		r.sub:SetText(q.reply and (where .. (where ~= "" and " · " or "") .. L.LFG_QUOTE:format(q.reply)) or where)
 		r:SetScript("OnEnter", function(self)
-			if q.reply then Widgets:ShowTooltip(self, e.name, q.reply) end
+			Widgets:ShowTooltip(self, e.name, withTellHint(self, q.reply))
 		end)
 		r:ClearAllPoints()
 		r:SetPoint("TOPLEFT", RX, -y)
@@ -1096,7 +1138,10 @@ local function refreshRight()
 	for _, r in ipairs(page.metRows) do r:Hide() end
 	y = page.metY + 26
 	local met = M:SortedMet(module.db.met)
-	local maxMet = MAX_MET + Hydre.Window:ExtraRows(SIDE_H + 2) -- plus si la fenêtre est allongée (0.7.190)
+	-- autant de lignes entières que la page en contient, 8 de marge en bas (0.7.191 : la dernière était coupée)
+	local height = page:GetHeight() or 0
+	if height < 100 then height = 547 end -- tout premier affichage : taille pas encore calculée
+	local maxMet = math.max(1, math.floor((height - y - 8 + 2) / (SIDE_H + 2)))
 	for i, x in ipairs(met) do
 		if i > maxMet then break end
 		local r = sideRow(page.metRows, i)
@@ -1115,7 +1160,7 @@ local function refreshRight()
 			end
 		end
 		local e = x.e
-		r.who = x.name
+		r.who, r.tell = x.name, x.name
 		r.name:SetText(x.name)
 		r.name:SetTextColor(T:RGB(e.class or "text"))
 		r.right:SetText("")
@@ -1127,7 +1172,7 @@ local function refreshRight()
 			b.tex:SetVertexColor(T:RGB(on and "gold" or "label"))
 		end
 		local full = r.sub:GetText()
-		r:SetScript("OnEnter", function(self) Widgets:ShowTooltip(self, x.name, full) end)
+		r:SetScript("OnEnter", function(self) Widgets:ShowTooltip(self, x.name, withTellHint(self, full)) end)
 		r:ClearAllPoints()
 		r:SetPoint("TOPLEFT", RX, -y)
 		r:SetPoint("TOPRIGHT", 0, -y)
@@ -1164,7 +1209,7 @@ local function buildRight(root)
 	root.reqNone = Widgets:Text(root, "small", "text3", L.LFG_REQ_NONE)
 	root.reqNone:SetPoint("TOPLEFT", RX, -(COL_Y + 28))
 	-- mon message
-	local my = COL_Y + 26 + MAX_REQ * (SIDE_H + 2) + 12
+	local my = COL_Y + 26 + MAX_REQ * (SIDE_H + 2) + 6
 	head(L.LFG_MESSAGE, my)
 	local box = CreateFrame("Frame", nil, root)
 	box:SetPoint("TOPLEFT", RX, -(my + 26))
@@ -1211,7 +1256,7 @@ local function buildRight(root)
 	root.msgLang = Widgets:Text(box, "small", "text3", L.LFG_ENGLISH)
 	root.msgLang:SetPoint("BOTTOMRIGHT", -8, 4)
 	-- joueurs croisés
-	root.metY = my + 26 + 58 + 22
+	root.metY = my + 26 + 58 + 14
 	head(L.LFG_MET, root.metY)
 	root.metRows = {}
 	root.metNone = Widgets:Text(root, "small", "text3", L.LFG_MET_NONE)

@@ -241,7 +241,7 @@ local function readResult(id)
 			local name = readable(p.name)
 			local role = readable(p.assignedRole)
 			local m = {
-				name = type(name) == "string" and name or nil,
+				name = type(name) == "string" and name ~= "" and name or nil,
 				class = readable(p.classFilename),
 				level = tonumber(readable(p.level)),
 				role = type(role) == "string" and M.ROLE_OF[role] or nil,
@@ -367,9 +367,31 @@ local function whisper(name, msg)
 end
 
 -- Rien n'est parti : la fenêtre de chuchotement du jeu s'ouvre vers le chef, le joueur écrit lui-même.
+-- Le nom entier est donné comme destinataire (comme le jeu le fait pour un ami Battle.net) : « /w Prénom Nom », écrit par
+-- SendTell, serait coupé au prénom pour un joueur inconnu, et le message partirait à quelqu'un d'autre (0.7.192).
 local function openTell(name)
 	local CFU = _G.ChatFrameUtil
+	local done = CFU and pcall(function()
+		local box = CFU.ChooseBoxForSend()
+		local active = box == CFU.GetActiveWindow()
+		if active then box:SetText("") end -- un texte commencé pour quelqu'un d'autre ne part pas à ce joueur
+		box:SetTellTarget(name)
+		box:SetChatType("WHISPER")
+		-- fenêtre donnée : sinon la saisie d'une communauté ouverte pourrait prendre la place
+		if active then box:UpdateHeader() else CFU.OpenChat("", box.chatFrame or box:GetParent()) end
+	end)
+	if done then return end
+	if name:find(" ", 1, true) then
+		Hydre:Print(L.LFG_TELL_FAILED:format(name))
+		return
+	end
 	if not (CFU and call(CFU.SendTell, name)) then call(_G.ChatFrame_SendTell, name) end
+end
+
+-- Clic droit sur un joueur du LFG (0.7.192) : message privé ouvert vers lui, rien n'est envoyé.
+function S:Tell(name)
+	name = readable(name)
+	if type(name) == "string" and name ~= "" then openTell(name) end
 end
 
 -- Message préparé pour ce donjon (perso en jeu, rôle choisi) ; fr : en français (son propre modèle).

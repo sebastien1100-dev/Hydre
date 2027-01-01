@@ -85,3 +85,26 @@
    tank), dans le cadre du groupe et dans « Ton groupe ».
 2. Cocher tank et dégâts dans LFG, puis ouvrir la recherche de groupe du jeu : les mêmes rôles y sont cochés.
 3. Une classe sans tank (mage) : rien ne change. Aucune erreur Lua, aucun message « action bloquée ».
+
+## Icônes de rôle des joueurs seuls (0.7.191, /reload)
+
+1. En groupe, « Pour compléter ton groupe » : icônes de rôle à droite du nom, alignées d'une ligne à l'autre ; « il vous
+   manque : soins », « tank déjà là » et « trop bas pour... » lisibles dessous, sans rien toucher.
+2. Chef du groupe ou seul : le texte s'arrête avant « Inviter », « invité » et « nouveau ».
+3. Hors groupe, « Joueurs seuls » : même présentation. Aucune erreur Lua.
+4. Chef au nom long : « Ton groupe · 3 / 5 · chef : ... » coupé par des points, « Je cherche » lisible ; son nom entier
+   au survol de son icône.
+5. « Joueurs croisés » : quatre lignes entières à la hauteur de départ, plus si la fenêtre est allongée, jamais coupées
+   en bas ; trois demandes affichées ne touchent pas « Mon message ».
+
+## Clic droit : écrire à un joueur (0.7.192, /reload)
+
+1. Clic droit sur une carte de groupe, une ligne grisée, un joueur seul, une demande, un joueur croisé : la ligne de
+   discussion s'ouvre vers lui, rien n'est envoyé. L'infobulle dit « Clic droit : lui écrire en privé. ».
+2. Nom en deux parties (« Prénom Nom ») : le nom entier est le destinataire, aucun morceau dans le message. Saisie déjà ouverte avec
+   un texte commencé : elle se vide et passe à ce joueur.
+3. Icônes de ton groupe : clic droit sur un autre, message ; Maj + clic, rôle du jeu ou deviné ; clic droit sur toi,
+   rôle comme avant.
+4. « Répondre » des messages reçus : même chose, nom entier. Ensuite, /dire, /groupe et un /lancer tapés à la main
+   marchent toujours, sans message d'action bloquée.
+5. Étoiles, « Inviter », « Demander à rejoindre » : toujours pareils. Aucune erreur Lua.

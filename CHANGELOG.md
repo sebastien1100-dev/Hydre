@@ -2,6 +2,21 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.192 · 01/01/2027
+
+- LFG : clic droit sur un joueur (chef d'un groupe, joueur seul, tes demandes, joueurs croisés, membres de ton groupe)
+  pour lui écrire en privé. La ligne de discussion s'ouvre à son nom, rien n'est envoyé tout seul.
+- LFG, icônes de ton groupe : pour revenir au rôle du jeu ou deviné d'un autre membre, c'est maintenant Maj + clic
+  (le clic droit sert à lui écrire).
+- LFG, messages reçus : « Répondre » garde le nom entier d'un joueur au nom en deux parties.
+
+## 0.7.191 · 01/01/2027
+
+- LFG : dans les joueurs seuls, « il vous manque : soins » ne passe plus sous l'icône du rôle. Les icônes sont
+  maintenant à droite du nom.
+- LFG : un nom de chef trop long ne passe plus sur « Je cherche ».
+- LFG : le dernier des joueurs croisés n'est plus coupé par le bas de la fenêtre.
+
 ## 0.7.190 · 01/01/2027
 
 - La taille de la fenêtre se règle à la souris. Le coin en bas à droite agrandit ou réduit tout, textes compris
