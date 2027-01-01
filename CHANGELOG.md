@@ -2,6 +2,13 @@
 
 La plus récente en premier. Phrases courtes, du point de vue du joueur.
 
+## 0.7.190 · 01/01/2027
+
+- La taille de la fenêtre se règle à la souris. Le coin en bas à droite agrandit ou réduit tout, textes compris
+  (60 à 140 %, comme le curseur des Réglages). Le bord du bas allonge la fenêtre : les listes montrent plus de lignes,
+  les textes gardent leur taille. Double-clic sur l'un ou l'autre : taille de départ.
+- Réglages : « Verrouiller la fenêtre » bloque aussi sa taille.
+
 ## 0.7.189 · 31/12/2026
 
 - Pêche : une seule touche, au choix, pour lancer puis relever sans viser le bouchon (rubrique Pêche, « Touche lancer /

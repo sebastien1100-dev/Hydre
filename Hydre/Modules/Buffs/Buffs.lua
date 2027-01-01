@@ -1062,6 +1062,7 @@ module = Hydre:RegisterModule({
 				C:Request()
 				refresh()
 			end,
+			onResize = function() refresh() end,
 		},
 	},
 	OnEnable = function(self)

@@ -790,6 +790,7 @@ module = Hydre:RegisterModule({
 				readDone()
 				Hydre.Quetes.Refresh()
 			end,
+			onResize = function() Hydre.Quetes.Refresh() end,
 		},
 	},
 	OnEnable = function(self)

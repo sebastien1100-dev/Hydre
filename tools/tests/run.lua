@@ -371,6 +371,32 @@ test("/hydre captures : chaque rubrique, cadre en pixels, réglages rendus", fun
 end)
 
 ---------------------------------------------------------------------------
+-- Fenêtre : taille à la souris
+---------------------------------------------------------------------------
+test("fenêtre : échelle par le coin, hauteur par le bord du bas", function()
+	local H = load()
+	assert(loadfile(ROOT .. "/Hydre/Core/Window.lua"))("Hydre", {})
+	local Win = H.Window
+	eq(Win:DragScale(1, 1000, 1000), 1, "sans bouger")
+	eq(Win:DragScale(0.85, 1000, 1000), 0.85, "sans bouger, autre échelle")
+	eq(Win:DragScale(1, 1000, 1120), 1.1, "par pas de 5 %")
+	eq(Win:DragScale(1, 1000, 1120, nil, 0.25), 1.12, "sans cran pendant le glissé")
+	eq(Win:DragScale(1, 1000, 5000), 1.4, "au plus 140 %")
+	eq(Win:DragScale(1, 1000, -50), 0.6, "au moins 60 %")
+	eq(Win:DragScale(1, 1000, 1400, 1.23), 1.2, "s'arrête au bord de l'écran")
+	eq(Win:DragScale(1, 1000, 1400, 0.9), 1, "déjà au bord : ne grandit pas, ne rétrécit pas non plus")
+	eq(Win:DragScale(1, 1000, 800, 0.9), 0.8, "au bord : peut rétrécir")
+	eq(Win:FitHeight(nil, 1, 1000), 640, "hauteur de départ")
+	eq(Win:FitHeight(300, 1, 1000), 640, "jamais plus courte")
+	eq(Win:FitHeight(804.4, 1, 1000), 804, "unités entières")
+	eq(Win:FitHeight(2000, 1.15, 1000), 869, "pas plus haute que l'écran")
+	eq(Win:FitHeight(900, 1.61, 768), 640, "écran trop petit : hauteur de départ")
+	eq(Win:ExtraRows(40), 0, "aucune ligne de plus au départ")
+	Win.height = 740
+	eq(Win:ExtraRows(40), 2, "deux lignes de plus")
+end)
+
+---------------------------------------------------------------------------
 -- Mode édition : places et accroche
 ---------------------------------------------------------------------------
 test("mode édition : place, accroche, où est l'élément", function()

@@ -20,7 +20,7 @@ local M = Hydre.Macros.Calc
 local module, page
 local AW, BX, BW, CX = 230, 260, 360, 650 -- colonnes : sorts (largeur), nouvelle macro (début, largeur), créées (début)
 local TOP = 57                           -- étiquettes des colonnes
-local SPELL_H, MAX_SPELLS = 32, 13
+local SPELL_H, MAX_SPELLS = 32, 13 -- lignes visibles (plus si la fenêtre est allongée : Hydre.Window:ExtraRows)
 local TARGET_H = 40
 local MADE_H, MAX_MADE = 40, 11 -- 11 lignes visibles, la molette fait défiler (0.7.95)
 local SEQ_H, MAX_SEQ = 32, 3              -- sorts d'une macro à plusieurs sorts
@@ -1241,9 +1241,10 @@ refresh = function()
 	end
 	local cls = _G.LOCALIZED_CLASS_NAMES_MALE and c.class and _G.LOCALIZED_CLASS_NAMES_MALE[c.class] or ""
 	page.spellCount:SetText(L.MAC_SPELL_COUNT:format(cls, #page.spells))
-	state.offset = math.max(0, math.min(state.offset, #shown - MAX_SPELLS))
+	local maxSpells = MAX_SPELLS + Hydre.Window:ExtraRows(SPELL_H)
+	state.offset = math.max(0, math.min(state.offset, #shown - maxSpells))
 	for _, r in ipairs(page.spellRows) do r:Hide() end
-	for k = 1, math.min(MAX_SPELLS, #shown - state.offset) do
+	for k = 1, math.min(maxSpells, #shown - state.offset) do
 		local sp = shown[state.offset + k]
 		local r = spellRow(k)
 		r.sp = sp
@@ -1410,9 +1411,10 @@ refresh = function()
 	for _, f in ipairs({ page.inGame, page.places, page.offHint }) do f:SetShown(#list > 0) end
 	page.places:SetText(L.MAC_PLACES:format(mine, nPlaces))
 	local first = TOP + 26 + 24
-	page.madeOffset = math.max(0, math.min(page.madeOffset or 0, #list - MAX_MADE))
+	local maxMade = MAX_MADE + Hydre.Window:ExtraRows(MADE_H)
+	page.madeOffset = math.max(0, math.min(page.madeOffset or 0, #list - maxMade))
 	for _, r in ipairs(page.madeRows) do r:Hide() end
-	local shownMade = math.min(#list - page.madeOffset, MAX_MADE)
+	local shownMade = math.min(#list - page.madeOffset, maxMade)
 	for i = 1, shownMade do
 		local e = list[page.madeOffset + i]
 		local r = madeRow(i)
@@ -1511,6 +1513,7 @@ module = Hydre:RegisterModule({
 				state.confirm = nil
 				refresh()
 			end,
+			onResize = function() refresh() end,
 		},
 	},
 	OnEnable = function(self)

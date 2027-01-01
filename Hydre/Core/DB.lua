@@ -14,7 +14,8 @@ local ACCOUNT_DEFAULTS = {
 	settings = {
 		textSize = 12,     -- taille du texte (minimum fixé dans Réglages)
 		scale = 1,         -- échelle de la fenêtre
-		locked = false,    -- position verrouillée
+		height = 640,      -- hauteur de la fenêtre (Core/Window.lua, 0.7.190)
+		locked = false,    -- position et taille verrouillées
 		minimap = { show = true, angle = 200 },
 		editGrid = true,   -- mode édition : grille montrée,
 		editGridSize = 16, -- sa taille (de 2 en 2),

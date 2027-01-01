@@ -1096,8 +1096,9 @@ local function refreshRight()
 	for _, r in ipairs(page.metRows) do r:Hide() end
 	y = page.metY + 26
 	local met = M:SortedMet(module.db.met)
+	local maxMet = MAX_MET + Hydre.Window:ExtraRows(SIDE_H + 2) -- plus si la fenêtre est allongée (0.7.190)
 	for i, x in ipairs(met) do
-		if i > MAX_MET then break end
+		if i > maxMet then break end
 		local r = sideRow(page.metRows, i)
 		if not r.stars then
 			r.stars = {}

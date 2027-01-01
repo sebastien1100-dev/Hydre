@@ -67,7 +67,10 @@ local function build(frame)
 	-- Fenêtre
 	gap()
 	section(L.SET_WINDOW)
-	local lock = Widgets:Switch(frame, function(checked) s.locked = checked end)
+	local lock = Widgets:Switch(frame, function(checked)
+		s.locked = checked
+		Hydre.Window:RefreshGrips()
+	end)
 	lock:SetChecked(s.locked)
 	row(L.SET_LOCK, L.SET_LOCK_DESC, lock)
 

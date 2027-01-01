@@ -195,7 +195,8 @@ Idées notées pendant le travail, pas encore commencées.
 - (fait en 0.7.8) Mode « captures » (/hydre demo) : Hydre montre des persos inventés à la place de ceux du compte, pour
   faire les vraies captures du site sans les noms du joueur (02/12/2026).
 
-- Fenêtre redimensionnable à la souris (pour l'instant : taille fixe et échelle réglable).
+- (fait en 0.7.190) Fenêtre redimensionnable à la souris : le coin change l'échelle de tout, le bord
+  du bas allonge les listes (choix du joueur, 01/01/2027).
 - (fait en 0.7.13) Infobulles d'objet (Inventaire) et de talent (Progression) : fonctionnelles mais « pas super jolies » (joueur,
   30/11/2026). Repenser la mise en page avec une maquette, par exemple une seule carte (icône et nom en tête,
   caractéristiques, puis « Chez qui » sous un trait) au lieu de deux infobulles côte à côte.

@@ -489,7 +489,7 @@ end
 ---------------------------------------------------------------------------
 -- Onglet « Consommables » de Rangement : réglages, retirés de la barre
 ---------------------------------------------------------------------------
-local ROWS, ROW_H = 10, 32
+local ROWS, ROW_H, RX = 10, 32, 380 -- RX : début de la colonne des retirés
 
 local function check(parent, y, label, tip, key, default)
 	local c = Widgets:Check(parent, function(checked)
@@ -516,6 +516,30 @@ local function link(parent, text, fn)
 	return b
 end
 
+-- Ligne i des retirés, créée au besoin (plus de lignes quand la fenêtre est allongée, 0.7.190).
+local function removedRow(i)
+	if v.rows[i] then return v.rows[i] end
+	local r = CreateFrame("Frame", nil, v)
+	r:SetHeight(ROW_H)
+	r:SetPoint("TOPLEFT", RX, -40 - (i - 1) * ROW_H)
+	r:SetPoint("RIGHT", v, "RIGHT", 0, 0)
+	r.icon = Widgets:GrungeIcon(r, 22)
+	r.icon:SetPoint("LEFT", 0, 0)
+	r.name = Widgets:Text(r, "text", "text")
+	r.name:SetPoint("LEFT", 32, 0)
+	r.back = link(r, L.REP_CONSO_RESTORE, function(self)
+		local id = self:GetParent().id
+		if id then
+			UI:Restore(db(), id)
+			UI:Update()
+			UI:Refresh()
+		end
+	end)
+	r.back:SetPoint("RIGHT", 0, 0)
+	v.rows[i] = r
+	return r
+end
+
 function UI:Build(root)
 	v = CreateFrame("Frame", nil, root)
 	v:SetPoint("TOPLEFT", 0, -30)
@@ -528,33 +552,12 @@ function UI:Build(root)
 		check(v, -52, L.REP_CONSO_AUTO, L.REP_CONSO_AUTO_TIP, "consoAuto", true),
 		check(v, -84, L.REP_CONSO_HIDE, L.REP_CONSO_HIDE_TIP, "consoCombatHide", false),
 	}
-	local RX = 380
 	v.head = Widgets:Label(v, "")
 	v.head:SetPoint("TOPLEFT", RX, -14)
 	local line = Widgets:Line(v, "line")
 	line:SetPoint("TOPLEFT", RX, -32)
 	line:SetPoint("TOPRIGHT", 0, -32)
 	v.rows = {}
-	for i = 1, ROWS do
-		local r = CreateFrame("Frame", nil, v)
-		r:SetHeight(ROW_H)
-		r:SetPoint("TOPLEFT", RX, -40 - (i - 1) * ROW_H)
-		r:SetPoint("RIGHT", v, "RIGHT", 0, 0)
-		r.icon = Widgets:GrungeIcon(r, 22)
-		r.icon:SetPoint("LEFT", 0, 0)
-		r.name = Widgets:Text(r, "text", "text")
-		r.name:SetPoint("LEFT", 32, 0)
-		r.back = link(r, L.REP_CONSO_RESTORE, function(self)
-			local id = self:GetParent().id
-			if id then
-				UI:Restore(db(), id)
-				UI:Update()
-				UI:Refresh()
-			end
-		end)
-		r.back:SetPoint("RIGHT", 0, 0)
-		v.rows[i] = r
-	end
 	v.empty = Widgets:Text(v, "text", "text3", L.REP_CONSO_NONE)
 	v.empty:SetPoint("TOPLEFT", RX, -48)
 	v.undo = link(v, L.REP_CONSO_UNDO, function()
@@ -562,13 +565,11 @@ function UI:Build(root)
 		UI:Update()
 		UI:Refresh()
 	end)
-	v.undo:SetPoint("TOPLEFT", RX, -48 - ROWS * ROW_H)
 	v.all = link(v, L.REP_CONSO_ALL, function()
 		UI:RestoreAll(db())
 		UI:Update()
 		UI:Refresh()
 	end)
-	v.all:SetPoint("TOPRIGHT", v, "TOPRIGHT", 0, -48 - ROWS * ROW_H)
 	v:EnableMouseWheel(true)
 	v:SetScript("OnMouseWheel", function(_, delta)
 		v.offset = math.max(0, v.offset - delta)
@@ -586,9 +587,13 @@ function UI:Refresh()
 	end
 	local list = d.consoRemoved or {}
 	v.head:SetText(L.REP_CONSO_REMOVED:format(#list))
-	v.offset = math.max(0, math.min(v.offset, #list - ROWS))
-	for i, r in ipairs(v.rows) do
-		local id = list[#list - v.offset - i + 1] -- le dernier retiré en haut
+	local rows = ROWS + Hydre.Window:ExtraRows(ROW_H)
+	v.undo:SetPoint("TOPLEFT", RX, -48 - rows * ROW_H)
+	v.all:SetPoint("TOPRIGHT", v, "TOPRIGHT", 0, -48 - rows * ROW_H)
+	v.offset = math.max(0, math.min(v.offset, #list - rows))
+	for i = 1, math.max(rows, #v.rows) do
+		local r = removedRow(i)
+		local id = i <= rows and list[#list - v.offset - i + 1] or nil -- le dernier retiré en haut
 		r.id = id
 		if id then
 			r.icon:SetItem(itemIcon(id))

@@ -91,7 +91,8 @@ Dans la maquette, les carrés vides à liseré coloré marquent l'emplacement de
   (ni bouton, ni texte, ni cadre). Toujours une fenêtre Hydre à nous, **collée sur le côté** de celle du jeu
   (règle du joueur, 30/11/2026 ; exemple : panneau « Hydre · à apprendre ici » à droite du maître de classe).
   Le panneau se ferme toujours en même temps que la fenêtre du jeu (`Widgets:Follow`, règle du joueur, 01/12/2026).
-- **Échelle de la fenêtre** : 60 à 140 %, pas de 5 %.
+- **Échelle de la fenêtre** : 60 à 140 %, pas de 5 %. À la souris aussi (0.7.190) : le coin change l'échelle de tout, le bord
+  du bas allonge la fenêtre (plus de lignes ; une page calcule ses lignes d'après sa hauteur, ou `Hydre.Window:ExtraRows`).
 - **Mode édition** (noyau, `Core/EditMode.lua`, 0.7.28) : tout élément déplaçable d'Hydre s'y déclare
   (`Hydre.Edit:Register`) et s'y place (position, taille si elle se règle). Une fenêtre ancrée sur une autre
   (panneaux collés aux fenêtres du jeu, Désenchanter près des sacs) ne se déplace jamais (règle du joueur, 03/12/2026).

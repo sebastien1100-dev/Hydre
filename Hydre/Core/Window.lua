@@ -9,13 +9,14 @@ local CreateFrame = _G.CreateFrame
 local UIParent = _G.UIParent
 local UISpecialFrames = _G.UISpecialFrames
 local InCombatLockdown = _G.InCombatLockdown
+local GetCursorPosition = _G.GetCursorPosition
 local wipe = _G.wipe
 
 local W = {}
 Hydre.Window = W
 
 -- Dimensions (unités de l'interface, échelle 1)
-local WIDTH, HEIGHT = 1100, 640
+local WIDTH, HEIGHT = 1100, 640 -- HEIGHT : hauteur de départ, la plus petite (on peut l'allonger, 0.7.190)
 local SIDE_W = 168      -- menu de gauche
 local SIDE_PAD = 19     -- marge gauche du menu
 local PAD = 31          -- marges gauche et droite du contenu
@@ -32,6 +33,7 @@ W.current = nil
 ---------------------------------------------------------------------------
 -- W:AddPage({ key = "modules", label = "Modules", tooltip = "…", group = 100, order = 1,
 --             build = function(frame, page) end, onShow = function(frame, page) end })
+-- onResize(frame, page), facultatif : redessine la page quand la fenêtre change de hauteur (sinon onShow).
 -- icon = texture : la rubrique n'est pas dans la liste, mais en icône en bas du menu, à droite du nombre de persos
 -- (Modules, Réglages ; maquette docs/maquette-menu-icones.png).
 function W:AddPage(def)
@@ -290,6 +292,7 @@ end
 
 Hydre:On("PLAYER_REGEN_DISABLED", "Hydre.Window", function()
 	-- encore permis ici : le verrouillage du combat commence juste après cet évènement
+	W:StopResize() -- avant de cacher le bouton : la fin du glissé le remet en place
 	if overlay then overlay:Hide() end
 	W:RefreshReloadIcon(true)
 end)
@@ -299,8 +302,8 @@ Hydre:On("PLAYER_REGEN_ENABLED", "Hydre.Window", function()
 	W:SyncReloadOverlay()
 end)
 
-Hydre:On("UI_SCALE_CHANGED", "Hydre.Window", function() W:SyncReloadOverlay() end)
-Hydre:On("DISPLAY_SIZE_CHANGED", "Hydre.Window", function() W:SyncReloadOverlay() end)
+Hydre:On("UI_SCALE_CHANGED", "Hydre.Window", function() W:ApplyScale() end)
+Hydre:On("DISPLAY_SIZE_CHANGED", "Hydre.Window", function() W:ApplyScale() end)
 
 ---------------------------------------------------------------------------
 -- Position et échelle
@@ -332,14 +335,236 @@ end
 -- Échelle réelle : le réglage « 100 % » vaut 115 % (à 100 %, les traits fins tombaient entre deux pixels et
 -- les liserés des icônes paraissaient rognés ; demande du joueur, 0.7.49).
 W.SCALE_BASE = 1.15
+W.SCALE_MIN, W.SCALE_MAX, W.SCALE_STEP = 60, 140, 5 -- en %
+W.HEIGHT_MIN = HEIGHT
+W.height = HEIGHT -- hauteur appliquée (le réglage, ramené à ce que l'écran permet)
+
 function W:Scale()
 	return (Hydre.db.settings.scale or 1) * W.SCALE_BASE
 end
 
+-- Hauteur voulue » hauteur permise : en unités entières, jamais sous la hauteur de départ ni plus haute que l'écran.
+function W:FitHeight(height, scale, screenH)
+	local max = math.max(W.HEIGHT_MIN, math.floor(screenH / scale))
+	local h = math.floor((height or W.HEIGHT_MIN) + 0.5)
+	return math.max(W.HEIGHT_MIN, math.min(max, h))
+end
+
+-- Échelle pendant le glissé du coin : from = échelle au départ (1 = 100 %), d0 et d = distance de la souris au coin
+-- haut gauche de la fenêtre (largeur + hauteur), au départ et maintenant ; room (facultatif) : l'échelle où la
+-- fenêtre touche le bord de l'écran (au-delà, le jeu la repousserait et le coin haut gauche bougerait) ;
+-- step : pas en % (5 par défaut ; tout petit pendant le glissé, pour suivre la souris sans à-coups).
+function W:DragScale(from, d0, d, room, step)
+	if not d0 or d0 <= 0 then return from end
+	step = step or W.SCALE_STEP
+	local max = W.SCALE_MAX
+	if room then max = math.min(max, math.max(from * 100, math.floor(room * 100 / step) * step)) end
+	local p = math.floor(from * 100 * d / d0 / step + 0.5) * step
+	return math.max(W.SCALE_MIN, math.min(max, p)) / 100
+end
+
+-- Lignes de plus que dans la fenêtre à sa hauteur de départ (listes au nombre de lignes fixe).
+function W:ExtraRows(rowH)
+	return math.max(0, math.floor((self.height - HEIGHT) / rowH))
+end
+
+local drag -- glissé en cours : { kind, left, top (pixels), x, y (souris au départ), d0 (sa distance au coin haut
+-- gauche), moved, s, scale, height, below (place sous le haut), room, wait (avant le prochain redessin), dirty }
+
+-- Zone des pages à la hauteur de la fenêtre. Pendant un glissé, seulement à chaque redessin : la fenêtre suit la souris
+-- à chaque image, son contenu (souvent lourd) se met à jour moins souvent.
+local function fitHost()
+	W.pageHost:SetHeight(W.height - HEADER_H)
+end
+
+-- room : hauteur libre (unités de l'écran), tout l'écran sinon.
+local function applySize(room)
+	local scale = W:Scale()
+	W.height = W:FitHeight(Hydre.db.settings.height, scale, room or UIParent:GetHeight())
+	W.frame:SetScale(scale)
+	W.frame:SetHeight(W.height)
+	if not drag then fitHost() end
+end
+
+-- Page ouverte redessinée à sa nouvelle hauteur (les listes calculent leurs lignes d'après la page).
+-- page.onResize : à la place de onShow, quand celui-ci fait plus que redessiner.
+local function redrawPage()
+	fitHost()
+	local page = W.current and W.pages[W.current]
+	local fn = page and (page.onResize or page.onShow)
+	if fn and page.frame and W.frame:IsShown() then fn(page.frame, page) end
+end
+
 function W:ApplyScale()
 	if not self.frame then return end
-	self.frame:SetScale(self:Scale())
+	local before = self.height
+	applySize()
 	self:SyncReloadOverlay()
+	if self.height ~= before then redrawPage() end
+end
+
+---------------------------------------------------------------------------
+-- Taille à la souris (0.7.190) : le coin bas droit change l'échelle de tout, le bord du bas allonge la fenêtre (plus
+-- de lignes dans les listes). Double-clic : taille de départ. Le coin haut gauche ne bouge pas pendant le glissé.
+---------------------------------------------------------------------------
+local function pin(d)
+	local s = W.frame:GetEffectiveScale()
+	W.frame:ClearAllPoints()
+	W.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", d.left / s, d.top / s)
+end
+
+local function startDrag(kind)
+	local f = W.frame
+	local left, top = f:GetLeft(), f:GetTop()
+	if drag or not left then return end
+	if InCombatLockdown() and f:IsProtected() then return end
+	local s = f:GetEffectiveScale()
+	local x, y = GetCursorPosition()
+	W:HideReloadOverlay()
+	drag = { kind = kind, left = left * s, top = top * s, x = x, y = y, s = s,
+		scale = Hydre.db.settings.scale or 1, height = W.height, wait = 0,
+		d0 = (x - left * s) + (top * s - y) }
+	-- place jusqu'aux bords droit et bas de l'écran : la fenêtre ne grandit pas au-delà
+	local us = UIParent:GetEffectiveScale()
+	drag.below = drag.top / us + 0.5 -- demi-unité de marge : arrondis, fenêtre aussi haute que l'écran
+	drag.room = math.min((UIParent:GetWidth() - drag.left / us) / WIDTH, drag.below / W.height) / W.SCALE_BASE
+	pin(drag)
+end
+
+local function setSize(d, scale, height)
+	local st = Hydre.db.settings
+	if scale == (st.scale or 1) and height == (st.height or HEIGHT) then return end
+	st.scale, st.height = scale, height
+	d.changed = true
+	local before = W.height
+	applySize(d.below)
+	pin(d)
+	if W.height ~= before then d.dirty = true end
+end
+
+-- Taille d'après la souris ; rien tant qu'elle n'a pas bougé (simple clic : la hauteur voulue peut être plus grande que
+-- celle que l'écran permet, elle est gardée). step : pas de l'échelle.
+local function follow(d, step)
+	local x, y = GetCursorPosition()
+	d.moved = d.moved or x ~= d.x or y ~= d.y
+	if not d.moved then return end
+	if d.kind == "scale" then
+		setSize(d, W:DragScale(d.scale, d.d0, (x - d.left) + (d.top - y), d.room, step),
+			Hydre.db.settings.height or HEIGHT)
+	else
+		local h = W:FitHeight(d.height + (d.y - y) / d.s, W:Scale(), d.below)
+		if h ~= W.height then setSize(d, d.scale, h) end
+	end
+end
+
+-- Fin du glissé : place notée par le centre, pour que le curseur « Échelle » des Réglages la garde au mieux.
+function W:StopResize()
+	local d, f = drag, self.frame
+	if not d then return end
+	follow(d, W.SCALE_STEP) -- échelle arrondie aux 5 % du réglage, une fois la souris relâchée
+	drag = nil
+	local s = f:GetEffectiveScale()
+	local cx, cy = f:GetCenter()
+	local ux, uy = UIParent:GetCenter()
+	local us = UIParent:GetEffectiveScale()
+	if cx and ux then
+		f:ClearAllPoints()
+		f:SetPoint("CENTER", UIParent, "CENTER", cx - ux * us / s, cy - uy * us / s)
+		self:SavePosition()
+	end
+	self:SyncReloadOverlay()
+	-- même sans changement de hauteur (le curseur « Échelle » des Réglages suit) ; une erreur de la page est signalée sans
+	-- couper la suite (entrée en combat : le bouton recharger doit être caché)
+	if d.changed then xpcall(redrawPage, _G.geterrorhandler()) end
+end
+
+local function onDragUpdate(d, elapsed)
+	if not _G.IsMouseButtonDown("LeftButton") then W:StopResize() return end
+	follow(d, 0.25)
+	-- contenu redessiné pendant le glissé : 20 fois par seconde au plus, moins souvent si la page est longue à dessiner
+	d.wait = d.wait - elapsed
+	if d.dirty and d.wait <= 0 then
+		local clock = _G.debugprofilestop
+		local t0 = clock and clock() or 0
+		d.dirty, d.wait = nil, 0.5 -- délai gardé si la page a une erreur
+		redrawPage()
+		local cost = clock and (clock() - t0) / 1000 or 0
+		d.wait = math.max(0.05, math.min(0.5, cost * 10))
+	end
+end
+
+local function makeGrip(f, kind, title, text)
+	local g = CreateFrame("Button", nil, f)
+	g:SetFrameLevel(f:GetFrameLevel() + 20) -- au-dessus de la page
+	g.marks = {}
+	function g:Tint(hover)
+		for _, t in ipairs(self.marks) do
+			t:SetVertexColor(T:RGB(hover and "white" or "text3"))
+			t:SetAlpha(hover and 1 or 0.7)
+		end
+	end
+	g:SetScript("OnMouseDown", function(_, button)
+		if button == "LeftButton" then
+			Widgets:HideTooltip(g)
+			startDrag(kind)
+		end
+	end)
+	g:SetScript("OnMouseUp", function() W:StopResize() end)
+	g:SetScript("OnUpdate", function(_, elapsed)
+		if drag and drag.kind == kind then onDragUpdate(drag, elapsed) end
+	end)
+	g:SetScript("OnDoubleClick", function()
+		W:StopResize()
+		startDrag(kind)
+		if not drag then return end
+		local st = Hydre.db.settings
+		setSize(drag, kind == "scale" and 1 or (st.scale or 1), kind == "height" and HEIGHT or (st.height or HEIGHT))
+		W:StopResize()
+	end)
+	g:SetScript("OnEnter", function(self)
+		self:Tint(true)
+		if not drag then Widgets:ShowTooltip(self, title, text, "ANCHOR_TOPLEFT") end
+	end)
+	g:SetScript("OnLeave", function(self)
+		self:Tint(false)
+		Widgets:HideTooltip(self)
+	end)
+	return g
+end
+
+local function createGrips(f)
+	-- coin : six petits points en triangle
+	local corner = makeGrip(f, "scale", L.GRIP_SCALE, L.GRIP_SCALE_TIP)
+	corner:SetSize(20, 20)
+	corner:SetPoint("BOTTOMRIGHT", -2, 2)
+	for row = 0, 2 do
+		for col = 0, 2 - row do
+			local t = corner:CreateTexture(nil, "OVERLAY")
+			t:SetTexture(T.tex.dot)
+			t:SetSize(3, 3)
+			t:SetPoint("BOTTOMRIGHT", -4 - col * 5, 4 + row * 5)
+			corner.marks[#corner.marks + 1] = t
+		end
+	end
+	corner:Tint(false)
+	-- bord du bas : petit trait au milieu, zone de prise sur toute la largeur du contenu
+	local edge = makeGrip(f, "height", L.GRIP_HEIGHT, L.GRIP_HEIGHT_TIP)
+	edge:SetHeight(9)
+	edge:SetPoint("BOTTOMLEFT", SIDE_W, -4)
+	edge:SetPoint("BOTTOMRIGHT", -24, -4)
+	local bar = edge:CreateTexture(nil, "OVERLAY")
+	bar:SetTexture("Interface\\Buttons\\WHITE8X8")
+	bar:SetSize(40, 2)
+	bar:SetPoint("CENTER", 0, 1)
+	edge.marks[1] = bar
+	edge:Tint(false)
+	W.grips = { corner, edge }
+	W:RefreshGrips()
+end
+
+-- Fenêtre verrouillée (Réglages) : pas de poignées.
+function W:RefreshGrips()
+	for _, g in ipairs(self.grips or {}) do g:SetShown(not Hydre.db.settings.locked) end
 end
 
 ---------------------------------------------------------------------------
@@ -396,6 +621,7 @@ function W:Create()
 		Hydre:Fire("HYDRE_WINDOW_SHOWN") -- les modules remettent à jour le bandeau et leurs écrans
 	end)
 	f:SetScript("OnHide", function()
+		W:StopResize()
 		W:HideReloadOverlay()
 	end)
 	UISpecialFrames[#UISpecialFrames + 1] = "HydreWindow" -- Échap ferme
@@ -437,7 +663,8 @@ function W:Create()
 
 	local host = CreateFrame("Frame", nil, main)
 	host:SetPoint("TOPLEFT", 0, -HEADER_H)
-	host:SetPoint("BOTTOMRIGHT")
+	host:SetPoint("TOPRIGHT", 0, -HEADER_H)
+	host:SetHeight(HEIGHT - HEADER_H) -- suit la fenêtre (fitHost)
 	self.pageHost = host
 
 	-- coin haut droit : recharger, fermer
@@ -473,6 +700,7 @@ function W:Create()
 	edit:SetScript("OnClick", function() Hydre.Edit:Enter() end)
 	Widgets:SetTooltip(edit, L.SET_EDIT, L.SET_EDIT_DESC, "ANCHOR_BOTTOMLEFT")
 
+	createGrips(f)
 	self:ApplyScale()
 	self:RestorePosition()
 	self:BuildMenu()

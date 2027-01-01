@@ -336,3 +336,19 @@ Un /reload suffit pour passer de 0.0.9 à 0.1.3.
    (classes, objets, sorts) aux bords rongés, plus de liseré ; noms toujours colorés (classe, qualité).
 3. Petites icônes (trajets, 20 à 22 px) : lisibles. Classe inconnue (LFG « ? ») : case sombre aux bords rongés.
 4. Aucune erreur Lua.
+
+## Taille de la fenêtre à la souris (0.7.190, /reload)
+
+1. Six petits points dans le coin en bas à droite, un petit trait au milieu du bord du bas ; blancs au survol, avec
+   leur infobulle.
+2. Glisser le coin : toute la fenêtre grandit ou rétrécit sans à-coups (60 à 140 %, arrondi aux 5 %
+   au relâchement), le coin haut gauche ne bouge
+   pas et elle s'arrête au bord de l'écran. Réglages » Échelle montre la même valeur.
+3. Glisser le bord du bas : la fenêtre s'allonge, jamais plus courte qu'au départ, et s'arrête au bas de l'écran
+   (le haut ne bouge pas). Un simple clic sur une poignée ne change rien.
+4. Fenêtre allongée, ouvrir chaque rubrique : plus de lignes dans l'Inventaire, Métiers, Quêtes, Rangement (ses
+   onglets), Macros, LFG, journal des talents ; rien ne se chevauche, la molette va jusqu'au bout.
+5. Double-clic sur le coin : 100 %. Double-clic sur le bord : hauteur de départ.
+6. /reload : taille et place gardées. L'icône recharger marche toujours après un changement de taille.
+7. Réglages » Verrouiller la fenêtre : les deux poignées disparaissent ; décoché, elles reviennent.
+8. Entrer en combat pendant un glissé : il s'arrête, aucune erreur Lua.
